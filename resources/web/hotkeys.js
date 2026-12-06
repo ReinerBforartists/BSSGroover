@@ -10,7 +10,7 @@ const HOTKEY_SHEETS = {
     ['Drag a note', 'Move it (time and pitch); right edge changes length'],
     ['Drag empty area', 'Rectangle-select; Shift toggles'],
     ['Right-drag', 'Erase every note swept over'],
-    ['Delete', 'Delete the selection'],
+    ['Delete / Backspace', 'Delete the selection'],
     ['Arrow keys', 'Nudge the selection (grid step / semitone)'],
     ['Ctrl+C / X / V', 'Copy, cut, paste at the playhead'],
     ['Ctrl+A / Alt+A / Ctrl+I', 'Select all / none / invert'],
@@ -27,17 +27,22 @@ const HOTKEY_SHEETS = {
     ['Click a chip', 'Select the block (also the evolution start block)'],
     ['Drag a clip', 'Move it; Shift+drag duplicates'],
     ['Double-click a clip', 'Open its block in the Note Editor tab'],
-    ['Right-click a clip', 'Delete it'],
-    ['Delete', 'Delete the selected clips'],
+    ['Right-click a clip', 'Delete it (all selected clips if it is selected)'],
+    ['Right-drag over clips', 'Delete every clip swept over'],
+    ['Drag on the empty lane', 'Rubber-band select; Shift adds, Ctrl toggles'],
+    ['Delete / Backspace', 'Delete the selected clips'],
     ['Ctrl+A / Alt+A / Ctrl+I', 'Select all / none / invert'],
     ['Ctrl+Z / Ctrl+Y', 'Undo / redo the arrangement'],
     ['Drag on the ruler', 'Set the loop range'],
+    ['Right-click the ruler', 'Clear the loop range'],
     ['Ctrl+wheel', 'Zoom the timeline']
   ],
   synth: [
     ['Click / drag keys', 'Audition the sound (C0..B10)'],
-    ['Drag a knob', 'Change the value; wheel = fine step'],
-    ['Double-click a value', 'Type an exact number']
+    ['Drag a knob', 'Change the value; Shift = fine'],
+    ['Wheel over a knob', 'One step; Shift = ten steps'],
+    ['Double-click a knob / click its value', 'Type an exact number'],
+    ['Ctrl or Shift + click', 'Reset to the default']
   ],
   howto: [['?  or  F1', 'Show / hide this sheet']]
 };
@@ -49,7 +54,7 @@ function hotkeysRender() {
   const rows = HOTKEY_SHEETS[sec] || HOTKEY_SHEETS.sequencer;
   const title = { sequencer: 'Note Editor tab', song: 'Song tab', synth: 'Engine tab', howto: 'How To' }[sec] || 'Shortcuts';
   panel.innerHTML = '<div class="hotkeys-title">Shortcuts · ' + title + '</div>' +
-    rows.map(r => '<div class="hotkeys-row"><span class="hotkeys-key">' + r[0] + '</span><span>' + r[1] + '</span></div>').join('');
+    rows.concat([['Space', 'Play / stop']]).map(r => '<div class="hotkeys-row"><span class="hotkeys-key">' + r[0] + '</span><span>' + r[1] + '</span></div>').join('');
 }
 
 function hotkeysToggle(force) {
