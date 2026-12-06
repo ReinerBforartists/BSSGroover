@@ -1,0 +1,148 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Reiner Prokein
+#pragma once
+
+// MIDI keyboard on the voice pool: held keys, sustain pedal, and in mono mode last-note priority with optional legato.
+// Audio thread only; no allocations.
+
+#include "BssVoice.h"
+
+#include <array>
+
+namespace bss {
+
+class Keyboard
+{
+public:
+  static constexpr int kMonoVoice = 0;
+
+  void Init(BssVoice* voices, int count) { mVoices = voices; mCount = count; Clear(); }
+
+  // lastMidi: previous note of the playing line (portamento), updated here.
+  void NoteOn(int midi, double vel, bool mono, bool legato, int& lastMidi)
+  {
+    midi &= 127;
+    const bool tied = mono && legato && mDown > 0 && mVoice[midi] != kMonoVoice && Holds(kMonoVoice);
+    Push(midi, vel);
+    mPedalOnly[midi] = false;
+    if (mono)
+    {
+      for (int i = 0; i < mCount; ++i) if (i != kMonoVoice) mVoices[i].Choke();
+      mVoice.fill(-1);
+      mVoice[midi] = kMonoVoice;
+      if (tied) mVoices[kMonoVoice].MoveTo(midi, lastMidi);
+      else mVoices[kMonoVoice].TriggerHeld(midi, vel, 1.0, lastMidi);
+    }
+    else
+    {
+      const int idx = Alloc(midi);
+      mVoices[idx].TriggerHeld(midi, vel, 1.0, lastMidi);
+      mVoice[midi] = idx;
+    }
+    lastMidi = midi;
+  }
+
+  void NoteOff(int midi, bool mono, bool legato, int& lastMidi)
+  {
+    midi &= 127;
+    Remove(midi);
+    const int idx = mVoice[midi];
+    if (idx < 0) return;
+    // Mono: back to the key pressed last among those still down.
+    if (mono && mDown > 0)
+    {
+      const int back = mStack[mDown - 1];
+      mVoice[midi] = -1;
+      mVoice[back] = idx;
+      if (legato && mVoices[idx].IsActive()) mVoices[idx].MoveTo(back, midi);
+      else mVoices[idx].TriggerHeld(back, mVel[back], 1.0, midi);
+      lastMidi = back;
+      return;
+    }
+    if (mPedal) { mPedalOnly[midi] = true; return; }
+    mVoice[midi] = -1;
+    mVoices[idx].Release();
+  }
+
+  void Sustain(bool down)
+  {
+    mPedal = down;
+    if (down) return;
+    for (int k = 0; k < 128; ++k)
+      if (mPedalOnly[k])
+      {
+        mPedalOnly[k] = false;
+        if (mVoice[k] >= 0) { mVoices[mVoice[k]].Release(); mVoice[k] = -1; }
+      }
+  }
+
+  // All Notes Off: releases everything, pedal included.
+  void AllOff()
+  {
+    for (int idx : mVoice) if (idx >= 0) mVoices[idx].Release();
+    Clear();
+  }
+
+  // Another source (sequencer, preview) took over the mono voice: no key may release it any more.
+  void Forget() { mVoice.fill(-1); mPedalOnly.fill(false); mDown = 0; }
+
+  // Another source took over this voice.
+  void Unhold(int idx)
+  {
+    for (int k = 0; k < 128; ++k)
+      if (mVoice[k] == idx) { mVoice[k] = -1; mPedalOnly[k] = false; Remove(k); }
+  }
+
+  bool Holds(int idx) const { for (int v : mVoice) if (v == idx) return true; return false; }
+  int VoiceOf(int midi) const { return mVoice[midi & 127]; }
+
+private:
+  void Clear() { Forget(); mPedal = false; }
+
+  void Push(int midi, double vel)
+  {
+    Remove(midi);
+    mStack[mDown++] = midi;
+    mVel[midi] = vel;
+  }
+
+  void Remove(int midi)
+  {
+    int n = 0;
+    for (int i = 0; i < mDown; ++i) if (mStack[i] != midi) mStack[n++] = mStack[i];
+    mDown = n;
+  }
+
+  // Poly: the voice already playing this key, else an idle one, else the non-held voice closest to its natural end;
+  // only as a last resort another held key.
+  int Alloc(int midi)
+  {
+    const int same = mVoice[midi];
+    if (same >= 0 && mVoices[same].IsActive()) return same;
+    for (int i = 0; i < mCount; ++i) if (!mVoices[i].IsActive()) return i;
+    int idx = -1;
+    for (int pass = 0; pass < 2 && idx < 0; ++pass)
+    {
+      double best = -1.0;
+      for (int i = 0; i < mCount; ++i)
+      {
+        if (pass == 0 && Holds(i)) continue;
+        const double p = mVoices[i].ProgressFrac();
+        if (p > best) { best = p; idx = i; }
+      }
+    }
+    Unhold(idx);
+    return idx;
+  }
+
+  BssVoice* mVoices = nullptr;
+  int mCount = 0;
+  std::array<int, 128> mVoice{};        // voice sounding for this key, -1 = none
+  std::array<bool, 128> mPedalOnly{};   // key is up, the pedal keeps the note
+  std::array<int, 128> mStack{};        // keys that are down, oldest first
+  std::array<double, 128> mVel{};
+  int mDown = 0;
+  bool mPedal = false;
+};
+
+} // namespace bss

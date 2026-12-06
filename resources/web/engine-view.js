@@ -1,0 +1,305 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Reiner Prokein
+// Engine tab graphs: VCF (ladder modes combined with filter 2), filter 2, the envelopes and the LFO cards.
+// The graphs show the values of the controls and can be dragged.
+(function () {
+  'use strict';
+  if (typeof document === 'undefined') return;
+
+  const $ = (id) => document.getElementById(id);
+  const num = (id) => { const e = $(id); return e ? (+e.value || 0) : 0; };
+  const on = (id) => { const e = $(id); return e ? !!e.checked : false; };
+  const CANVASES = ['engVcf', 'engF2', 'engEnv', 'engLfo'];
+  let scheduled = false;
+
+  // ---- canvas helpers (geometry in canvas pixels of the scaled UI: uiRect / uiX / uiY) ----
+  const rectOf = (el) => (typeof uiRect === 'function') ? uiRect(el) : el.getBoundingClientRect();
+  const posIn = (c, e) => { const r = rectOf(c); return { x: ((typeof uiX === 'function') ? uiX(e) : e.clientX) - r.left, y: ((typeof uiY === 'function') ? uiY(e) : e.clientY) - r.top, w: r.width, h: r.height }; };
+  function setup(id) {
+    const c = $(id);
+    if (!c || !c.getContext) return null;
+    const r = rectOf(c);
+    const w = Math.round(r.width), h = Math.round(r.height);
+    if (!(w > 4) || !(h > 4)) return null;                 // hidden tab
+    const dpr = Math.min(2, window.devicePixelRatio || 1) * ((typeof uiScale === 'function') ? uiScale() : 1);
+    if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
+    const g = c.getContext('2d');
+    g.setTransform(c.width / w, 0, 0, c.height / h, 0, 0);
+    g.clearRect(0, 0, w, h);
+    const acc = (getComputedStyle(c).getPropertyValue('--acc') || '').trim() || '#3498DB';
+    return { g, w, h, acc };
+  }
+  function rgb(hex) { return [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(','); }
+  function fillGrad(g, h, col, top) {
+    const gr = g.createLinearGradient(0, 0, 0, h);
+    gr.addColorStop(0, 'rgba(' + rgb(col) + ',' + top + ')');
+    gr.addColorStop(1, 'rgba(' + rgb(col) + ',.04)');
+    return gr;
+  }
+  function dot(g, x, y, acc, r) { g.fillStyle = '#141417'; g.strokeStyle = acc; g.lineWidth = 2.5; g.beginPath(); g.arc(x, y, r || 6, 0, 7); g.fill(); g.stroke(); }
+  function dashed(g, x0, y0, x1, y1, col) { g.setLineDash([2, 4]); g.strokeStyle = col || 'rgba(230,230,230,.5)'; g.lineWidth = 1; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); g.setLineDash([]); }
+
+  function setSlider(id, v) {
+    const e = $(id); if (!e) return;
+    const lo = +e.min, hi = +e.max, st = +e.step || 1;
+    v = Math.min(hi, Math.max(lo, Math.round(v / st) * st));
+    if (+e.value !== v) { e.value = v; e.dispatchEvent(new Event('input')); }
+  }
+  function commit(ids) { ids.forEach((id) => { const e = $(id); if (e) e.dispatchEvent(new Event('change')); }); }
+  // pointer drag on a graph: down(pos) returns false to ignore the press
+  function dragGraph(id, down, move, up) {
+    const c = $(id); if (!c) return;
+    const box = c.parentElement;
+    if (!box || !box.style || !box.addEventListener) return;   // not a real DOM (test harness)
+    box.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;
+      if (down(posIn(c, e)) === false) return;
+      e.preventDefault();
+      try { box.setPointerCapture(e.pointerId); } catch (_) {}
+      const mv = (ev) => { move(posIn(c, ev)); schedule(); };
+      const end = () => { box.removeEventListener('pointermove', mv); box.removeEventListener('pointerup', end); box.removeEventListener('pointercancel', end); if (up) up(); schedule(); };
+      box.addEventListener('pointermove', mv); box.addEventListener('pointerup', end); box.addEventListener('pointercancel', end);
+      mv(e);
+    });
+  }
+
+  // ---- filters: complex responses of the analog prototypes, s = j f / fc ----
+  // Ladder taps as in MoogLadder::Tap, all over D = (1+s)^4 + 4k: LP24 1, LP12 (1+s)^2, BP 2s(s+2), HP s^4.
+  function ladderC(f, fc, k, mode) {
+    const x = f / fc;
+    let re = 1, im = 0;
+    for (let i = 0; i < 4; i++) { const r2 = re - im * x; const i2 = re * x + im; re = r2; im = i2; }
+    re += 4 * k;
+    const d = re * re + im * im, inv = [re / d, -im / d];
+    const n = mode === 1 ? [1 - x * x, 2 * x] : mode === 2 ? [-2 * x * x, 4 * x] : mode === 3 ? [x * x * x * x, 0] : [1, 0];
+    return [n[0] * inv[0] - n[1] * inv[1], n[0] * inv[1] + n[1] * inv[0]];
+  }
+  // 12 dB state-variable filter (Filter 2): H(s) over s^2 + K s + 1, K = 2 - 1.92 * reso (as in Svf.h)
+  function svfC(f, fc, reso, mode) {
+    const x = f / fc, K = 2 - 1.92 * Math.max(0, Math.min(1, reso));
+    const dr = 1 - x * x, di = K * x, d = dr * dr + di * di;
+    let nr, ni;
+    if (mode === 1) { nr = 1; ni = 0; }               // lowpass
+    else if (mode === 2) { nr = 0; ni = K * x; }      // bandpass (peak gain 1)
+    else if (mode === 3) { nr = -x * x; ni = 0; }     // highpass
+    else { nr = 1 - x * x; ni = 0; }                  // notch
+    return [(nr * dr + ni * di) / d, (ni * dr - nr * di) / d];
+  }
+  const cmul = (p, q) => [p[0] * q[0] - p[1] * q[1], p[0] * q[1] + p[1] * q[0]];
+  const cdb = (p) => 20 * Math.log10(Math.max(1e-6, Math.hypot(p[0], p[1])));
+  const F_MIN = 20, F_MAX = 20000;
+  const fToX = (f) => Math.log(f / F_MIN) / Math.log(F_MAX / F_MIN);
+  const xToF = (x) => F_MIN * Math.pow(F_MAX / F_MIN, Math.max(0, Math.min(1, x)));
+  const dbToY = (db, h) => h * 0.9 - (Math.max(-36, Math.min(24, db)) + 36) / 60 * (h * 0.78);
+
+  function curve(g, w, h, dbAt) { g.beginPath(); for (let x = 0; x <= w; x++) { const y = dbToY(dbAt(xToF(x / w)), h); if (x) g.lineTo(x, y); else g.moveTo(x, y); } }
+
+  function drawVcf() {
+    const s = setup('engVcf'); if (!s) return;
+    const { g, w, h, acc } = s;
+    const fc = Math.max(30, num('synCutoff')), k = num('synReso') / 100, mode = num('synFiltMode');
+    const m2 = num('synF2Mode'), f2 = Math.max(30, num('synF2Hz')), r2 = num('synF2Reso') / 100, par = on('synF2Par');
+    const alone = (f) => cdb(ladderC(f, fc, k, mode));
+    const dbAt = (f) => {
+      if (!m2) return alone(f);
+      const L = ladderC(f, fc, k, mode), F = svfC(f, f2, r2, m2);
+      return par ? cdb([0.5 * (L[0] + F[0]), 0.5 * (L[1] + F[1])]) : cdb(cmul(L, F));
+    };
+    if (m2) { curve(g, w, h, alone); g.strokeStyle = 'rgba(160,160,170,.45)'; g.lineWidth = 1.4; g.setLineDash([4, 4]); g.stroke(); g.setLineDash([]); }   // ladder alone
+    curve(g, w, h, dbAt); g.strokeStyle = acc; g.lineWidth = 2.4; g.stroke();
+    g.lineTo(w, h); g.lineTo(0, h); g.closePath(); g.fillStyle = fillGrad(g, h, acc, 0.5); g.fill();
+    const cx = fToX(fc) * w, cy = dbToY(alone(fc), h);
+    dashed(g, cx, cy, cx, h); dot(g, cx, cy, acc);
+    if (m2) {   // marker for the Filter 2 cutoff on the combined curve
+      const x2 = fToX(f2) * w, y2 = dbToY(dbAt(f2), h);
+      g.fillStyle = '#F0A030'; g.strokeStyle = '#141417'; g.lineWidth = 1.5;
+      g.beginPath(); g.moveTo(x2, y2 - 6); g.lineTo(x2 + 6, y2); g.lineTo(x2, y2 + 6); g.lineTo(x2 - 6, y2); g.closePath(); g.fill(); g.stroke();
+    }
+  }
+
+  function drawF2() {
+    const s = setup('engF2'); if (!s) return;
+    const { g, w, h, acc } = s;
+    const mode = num('synF2Mode'), f2 = Math.max(30, num('synF2Hz')), r2 = num('synF2Reso') / 100;
+    if (!mode) {
+      const y = dbToY(0, h);
+      g.strokeStyle = 'rgba(176,176,176,.4)'; g.lineWidth = 1.2; g.setLineDash([4, 4]); g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); g.setLineDash([]);
+      g.fillStyle = '#D4D4D4'; g.font = '12px Inter, "Segoe UI", sans-serif'; g.textAlign = 'center'; g.fillText('Off', w / 2, y - 10); g.textAlign = 'start';
+      return;
+    }
+    const dbAt = (f) => cdb(svfC(f, f2, r2, mode));
+    curve(g, w, h, dbAt); g.strokeStyle = acc; g.lineWidth = 2.4; g.stroke();
+    g.lineTo(w, h); g.lineTo(0, h); g.closePath(); g.fillStyle = fillGrad(g, h, acc, 0.5); g.fill();
+    const cx = fToX(f2) * w, cy = dbToY(dbAt(f2), h);
+    dashed(g, cx, cy, cx, h); dot(g, cx, cy, acc);
+  }
+
+  function initFilterDrag() {
+    dragGraph('engVcf', () => true, (p) => {
+      setSlider('synCutoff', xToF(p.x / p.w));
+      setSlider('synReso', Math.max(0, Math.min(1.6, (1 - p.y / p.h) * 1.9)) * 100);
+    }, () => commit(['synCutoff', 'synReso']));
+    dragGraph('engF2', () => num('synF2Mode') !== 0, (p) => {
+      setSlider('synF2Hz', xToF(p.x / p.w));
+      setSlider('synF2Reso', Math.max(0, Math.min(1, 1.15 - p.y / p.h * 1.3)) * 100);
+    }, () => commit(['synF2Hz', 'synF2Reso']));
+  }
+
+  // ---- Envelopes: one graph. The active one has drag nodes, the other runs along dashed on the SAME time axis and with the same
+  // note end. Filter release 0 = "hold": the filter curve stays on its sustain level after the note end. ----
+  const ENV_IDS = { amp: { A: 'synAAtt', D: 'synADec', S: 'synASus', R: 'synRel' }, filt: { A: 'synFAtt', D: 'synFDec', S: 'synFSus', R: 'synFRel' } };
+  const ENV_RGB = { amp: '155,89,182', filt: '38,166,154' };
+  let envDrag = null;                    // { node, gate, T }: the time axis is frozen while a node is dragged
+  const curEnv = () => { const c = $('engEnvCard'); return (c && c.dataset && c.dataset.env) || 'amp'; };
+  function envVals(k) { const i = ENV_IDS[k]; return { A: num(i.A), D: num(i.D), S: num(i.S) / 100, R: num(i.R) }; }
+  function envAxis() {
+    if (envDrag) return envDrag;
+    const a = envVals('amp'), f = envVals('filt'), ad = Math.max(a.A + a.D, f.A + f.D), r = Math.max(a.R, f.R);
+    const gate = ad + (ad + r) * 0.3;
+    return { gate, T: Math.max(1, (gate + r) * 1.12) };
+  }
+  function envShape(k, ax) {
+    const v = envVals(k), hold = k === 'filt' && v.R === 0;
+    const end = hold ? [ax.T, v.S] : [ax.gate + v.R, 0];
+    const e = k === 'amp' ? Math.pow(4, num('synACurve') / 100) : 1;
+    const rise = Array.from({ length: 24 }, (_, i) => [v.A * i / 24, Math.pow(i / 24, e)]);
+    return { v, pts: [...rise, [v.A, 1], [v.A + v.D, v.S], [ax.gate, v.S], end], nodes: [[v.A, 1], [v.A + v.D, v.S], hold ? [ax.gate, v.S] : end] };
+  }
+  const envX = (t, ax, w) => t / ax.T * (w - 16) + 8;
+  const envY = (val, h) => h - 9 - val * (h - 18);
+  function drawEnv() {
+    const s = setup('engEnv'); if (!s) return;
+    const { g, w, h, acc } = s;
+    const k = curEnv(), other = k === 'amp' ? 'filt' : 'amp', ax = envAxis();
+    const path = (pts) => { g.beginPath(); pts.forEach(([t, v], i) => { if (i) g.lineTo(envX(t, ax, w), envY(v, h)); else g.moveTo(envX(t, ax, w), envY(v, h)); }); };
+    path(envShape(other, ax).pts); g.strokeStyle = 'rgba(' + ENV_RGB[other] + ',.55)'; g.lineWidth = 1.3; g.setLineDash([4, 4]); g.stroke(); g.setLineDash([]);
+    const act = envShape(k, ax), last = act.pts[act.pts.length - 1];
+    path(act.pts); g.strokeStyle = acc; g.lineWidth = 2.2; g.stroke();
+    g.lineTo(envX(last[0], ax, w), envY(0, h)); g.lineTo(envX(0, ax, w), envY(0, h)); g.closePath(); g.fillStyle = fillGrad(g, h, acc, 0.45); g.fill();
+    act.nodes.forEach(([t, v]) => dot(g, envX(t, ax, w), envY(v, h), acc, 5.5));
+  }
+  function initEnvDrag() {
+    dragGraph('engEnv', (p) => {
+      const ax = envAxis(), nodes = envShape(curEnv(), ax).nodes;
+      let node = -1, best = 22;                              // only a node that is actually hit moves
+      nodes.forEach(([t, v], i) => { const d = Math.hypot(envX(t, ax, p.w) - p.x, envY(v, p.h) - p.y); if (d < best) { best = d; node = i; } });
+      if (node < 0) return false;
+      envDrag = { node, gate: ax.gate, T: ax.T };
+      return true;
+    }, (p) => {
+      if (!envDrag) return;
+      const k = curEnv(), ids = ENV_IDS[k], v = envVals(k);
+      const t = Math.max(0, Math.min(1, (p.x - 8) / (p.w - 16))) * envDrag.T;
+      if (envDrag.node === 0) setSlider(ids.A, t);
+      else if (envDrag.node === 1) { setSlider(ids.D, t - v.A); setSlider(ids.S, Math.max(0, Math.min(1, (p.h - 9 - p.y) / (p.h - 18))) * 100); }
+      else setSlider(ids.R, Math.max(0, t - envDrag.gate));
+    }, () => { const ids = ENV_IDS[curEnv()]; envDrag = null; commit([ids.A, ids.D, ids.S, ids.R]); });
+  }
+  function initEnvTabs() {
+    const tabs = $('engEnvTabs'), card = $('engEnvCard'); if (!tabs || !card || !tabs.addEventListener) return;
+    tabs.addEventListener('click', (e) => {
+      const b = e.target.closest && e.target.closest('button[data-env]'); if (!b) return;
+      card.dataset.env = b.dataset.env;
+      [...tabs.children].forEach((x) => x.classList.toggle('on', x === b));
+      const amp = $('engEnvAmp'), filt = $('engEnvFilt');
+      if (amp) amp.hidden = b.dataset.env !== 'amp';
+      if (filt) filt.hidden = b.dataset.env !== 'filt';
+      schedule();
+    });
+  }
+
+  // ---- LFOs: tabs and card state; the curve editor itself is lfo-editor.js ----
+  const LFO = {
+    1: { on: 'synL1On', shape: 'synL1Shape', sync: 'synL1Sync', rate: 'synLfoRate' },
+    2: { on: 'synL2On', shape: 'synL2Shape', sync: 'synL2Sync', rate: 'synL2Rate' }
+  };
+  const LFO_ICON = ['M1 7 Q9 -6 17 7 T33 7', 'M1 12 L9 2 L17 12 L25 2 L33 12', 'M1 12 L10 2 L10 12 L19 2 L19 12 L28 2 L28 12 L33 6', 'M1 2 H10 V12 H20 V2 H30 V12 H33', 'M1 9 H7 V4 H13 V11 H19 V6 H25 V10 H31 V3 H33'];
+  const curLfo = () => { const c = $('engLfoCard'); return +((c && c.dataset && c.dataset.lfo) || 1); };
+  // Everything of the LFO card that depends on values (presets and state restore set them without events).
+  function syncLfoUi() {
+    const card = $('engLfoCard'); if (!card || !card.querySelectorAll) return;
+    const n = curLfo();
+    card.classList.toggle('off', !on(LFO[n].on));
+    card.querySelectorAll('.ev-lfoset').forEach((x) => { x.hidden = +x.dataset.set !== n; });
+    card.querySelectorAll('.ev-lfotabs button').forEach((b) => {
+      const k = +b.dataset.lfo;
+      b.classList.toggle('on', k === n);
+      b.classList.toggle('off', !on(LFO[k].on));
+      const p = b.querySelector('path'); if (p) p.setAttribute('d', LFO_ICON[num(LFO[k].shape)] || LFO_ICON[0]);
+    });
+    [1, 2].forEach((k) => ['Trig', 'Shape', 'Sync'].forEach((part) => { const e = $('synL' + k + part); if (e) e.hidden = k !== n; }));
+    [1, 2].forEach((k) => { const r = $(LFO[k].rate), box = r && r.closest && r.closest('.ctrl'); if (box) box.classList.toggle('locked', num(LFO[k].sync) !== 0); });
+  }
+  function initLfoUi() {
+    const card = $('engLfoCard'), tabs = $('engLfoTabs');
+    if (!card || !tabs || !tabs.addEventListener) return;
+    tabs.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('button[data-lfo]'); if (!b) return; card.dataset.lfo = b.dataset.lfo; schedule(); });
+  }
+
+  // Wavetable controls (table select, morph knobs) are dimmed while no oscillator plays a wavetable.
+  function syncWavetable() {
+    const t = $('synWtSet'), card = t && t.closest && t.closest('.ev-oscs');
+    if (card) card.classList.toggle('no-wt', num('synOsc1') !== 5 && num('synOsc2') !== 5);
+  }
+
+  // Pulse row: Width needs a pulse oscillator; PWM and Rate also move the morph position of a wavetable.
+  function syncPulse() {
+    const w = $('synPulseW'), row = w && w.closest && w.closest('.ev-osc');
+    if (!row) return;
+    const waves = [num('synOsc1'), num('synOsc2')];
+    row.classList.toggle('no-pulse', !waves.includes(4));
+    row.classList.toggle('no-pwm', !waves.includes(4) && !waves.includes(5));
+  }
+
+  // An effect that is switched off stays open and editable, only dimmed.
+  function syncFxSwitches() {
+    if (!document.querySelectorAll) return;
+    document.querySelectorAll('.ev-fxgrp').forEach((g) => { const sw = g.querySelector('.ev-fxsw input'); if (sw) g.classList.toggle('off', !sw.checked); });
+  }
+
+  // ---- Live push: while a control is moved the engine gets the values (at most every 60 ms), so a running block or song follows ----
+  let liveTimer = 0;
+  function pushLive() {
+    if (liveTimer) return;
+    liveTimer = setTimeout(() => {
+      liveTimer = 0;
+      try {
+        if (typeof pushSynthParams === 'function') pushSynthParams();
+        if (typeof pushFxParams === 'function') pushFxParams();
+      } catch (_) {}
+    }, 60);
+  }
+  function isControl(t) { return t && (t.tagName === 'SELECT' || (t.tagName === 'INPUT' && (t.type === 'range' || t.type === 'checkbox'))); }
+
+  function drawAll() {
+    scheduled = false;
+    const sec = $('synthSection');
+    if (!sec || sec.hidden) return;
+    syncWavetable(); syncPulse(); syncLfoUi(); syncFxSwitches();
+    drawVcf(); drawF2(); drawEnv(); if (window.lfoEditorDraw) window.lfoEditorDraw();
+  }
+  function schedule() { if (scheduled) return; scheduled = true; requestAnimationFrame(drawAll); }
+
+  window.engineViewInit = function () {
+    const sec = $('synthSection'); if (!sec || !sec.addEventListener) return;
+    // capture: the knobs send 'input' events that do not bubble
+    sec.addEventListener('input', (e) => { schedule(); if (isControl(e.target)) pushLive(); }, true);
+    sec.addEventListener('change', (e) => { schedule(); if (isControl(e.target)) pushLive(); }, true);
+    window.addEventListener('resize', schedule);
+    if (typeof ResizeObserver === 'function') {
+      const ro = new ResizeObserver(schedule);
+      CANVASES.forEach((id) => { const c = $(id); if (c) ro.observe(c); });
+    }
+    // State restore sets values without events: hook the knob refresh registry (knobs.js).
+    if (window.knobRefresh) {
+      Object.keys(window.knobRefresh).forEach((id) => {
+        const f = window.knobRefresh[id];
+        window.knobRefresh[id] = function () { f(); schedule(); };
+      });
+    }
+    initFilterDrag(); initEnvDrag(); initEnvTabs(); initLfoUi();
+    if (window.lfoEditorInit) window.lfoEditorInit();
+    schedule();
+  };
+  window.engineViewRedraw = schedule;
+})();

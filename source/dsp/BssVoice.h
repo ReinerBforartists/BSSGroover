@@ -1,0 +1,1295 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Reiner Prokein
+#pragma once
+
+#include <atomic>
+#include <cmath>
+#include <cstddef>
+#include <mutex>
+#include <vector>
+
+#include "MoogLadder.h"
+#include "Svf.h"
+#include "SynthParams.h"
+#include "Wavetable.h"
+
+namespace bss {
+
+// One note voice of the internal synth, a small virtual-analogue engine:
+//
+//   osc 1 + osc 2 + sub + noise > ring modulator > drive > ladder VCF > filter 2 > amp envelope > out
+//
+// The cutoff follows the filter envelope, the LFOs, the key and the velocity. The oscillators read band-limited
+// wavetables (only harmonics below Nyquist), so bright settings do not alias.
+
+class BssVoice
+{
+public:
+  BssVoice() { WavetableBank::Get(); CurvePow(0.5); SeedDrift(); }   // build all wavetables now (UI/constructor thread), not at the first note on the audio thread
+
+  // Tempo for the tempo-synced LFOs (audio thread, once per block).
+  void SetTempo(double bpm) { mLiveBpm.store(bpm > 0.0 ? bpm : 120.0, std::memory_order_relaxed); }
+
+  // Replaces the voice parameters (UI thread). A sounding note takes them over in Process() (ApplyLive); cutoff,
+  // resonance and drive additionally have lock-free live values. Unison voice count, glide times and the amp and filter
+  // attack apply from the next note on.
+  void SetParams(const SynthParams& p)
+  {
+    std::lock_guard<std::mutex> lock(mParamMutex);
+    mParams = p;
+    mVersion.fetch_add(1, std::memory_order_release);
+    const double maxCut = mSampleRate * 0.45;
+    mLiveCutoff.store(p.cutoffHz < 30.0 ? 30.0 : (p.cutoffHz > maxCut ? maxCut : p.cutoffHz), std::memory_order_relaxed);
+    mLiveResonance.store(p.resonance < 0.0 ? 0.0 : (p.resonance > 1.6 ? 1.6 : p.resonance), std::memory_order_relaxed);
+    mLiveDrive.store(p.drive > 0.5 ? p.drive : 0.5, std::memory_order_relaxed);
+    // Live pitch: publish the desired transpose; the audio thread applies it in ApplyPendingRetune()
+    // (Process), so table rebuilds never race with the audio thread's reads.
+    mDesiredPitchSemi.store(p.pitchSemi, std::memory_order_relaxed);
+  }
+
+  void SetSampleRate(double sampleRate)
+  {
+    mSampleRate = sampleRate > 0.0 ? sampleRate : 44100.0;
+    // Phase increments depend on the rate; recompute from the stored frequency so a
+    // running note keeps its pitch after a host rate change.
+    if (mSamplesSinceTrigger >= 0)
+    {
+      mOsc1Inc = mFreq / mSampleRate;
+      mOsc2Inc = mFreq * mOsc2Ratio / mSampleRate;
+      mSubInc  = (mSubOn ? mFreq * mSubRatio : 0.0) / mSampleRate;
+    }
+  }
+
+  // Applies a pending live-pitch change (requested via SetParams) on the audio thread: rebuilds the
+  // band-limited tables at the new frequency and updates the phase increments — phases are kept, so
+  // the pitch jumps like an analog VCO and the waveform stays continuous (no click). No-op when
+  // nothing is pending. Public so test harnesses can force it deterministically.
+  void ApplyPendingRetune()
+  {
+    const int want = mDesiredPitchSemi.load(std::memory_order_relaxed);
+    if (want == mPitchSemi) return;
+    if (!IsActive()) { mPitchSemi = want; return; }   // idle: just remember it for the next Trigger()
+    const double sr = mSampleRate;
+    const SynthParams& p = TakeParams();
+    mFreq = 440.0 * std::pow(2.0, (mBaseMidi - 69 + want) / 12.0);
+    const WavetableBank& bank = WavetableBank::Get();
+    mTab1 = bank.For(p.osc1Wave, mFreq, sr);
+    mTab2 = bank.For(p.osc2Wave, mFreq * mOsc2Ratio, sr);
+    mTab3 = mSubOn ? bank.For(p.subWave, mFreq * mSubRatio, sr) : nullptr;
+    mWtLvl1 = WtBank::LevelFor(mFreq, sr); mWtLvl2 = WtBank::LevelFor(mFreq * mOsc2Ratio, sr);
+    mOsc1Inc = std::min(0.49, mFreq / sr);
+    mOsc2Inc = std::min(0.49, (mFreq * mOsc2Ratio) / sr);
+    mSubInc  = mSubOn ? std::min(0.49, (mFreq * mSubRatio) / sr) : 0.0;
+    mPitchSemi = want;
+  }
+
+  // midi: 0-131; velocity01: 0..1; durSec: note length in seconds; masterVol: 0..1 (UI VOL knob).
+  // glideFromMidi: previous note of the playing line (>= 0) for portamento when SynthParams::glideMs > 0.
+  void Trigger(int midi, double velocity01, double durSec, double masterVol, int glideFromMidi = -1, bool slide = false)
+  {
+    if (midi < 0) midi = 0;
+    if (midi > 131) midi = 131;   // 128..131: top of the Engine keyboard
+
+    const SynthParams& p = TakeParams();
+    const double sr = mSampleRate;
+    mSeenVersion = mTakenVersion;
+    mVelocity = velocity01;
+    mNoteMidi = midi;
+    mRampCount = 0; mSwapLeft = 0; mSwapDown = false; mEnvFixLeft = 0;
+
+    // The oscillators run free: first bring them up to date for the silent time since the last note (with the old pitch).
+    const long long pause = mIdleSamples;
+    if (mIdleSamples > 0) { AdvancePhases(mIdleSamples); mIdleSamples = 0; }
+
+    // A note on a voice that is still sounding takes over from the current levels. The filters keep their state then, and in
+    // mono also across pauses; a silent poly voice starts with fresh filters.
+    const bool sounding = IsActive();
+    const bool keepFilter = mPrimed && (sounding || p.mono);
+    double ampNow = 0.0, fenvNow = 0.0;
+    if (sounding)
+    {
+      ampNow = AmpAt(mSamplesSinceTrigger);
+      if (mChokeLeft >= 0) ampNow *= (double)mChokeLeft / (double)mChokeLen;
+      fenvNow = FEnvAt(mSamplesSinceTrigger);
+    }
+
+    // Global transpose (live pitch knob): applied to the base note; mBaseMidi is kept so a later
+    // live retune (ApplyPendingRetune) can rebuild from the same base.
+    mBaseMidi = midi;
+    mPitchSemi = p.pitchSemi;
+    mDesiredPitchSemi.store(p.pitchSemi, std::memory_order_relaxed);   // no redundant rebuild after this trigger
+    mFreq = 440.0 * std::pow(2.0, (midi - 69 + p.pitchSemi) / 12.0);
+    mOsc2Ratio = std::pow(2.0, p.osc2DetuneCents / 1200.0);
+
+    // Band-limited wavetables for the three oscillators (rebuilt per note: frequency-dependent).
+    const WavetableBank& bank = WavetableBank::Get();
+    mTab1 = bank.For(p.osc1Wave, mFreq, sr);
+    mTab2 = bank.For(p.osc2Wave, mFreq * mOsc2Ratio, sr);
+    mSubOn = p.subOn;
+    mSubRatio = std::pow(2.0, p.subOctave < -2 ? -2 : (p.subOctave > 1 ? 1 : p.subOctave));
+    mTab3 = mSubOn ? bank.For(p.subWave, mFreq * mSubRatio, sr) : nullptr;
+    mWtLvl1 = WtBank::LevelFor(mFreq, sr); mWtLvl2 = WtBank::LevelFor(mFreq * mOsc2Ratio, sr);
+
+    mOsc1Inc = std::min(0.49, mFreq / sr);
+    mOsc2Inc = std::min(0.49, (mFreq * mOsc2Ratio) / sr);
+    mSubInc  = mSubOn ? std::min(0.49, (mFreq * mSubRatio) / sr) : 0.0;
+    SetupP2(p, midi, velocity01, sr, glideFromMidi, slide, keepFilter);
+    SetupDrift(p.drift, pause, sr);
+
+    mLfoInc = p.lfoOn ? std::min(0.49, p.lfoRateHz / sr) : 0.0;
+    // LFO phase keeps running across triggers so pads do not reset their drift.
+
+    mOsc1Lvl = Clamp01(p.osc1Level);
+    mOsc2Lvl = Clamp01(p.osc2Level);
+    mSubLvl  = Clamp01(p.subLevel);
+    mDrive   = p.drive > 0.5 ? p.drive : 0.5;
+    mResonance = p.resonance < 0.0 ? 0.0 : (p.resonance > 1.6 ? 1.6 : p.resonance);   // ~0..1 sings; >~1.2 self-osc
+    mCutoff  = p.cutoffHz < 30.0 ? 30.0 : (p.cutoffHz > sr * 0.45 ? sr * 0.45 : p.cutoffHz);
+    mFEnvAmtSemi = p.fEnvAmtSemi;
+    mLfoCents    = p.lfoOn ? p.lfoCents : 0.0;
+
+    const double vel = velocity01 < 0.0 ? 0.0 : (velocity01 > 1.0 ? 1.0 : velocity01);
+    const double vol = masterVol < 0.0 ? 0.0 : (masterVol > 1.0 ? 1.0 : masterVol);
+    mPeak = 0.25 * vel * vol;   // headroom for the polyphonic mix
+
+    // --- Envelope breakpoints (sample indices). The note EVENT lasts mDurSamples; the release
+    // tail (mRelTailN) plays BEYOND it, so a held pad keeps sounding after note-off. ---
+    const int D = static_cast<int>(std::llround(std::max(durSec, 0.03) * sr));
+    mDurSamples = D < 4 ? 4 : D;
+
+    mAttN = MsToSamples(p.aAttackMs, sr);
+    if (ampNow > 0.0) mAttN = std::max(mAttN, MsToSamples(1.0, sr));   // from a sounding level: never a step
+    mAttExp = std::pow(4.0, p.aAttackCurve < -1.0 ? -1.0 : (p.aAttackCurve > 1.0 ? 1.0 : p.aAttackCurve));
+    mAttStart = ampNow;
+    mFStart = fenvNow;
+    mRelTailN = MsToSamples(p.aReleaseMs, sr);
+    if (mRelTailN < 1) mRelTailN = 1;   // always a tiny fade-out, never a hard click
+    mTotalSamples = mDurSamples + mRelTailN;
+    mDecN = MsToSamples(p.aDecayMs, sr);
+    mAmpSustain = Clamp01(p.aSustain);
+    // Attack and decay keep their set times. A note that ends earlier releases from the level reached by then.
+    mRelStartLevel = AmpHold(mDurSamples);
+
+    mFAttN = MsToSamples(p.fEnvAttackMs, sr);
+    mFDecN = MsToSamples(p.fEnvDecayMs, sr);
+    mFSustain = Clamp01(p.fEnvSustain);
+
+    mFilterR.SetSampleRate(sr);
+    mFilter.SetSampleRate(sr);
+    if (!keepFilter) { mFilter.Reset(); mFilterR.Reset(); }
+    mFilter.SetCutoffHz(mCutoff);
+    mFilter.SetResonance(mResonance);
+    mFilterR.SetCutoffHz(mCutoff);
+    mFilterR.SetResonance(mResonance);
+    mCutNow = mLiveCutoff.load(std::memory_order_relaxed);
+    mResNow = mLiveResonance.load(std::memory_order_relaxed);
+    mDriveNow = mLiveDrive.load(std::memory_order_relaxed);
+    mSamplesSinceTrigger = 0;
+    mCtlTick = 0;
+    mChokeLeft = -1;
+    mPrimed = true;
+    mLfoRunsIdle = p.mono;
+    mDetuneCents = p.osc2DetuneCents;
+    mKeyTrackNow = Clamp01(p.keyTrack); mVelCutNow = p.velToCutoffSemi;
+    mUniDetNow = p.unisonDetuneCents < 0.0 ? 0.0 : p.unisonDetuneCents; mUniSpreadNow = Clamp01(p.unisonSpread);
+    mShape = ShapeOf(p);
+  }
+  // Keyboard (held) note: sounds until Release() is called. Delegates to Trigger() with a
+  // very long event, so attack/decay/sustain run naturally and the voice simply keeps its
+  // sustain level indefinitely instead of dying at the end of a sequencer event.
+  void TriggerHeld(int midi, double velocity01, double masterVol, int glideFromMidi = -1)
+  {
+    Trigger(midi, velocity01, kHeldNoteDurSec, masterVol, glideFromMidi);
+  }
+
+  // Legato: the sounding note moves to another key. Envelopes, phases, filter and velocity carry on; with a glide time
+  // the pitch slides there.
+  void MoveTo(int midi, int glideFromMidi)
+  {
+    if (!IsActive()) return;
+    midi = midi < 0 ? 0 : (midi > 131 ? 131 : midi);
+    const SynthParams& p = TakeParams();
+    const double sr = mSampleRate;
+    const double fromLog = mGliding ? mLogCur : std::log2(mFreq);
+    if (p.keyTrack > 0.0) mKeyVelMul *= Pow2(Clamp01(p.keyTrack) * (midi - mBaseMidi) / 12.0);
+    mBaseMidi = mNoteMidi = midi;
+    mFreq = 440.0 * std::pow(2.0, (midi - 69 + mPitchSemi) / 12.0);
+    const WavetableBank& bank = WavetableBank::Get();
+    mTab1 = bank.For(p.osc1Wave, mFreq, sr);
+    mTab2 = bank.For(p.osc2Wave, mFreq * mOsc2Ratio, sr);
+    if (mSubOn) mTab3 = bank.For(p.subWave, mFreq * mSubRatio, sr);
+    mWtLvl1 = WtBank::LevelFor(mFreq, sr); mWtLvl2 = WtBank::LevelFor(mFreq * mOsc2Ratio, sr);
+    mLogTgt = std::log2(mFreq);
+    mGliding = p.glideMs > 0.0 && glideFromMidi >= 0;
+    if (mGliding)
+    {
+      mLogCur = fromLog;
+      mGlideK = 1.0 - std::exp(-1.0 / std::max(1.0, p.glideMs * 0.001 * sr / 3.0));
+    }
+    else
+    {
+      mOsc1Inc = std::min(0.49, mFreq / sr);
+      mOsc2Inc = std::min(0.49, (mFreq * mOsc2Ratio) / sr);
+      mSubInc  = mSubOn ? std::min(0.49, (mFreq * mSubRatio) / sr) : 0.0;
+    }
+  }
+
+  // Performance controllers (audio thread): pitch bend in semitones, modulation wheel and channel pressure 0..1.
+  // The wheel adds vibrato, pressure opens the filter. They are approached smoothly.
+  void SetBend(double semitones) { mBendTarget = semitones; }
+  void SetModWheel(double v) { mWheelTarget = Clamp01(v); }
+  void SetPressure(double v) { mPressTarget = Clamp01(v); }
+
+  // Ends a held note now: the voice stays alive for mRelTailN more samples and fades from
+  // its current level (attack/decay/sustain, whichever it was in) down to zero.
+  void Release()
+  {
+    if (mSamplesSinceTrigger < 0 || mSamplesSinceTrigger >= mTotalSamples) return;   // idle or already done
+    if (mVersion.load(std::memory_order_acquire) != mSeenVersion) TakeLive();   // a release time set just before
+    const int now = mSamplesSinceTrigger;
+    mRelStartLevel = AmpAt(now);   // level at the moment of release, pre-tail formula
+    mDurSamples = now < 1 ? 1 : now;
+    mTotalSamples = mDurSamples + mRelTailN;
+  }
+
+  // Mono mode: cuts the voice with a short fade (kChokeMs) on top of whatever its envelopes are doing, so no click.
+  // A voice that has not rendered a sample yet (second note at the same sample) is silenced at once.
+  void Choke()
+  {
+    if (!IsActive() || mChokeLeft >= 0) return;
+    if (mSamplesSinceTrigger == 0) { mTotalSamples = 0; return; }
+    mChokeLen = std::max(1, MsToSamples(kChokeMs, mSampleRate));
+    mChokeLeft = mChokeLen;
+  }
+
+  bool IsActive() const { return mSamplesSinceTrigger >= 0 && mSamplesSinceTrigger < mTotalSamples; }
+
+  // Fraction of the note already played (0..1). Voice stealing uses this to cut the note that is
+  // closest to its natural end, so a young drone never gets killed by a new short pluck.
+  double ProgressFrac() const
+  {
+    if (mTotalSamples <= 0) return 1.0;
+    const double p = (double)mSamplesSinceTrigger / (double)mTotalSamples;
+    return p < 0.0 ? 0.0 : (p > 1.0 ? 1.0 : p);
+  }
+
+  // Test support: the next Trigger() starts without carried-over phases, filter state and level. LFOs and noise generator
+  // keep running.
+  void ForgetCarriedState()
+  {
+    mOsc1Phase = mOsc2Phase = mSubPhase = 0.0;
+    mUniSeeded = 0; mIdleSamples = 0; mPrimed = false; mSamplesSinceTrigger = -1; mChokeLeft = -1;
+  }
+
+  // Oscillator phase 0..1 (test harness). osc: 0 = osc1, 1 = osc2, 2 = sub; unisonVoice >= 0 picks a unison copy.
+  double OscPhase(int osc, int unisonVoice = -1) const
+  {
+    if (osc == 2) return mSubPhase;
+    if (unisonVoice >= 0) return osc == 0 ? mPh1[unisonVoice] : mPh2[unisonVoice];
+    return osc == 0 ? mOsc1Phase : mOsc2Phase;
+  }
+
+  // LFO phase 0..1 (test harness). lfo: 1 or 2.
+  double LfoPhase(int lfo) const { return lfo == 2 ? mLfo2Phase : mLfoPhase; }
+
+  // Adds this voice's next nFrames samples into out[] (mono). Non-const: oscillator phases,
+  // the ladder states, the LFO phase and the note position all advance per rendered sample.
+  void Process(double* out, int nFrames) { Render(out, nullptr, nFrames); }
+
+  // Stereo render (unison voices spread over L/R when unisonVoices > 1; otherwise L == R). Adds into both buffers.
+  void ProcessStereo(double* outL, double* outR, int nFrames) { Render(outL, outR, nFrames); }
+
+private:
+  static double Pow2(double x) { return std::exp2(x); }
+
+  double OscRead(const std::vector<double>& tab, double ph, bool pulse, double w) const
+  {
+    if (!pulse) return TabRead(tab, ph);
+    double p2 = ph + w; if (p2 >= 1.0) p2 -= 1.0;
+    const double a = std::max(2.0 * w, 2.0 * (1.0 - w));
+    return (TabRead(tab, ph) - TabRead(tab, p2)) / a;
+  }
+
+  // Oscillator reads: wavetable oscillators morph with the PWM modulation (pw - centre width).
+  double Osc1(double ph, double pw) const
+  {
+    if (mW1Wt) return WtBank::Get().Read(mWtSet, mWtLvl1, mWt1Pos + (pw - mPulseW) * 2.0, ph);
+    return OscRead(*mTab1, ph, mW1Pulse, pw);
+  }
+  double Osc2(double ph, double pw) const
+  {
+    if (mW2Wt) return WtBank::Get().Read(mWtSet, mWtLvl2, mWt2Pos + (pw - mPulseW) * 2.0, ph);
+    return OscRead(*mTab2, ph, mW2Pulse, pw);
+  }
+  double mKeyVelMulTmp(int midi, double velocity01, const SynthParams& p) const
+  {
+    double m = 1.0;
+    if (p.keyTrack > 0.0) m *= Pow2(Clamp01(p.keyTrack) * (midi - 60) / 12.0);
+    if (p.velToCutoffSemi != 0.0) m *= Pow2(p.velToCutoffSemi * (velocity01 - 0.79) / 12.0);
+    return m;
+  }
+
+  static double Frac(double x) { return x - std::floor(x); }
+
+  // Moves one oscillator pair n samples ahead at its own increments, with the same hard-sync rule as the render loop.
+  void AdvancePair(double& ph1, double& ph2, double inc1, double inc2, double n) const
+  {
+    const double end1 = ph1 + n * inc1;
+    const double new1 = Frac(end1);
+    if (mSync && end1 >= 1.0 && inc1 > 0.0)
+      ph2 = Frac((std::floor(new1 / inc1) + 1.0) * inc2);   // restarted at osc1's last wrap, running since then
+    else
+      ph2 = Frac(ph2 + n * inc2);
+    ph1 = new1;
+  }
+
+  // Free running: all oscillators of the last note n samples ahead (each unison copy at its own detuned increment).
+  void AdvancePhases(long long samples)
+  {
+    const double n = static_cast<double>(samples);
+    if (mUni > 1)
+      for (int u = 0; u < mUni; ++u) AdvancePair(mPh1[u], mPh2[u], mOsc1Inc * mUniRatio[u], mOsc2Inc * mUniRatio[u], n);
+    else
+      AdvancePair(mOsc1Phase, mOsc2Phase, mOsc1Inc, mOsc2Inc, n);
+    if (mSubOn) mSubPhase = Frac(mSubPhase + n * mSubInc);
+  }
+
+  // One sample of the glide: exponential approach in the log-frequency domain.
+  void StepGlide()
+  {
+    mLogCur += (mLogTgt - mLogCur) * mGlideK;
+    if (std::fabs(mLogTgt - mLogCur) < 1e-5) { mLogCur = mLogTgt; mGliding = false; }
+    const double f = std::exp2(mLogCur);
+    mOsc1Inc = std::min(0.49, f / mSampleRate);
+    mOsc2Inc = std::min(0.49, (f * mOsc2Ratio) / mSampleRate);
+    mSubInc  = mSubOn ? std::min(0.49, (f * mSubRatio) / mSampleRate) : 0.0;
+  }
+
+  // Moves one LFO n samples ahead while the voice is silent (same rate rule as in Render).
+  void AdvanceLfo(double& phase, double& sh, bool on, double beats, double freeInc, int n)
+  {
+    const double bpm = mLiveBpm.load(std::memory_order_relaxed);
+    const double inc = beats > 0.0 ? std::min(0.49, (bpm / 60.0) / (beats * mSampleRate)) : freeInc;
+    if (!on || inc <= 0.0) return;
+    const double end = phase + inc * n;
+    if (end >= 1.0) sh = NextNoise();   // sample & hold: a new cycle has started
+    phase = end - std::floor(end);
+  }
+
+  // The voice is silent for n samples. Nothing is rendered: the time is only counted and applied at the next note start.
+  // An unfinished glide changes the pitch on the way, so it is followed sample by sample until it has arrived.
+  // In mono mode the LFOs keep running through the silence (mLfoRunsIdle), so a slow sweep continues across the whole sequence.
+  void RunIdle(int n)
+  {
+    if (!mPrimed) return;
+    if (mLfoRunsIdle)   // mono: a slow sweep continues across the whole sequence
+    {
+      AdvanceLfo(mLfoPhase, mLfo1Sh, mLfoOn && mMod1.trig == kLfoFree, mLfo1Beats, mLfoInc, n);
+      AdvanceLfo(mLfo2Phase, mLfo2Sh, mLfo2On && mMod2.trig == kLfoFree, mLfo2Beats, mLfo2Inc, n);
+    }
+    while (n > 0 && mGliding) { StepGlide(); AdvancePhases(1); --n; }
+    mIdleSamples += n;
+  }
+
+  // Per-note setup: unison layout, pulse/PWM, noise, glide, filter mode, key tracking, velocity.
+  // keepFilter: the filters run on (see Trigger).
+  void SetupP2(const SynthParams& p, int midi, double velocity01, double sr, int glideFromMidi, bool slide, bool keepFilter)
+  {
+    mUni = p.unisonVoices < 1 ? 1 : (p.unisonVoices > 7 ? 7 : p.unisonVoices);
+    const double det = p.unisonDetuneCents < 0.0 ? 0.0 : p.unisonDetuneCents;
+    const double spread = Clamp01(p.unisonSpread);
+    for (int u = 0; u < 7; ++u) { mUniRatio[u] = 1.0; mUniGL[u] = mUniGR[u] = 1.0; }
+    for (int u = 0; u < mUni && mUni > 1; ++u)
+    {
+      const double pos = 2.0 * u / (mUni - 1) - 1.0;                  // -1 .. +1
+      mUniRatio[u] = std::pow(2.0, pos * det / 1200.0);
+      const double th = (pos * spread + 1.0) * kPi / 4.0;               // equal-power pan, centre = unity per channel
+      mUniGL[u] = std::cos(th) * 1.41421356237;
+      mUniGR[u] = std::sin(th) * 1.41421356237;
+    }
+    mUniNorm = mUni > 1 ? 1.0 / std::sqrt((double)mUni) : 1.0;
+    // A unison copy starts at a random phase the first time it is used, then runs free: coherent starts add up to a click-like
+    // onset peak (+6..10 dB) that then collapses within ~30 ms as the detuned voices drift apart.
+    if (mUni > 1) for (; mUniSeeded < mUni; ++mUniSeeded) { mPh1[mUniSeeded] = 0.5 + 0.5 * NextNoise(); mPh2[mUniSeeded] = 0.5 + 0.5 * NextNoise(); }
+    mW1Pulse = (p.osc1Wave == kPulse); mW2Pulse = (p.osc2Wave == kPulse);
+    mW1Wt = (p.osc1Wave == kWavetable); mW2Wt = (p.osc2Wave == kWavetable);
+    mWtSet = p.wtSet < 0 ? 0 : (p.wtSet >= kWtSets ? kWtSets - 1 : p.wtSet);
+    mWt1Pos = Clamp01(p.osc1WtPos); mWt2Pos = Clamp01(p.osc2WtPos);
+    mF2Mode = (p.filter2Mode >= 1 && p.filter2Mode <= 4) ? p.filter2Mode : 0;
+    mF2Parallel = p.filter2Parallel;
+    mF2Hz = p.filter2Hz < 30.0 ? 30.0 : (p.filter2Hz > 16000.0 ? 16000.0 : p.filter2Hz);
+    mF2Reso = Clamp01(p.filter2Reso); mF2Follow = Clamp01(p.filter2Follow);
+    mSvfL.SetSampleRate(sr); mSvfR.SetSampleRate(sr); if (!keepFilter) { mSvfL.Reset(); mSvfR.Reset(); }
+    mSvfL.Set(mF2Hz * mKeyVelMulTmp(midi, velocity01, p), mF2Reso); mSvfR.Set(mF2Hz * mKeyVelMulTmp(midi, velocity01, p), mF2Reso);
+    mPulseW = p.pulseWidth < 0.05 ? 0.05 : (p.pulseWidth > 0.95 ? 0.95 : p.pulseWidth);
+    mPwmDepth = p.pwmDepth < 0.0 ? 0.0 : (p.pwmDepth > 0.45 ? 0.45 : p.pwmDepth);
+    mPwmInc = std::min(0.49, std::max(0.0, p.pwmRateHz) / sr);
+    mNoiseLvl = Clamp01(p.noiseLevel) * 0.5;
+    mNoiseType = (p.noiseType >= 0 && p.noiseType <= 3) ? p.noiseType : 0;
+    // The noise sources (generator and colour filters) run on from note to note.
+    if (mNoiseState == 0) mNoiseState = 0x9E3779B9u;
+    mSync = p.oscSync;
+    mFilterMode = p.filterMode < 0 ? 0 : (p.filterMode > 3 ? 3 : p.filterMode);
+    mKeyVelMul = 1.0;
+    if (p.keyTrack > 0.0) mKeyVelMul *= Pow2(Clamp01(p.keyTrack) * (midi - 60) / 12.0);
+    if (p.velToCutoffSemi != 0.0) mKeyVelMul *= Pow2(p.velToCutoffSemi * (velocity01 - 0.79) / 12.0);
+    // glide
+    mGliding = false;
+    mLogTgt = std::log2(mFreq);
+    const double glideTime = slide ? p.slideMs : p.glideMs;   // a note marked "slide" always glides, whatever the global glide is
+    if (glideTime > 0.0 && glideFromMidi >= 0 && glideFromMidi != midi)
+    {
+      mLogCur = std::log2(440.0 * std::pow(2.0, (glideFromMidi - 69 + p.pitchSemi) / 12.0));
+      const double tau = std::max(1.0, glideTime * 0.001 * sr / 3.0);
+      mGlideK = 1.0 - std::exp(-1.0 / tau);
+      mGliding = true;
+    }
+    // --- Modulation ---
+    mLfoOn = p.lfoOn;
+    mLfo1Shape = p.lfo1Shape < 0 ? 0 : (p.lfo1Shape > 4 ? 4 : p.lfo1Shape);
+    mLfo1Beats = LfoSyncBeats(p.lfo1SyncDiv);
+    mLfo1FadeN = MsToSamples(p.lfo1FadeInMs, sr);
+    mLfo1Pitch = p.lfo1PitchCents; mLfo1Amp = Clamp01(p.lfo1AmpDepth); mLfo1Pwm = p.lfo1PwmDepth;
+    mLfo2On = p.lfo2On;
+    mLfo2Inc = std::min(0.49, std::max(0.0, p.lfo2RateHz) / sr);
+    mLfo2Shape = p.lfo2Shape < 0 ? 0 : (p.lfo2Shape > 4 ? 4 : p.lfo2Shape);
+    mLfo2Beats = LfoSyncBeats(p.lfo2SyncDiv);
+    mLfo2FadeN = MsToSamples(p.lfo2FadeInMs, sr);
+    mLfo2Cut = p.lfo2CutoffCents; mLfo2Pitch = p.lfo2PitchCents; mLfo2Amp = Clamp01(p.lfo2AmpDepth); mLfo2Pwm = p.lfo2PwmDepth;
+    mFRelN = p.fEnvReleaseMs > 0.0 ? MsToSamples(p.fEnvReleaseMs, sr) : 0;
+    // --- Ring modulator ---
+    mRingMix = Clamp01(p.ringMix);
+    mRingHz = (p.ringHz < 1.0 ? 1.0 : (p.ringHz > 5000.0 ? 5000.0 : p.ringHz)) * std::exp2(p.ringFineCents / 1200.0);
+    mRingFollow = p.ringFollow;
+    // --- LFO free targets ---
+    mHasDest = false;
+    SetSlot(0, p.lfo1DestA, p.lfo1AmtA); SetSlot(1, p.lfo1DestB, p.lfo1AmtB);
+    SetSlot(2, p.lfo2DestA, p.lfo2AmtA); SetSlot(3, p.lfo2DestB, p.lfo2AmtB);
+    for (double& m : mMod) m = 0.0;
+    mPitch2Mul = 1.0;
+    // --- LFO editor ---
+    SetupLfoMod(mMod1, p.lfo1Trig, p.lfo1DelayMs, p.lfo1Smooth, p.lfo1Phase, p.lfo1Curve, sr, keepFilter, mLfoPhase, mLfo1Sh);
+    SetupLfoMod(mMod2, p.lfo2Trig, p.lfo2DelayMs, p.lfo2Smooth, p.lfo2Phase, p.lfo2Curve, sr, keepFilter, mLfo2Phase, mLfo2Sh);
+  }
+
+  void Render(double* L, double* R, int nFrames)
+  {
+    if (!IsActive()) { RunIdle(nFrames); return; }
+    ApplyPendingRetune();   // live pitch: the audio thread applies any pending retune (no race with UI writes)
+    if (mVersion.load(std::memory_order_acquire) != mSeenVersion) TakeLive();
+    const bool stereo = mUni > 1;
+    while (nFrames > 0 && mSamplesSinceTrigger < mTotalSamples)
+    {
+      --nFrames;
+      // --- LFO 1 (original LFO, cutoff drift) and LFO 2: shapes, tempo sync, fade-in, several targets ---
+      const double bpmNow = mLiveBpm.load(std::memory_order_relaxed);
+      double lfoVal = 0.0, l2 = 0.0;
+      {
+        const double inc1 = mLfo1Beats > 0.0 ? std::min(0.49, (bpmNow / 60.0) / (mLfo1Beats * mSampleRate)) : mLfoInc;
+        if (mLfoOn && inc1 > 0.0)
+        {
+          lfoVal = StepLfo(mMod1, mLfo1Shape, mLfo1FadeN, inc1, mLfoPhase, mLfo1Sh);
+        }
+        const double inc2 = mLfo2Beats > 0.0 ? std::min(0.49, (bpmNow / 60.0) / (mLfo2Beats * mSampleRate)) : mLfo2Inc;
+        if (mLfo2On && inc2 > 0.0)
+        {
+          l2 = StepLfo(mMod2, mLfo2Shape, mLfo2FadeN, inc2, mLfo2Phase, mLfo2Sh);
+        }
+      }
+      // pitch factor (1.0 when no pitch modulation), tremolo factor (1.0 when none)
+      double pf = 1.0;
+      if (mLfo1Pitch != 0.0 || mLfo2Pitch != 0.0) pf = std::exp2((mLfo1Pitch * lfoVal + mLfo2Pitch * l2) / 1200.0);
+      if (mBend != 0.0 || mBendTarget != 0.0 || mWheel > 0.0 || mWheelTarget > 0.0) pf *= ControllerPitch();
+      const double ampMul = 1.0 - mLfo1Amp * (0.5 + 0.5 * lfoVal) - mLfo2Amp * (0.5 + 0.5 * l2);
+
+      // --- Effective cutoff: base (LIVE) * key/velocity * env boost * LFO drift. Control rate: recomputed every 8th sample
+      // (5.5 kHz) — envelopes and LFOs are far slower, and the exp2 + envelope evaluation was a top cost per voice and sample. ---
+      if ((mCtlTick++ & 7) == 0)
+      {
+        if (mRampCount > 0) Derive();
+        if (mDrift > 0.0) StepDrift();
+        if (mPress != mPressTarget) Approach(mPress, mPressTarget, kControlSmooth8);
+        if (mHasDest)
+        {
+          for (double& m : mMod) m = 0.0;
+          for (int s = 0; s < 4; ++s) mMod[mSlotDest[s]] += mSlotAmt[s] * (s < 2 ? lfoVal : l2);
+          mPitch2Mul = mMod[kDestPitch2] != 0.0 ? std::exp2(mMod[kDestPitch2]) : 1.0;
+        }
+        double fenv = FEnvAt(mSamplesSinceTrigger);
+        if (mEnvFixLeft > 0) fenv += mFEnvFix * mEnvFixLeft / mEnvFixLen;
+        const double baseCut = mCutNow * mKeyVelMul;
+        double cutoff = baseCut * std::exp2(mFEnvAmtSemi * fenv / 12.0 + (mLfoCents * lfoVal + mLfo2Cut * l2) / 1200.0);
+        if (mPress > 0.0) cutoff *= std::exp2(kPressureOctaves * mPress);
+        if (cutoff < 30.0) cutoff = 30.0;
+        const double maxCutoff = mSampleRate * 0.45;
+        if (cutoff > maxCutoff) cutoff = maxCutoff;
+        mFilter.SetCutoffHz(cutoff);
+        if (stereo) mFilterR.SetCutoffHz(cutoff);
+        if (mF2Mode != 0)
+        {
+          double f2 = mF2Hz * mKeyVelMul;
+          if (mHasDest && mMod[kDestF2Cut] != 0.0) f2 *= std::exp2(4.0 * mMod[kDestF2Cut]);
+          if (mF2Follow > 0.0 && baseCut > 0.0) f2 *= std::pow(cutoff / baseCut, mF2Follow);
+          const double q2 = mHasDest ? Clamp01(mF2Reso + mMod[kDestF2Reso]) : mF2Reso;
+          mSvfL.Set(f2, q2); if (stereo) mSvfR.Set(f2, q2);
+        }
+      }
+
+      if (mGliding) StepGlide();
+      if (mRampCount > 0) StepRamps();
+
+      // --- PWM ---
+      double pw = mPulseW;
+      if ((mW1Pulse || mW2Pulse || mW1Wt || mW2Wt) && (mPwmDepth > 0.0 || mLfo1Pwm != 0.0 || mLfo2Pwm != 0.0))
+      {
+        mPwmPhase += mPwmInc; if (mPwmPhase >= 1.0) mPwmPhase -= 1.0;
+        pw = mPulseW + mPwmDepth * std::sin(2.0 * kPi * mPwmPhase) + mLfo1Pwm * lfoVal + mLfo2Pwm * l2;
+        pw = pw < 0.05 ? 0.05 : (pw > 0.95 ? 0.95 : pw);
+      }
+
+      // Levels with the free LFO targets added (unchanged values while no slot is in use).
+      double lv1 = mOsc1Lvl, lv2 = mOsc2Lvl, lvSub = mSubLvl, lvNoise = mNoiseLvl;
+      if (mHasDest)
+      {
+        lv1 = Clamp01(lv1 + mMod[kDestOsc1]); lv2 = Clamp01(lv2 + mMod[kDestOsc2]); lvSub = Clamp01(lvSub + mMod[kDestSub]);
+        lvNoise = 0.5 * Clamp01(2.0 * lvNoise + mMod[kDestNoise]);
+      }
+      double xL, xR;
+      if (!stereo)
+      {
+        // --- Oscillators (without unison) ---
+        double x = Osc1(mOsc1Phase, pw) * lv1 + Osc2(mOsc2Phase, pw) * lv2;
+        if (mSubOn && mTab3 != nullptr)
+          x += TabRead(*mTab3, mSubPhase) * lvSub;
+        if (lvNoise > 0.0) x += NoiseSample(0) * lvNoise;
+
+        mOsc1Phase += mOsc1Inc * pf * mDriftMul1;
+        if (mOsc1Phase >= 1.0) { mOsc1Phase -= 1.0; if (mSync) mOsc2Phase = 0.0; }
+        mOsc2Phase += mOsc2Inc * pf * mPitch2Mul * mDriftMul2; if (mOsc2Phase >= 1.0) mOsc2Phase -= 1.0;
+        if (mSubOn && mTab3 != nullptr) { mSubPhase += mSubInc * pf * mDriftMul1; if (mSubPhase >= 1.0) mSubPhase -= 1.0; }
+        xL = xR = x;
+      }
+      else
+      {
+        double sumL = 0.0, sumR = 0.0;
+        for (int u = 0; u < mUni; ++u)
+        {
+          const double o = Osc1(mPh1[u], pw) * lv1 + Osc2(mPh2[u], pw) * lv2;
+          sumL += o * mUniGL[u]; sumR += o * mUniGR[u];
+          mPh1[u] += mOsc1Inc * mUniRatio[u] * pf * mDriftMul1;
+          if (mPh1[u] >= 1.0) { mPh1[u] -= 1.0; if (mSync) mPh2[u] = 0.0; }
+          mPh2[u] += mOsc2Inc * mUniRatio[u] * pf * mPitch2Mul * mDriftMul2; if (mPh2[u] >= 1.0) mPh2[u] -= 1.0;
+        }
+        xL = sumL * mUniNorm; xR = sumR * mUniNorm;
+        if (mSubOn && mTab3 != nullptr)
+        {
+          const double sb = TabRead(*mTab3, mSubPhase) * lvSub;
+          xL += sb; xR += sb;
+          mSubPhase += mSubInc * pf * mDriftMul1; if (mSubPhase >= 1.0) mSubPhase -= 1.0;
+        }
+        if (lvNoise > 0.0) { xL += NoiseSample(0) * lvNoise; xR += NoiseSample(1) * lvNoise; }
+      }
+
+      // --- Ring modulator (before the filters). Follow: mRingHz is the carrier at middle C and tracks the note, glide included. ---
+      double ringMix = mRingMix;
+      if (mHasDest) ringMix = Clamp01(ringMix + mMod[kDestRingMix]);
+      if (ringMix > 0.0)
+      {
+        double inc = mRingFollow ? mOsc1Inc * (mRingHz / 261.6255653) : mRingHz / mSampleRate;
+        if (mHasDest && mMod[kDestRingHz] != 0.0) inc *= std::exp2(4.0 * mMod[kDestRingHz]);
+        mRingPhase += std::min(0.49, inc * pf);
+        if (mRingPhase >= 1.0) mRingPhase -= 1.0;
+        const double g = 1.0 - ringMix + ringMix * std::sin(2.0 * kPi * mRingPhase);
+        xL *= g; xR *= g;
+      }
+
+      // --- Drive + ladder filter (mode taps for LP12 / BP / HP) ---
+      const double cutTarget = mLiveCutoff.load(std::memory_order_relaxed);
+      if (mCutNow != cutTarget) { mCutNow += (cutTarget - mCutNow) * kCutK; if (std::fabs(cutTarget - mCutNow) < 0.5) mCutNow = cutTarget; }
+      const double resTarget = mLiveResonance.load(std::memory_order_relaxed);
+      if (mResNow != resTarget) Approach(mResNow, resTarget, kRampK);
+      const double driveTarget = mLiveDrive.load(std::memory_order_relaxed);
+      if (mDriveNow != driveTarget) Approach(mDriveNow, driveTarget, kRampK);
+      double resLive = mResNow;
+      if (mHasDest && mMod[kDestReso] != 0.0) { resLive += 0.8 * mMod[kDestReso]; resLive = resLive < 0.0 ? 0.0 : (resLive > 1.2 ? 1.2 : resLive); }
+      mFilter.SetResonance(resLive);
+      double drive = mDriveNow;
+      if (mHasDest && mMod[kDestDrive] != 0.0) drive = std::max(0.5, drive * std::exp2(2.0 * mMod[kDestDrive]));
+      // The ladder's tanh stages flatten the resonance peak when the input is hot. So the input is trimmed with rising
+      // resonance and the output restored by the inverse. Curve: trim = 1 - 0.85 * res^0.6 (res clamped to 0..1; 1.0 at 0, 0.15 at 1.0).
+      // This curve keeps the resonance overshoot close to the small-signal response; the price is less saturation under resonance.
+      // The power is recomputed only when the resonance changes.
+      if (resLive != mTrimRes)
+      {
+        mTrimRes = resLive;
+        const double rr = resLive < 0.0 ? 0.0 : (resLive > 1.0 ? 1.0 : resLive);
+        mTrimVal = 1.0 - 0.85 * std::pow(rr, 0.6);
+        // Above 1.0 the ladder self-oscillates inside the filter, so the output compensation would only make it much louder.
+        // The trim therefore returns to 1.0 between resonance 1.0 and 1.1 (smoothstep), where the oscillation starts.
+        if (resLive > 1.0)
+        {
+          const double u = resLive >= 1.1 ? 1.0 : (resLive - 1.0) / 0.1;
+          mTrimVal += (1.0 - mTrimVal) * u * u * (3.0 - 2.0 * u);
+        }
+      }
+      const double rTrim = mTrimVal;
+      const double rInv = 1.0 / rTrim;
+      double yL = mFilter.ProcessSample(rTrim * drive * xL) * rInv;
+      if (mFilterMode != 0) yL = mFilter.Tap(mFilterMode, drive * xL) * rInv;
+      double yR = yL;
+      if (stereo)
+      {
+        mFilterR.SetResonance(resLive);
+        yR = mFilterR.ProcessSample(rTrim * drive * xR) * rInv;
+        if (mFilterMode != 0) yR = mFilterR.Tap(mFilterMode, drive * xR) * rInv;
+      }
+      if (mF2Mode != 0)
+      {
+        if (mF2Parallel) { yL = 0.5 * (yL + mSvfL.Process(drive * xL, mF2Mode)); yR = stereo ? 0.5 * (yR + mSvfR.Process(drive * xR, mF2Mode)) : yL; }
+        else { yL = mSvfL.Process(yL, mF2Mode); yR = stereo ? mSvfR.Process(yR, mF2Mode) : yL; }
+      }
+
+      // --- Amp envelope ---
+      double a = AmpAt(mSamplesSinceTrigger);
+      if (mEnvFixLeft > 0) a += mAmpFix * (double)mEnvFixLeft-- / mEnvFixLen;
+      a *= ampMul;
+      if (mSwapLeft > 0) a *= StepSwap();
+      if (mChokeLeft > 0) a *= (double)--mChokeLeft / (double)mChokeLen;
+      if (R) { *L++ += yL * a; *R++ += yR * a; }
+      else   { *L++ += (stereo ? 0.5 * (yL + yR) : yL) * a; }
+      ++mSamplesSinceTrigger;
+      if (mChokeLeft == 0) mTotalSamples = mSamplesSinceTrigger;   // faded out: the voice is free
+    }
+    if (nFrames > 0) RunIdle(nFrames);   // the note ended inside this block
+  }
+
+  // Editor settings of one LFO, taken over at each note start.
+  struct LfoMod
+  {
+    int trig = kLfoFree, delayN = 0;
+    double offset = 0.0, smoothK = 0.0, smoothed = 0.0;
+    bool primed = false;          // the smoother has a value to start from
+    LfoCurve curve;
+  };
+
+  void SetupLfoMod(LfoMod& m, int trig, double delayMs, double smooth, double phaseOffset, const LfoCurve& curve,
+                   double sr, bool running, double& phase, double& sh)
+  {
+    m.trig = (trig == kLfoRetrig || trig == kLfoEnvelope) ? trig : kLfoFree;
+    m.delayN = MsToSamples(delayMs, sr);
+    const double s = Clamp01(smooth);
+    m.smoothK = s > 0.0 ? 1.0 - std::exp(-1.0 / (0.5 * s * s * sr)) : 0.0;
+    m.offset = Clamp01(phaseOffset);
+    if (m.offset >= 1.0) m.offset = 0.0;
+    m.curve = curve;
+    if (!running) m.primed = false;
+    if (m.trig != kLfoFree) { phase = 0.0; sh = NextNoise(); }
+  }
+
+  // One sample of an LFO: advance, read the shape or the drawn curve, smooth, then delay and rise.
+  double StepLfo(LfoMod& m, int shape, int riseN, double inc, double& phase, double& sh)
+  {
+    // A restarted LFO waits through the delay; a free one keeps running and is only muted.
+    if (m.trig == kLfoFree || mSamplesSinceTrigger >= m.delayN)
+    {
+      phase += inc;
+      if (phase >= 1.0)
+      {
+        if (m.trig == kLfoEnvelope) phase = 1.0;
+        else { phase -= 1.0; sh = NextNoise(); }
+      }
+    }
+    double pos = phase + m.offset;
+    if (m.trig == kLfoEnvelope) { if (pos > 1.0) pos = 1.0; }
+    else if (pos >= 1.0) pos -= 1.0;
+    double v;
+    if (m.curve.on && shape != 4)
+    {
+      const double f = pos * kLfoTabN;
+      int i = static_cast<int>(f);
+      if (i >= kLfoTabN) i = kLfoTabN - 1;
+      v = m.curve.tab[i] + (m.curve.tab[i + 1] - m.curve.tab[i]) * (f - i);
+    }
+    else v = LfoShape(shape, pos, sh);
+    if (m.smoothK > 0.0)
+    {
+      if (!m.primed) { m.smoothed = v; m.primed = true; }
+      else m.smoothed += (v - m.smoothed) * m.smoothK;
+      v = m.smoothed;
+    }
+    const int since = mSamplesSinceTrigger - m.delayN;
+    if (since < 0) return 0.0;
+    if (riseN > 0 && since < riseN) v *= (double)since / (double)riseN;
+    return v;
+  }
+
+  void SetSlot(int s, int dest, double amt)
+  {
+    const bool used = dest > kDestOff && dest < kDestCount && amt > 0.0 && (s < 2 ? mLfoOn : mLfo2On);
+    mSlotDest[s] = used ? dest : kDestOff;
+    mSlotAmt[s] = used ? Clamp01(amt) : 0.0;
+    mHasDest = mHasDest || used;
+  }
+
+  static double LfoShape(int shape, double ph, double sh)
+  {
+    switch (shape)
+    {
+      case 1: return 4.0 * std::fabs(ph - 0.5) - 1.0;   // triangle
+      case 2: return 2.0 * ph - 1.0;                    // saw (rising)
+      case 3: return ph < 0.5 ? 1.0 : -1.0;             // square
+      case 4: return sh;                                // sample & hold
+      default: return std::sin(2.0 * kPi * ph);         // sine
+    }
+  }
+
+  // Noise for the oscillator mix. Type 0 is white noise, the others are derived from it: pink = Paul Kellet's 7-pole filter
+  // (-3 dB/oct), brown = leaky integrator (-6 dB/oct), crackle = sparse decaying clicks. Their levels roughly match white.
+  double NoiseSample(int ch)
+  {
+    const double w = NextNoise();
+    switch (mNoiseType)
+    {
+      case 1:
+      {
+        double* b = mPink[ch];
+        b[0] = 0.99886 * b[0] + w * 0.0555179; b[1] = 0.99332 * b[1] + w * 0.0750759; b[2] = 0.96900 * b[2] + w * 0.1538520;
+        b[3] = 0.86650 * b[3] + w * 0.3104856; b[4] = 0.55000 * b[4] + w * 0.5329522; b[5] = -0.7616 * b[5] - w * 0.0168980;
+        const double out = (b[0] + b[1] + b[2] + b[3] + b[4] + b[5] + b[6] + w * 0.5362) * 0.22;
+        b[6] = w * 0.115926;
+        return out;
+      }
+      case 2:
+      {
+        mBrown[ch] = (mBrown[ch] + 0.02 * w) / 1.02;
+        return mBrown[ch] * 7.0;
+      }
+      case 3:
+      {
+        mCrackle[ch] = (std::fabs(w) > 0.997) ? w * 1.4 : mCrackle[ch] * 0.82;
+        return mCrackle[ch];
+      }
+      default: return w;
+    }
+  }
+
+  double NextNoise()
+  {
+    mNoiseState ^= mNoiseState << 13; mNoiseState ^= mNoiseState >> 17; mNoiseState ^= mNoiseState << 5;
+    return (static_cast<double>(mNoiseState) / 2147483648.0) - 1.0;
+  }
+
+public:
+
+  // Live parameter values (test harness; Process() reads these lock-free per sample).
+  double LiveCutoffHz() const { return mLiveCutoff.load(std::memory_order_relaxed); }
+  double LiveResonance() const { return mLiveResonance.load(std::memory_order_relaxed); }
+  double LiveDrive() const { return mLiveDrive.load(std::memory_order_relaxed); }
+
+  // Effective cutoff in Hz at note sample n (test support).
+  double CutoffAt(int n) const
+  {
+    const double fenv = FEnvAt(n);
+    double c = mCutoff * std::pow(2.0, (mFEnvAmtSemi * fenv) / 12.0);
+    if (c < 30.0) c = 30.0;
+    return c;
+  }
+
+  // Pure helpers, also used by the tests.
+  static double Clamp01(double v) { return v < 0.0 ? 0.0 : (v > 1.0 ? 1.0 : v); }
+  static int MsToSamples(double ms, double sr)
+  {
+    const long s = static_cast<long>(std::llround(ms * sr / 1000.0));
+    return s < 0 ? 0 : (s > 100000000 ? 100000000 : static_cast<int>(s));
+  }
+
+  // --- Wavetables (see Wavetable.h) ---
+  static constexpr int kTabN = bss::kTabN;
+  static void BuildTable(Wave w, double freq, double sr, std::vector<double>& tab) { BuildWaveTable(w, freq, sr, tab); }
+  static double TabRead(const std::vector<double>& tab, double phase) { return bss::TabRead(tab, phase); }
+
+  // x^1.25 for x in 0..1 (envelope curve), from a 1024-point table with linear interpolation (error below -96 dB).
+  static double CurvePow(double x)
+  {
+    static const std::vector<double> tab = [] { std::vector<double> t(1025); for (int i = 0; i <= 1024; ++i) t[i] = std::pow(i / 1024.0, 1.25); return t; }();
+    if (x <= 0.0) return 0.0;
+    if (x >= 1.0) return 1.0;
+    const double p = x * 1024.0; const int i = static_cast<int>(p); const double f = p - i;
+    return tab[i] + (tab[i + 1] - tab[i]) * f;
+  }
+
+  // --- Amp envelope over the voice lifetime (event + release tail): attack x^mAttExp (1 = linear), curved decay
+  // to sustain (CurvePow), hold until the note event ends, then a curved fade from the level reached to zero over
+  // the tail. Peak-scaled by velocity/master. n is 0..mTotalSamples-1. ---
+  double AmpHold(int n) const
+  {
+    if (n < mAttN)
+    {
+      const double x = (double)n / (double)std::max(1, mAttN);
+      return mAttStart + (mPeak - mAttStart) * (mAttExp == 1.0 ? x : std::pow(x, mAttExp));   // from silence unless taken over
+    }
+    const double t = (mDecN > 0) ? ((double)(n - mAttN) / (double)mDecN) : 1.0;
+    // Curved decay: level = sustain + (1 - sustain) * (1 - t)^1.25.
+    const double r = t < 1.0 ? (1.0 - t) : 0.0;
+    return mPeak * (mAmpSustain + (1.0 - mAmpSustain) * CurvePow(r));
+  }
+
+  double AmpAt(int n) const
+  {
+    if (n < 0 || n >= mTotalSamples) return 0.0;
+    if (n < mDurSamples) return AmpHold(n);
+    // Release tail beyond the note event: curved fade, level = start level * frac^1.25 (CurvePow).
+    const double frac = ((double)(mTotalSamples - 1 - n) / (double)std::max(1, mRelTailN));
+    const double fr = frac > 0.0 ? (frac > 1.0 ? 1.0 : frac) : 0.0;
+    return mRelStartLevel * CurvePow(fr);
+  }
+
+  // Attack/decay/sustain part of the filter envelope (held level beyond the decay).
+  double FEnvHold(int n) const
+  {
+    if (n < mFAttN)
+      return mFStart + (1.0 - mFStart) * ((double)n / (double)std::max(1, mFAttN));
+    const double t = (mFDecN > 0) ? ((double)(n - mFAttN) / (double)mFDecN) : 1.0;
+    const double r = t < 1.0 ? (1.0 - t) : 0.0;   // curved decay, exponent 1.25 (CurvePow)
+    double v = mFSustain + (1.0 - mFSustain) * CurvePow(r);
+    return v < 0.0 ? 0.0 : (v > 1.0 ? 1.0 : v);
+  }
+
+  // --- Filter envelope: ramps to the full boost during attack, decays to the sustain fraction,
+  // holds that level until the note event ends. Without a filter release the level reached then stays through the
+  // tail. Value in 0..1 (fraction of fEnvAmtSemi). ---
+  double FEnvAt(int n) const
+  {
+    if (n < 0 || n >= mTotalSamples) return 0.0;
+    if (mFEnvAmtSemi <= 0.0) return 0.0;
+    if (mFRelN > 0 && n >= mDurSamples)
+    {
+      // release: fall from the level at note end to zero over mFRelN samples
+      const double endLevel = FEnvHold(mDurSamples - 1);
+      const double f = 1.0 - (double)(n - mDurSamples) / (double)mFRelN;
+      return f > 0.0 ? endLevel * f : 0.0;
+    }
+    return FEnvHold(std::min(n, mDurSamples - 1));
+  }
+
+private:
+
+  // --- Analog drift. It has its own random generator, so the noise source and the LFOs are unaffected. ---
+  static constexpr double kDriftCents = 12.0;        // largest pitch offset of an oscillator at full drift
+  static constexpr double kDriftCutCents = 300.0;    // largest cutoff offset of a note at full drift
+
+  void SeedDrift()
+  {
+    static std::atomic<unsigned> count{0};
+    mDriftState = 0x2545F491u + 0x9E3779B9u * count.fetch_add(1);
+    if (mDriftState == 0) mDriftState = 1;
+  }
+  double DriftRandom()
+  {
+    mDriftState ^= mDriftState << 13; mDriftState ^= mDriftState >> 17; mDriftState ^= mDriftState << 5;
+    return (static_cast<double>(mDriftState) / 2147483648.0) - 1.0;
+  }
+  // Per note: takes over the amount, scatters the cutoff. The oscillators have wandered on during the pause before it.
+  void SetupDrift(double amount, long long pause, double sr)
+  {
+    const bool wasOff = mDrift <= 0.0;
+    mDrift = Clamp01(amount);
+    mDriftScatter = 1.0;
+    if (mDrift <= 0.0) { mDriftMul1 = mDriftMul2 = 1.0; return; }
+    if (wasOff) for (int i = 0; i < 2; ++i) { mDriftNow[i] = mDriftAim[i] = DriftRandom(); mDriftHold[i] = 0; }
+    mDriftK = 1.0 - std::exp(-8.0 / (0.6 * sr));     // stepped every 8th sample, time constant 0.6 s
+    mDriftScatter = Pow2(mDrift * kDriftCutCents * DriftRandom() / 1200.0);
+    mKeyVelMul *= mDriftScatter;
+    // A few seconds of walking are enough to forget where it stood; longer pauses need not be replayed.
+    for (long long n = std::min(pause, static_cast<long long>(3.0 * sr)) / 8; n > 0; --n) StepDrift();
+    StepDrift();
+  }
+  // Slow random walk of both main oscillators: a new aim every 0.2..1.2 s, approached smoothly.
+  void StepDrift()
+  {
+    for (int i = 0; i < 2; ++i)
+    {
+      if ((mDriftHold[i] -= 8) <= 0)
+      {
+        mDriftAim[i] = DriftRandom();
+        mDriftHold[i] = static_cast<int>(mSampleRate * (0.7 + 0.5 * DriftRandom()));
+      }
+      mDriftNow[i] += (mDriftAim[i] - mDriftNow[i]) * mDriftK;
+    }
+    mDriftMul1 = Pow2(mDrift * kDriftCents * mDriftNow[0] / 1200.0);
+    mDriftMul2 = Pow2(mDrift * kDriftCents * mDriftNow[1] / 1200.0);
+  }
+
+  static void Approach(double& value, double target, double k)
+  {
+    value += (target - value) * k;
+    if (std::fabs(target - value) < 1e-5) value = target;
+  }
+  // Pitch factor of bend and vibrato for the next sample.
+  double ControllerPitch()
+  {
+    const double k = 1.0 / (0.005 * mSampleRate);   // about 5 ms: no steps from the 7-bit controllers
+    Approach(mBend, mBendTarget, k);
+    Approach(mWheel, mWheelTarget, k);
+    double semi = mBend;
+    if (mWheel > 0.0)
+    {
+      mVibPhase += kVibratoHz / mSampleRate; if (mVibPhase >= 1.0) mVibPhase -= 1.0;
+      semi += kVibratoSemi * mWheel * std::sin(2.0 * kPi * mVibPhase);
+    }
+    return Pow2(semi / 12.0);
+  }
+
+  // --- Live changes of a sounding note. Continuous values glide to their new setting, envelope jumps are faded out over
+  // kEnvFixMs, and a change of a switch or selector dips the voice for 2 x kSwapMs. ---
+  struct Shape   // the switches and selectors that cannot change without a jump
+  {
+    int v[18] = {};
+    bool operator!=(const Shape& o) const { for (int i = 0; i < 18; ++i) if (v[i] != o.v[i]) return true; return false; }
+  };
+  static Shape ShapeOf(const SynthParams& p)
+  {
+    return { { p.osc1Wave, p.osc2Wave, p.subOn, p.subWave, p.subOctave, p.wtSet, p.noiseType, p.oscSync, p.filterMode,
+               p.filter2Mode, p.filter2Parallel, p.lfoOn, p.lfo2On, p.lfo1Shape, p.lfo2Shape,
+               p.lfo1DestA * 16 + p.lfo1DestB, p.lfo2DestA * 16 + p.lfo2DestB, p.ringFollow } };
+  }
+
+  void TakeLive()
+  {
+    const SynthParams& p = TakeParams();
+    if (mTakenVersion == mSeenVersion) return;   // the UI thread is writing: next block
+    mSeenVersion = mTakenVersion;
+    if (ShapeOf(p) != mShape)
+    {
+      if (mSwapLeft <= 0 || !mSwapDown)
+      {
+        mSwapLen = std::max(1, MsToSamples(kSwapMs, mSampleRate));
+        mSwapLeft = mSwapLeft > 0 ? mSwapLen - mSwapLeft + 1 : mSwapLen;
+        mSwapDown = true;
+      }
+    }
+    ApplyLive(p);
+  }
+
+  // Gain of the dip for the next sample; at its bottom the new switches are taken over.
+  double StepSwap()
+  {
+    --mSwapLeft;
+    const double t = (double)mSwapLeft / mSwapLen, x = t * t * (3.0 - 2.0 * t);
+    if (!mSwapDown) return 1.0 - x;
+    if (mSwapLeft == 0)
+    {
+      ApplyShape(mAudioParams);
+      mSwapDown = false;
+      mSwapLeft = mSwapLen;
+    }
+    return x;
+  }
+
+  void ApplyShape(const SynthParams& p)
+  {
+    mShape = ShapeOf(p);
+    mSubOn = p.subOn;
+    mSubRatio = std::pow(2.0, p.subOctave < -2 ? -2 : (p.subOctave > 1 ? 1 : p.subOctave));
+    mW1Pulse = (p.osc1Wave == kPulse); mW2Pulse = (p.osc2Wave == kPulse);
+    mW1Wt = (p.osc1Wave == kWavetable); mW2Wt = (p.osc2Wave == kWavetable);
+    mWtSet = p.wtSet < 0 ? 0 : (p.wtSet >= kWtSets ? kWtSets - 1 : p.wtSet);
+    mNoiseType = (p.noiseType >= 0 && p.noiseType <= 3) ? p.noiseType : 0;
+    if (p.oscSync && !mSync) AlignForSync();
+    mSync = p.oscSync;
+    mFilterMode = p.filterMode < 0 ? 0 : (p.filterMode > 3 ? 3 : p.filterMode);
+    const int f2 = (p.filter2Mode >= 1 && p.filter2Mode <= 4) ? p.filter2Mode : 0;
+    if (mF2Mode == 0 && f2 != 0) { mSvfL.Reset(); mSvfR.Reset(); }
+    mF2Mode = f2;
+    mF2Parallel = p.filter2Parallel;
+    mRingFollow = p.ringFollow;
+    mLfoOn = p.lfoOn; mLfo2On = p.lfo2On;
+    mLfo1Shape = p.lfo1Shape < 0 ? 0 : (p.lfo1Shape > 4 ? 4 : p.lfo1Shape);
+    mLfo2Shape = p.lfo2Shape < 0 ? 0 : (p.lfo2Shape > 4 ? 4 : p.lfo2Shape);
+    SetupSlots(p);
+    RebuildOscillators();
+    mCtlTick = 0;   // cutoff and targets are set before the next sample
+  }
+
+  // Puts osc 2 where it would be had it been synced since osc 1 last wrapped, so switching sync on brings no extra step.
+  void AlignForSync()
+  {
+    const double r = mOsc1Inc > 0.0 ? mOsc2Inc / mOsc1Inc : 1.0;
+    mOsc2Phase = Frac(mOsc1Phase * r);
+    for (int u = 0; u < 7; ++u) mPh2[u] = Frac(mPh1[u] * r);
+  }
+
+  void SetupSlots(const SynthParams& p)
+  {
+    mHasDest = false;
+    SetSlot(0, p.lfo1DestA, p.lfo1AmtA); SetSlot(1, p.lfo1DestB, p.lfo1AmtB);
+    SetSlot(2, p.lfo2DestA, p.lfo2AmtA); SetSlot(3, p.lfo2DestB, p.lfo2AmtB);
+    if (!mHasDest) { for (double& m : mMod) m = 0.0; mPitch2Mul = 1.0; }
+  }
+
+  // Tables and increments of the sounding pitch (phases are kept).
+  void RebuildOscillators()
+  {
+    const double sr = mSampleRate;
+    const WavetableBank& bank = WavetableBank::Get();
+    mTab1 = bank.For(static_cast<Wave>(mShape.v[0]), mFreq, sr);
+    mTab2 = bank.For(static_cast<Wave>(mShape.v[1]), mFreq * mOsc2Ratio, sr);
+    mTab3 = mSubOn ? bank.For(static_cast<Wave>(mShape.v[3]), mFreq * mSubRatio, sr) : nullptr;
+    mWtLvl1 = WtBank::LevelFor(mFreq, sr); mWtLvl2 = WtBank::LevelFor(mFreq * mOsc2Ratio, sr);
+    if (!mGliding)
+    {
+      mOsc1Inc = std::min(0.49, mFreq / sr);
+      mOsc2Inc = std::min(0.49, (mFreq * mOsc2Ratio) / sr);
+      mSubInc  = mSubOn ? std::min(0.49, (mFreq * mSubRatio) / sr) : 0.0;
+    }
+  }
+
+  void Ramp(double& value, double target)
+  {
+    int i = 0;
+    while (i < mRampCount && mRamps[i].value != &value) ++i;
+    if (i == mRampCount)
+    {
+      if (value == target || mRampCount >= kMaxRamps) return;
+      ++mRampCount;
+    }
+    mRamps[i] = { &value, target };
+  }
+
+  void StepRamps()
+  {
+    int n = 0;
+    for (int i = 0; i < mRampCount; ++i)
+    {
+      Ramp1 r = mRamps[i];
+      Approach(*r.value, r.target, kRampK);
+      if (*r.value != r.target) mRamps[n++] = r;
+    }
+    mRampCount = n;
+    if (n == 0) Derive();   // the last step: the derived values reach their targets too
+  }
+
+  // Values computed from the ramped ones.
+  void Derive()
+  {
+    mKeyVelMul = mDriftScatter;
+    if (mKeyTrackNow > 0.0) mKeyVelMul *= Pow2(mKeyTrackNow * (mNoteMidi - 60) / 12.0);
+    if (mVelCutNow != 0.0) mKeyVelMul *= Pow2(mVelCutNow * (mVelocity - 0.79) / 12.0);
+    const double ratio = std::pow(2.0, mDetuneCents / 1200.0);
+    if (ratio != mOsc2Ratio)
+    {
+      mOsc2Ratio = ratio;
+      RebuildOscillators();
+    }
+    if (mUni > 1)
+    {
+      for (int u = 0; u < mUni; ++u)
+      {
+        const double pos = 2.0 * u / (mUni - 1) - 1.0;
+        mUniRatio[u] = std::pow(2.0, pos * mUniDetNow / 1200.0);
+        const double th = (pos * mUniSpreadNow + 1.0) * kPi / 4.0;
+        mUniGL[u] = std::cos(th) * 1.41421356237;
+        mUniGR[u] = std::sin(th) * 1.41421356237;
+      }
+    }
+    if (mDrift <= 0.0) mDriftMul1 = mDriftMul2 = 1.0;
+  }
+
+  void ApplyLive(const SynthParams& p)
+  {
+    const double sr = mSampleRate;
+    // levels and tone
+    Ramp(mOsc1Lvl, Clamp01(p.osc1Level)); Ramp(mOsc2Lvl, Clamp01(p.osc2Level)); Ramp(mSubLvl, Clamp01(p.subLevel));
+    Ramp(mNoiseLvl, Clamp01(p.noiseLevel) * 0.5);
+    Ramp(mPulseW, p.pulseWidth < 0.05 ? 0.05 : (p.pulseWidth > 0.95 ? 0.95 : p.pulseWidth));
+    Ramp(mPwmDepth, p.pwmDepth < 0.0 ? 0.0 : (p.pwmDepth > 0.45 ? 0.45 : p.pwmDepth));
+    mPwmInc = std::min(0.49, std::max(0.0, p.pwmRateHz) / sr);
+    Ramp(mWt1Pos, Clamp01(p.osc1WtPos)); Ramp(mWt2Pos, Clamp01(p.osc2WtPos));
+    Ramp(mDetuneCents, p.osc2DetuneCents);
+    Ramp(mUniDetNow, p.unisonDetuneCents < 0.0 ? 0.0 : p.unisonDetuneCents);
+    Ramp(mUniSpreadNow, Clamp01(p.unisonSpread));
+    // filters, ring modulator, drift
+    Ramp(mFEnvAmtSemi, p.fEnvAmtSemi);
+    Ramp(mKeyTrackNow, Clamp01(p.keyTrack)); Ramp(mVelCutNow, p.velToCutoffSemi);
+    Ramp(mF2Hz, p.filter2Hz < 30.0 ? 30.0 : (p.filter2Hz > 16000.0 ? 16000.0 : p.filter2Hz));
+    Ramp(mF2Reso, Clamp01(p.filter2Reso)); Ramp(mF2Follow, Clamp01(p.filter2Follow));
+    Ramp(mRingMix, Clamp01(p.ringMix));
+    Ramp(mRingHz, (p.ringHz < 1.0 ? 1.0 : (p.ringHz > 5000.0 ? 5000.0 : p.ringHz)) * std::exp2(p.ringFineCents / 1200.0));
+    if (mDrift <= 0.0 && p.drift > 0.0)
+    {
+      for (int i = 0; i < 2; ++i) { mDriftNow[i] = mDriftAim[i] = 0.0; mDriftHold[i] = 0; }
+      mDriftK = 1.0 - std::exp(-8.0 / (0.6 * sr));
+    }
+    Ramp(mDrift, Clamp01(p.drift));
+    // LFOs: the phases run on
+    mLfoInc = p.lfoOn ? std::min(0.49, p.lfoRateHz / sr) : 0.0;
+    mLfo2Inc = std::min(0.49, std::max(0.0, p.lfo2RateHz) / sr);
+    mLfo1Beats = LfoSyncBeats(p.lfo1SyncDiv); mLfo2Beats = LfoSyncBeats(p.lfo2SyncDiv);
+    mLfo1FadeN = MsToSamples(p.lfo1FadeInMs, sr); mLfo2FadeN = MsToSamples(p.lfo2FadeInMs, sr);
+    Ramp(mLfoCents, p.lfoOn ? p.lfoCents : 0.0);
+    Ramp(mLfo1Pitch, p.lfo1PitchCents); Ramp(mLfo1Amp, Clamp01(p.lfo1AmpDepth)); Ramp(mLfo1Pwm, p.lfo1PwmDepth);
+    Ramp(mLfo2Cut, p.lfo2CutoffCents); Ramp(mLfo2Pitch, p.lfo2PitchCents); Ramp(mLfo2Amp, Clamp01(p.lfo2AmpDepth)); Ramp(mLfo2Pwm, p.lfo2PwmDepth);
+    LiveLfoMod(mMod1, p.lfo1Trig, p.lfo1DelayMs, p.lfo1Smooth, p.lfo1Phase, p.lfo1Curve);
+    LiveLfoMod(mMod2, p.lfo2Trig, p.lfo2DelayMs, p.lfo2Smooth, p.lfo2Phase, p.lfo2Curve);
+    if (!(ShapeOf(p) != mShape)) SetupSlots(p);   // amounts; new targets come with the dip
+    LiveEnvelopes(p);
+  }
+
+  void LiveLfoMod(LfoMod& m, int trig, double delayMs, double smooth, double phaseOffset, const LfoCurve& curve)
+  {
+    m.trig = (trig == kLfoRetrig || trig == kLfoEnvelope) ? trig : kLfoFree;
+    m.delayN = MsToSamples(delayMs, mSampleRate);
+    const double s = Clamp01(smooth);
+    m.smoothK = s > 0.0 ? 1.0 - std::exp(-1.0 / (0.5 * s * s * mSampleRate)) : 0.0;
+    m.offset = Clamp01(phaseOffset);
+    if (m.offset >= 1.0) m.offset = 0.0;
+    m.curve = curve;
+  }
+
+  // Decay, sustain and release of a note that has not been released yet.
+  void LiveEnvelopes(const SynthParams& p)
+  {
+    const int n = mSamplesSinceTrigger;
+    if (n >= mDurSamples) return;
+    const double sr = mSampleRate;
+    const int dec = MsToSamples(p.aDecayMs, sr), fdec = MsToSamples(p.fEnvDecayMs, sr);
+    const int rel = std::max(1, MsToSamples(p.aReleaseMs, sr));
+    const int frel = p.fEnvReleaseMs > 0.0 ? MsToSamples(p.fEnvReleaseMs, sr) : 0;
+    const double sus = Clamp01(p.aSustain), fsus = Clamp01(p.fEnvSustain);
+    if (dec == mDecN && fdec == mFDecN && rel == mRelTailN && frel == mFRelN && sus == mAmpSustain && fsus == mFSustain) return;
+    const double left = mEnvFixLeft > 0 ? (double)mEnvFixLeft / mEnvFixLen : 0.0;
+    const double amp = AmpAt(n) + mAmpFix * left, fenv = FEnvAt(n) + mFEnvFix * left;
+    mDecN = dec; mFDecN = fdec; mAmpSustain = sus; mFSustain = fsus; mFRelN = frel;
+    mRelTailN = rel;
+    mTotalSamples = mDurSamples + mRelTailN;
+    mRelStartLevel = AmpHold(mDurSamples);
+    mAmpFix = amp - AmpAt(n); mFEnvFix = fenv - FEnvAt(n);
+    mEnvFixLen = mEnvFixLeft = std::max(1, MsToSamples(kEnvFixMs, sr));
+  }
+
+  // Audio thread: the newest parameters if the UI thread is not writing them right now, else those of the last note.
+  const SynthParams& TakeParams()
+  {
+    if (mParamMutex.try_lock())
+    {
+      mAudioParams = mParams;
+      mTakenVersion = mVersion.load(std::memory_order_acquire);
+      mParamMutex.unlock();
+    }
+    return mAudioParams;
+  }
+
+  // --- State ---
+  mutable std::mutex mParamMutex;
+  SynthParams mParams = DefaultSynthParams();        // written by SetParams()
+  SynthParams mAudioParams = DefaultSynthParams();   // audio thread's own copy
+
+  double mSampleRate = 44100.0;
+  double mFreq = 440.0;
+  int    mBaseMidi = 69;                 // base note of the current voice (Trigger sets it); pitch offset applied on top
+  int    mPitchSemi = 0;                 // last-applied transpose (audio-thread owned)
+  std::atomic<int> mDesiredPitchSemi{0}; // UI thread publishes via SetParams(); audio thread applies in Process()
+  double mOsc2Ratio = 1.0;
+  double mOsc1Inc = 0.0, mOsc2Inc = 0.0, mSubInc = 0.0;
+  double mOsc1Phase = 0.0, mOsc2Phase = 0.0, mSubPhase = 0.0;
+  bool   mSubOn = true;
+  double mOsc1Lvl = 1.0, mOsc2Lvl = 1.0, mSubLvl = 0.45;
+
+  double mDrive = 1.8;
+  double mResonance = 0.6;   // Moog ladder resonance (sings 0..1; >~1.2 self-osc)
+  double mCutoff = 700.0;
+
+  // Live-tunable parameters: UI thread writes in SetParams() (under mParamMutex), audio thread
+  // reads lock-free in Process(). Turning Cutoff/Resonance/Drive changes running notes at once.
+  std::atomic<double> mLiveCutoff{950.0};
+  std::atomic<double> mLiveResonance{0.6};
+  std::atomic<double> mLiveDrive{1.8};
+  double mTrimRes = -1.0, mTrimVal = 1.0;   // cache of the resonance input trim (see ProcessStereo / Process)
+  MoogLadder mFilter{48000.0};   // real transistor-ladder VCF (Microtracker, Unlicense)
+
+  double mFEnvAmtSemi = 10.0;
+  double mLfoCents = 55.0;
+  double mLfoInc = 0.0;
+  double mLfoPhase = 0.0;
+
+  double mPeak = 0.0;
+  double mRelStartLevel = 0.0;   // level the release tail starts from (sustain for scheduled, current level for held)
+  int mDurSamples = 0, mAttN = 0, mDecN = 0;
+  int mRelTailN = 0;      // release tail BEYOND the note's event length (amp fades over this)
+  int mTotalSamples = 0;  // voice lifetime = mDurSamples + mRelTailN
+  static constexpr double kVibratoHz = 5.5, kVibratoSemi = 0.5;   // modulation wheel fully up: +/-50 cents
+  static constexpr double kPressureOctaves = 2.0;                 // full pressure: filter two octaves up
+  static constexpr double kControlSmooth8 = 0.036;                // per control step (8 samples), about 5 ms
+  double mBend = 0.0, mBendTarget = 0.0, mWheel = 0.0, mWheelTarget = 0.0, mPress = 0.0, mPressTarget = 0.0, mVibPhase = 0.0;
+  static constexpr double kSwapMs = 5.0, kEnvFixMs = 15.0;
+  static constexpr double kRampK = 0.0045;   // per sample, about 5 ms
+  static constexpr double kCutK = 0.03;     // cutoff: under 1 ms, so a filter sweep follows closely
+  double mCutNow = 950.0, mResNow = 0.6, mDriveNow = 1.8;   // the live values, approached smoothly
+  static constexpr int kMaxRamps = 40;
+  struct Ramp1 { double* value = nullptr; double target = 0.0; };
+  Ramp1 mRamps[kMaxRamps];
+  int mRampCount = 0;
+  std::atomic<unsigned> mVersion{0};               // counts SetParams() calls
+  unsigned mTakenVersion = 0, mSeenVersion = 0;    // audio thread: of mAudioParams / of the sounding note
+  Shape mShape;
+  int mSwapLeft = 0, mSwapLen = 1, mEnvFixLeft = 0, mEnvFixLen = 1;
+  bool mSwapDown = false;
+  double mAmpFix = 0.0, mFEnvFix = 0.0;
+  double mVelocity = 0.79, mDriftScatter = 1.0, mDetuneCents = 0.0, mKeyTrackNow = 0.0, mVelCutNow = 0.0, mUniDetNow = 0.0, mUniSpreadNow = 0.0;
+  int mNoteMidi = 60;
+  static constexpr double kChokeMs = 3.0;
+  int mChokeLeft = -1, mChokeLen = 1;   // Choke(): samples left of the fade (-1 = not choked)
+  double mAttExp = 1.0;
+  double mDrift = 0.0, mDriftK = 0.0, mDriftMul1 = 1.0, mDriftMul2 = 1.0;
+  double mDriftNow[2] = {}, mDriftAim[2] = {};
+  int mDriftHold[2] = {};
+  unsigned mDriftState = 1;
+  double mAttStart = 0.0, mFStart = 0.0;   // amp / filter envelope level the attack starts from
+  bool mPrimed = false;                    // the voice has played a note (before that there is nothing to carry on)
+  bool mLfoRunsIdle = false;               // set by Trigger() from SynthParams::mono
+  long long mIdleSamples = 0;              // silent samples not yet applied to the oscillator phases
+  int mUniSeeded = 0;                      // unison copies that already have their start phase
+  double mAmpSustain = 0.82;
+  int mFAttN = 0, mFDecN = 0;
+  double mFSustain = 0.0;
+
+  const std::vector<double>* mTab1 = nullptr;   // wavetables from WavetableBank (no per-note building)
+  const std::vector<double>* mTab2 = nullptr;
+  const std::vector<double>* mTab3 = nullptr;
+
+  // --- Unison, pulse, noise, second filter, glide ---
+  int    mUni = 1;
+  double mPh1[7] = {0,0,0,0,0,0,0}, mPh2[7] = {0,0,0,0,0,0,0};
+  double mUniRatio[7] = {1,1,1,1,1,1,1}, mUniGL[7] = {1,1,1,1,1,1,1}, mUniGR[7] = {1,1,1,1,1,1,1};
+  double mUniNorm = 1.0;
+  bool   mW1Pulse = false, mW2Pulse = false, mSync = false, mGliding = false;
+  bool   mW1Wt = false, mW2Wt = false, mF2Parallel = false;
+  int    mWtSet = 0, mWtLvl1 = 0, mWtLvl2 = 0, mF2Mode = 0;
+  double mWt1Pos = 0.0, mWt2Pos = 0.0, mSubRatio = 0.5, mF2Hz = 1200.0, mF2Reso = 0.3, mF2Follow = 0.0;
+  Svf    mSvfL, mSvfR;
+  double mPulseW = 0.5, mPwmDepth = 0.0, mPwmInc = 0.0, mPwmPhase = 0.0;
+  double mNoiseLvl = 0.0; unsigned mNoiseState = 0x9E3779B9u;
+  int mNoiseType = 0; double mPink[2][7] = {}, mBrown[2] = {}, mCrackle[2] = {};
+  int    mFilterMode = 0;
+  double mKeyVelMul = 1.0;
+  double mLogCur = 0.0, mLogTgt = 0.0, mGlideK = 0.0;
+  unsigned mCtlTick = 0;   // control-rate counter (cutoff update every 8th sample)
+  MoogLadder mFilterR{48000.0};   // right-channel filter (only used when unison is active)
+
+  // --- Modulation ---
+  LfoMod mMod1, mMod2;
+  double mRingMix = 0.0, mRingHz = 220.0, mRingPhase = 0.0;
+  bool   mRingFollow = true;
+  bool   mHasDest = false;
+  int    mSlotDest[4] = {};
+  double mSlotAmt[4] = {}, mMod[kDestCount] = {}, mPitch2Mul = 1.0;
+  std::atomic<double> mLiveBpm{120.0};
+  bool   mLfoOn = true, mLfo2On = false;
+  int    mLfo1Shape = 0, mLfo2Shape = 0, mLfo1FadeN = 0, mLfo2FadeN = 0, mFRelN = 0;
+  double mLfo1Beats = 0.0, mLfo2Beats = 0.0, mLfo2Inc = 0.0, mLfo2Phase = 0.0, mLfo1Sh = 0.0, mLfo2Sh = 0.0;
+  double mLfo1Pitch = 0.0, mLfo1Amp = 0.0, mLfo1Pwm = 0.0, mLfo2Cut = 0.0, mLfo2Pitch = 0.0, mLfo2Amp = 0.0, mLfo2Pwm = 0.0;
+
+  int mSamplesSinceTrigger = -1;   // -1: idle
+};
+
+} // namespace bss

@@ -1,0 +1,1043 @@
+<!-- SPDX-License-Identifier: MIT
+     Copyright (c) 2026 Reiner Prokein
+
+     BSSGroover: user interface -->
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BSSGroover</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- No Javascript warning -->
+  <div id="js-warning" style="background:#ef4444;color:#fff;padding:16px;text-align:center;font-family:sans-serif;font-size:14px;line-height:1.5;">
+    ⚠️ JavaScript is disabled. BSSGroover requires JavaScript to function. Please enable it in your browser settings.
+  </div>
+  <script>document.getElementById('js-warning').style.display='none';</script>
+<div id="hotkeysPanel" class="hotkeys-panel" hidden></div>
+<div class="app">
+
+  <!-- Toolbar: menus above the tabs. menus.js opens one menu at a time. -->
+  <div class="compact-toolbar" id="appToolbar">
+    <div class="toolbar-row-top">
+      <div class="toolbar-left-menus">
+
+      <div class="palette-add-buttons" id="fileMenuWrap" style="position:relative;">
+        <button class="btn btn-refresh" id="fileMenuBtn" type="button" data-tooltip="File&#10;Project and export actions.">File</button>
+        <div id="fileMenu" class="add-block-menu" style="display:none;">
+          <button class="add-block-menu-item" id="exportBlockMenuItem" type="button" data-tooltip="Export Block (.mid)&#10;Exports the open block as a .mid file.">⇩ Export Block (.mid)</button>
+          <button class="add-block-menu-item" id="exportEvoMenuItem" type="button" data-tooltip="Export Evolution (.mid)&#10;Exports the evolution chain (start block + song.evo) as a .mid file.">🧬 Export Evolution (.mid)</button>
+          <!-- Export Song (.mid) — entire arrangement as one file. -->
+          <button class="add-block-menu-item" id="exportSongMenuItem" type="button" data-tooltip="Export Song&#10;Exports the entire arrangement as one .mid file.">⇩ Export Song</button>
+          <!-- Export All Blocks (.mid) — every block as its own file. -->
+          <button class="add-block-menu-item" id="exportAllBlocksMenuItem" type="button" data-tooltip="Export All Blocks&#10;Exports every block (not just the open one) as its own .mid file – useful before a complete song sequence is built, or to edit parts elsewhere. The chosen name is used as a prefix for every file.">⇩ Export All Blocks</button>
+          <div class="add-block-menu-sep"></div>
+          <!-- Project New/Save/Load (.json) — logic in project-io.js. -->
+          <button class="add-block-menu-item" id="newProjectMenuItem" type="button" data-tooltip="New&#10;Starts a new, empty project. Discards the current one (confirmation when there are unsaved changes).">🆕 New</button>
+          <button class="add-block-menu-item" id="saveProjectMenuItem" type="button" data-tooltip="Save&#10;Saves the entire project — blocks, arrangement, settings — as a .json file.">💾 Save</button>
+          <button class="add-block-menu-item" id="loadProjectMenuItem" type="button" data-tooltip="Load&#10;Loads a previously saved .json project file.">📂 Load</button>
+        </div>
+      </div>
+
+      <!-- Standalone file picker (browser) — embedded uses the C++ open dialog instead of this input. -->
+      <input type="file" id="loadProjectInput" accept="application/json,.json" style="display:none;">
+
+      <!-- Edit menu: clicking an entry does not close it. -->
+      <div class="palette-add-buttons" id="editMenuWrap" style="position:relative;">
+        <button class="btn btn-refresh" id="editMenuBtn" type="button" data-tooltip="Edit&#10;Note/clip selection, clipboard, undo/redo, discard. In the Song tab undo/redo act on the arrangement.">Edit</button>
+        <div id="editMenu" class="add-block-menu" style="display:none;">
+          <button class="add-block-menu-item" id="editSelectAllBtn" type="button" data-tooltip="Select All&#10;Selects all notes (Note Editor tab) or all clips (Song tab). Ctrl+A."><span>▦ Select All</span><span class="menu-hotkey">Ctrl+A</span></button>
+          <button class="add-block-menu-item" id="editSelectNoneBtn" type="button" data-tooltip="Select None&#10;Clears the selection (Note Editor tab: notes, Song tab: clips). Song tab also Alt+A."><span>▢ Select None</span></button>
+          <button class="add-block-menu-item" id="editInvertSelectionBtn" type="button" data-tooltip="Invert Selection&#10;Inverts the selection (Note Editor tab: notes, Song tab: clips). Song tab also Ctrl+I."><span>▥ Invert Selection</span></button>
+          <div class="add-block-menu-sep"></div>
+          <button class="add-block-menu-item" id="editCopyBtn" type="button" data-tooltip="Copy&#10;Copies the selected note(s)."><span>⧉ Copy</span><span class="menu-hotkey">Ctrl+C</span></button>
+          <button class="add-block-menu-item" id="editCutBtn" type="button" data-tooltip="Cut&#10;Cuts the selected note(s)."><span>✂ Cut</span><span class="menu-hotkey">Ctrl+X</span></button>
+          <button class="add-block-menu-item" id="editPasteBtn" type="button" data-tooltip="Paste&#10;Pastes at the playhead (otherwise at the block start)."><span>📋 Paste</span><span class="menu-hotkey">Ctrl+V</span></button>
+          <div class="add-block-menu-sep"></div>
+          <button class="add-block-menu-item" id="editUndoBtn" type="button" data-tooltip="Undo&#10;Undoes the last editor action of the open block in the Note Editor tab, the last arrangement action in the Song tab."><span>↶ Undo</span><span class="menu-hotkey">Ctrl+Z</span></button>
+          <button class="add-block-menu-item" id="editRedoBtn" type="button" data-tooltip="Redo&#10;Redoes the last undone editor action of the open block in the Note Editor tab, the last undone arrangement action in the Song tab."><span>↷ Redo</span><span class="menu-hotkey">Ctrl+Shift+Z</span></button>
+          <div class="add-block-menu-sep"></div>
+          <button class="add-block-menu-item" id="editDiscardBtn" type="button" data-tooltip="Discard (Block)&#10;Discards the hand edits of the open block and regenerates it from parameters + seed."><span>🔓 Discard (Block)</span></button>
+        </div>
+      </div>
+
+      <!-- Add Block menu (not shown on the Song tab: blocks are managed in the Note Editor). -->
+      <div class="palette-add-buttons" id="addBlockMenuWrap" style="position:relative;">
+        <button class="btn btn-refresh" id="addBlockBtn" type="button" data-tooltip="+ Add Block&#10;Create a new block and open it in the editor.">Add Block</button>
+        <div id="addBlockMenu" class="add-block-menu" style="display:none;">
+          <button class="add-block-menu-item" id="addBlock_classic" data-mode="classic" type="button" data-tooltip="Classic&#10;Create a new Classic block from the current settings and open it in the editor.">Classic</button>
+          <button class="add-block-menu-item" id="addBlock_schulze" data-mode="schulze" type="button" data-tooltip="Klaus Schulze&#10;Create a new Klaus Schulze block (sparse, long notes) and open it in the editor.">Klaus Schulze</button>
+          <button class="add-block-menu-item" id="addBlock_offbeat" data-mode="offbeat" type="button" data-tooltip="Offbeat Anchor&#10;Create a new Offbeat Anchor block (melody around a fixed anchor note) and open it in the editor.">Offbeat Anchor</button>
+          <button class="add-block-menu-item" id="addBlock_arp" data-mode="arp" type="button" data-tooltip="Arpeggiator&#10;Create a new Arpeggiator block (chord arpeggio) and open it in the editor.">Arpeggiator</button>
+          <button class="add-block-menu-item" id="addBlock_motivic" data-mode="motivic" type="button" data-tooltip="Motivic&#10;Create a new Motivic block (motif + inversion/retrograde/transposition) and open it in the editor.">Motivic</button>
+          <div class="add-block-menu-sep"></div>
+          <button class="add-block-menu-item" id="addBlockDuplicateBtn" type="button" data-tooltip="Duplicate Current&#10;A copy of the open block (same parameters, seed and steps).">Duplicate Current</button>
+          <div class="add-block-menu-sep"></div>
+          <button class="add-block-menu-item" id="addBlockDeriveBtn" type="button" data-tooltip="Derive: Transpose&#10;A new block computed from the open block, transposed by the semitones you enter. It follows every change of the open block until you edit it by hand.">Derive: Transpose…</button>
+          <button class="add-block-menu-item" id="addBlockDeriveThinBtn" type="button" data-tooltip="Intro&#10;From the open block, thinned out: only every 2nd note (change the step in the sidebar). It follows the open block until you edit it by hand.">Intro</button>
+          <button class="add-block-menu-item" id="addBlockDeriveFadeBtn" type="button" data-tooltip="Outro&#10;From the open block, fading out: the velocity falls to 20% at the end (change the value in the sidebar). It follows the open block until you edit it by hand.">Outro</button>
+          <button class="add-block-menu-item" id="addBlockDeriveBreakBtn" type="button" data-tooltip="Break&#10;A pedal tone from the open block: only its lowest note. It follows the open block until you edit it by hand.">Break</button>
+        </div>
+      </div>
+
+      <!-- Generate Song (Song tab only): picking a structure generates the song; Consolidate and Clear All are here too. -->
+      <div class="palette-add-buttons" id="generateSongMenuWrap" style="position:relative; display:none;">
+        <button class="btn btn-refresh" id="generateSongBtn" type="button" data-tooltip="Generate Song&#10;Pick a structure to lay out the song. Also: Consolidate and Clear All.">Generate Song ▾</button>
+        <div id="generateSongMenu" class="add-block-menu" style="display:none;">
+          <button class="add-block-menu-item" data-structure="twelve_bar" type="button" data-tooltip="12 Bar Basic&#10;A A A A B B A B B B. A = block 1, B = block 2. Verse-heavy, blues-style repeat. Adds an Intro, an Outro and a Break after every section (all derived from your blocks); missing blocks are generated automatically.">12 Bar Basic</button>
+          <button class="add-block-menu-item" data-structure="aaa" type="button" data-tooltip="AAA&#10;A A A. One section throughout — the simplest structure, good for a steady groove or a quick sketch. Adds an Intro, an Outro and a Break after every section (all derived from your blocks); missing blocks are generated automatically.">AAA</button>
+          <button class="add-block-menu-item" data-structure="aaba_short" type="button" data-tooltip="AABA Short&#10;A A B A. Classic 32-bar shape: two A sections, a contrasting B, back to A. Adds an Intro, an Outro and a Break after every section (all derived from your blocks); missing blocks are generated automatically.">AABA Short</button>
+          <button class="add-block-menu-item" data-structure="aaba_long" type="button" data-tooltip="AABA Long&#10;A A B A A A B A. The AABA form repeated for a longer song. Adds an Intro, an Outro and a Break after every section (all derived from your blocks); missing blocks are generated automatically.">AABA Long</button>
+          <button class="add-block-menu-item" data-structure="abab_short" type="button" data-tooltip="ABAB Short&#10;A B A B. Alternating A and B sections, no C. Adds an Intro, an Outro and a Break after every section (all derived from your blocks); missing blocks are generated automatically.">ABAB Short</button>
+          <button class="add-block-menu-item" data-structure="abab_long" type="button" data-tooltip="ABAB Long&#10;A B A B A B A B. Alternating A and B sections, doubled in length. Adds an Intro, an Outro and a Break after every section (all derived from your blocks); missing blocks are generated automatically.">ABAB Long</button>
+          <button class="add-block-menu-item" data-structure="abcabc_short" type="button" data-tooltip="ABCABC Short&#10;A B C A B C. A full A/B/C cycle, repeated twice. Adds an Intro, an Outro and a Break after every section (all derived from your blocks); missing blocks are generated automatically.">ABCABC Short</button>
+          <button class="add-block-menu-item" data-structure="abcabc_long" type="button" data-tooltip="ABCABC Long&#10;A B C four times. The cycle repeated for an extended arrangement. Adds an Intro, an Outro and a Break after every section (all derived from your blocks); missing blocks are generated automatically.">ABCABC Long</button>
+          <button class="add-block-menu-item" data-structure="chorus_first" type="button" data-tooltip="Chorus First&#10;B A B C B. Opens on the B section (the hook) before the first A. Adds an Intro, an Outro and a Break after every section (all derived from your blocks); missing blocks are generated automatically.">Chorus First</button>
+          <button class="add-block-menu-item" data-structure="standard_pop" type="button" data-tooltip="Standard Pop&#10;A B A B C B. Two A/B pairs, a C, then a final B. Adds an Intro, an Outro and a Break after every section (all derived from your blocks); missing blocks are generated automatically.">Standard Pop</button>
+          <button class="add-block-menu-item" data-structure="extended_pop" type="button" data-tooltip="Extended Pop&#10;A B A B C B B. Standard pop with a doubled closing B. Adds an Intro, an Outro and a Break after every section (all derived from your blocks); missing blocks are generated automatically.">Extended Pop</button>
+          <div class="add-block-menu-sep"></div>
+          <div class="add-block-menu-heading">Long Takes</div>
+          <button class="add-block-menu-item" data-take="one_sequence" type="button" data-tooltip="One Sequence&#10;Intro ×4, A ×48, Outro ×4: one sequence for the whole take. Every part is one clip that loops that many times. Uses the song blocks; missing blocks are generated automatically.">One Sequence</button>
+          <button class="add-block-menu-item" data-take="slow_burn" type="button" data-tooltip="Slow Burn&#10;Intro ×4, A ×16, A Break, B ×16, B Break, A ×16, A Break, Outro ×4. Long sections that change only at the borders. Every part is one clip that loops that many times.">Slow Burn</button>
+          <button class="add-block-menu-item" data-take="two_movements" type="button" data-tooltip="Two Movements&#10;Intro ×4, A ×24, A Break, B ×24, B Break, Outro ×8. Two long movements. Every part is one clip that loops that many times.">Two Movements</button>
+          <button class="add-block-menu-item" data-take="arch" type="button" data-tooltip="Arch&#10;Intro ×4, A ×16, B ×16, C ×16, B ×16, A ×16, each section with its Break, Outro ×8. A journey out and back. Every part is one clip that loops that many times.">Arch</button>
+          <div class="add-block-menu-sep"></div>
+          <button class="add-block-menu-item" id="consolidateSongBtn" type="button" data-tooltip="Consolidate&#10;Closes every gap: shifts each clip left, right after the one before it, without changing their order.">↤ Consolidate</button>
+          <div class="add-block-menu-sep"></div>
+          <button class="add-block-menu-item" id="clearSongBtn" type="button" data-tooltip="Clear All&#10;Removes every clip from the timeline. Blocks themselves are untouched.">🗑 Clear All</button>
+        </div>
+      </div>
+
+      <!-- Options menu: UI scale + developer tools. -->
+      <div class="palette-add-buttons" id="optionsMenuWrap" style="position:relative;">
+        <button class="btn btn-refresh" id="optionsMenuBtn" type="button" data-tooltip="Options&#10;UI scale and developer tools.">Options</button>
+        <div id="optionsMenu" class="add-block-menu" style="display:none;">
+          <div class="add-block-menu-item options-submenu-trigger" id="uiScaleTrigger"><span>🔍 UI Scale</span><span class="menu-hotkey">▸</span></div>
+          <div class="add-block-menu submenu-flyout" id="uiScaleSubmenu">
+            <button class="add-block-menu-item" data-scale="0.75" type="button">75%</button>
+            <button class="add-block-menu-item" data-scale="1" type="button" data-tooltip="100%&#10;The default UI scale.">100%</button>
+            <button class="add-block-menu-item" data-scale="1.25" type="button">125%</button>
+            <button class="add-block-menu-item" data-scale="1.5" type="button">150%</button>
+            <button class="add-block-menu-item" data-scale="1.75" type="button">175%</button>
+            <button class="add-block-menu-item" data-scale="2" type="button">200%</button>
+          </div>
+          <label class="gm-toggle" id="devToolsToggleLabel" data-tooltip="Developer tools&#10;Enables right-click Inspect for the web view (debugging). Leave off unless you need it."><input type="checkbox" id="devToolsToggle"> Developer tools</label>
+          <div class="confirm-panel" id="confirmPanel">
+            <div class="confirm-head">Confirmations</div>
+            <label class="ev-switch"><input type="checkbox" data-confirm="discardEdits" checked><span class="ev-switch-ui"></span>Discard edits</label>
+            <label class="ev-switch"><input type="checkbox" data-confirm="newProject" checked><span class="ev-switch-ui"></span>New project</label>
+            <label class="ev-switch"><input type="checkbox" data-confirm="loadProject" checked><span class="ev-switch-ui"></span>Load project</label>
+            <label class="ev-switch"><input type="checkbox" data-confirm="saveOverSound" checked><span class="ev-switch-ui"></span>Overwrite sound on save</label>
+            <label class="ev-switch"><input type="checkbox" data-confirm="renameOverSound" checked><span class="ev-switch-ui"></span>Overwrite sound on rename</label>
+            <label class="ev-switch"><input type="checkbox" data-confirm="deleteSound" checked><span class="ev-switch-ui"></span>Delete sound</label>
+          </div>
+        </div>
+      </div>
+
+      <!-- Dirty indicator: '*' = unsaved changes. -->
+      <span id="dirtyIndicator" class="dirty-indicator" hidden data-tooltip="Unsaved changes&#10;The project has changes that are not saved yet.">*</span>
+      </div><!-- /toolbar-left-menus -->
+      <!-- Section tabs in the menu row -->
+      <div class="section-tabs">
+      <button class="section-tab active" data-section="sequencer">Note Editor</button>
+      <button class="section-tab" data-section="song">Song</button>
+      <button class="section-tab" data-section="synth">Engine</button>
+      <button class="section-tab" data-section="sounds">Sounds</button>
+      <button class="section-tab" data-section="howto">How To</button>
+      </div>
+
+
+
+
+      <div class="status-area" id="statusArea">
+      <div class="dot"></div>
+      <span id="statusText">ready</span><span id="muteMarquee" aria-hidden="true"><span class="mute-marquee-track" id="muteMarqueeTrack"></span></span><div class="toolbar-right-btns"><button class="tab-btn-like" id="muteBtn" type="button" aria-pressed="false" data-tooltip="Mute&#10;Mutes the synth voice.">Mute</button><button class="tab-btn-like" id="helpBtn" type="button" data-tooltip="Shortcuts&#10;Hotkey ? or F1&#10;Shows the keyboard shortcuts and mouse gestures of the tab you are on.">?</button></div>
+      </div>
+      
+    </div>
+  </div>
+
+<!-- Transport & MIDI/Evo Station -->
+<div class="transport-section flex-col gap-md">
+
+  <!-- Row 1: Playback Controls + Seed Integration -->
+  <div class="transport">
+    <button class="btn primary" id="playBtn" data-tooltip="Play&#10;Starts playback, a second click stops it."><span class="led" aria-hidden="true"></span>Play</button>
+    <div class="ctrl t1 tr-vol" id="trVol" data-tooltip="Volume&#10;100 % is the normal level (mark). Double-click resets to 100 %."><input type="range" id="masterVol" min="0" max="400" value="100"><span class="val" id="volVal">100%</span></div>
+    <div class="tr-engine" id="trEngine"><span class="tr-engine-only" id="trEngineOnly" hidden><span class="tr-label">Sound:</span><select id="synthPresetSelect" class="ev-sel" data-tooltip="Sound Preset&#10;Loads a Berlin-School / ambient sound: all Engine controls are set (the sequence stays)."><option value="" selected disabled>-- Select Sound --</option></select><button type="button" class="btn btn-refresh" id="soundSaveBtn" data-tooltip="Save Preset&#10;Stores the current Engine settings as your own sound."><svg class="tr-icon" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 1h8l3 3v9H1V2zM4 2v3h5V2zM7 7.5a2.2 2.2 0 100 4.4 2.2 2.2 0 000-4.4z" fill="currentColor"/></svg>Save Preset</button></span></div>
+
+    
+
+
+  </div> <!-- End of Row 1 / transport -->
+
+  <!-- Note Editor tab; shown and hidden by setSection(). -->
+  <div id="soundsSection" class="section-pane" hidden></div>
+  <div id="howtoSection" class="section-pane howto-panel" hidden>
+    <div id="howtoContent"></div>
+  </div>
+
+  <div id="seqSection" class="section-pane">
+
+  <!-- Block line: chips open a block in the editor. New blocks come from the Add Block menu. -->
+  <div class="block-editor-row panel-row ev-line" style="--acc:#0ea5e9">
+    <span id="blockPaletteEditor" class="flex-center gap-xs flex-wrap"></span>
+    <!-- Scrollbar of the block line, visible while the chips do not fit. -->
+    <div id="blockPaletteScrollTrack" class="palette-scroll-track"><div id="blockPaletteScrollThumb" class="palette-scroll-thumb"></div></div>
+    <!-- Presets (block tab): parameter set for the open block — the block type remains unchanged. -->
+    
+  </div>
+
+<!-- CONTROLS: three semantic groups in one row -->
+<div class="controls-group ctl-panels" id="ctlPanels">
+  <div class="controls">
+    <!-- Parameter panels; knobs.js turns every range input into a control. -->
+    <div class="ctl-panel ev-card" style="--acc:#4CAF50">
+      <h3 class="timing-head">Timing<label class="ev-switch" data-tooltip="Sync BPM to Host&#10;BPM follows the tempo of the DAW. Play and MIDI export use it too."><input type="checkbox" id="bpmSync"><span class="ev-switch-ui"></span>Host BPM</label></h3>
+      <div class="ctl-body">
+      <div class="ctrl t1">
+        <div class="ctrl-label live"><span class="lbl">BPM</span><span class="val" id="bpmVal">108</span></div>
+        <input type="range" id="bpm" min="10" max="500" value="108">
+      </div>
+      <div class="ctrl">
+        <div class="ctrl-label live"><span class="lbl">Swing</span><span class="val" id="swingVal">0%</span></div>
+        <input type="range" id="swing" min="0" max="66" value="0">
+      </div>
+      <div class="ctrl t1">
+        <div class="ctrl-label live"><span class="lbl">Steps/Beat</span><span class="val" id="spbVal">4</span></div>
+        <input type="range" id="stepsPerBeat" min="2" max="8" value="4">
+      </div>
+      <div class="ctrl t1">
+        <div class="ctrl-label"><span class="lbl">Pattern</span><span class="val" id="phraseVal">16</span></div>
+        <input type="range" id="phraseLen" min="4" max="16000" value="16">
+      </div>
+      <div class="ctrl t1" hidden>
+        <div class="ctrl-label"><span class="lbl">Repeats</span><span class="val" id="repsVal">4</span></div>
+        <input type="range" id="repeats" min="2" max="16" value="4">
+      </div>
+      </div>
+    </div>
+    <div class="ctl-panel ev-card" style="--acc:#26A69A">
+      <h3>Scale</h3>
+      <div class="ctl-body">
+      <div class="ctrl w2" id="scaleCtrl">
+        <div class="ctrl-label"><span class="lbl">Scale</span></div>
+        <select id="scale" class="ev-sel">
+          <option value="dorian">Dorian</option>
+          <option value="phrygian">Phrygian</option>
+          <option value="aeolian">Aeolian (Nat. Minor)</option>
+          <option value="mixolydian">Mixolydian</option>
+          <option value="minorPent">Minor Pentatonic</option>
+          <option value="majorPent">Major Pentatonic</option>
+          <optgroup label="— Dystopic —">
+            <option value="locrian">Locrian</option>
+            <option value="wholeTone">Whole Tone</option>
+            <option value="halfWhole">Half-Whole Dim.</option>
+            <option value="chromatic">Chromatic</option>
+          </optgroup>
+        </select>
+      </div>
+      <div class="ctrl" id="rootCtrl">
+        <div class="ctrl-label"><span class="lbl">Root Note</span></div>
+        <select id="root" class="ev-sel">
+          <option value="48">C</option>
+          <option value="50">D</option>
+          <option value="52">E</option>
+          <option value="53">F</option>
+          <option value="55">G</option>
+          <option value="57">A</option>
+          <option value="59">B</option>
+        </select>
+      </div>
+      <div class="ctrl" id="octaveCtrl">
+        <div class="ctrl-label"><span class="lbl">Octave</span></div>
+        <select id="octave" class="ev-sel" data-tooltip="Octave&#10;Register of the generated notes (0 to 10). The pattern stays the same and moves up or down.">
+          <option value="0">0</option>
+          <option value="1">1</option>
+          <option value="2">2</option>
+          <option value="3">3</option>
+          <option value="4" selected>4</option>
+          <option value="5">5</option>
+          <option value="6">6</option>
+          <option value="7">7</option>
+          <option value="8">8</option>
+          <option value="9">9</option>
+          <option value="10">10</option>
+        </select>
+      </div>
+      </div>
+    </div>
+    <div class="ctl-panel ev-card" style="--acc:#3498DB">
+      <h3>Notes</h3>
+      <div class="ctl-body">
+      <div class="ctrl t1 hidden" id="paletteCtrl">
+        <div class="ctrl-label"><span class="lbl">Palette</span><span class="val" id="paletteVal">3</span></div>
+        <input type="range" id="paletteSize" min="2" max="8" value="3">
+      </div>
+      <div class="ctrl t1 hidden" id="rangeCtrl">
+        <div class="ctrl-label"><span class="lbl">Range</span><span class="val" id="rangeVal">4</span></div>
+        <input type="range" id="toneRange" min="2" max="12" value="4">
+      </div>
+      <div class="ctrl t1" id="minNoteLenCtrl">
+        <div class="ctrl-label"><span class="lbl">Min Len</span><span class="val" id="minLenVal">1</span></div>
+        <input type="range" id="minNoteLen" min="1" max="32" value="1">
+      </div>
+      <div class="ctrl t1" id="maxNoteLenCtrl">
+        <div class="ctrl-label"><span class="lbl">Max Len</span><span class="val" id="maxNoteLenVal">2</span></div>
+        <input type="range" id="maxNoteLen" min="1" max="32" value="2">
+      </div>
+      <div class="ctrl t1 hidden" id="noteCountCtrl">
+        <div class="ctrl-label"><span class="lbl">Notes</span><span class="val" id="noteCountVal">2</span></div>
+        <input type="range" id="noteCount" min="1" max="3" value="2">
+      </div>
+      </div>
+    </div>
+    <div class="ctl-panel ev-card" style="--acc:#E573A8">
+      <h3>Slide<span class="dice-icon" id="slideDice" data-tooltip="Reroll Slide&#10;Picks other notes to glide. The notes stay unchanged.">&#127922;</span></h3>
+      <div class="ctl-body">
+      <div class="ctrl" data-tooltip="Amount&#10;Share of notes that glide in from the previous pitch. Changes only the slides, not the notes. Glide time: Slide in the Engine tab.">
+        <div class="ctrl-label"><span class="lbl">Amount</span><input type="hidden" id="slideSeed" value="0"><span class="val" id="slideAmtVal">Off</span></div>
+        <input type="range" id="slideAmt" min="0" max="100" value="0">
+      </div>
+      </div>
+    </div>
+    <div class="ctl-panel ev-card" style="--acc:#FFC107">
+      <h3>Generator</h3>
+      <div class="ctl-body">
+      <div class="ctrl" id="densityCtrl">
+        <div class="ctrl-label"><span class="lbl">Density</span><span class="val" id="densityVal">72%</span></div>
+        <input type="range" id="density" min="1" max="100" value="72">
+      </div>
+      <div class="ctrl t1" id="intervalCtrl">
+        <div class="ctrl-label"><span class="lbl">Interval</span><span class="val" id="intervalVal">3</span></div>
+        <input type="range" id="maxInterval" min="1" max="5" value="3">
+      </div>
+      <div class="ctrl">
+        <div class="ctrl-label"><span class="lbl">Variation</span><span class="val" id="varVal">25%</span></div>
+        <input type="range" id="variation" min="0" max="100" value="25">
+      </div>
+      <div class="ctrl">
+        <div class="ctrl-label"><span class="lbl">Chaos</span><span class="val" id="chaosVal">Off</span></div>
+        <input type="range" id="chaos" min="0" max="100" value="0">
+      </div>
+      </div>
+    </div>
+    <div class="ctl-panel ev-card" style="--acc:#9B7CF0">
+      <h3>Course</h3>
+      <div class="ctl-body">
+      <div class="ctrl" id="courseCtrl" data-tooltip="Course&#10;How the number of notes develops over the repeats of the block. Hold &amp; Vary keeps it. Build Up lets the notes arrive, Wind Down lets them drop away, Up &amp; Down does both. How far: Amount.">
+        <div class="ctrl-label"><span class="lbl">Course</span></div>
+        <select id="course" class="ev-sel">
+          <option value="hold" selected>Hold &amp; Vary</option>
+          <option value="up">Build Up</option>
+          <option value="down">Wind Down</option>
+          <option value="updown">Up &amp; Down</option>
+        </select>
+      </div>
+      <div class="ctrl" id="courseAmtCtrl" data-tooltip="Amount&#10;Share of the notes missing where Course is thinnest; 100% leaves one note. No effect with Hold &amp; Vary.">
+        <div class="ctrl-label"><span class="lbl">Amount</span><span class="val" id="courseAmtVal">50%</span></div>
+        <input type="range" id="courseAmt" min="0" max="100" value="50">
+      </div>
+      </div>
+    </div>
+    <button type="button" class="group-lock-icon" id="blockLockIcon" hidden data-tooltip="Locked: hand-edited block&#10;You edited notes of this block by hand, so the knobs and Refresh Seed no longer change it. Click the lock to discard your edits and hand the block back to the knobs.">&#128274;</button>
+    <div id="sepArpMode" hidden></div>
+  </div>
+</div>
+
+
+  <!-- Sequencer display -->
+  <div class="ne-layout">
+  <div class="ne-main">
+  <div class="anchor-panel ev-line" id="anchorPanel" style="--acc:#F0A030">
+    <div class="anchor-label">▸ Anchor</div>
+    <div class="anchor-controls">
+      <label class="field-label">MELODY RANGE</label>
+      <select id="anchorMelodyPos">
+        <option value="above" selected>Above Root</option>
+        <option value="below">Below Root</option>
+        <option value="around">Around Root</option>
+      </select>
+      <label class="field-label">PATTERN</label>
+      <select id="anchorPattern">
+        <option value="offbeat">Every 2nd Step (Classic)</option>
+        <option value="every3">Every 3rd Step</option>
+        <option value="every4">Every 4th Step</option>
+        <option value="every5">Every 5th Step</option>
+        <option value="offbeat16">16th-Note Offbeats</option>
+      </select>
+      <label class="field-label">ONBEAT</label>
+      <label class="ev-switch"><input type="checkbox" id="anchorOnbeat" class="checkbox-field"><span class="ev-switch-ui"></span></label>
+    </div>
+  </div>
+
+  <!-- Arpeggiator panel -->
+  <div class="anchor-panel ev-line" id="arpPanel" style="--acc:#F0A030">
+    <div class="anchor-label">▸ Arp</div>
+    <div class="anchor-controls">
+      <label class="field-label">CHORD</label>
+      <select id="arpChord">
+        <optgroup label="Triads">
+          <option value="maj">Major</option>
+          <option value="min">Minor</option>
+          <option value="dim">Diminished</option>
+          <option value="aug">Augmented</option>
+          <option value="sus2">Sus2</option>
+          <option value="sus4">Sus4</option>
+        </optgroup>
+        <optgroup label="Seventh Chords">
+          <option value="maj7">Maj7</option>
+          <option value="dom7">Dom7</option>
+          <option value="min7">Minor7</option>
+          <option value="minmaj7">Minor Maj7</option>
+          <option value="hdim7">Half-Dim7</option>
+          <option value="dim7">Dim7</option>
+        </optgroup>
+        <optgroup label="Extensions">
+          <option value="add9">Add9</option>
+          <option value="maj9">Maj9</option>
+          <option value="dom9">Dom9</option>
+          <option value="min9">Minor9</option>
+          <option value="maj6">6</option>
+          <option value="min6">Minor6</option>
+          <option value="dom11">11</option>
+          <option value="dom13">13</option>
+        </optgroup>
+      </select>
+      <label class="field-label">PATTERN</label>
+      <select id="arpPattern">
+        <option value="up">Ascending</option>
+        <option value="down">Descending</option>
+        <option value="updown">Up/Down</option>
+        <option value="random">Random</option>
+      </select>
+      <label class="field-label">OCTAVES</label>
+      <select id="arpOctaves">
+        <option value="1">1</option>
+        <option value="2" selected>2</option>
+        <option value="3">3</option>
+      </select>
+    </div>
+  </div>
+
+  <section class="seq-section ev-line" style="--acc:#3498DB">
+    <div class="seq-header">
+      <div class="seed-bar">
+        <span class="seed-label">SEED</span>
+        <input type="number" id="seedValue" value="0" min="0" max="9999999">
+        <button class="btn btn-refresh seed-dice" id="seedRollBtn" type="button" aria-label="Refresh Seed" data-tooltip="Refresh Seed&#10;Rolls a new seed."><span class="dice-icon">&#127922;</span></button>
+        <!-- the lock: only active for a hand-edited (edited) block. Visibility/enabled
+             is synced via neUpdateDiscardBtn (note-editor.js) on block change, hand edit and
+             discard. Confirmation via _bssConfirm (project-io.js). -->
+      </div>
+      <div class="stat-pills" id="statPills"></div>
+      <span class="ne-zoom-ctl"><span class="seed-label">ZOOM</span><input type="range" id="neZoom" min="25" max="1600" step="25" value="100" data-tooltip="Zoom&#10;Horizontal zoom of the piano roll. Scroll sideways when zoomed in."><span class="val" id="neZoomVal">100%</span><button class="btn btn-refresh" id="neZoomFitBtn" type="button" data-tooltip="Fit&#10;Shows the whole block (100%).">⤢</button><button class="btn btn-refresh" id="neExpandBtn" type="button" data-tooltip="Expand&#10;Hides the parameter rows and the sidebar so the piano roll gets more room. Click again to restore. Tab brings the sidebar back.">⛶</button></span>
+    </div>
+    <div class="seq-canvas-container">
+      <canvas id="seqPianoKeys" class="piano-keys"></canvas>
+      <div class="seq-main-col" id="seqMainCol"><div class="seq-zoom-inner" id="seqZoomInner">
+        <!-- Bar ruler (note-editor.js neRenderRuler): bar numbers above the roll -->
+        <div id="seqRuler" class="seq-ruler"></div>
+        <div class="seq-main-wrap">
+          <canvas id="mainSeqCanvas"></canvas>
+          <!-- Selection highlight overlay (note-editor.js), pointer-events:none -->
+          <canvas id="seqSelectionCanvas" class="seq-selection-overlay"></canvas>
+        </div>
+        <!-- Phrase Length row (note-editor.js neRenderPhraseRow) -->
+        <div id="nePhraseRow" class="ne-phrase-row"></div>
+        <!-- Velocity lane below the piano roll (note-editor.js neRenderVelocityLane/neInitVelocityLane) -->
+        <div id="seqVelLane" class="seq-vel-lane">
+          <div class="seq-vel-bars"></div></div><!-- /seqZoomInner -->
+        </div>
+      </div>
+      <div class="ne-vbar" id="neVBar" data-tooltip="Vertical view&#10;Drag the bar to scroll, drag one of its ends to zoom. Double click: fit to the notes."><div class="ne-vthumb" id="neVThumb"></div></div>
+    </div>
+  </section>
+  </div>
+    <!-- Sidebar: Main, Selected notes, Block -->
+    <div class="ne-sidebar-col" id="neSidebarCol">
+     <button class="ne-sidebar-toggle" id="neSidebarToggle" type="button" data-tooltip="Sidebar&#10;Hides or shows this sidebar. Tab key.">›</button>
+     <div class="ne-side-box ev-line" id="nePresetBox" style="--acc:#9B59B6">
+      <div class="ne-side-heading">Preset</div>
+      <div class="preset-bar ne-side-row">
+      
+      <select id="presetSelect" data-tooltip="Preset&#10;Sets the parameters of the open block and BPM, steps per beat and swing. The block type remains.">
+        <option value="" disabled selected>-- Select Preset --</option>
+        <optgroup label="Classic Mode">
+          <option value="phaedra">Phaedra</option>
+          <option value="rubycon">Rubycon</option>
+          <option value="timewind">Timewind</option>
+          <option value="ricochet">Ricochet</option>
+          <option value="mirage">Mirage</option>
+          <option value="irrlicht">Irrlicht</option>
+        </optgroup>
+        <optgroup label="Klaus Schulze Mode">
+          <option value="xenoglossia">Xenoglossia</option>
+          <option value="crystals">Crystals of Time</option>
+          <option value="dune">Dune (Atmosphere)</option>
+        </optgroup>
+        <optgroup label="Offbeat Anchor Mode">
+          <option value="moog_sequencer">Moog Sequence</option>
+          <option value="berlin_pulse">Berlin Pulse</option>
+          <option value="hypnosis">Hypnosis</option>
+        </optgroup>
+        <optgroup label="Arpeggiator Mode">
+          <option value="starlight">Starlight Arp</option>
+          <option value="cosmic_wind">Cosmic Wind</option>
+          <option value="nebula">Nebula Shift</option>
+        </optgroup>
+        <optgroup label="Motivic Mode">
+          <option value="dna_structure">DNA Structure</option>
+          <option value="recursive">Recursive Loop</option>
+          <option value="evolutionary">Evolutionary Theme</option>
+        </optgroup>
+      </select>
+    </div>
+     </div>
+     <div class="ne-side-box ev-line" style="--acc:#3498DB">
+      <div class="ne-side-heading">Main</div>
+      <div class="ctrl">
+      <div class="ctrl-label">Snap</div>
+      <select id="snapSelect" data-tooltip="Snap&#10;The grid of the note editor — how finely created/moved/painted notes snap to the bar grid. Controls note length when creating, painting/moving and 'Snap to Grid'.">
+      <option value="2">8th</option>
+      <option value="4" selected>16th</option>
+      <option value="8">32nd</option>
+      <option value="16">64th</option>
+      </select>
+      </div>
+      <div class="ctrl">
+      <div class="ctrl-label">Genre</div>
+      <select id="genreSelect" data-tooltip="Genre&#10;A starting point, not a lock-in — sets the time signature and a baseline Feel for new blocks. Everything it sets can be freely overridden afterward.">
+      <option value="straight" selected>Straight</option>
+      <option value="three_four">3/4</option>
+      <option value="swing">Swing</option>
+      </select>
+      </div>
+      <div class="ctrl">
+      <div class="ctrl-label">Time Signature</div>
+      <select id="numerator" data-tooltip="Numerator&#10;Beats per bar — the top number of the time signature. It sets the bar length of the timeline and of the block length field. A change affects all blocks and is undone in the Song tab (Ctrl+Z there).">
+      <option value="2">2</option>
+      <option value="3">3</option>
+      <option value="4" selected>4</option>
+      <option value="5">5</option>
+      <option value="6">6</option>
+      <option value="7">7</option>
+      <option value="8">8</option>
+      <option value="9">9</option>
+      <option value="10">10</option>
+      <option value="11">11</option>
+      <option value="12">12</option>
+      <option value="13">13</option>
+      <option value="14">14</option>
+      <option value="15">15</option>
+      <option value="16">16</option>
+      </select>
+      <span class="timesig-slash">/</span>
+      <select id="denominator" data-tooltip="Denominator&#10;Note value of one pulse — the bottom number. Pure note-value scaling, not compound-time regrouping.">
+      <option value="2">2</option>
+      <option value="4" selected>4</option>
+      <option value="8">8</option>
+      <option value="16">16</option>
+      </select>
+      </div>
+     </div>
+     <div class="ne-side-box ev-line" id="neSelectedNotes" style="--acc:#E573A8">
+      <div class="ne-side-heading">Selected notes</div>
+      <div class="ne-btnrow"><button class="btn btn-refresh" id="neSlideBtn" data-tooltip="Slide&#10;Toggles a legato slide for the selected note(s): the pitch glides in from the previous note (glide time: Slide in the Engine tab). No effect without a selection.">&#8767; Slide</button></div>
+     </div>
+     <div class="ne-side-box ev-line" style="--acc:#D9534F">
+      <div class="ne-side-heading">Block</div>
+      <div class="ne-side-row"><span class="ne-side-label">Type</span><select id="blockType" data-tooltip="Type&#10;How this block invents its notes. Changing it regenerates the block with the same seed and settings."><option value="classic">Classic</option><option value="schulze">Klaus Schulze</option><option value="offbeat">Offbeat Anchor</option><option value="arp">Arpeggiator</option><option value="motivic">Motivic</option></select></div>
+      <div class="ne-side-row"><span class="ne-side-label">Length (Bars)</span><input type="number" id="blockBars" min="1" step="1" data-tooltip="Length&#10;This block's length in bars (1 to 500). A generated block repeats its pattern into the new length; a hand-edited block continues its existing bars."></div>
+      <div class="ne-side-row"><span class="ne-side-label">Feel</span><select id="blockFeel" data-tooltip="Feel&#10;This block's groove feel. Global swing follows the Swing control; Straight has no swing; Swing is a fixed 2:1 swing for this block. Half-Time stretches the first half of every bar over the whole bar (generated blocks; a hand-edited block keeps its steps until the lock)."> <option value="">Global swing</option> <option value="straight">Straight</option> <option value="swing">Swing</option> <option value="halftime">Half-Time</option> </select></div>
+      <!-- Derived block (blocks.js derive): only visible while the open block is linked to a parent. -->
+      <div id="blockDeriveBox" hidden>
+       <div class="ne-side-row"><span class="ne-side-label">Derived from</span><span class="ne-side-label" id="blockDeriveParent" data-tooltip="Derived from&#10;The parent block this block is computed from. It follows every change of the parent until you edit it by hand."></span></div>
+       <div class="ne-side-row" id="blockDeriveParamRow"><span class="ne-side-label" id="blockDeriveParamLabel">Transpose</span><input type="number" id="blockDeriveParam" min="-48" max="48" step="1" data-tooltip="Transpose&#10;Semitones added to every note of the parent (-48 to 48)."></div>
+       <div class="ne-side-row"><button class="btn btn-refresh" id="blockUnlinkBtn" type="button" data-tooltip="Unlink&#10;Cuts the link to the parent: the block keeps its current notes and stops following the parent.">Unlink</button></div>
+      </div>
+      </div>
+     <div class="ne-side-box ev-line" id="neVelocityBox" style="--acc:#FFC107">
+      <div class="ne-side-heading">Velocity</div>
+      <div class="vel-panel" id="velPanel">
+          <div class="vp-row" data-tooltip="Vel&#10;Raises or lowers the velocity of the selected note(s)."><span class="vp-lbl">Vel</span><input type="range" id="velShift" min="-63" max="63" step="1" value="0"><span class="vp-val" id="velShiftVal">0</span></div>
+          <div class="vp-row" data-tooltip="Dyn&#10;More or less contrast around the average velocity of the selected notes."><span class="vp-lbl">Dyn</span><input type="range" id="velDyn" min="-100" max="100" step="1" value="0"><span class="vp-val" id="velDynVal">0</span></div>
+          <div class="vp-row" data-tooltip="Rnd&#10;Random spread of the velocity of the selected note(s)."><span class="vp-lbl">Rnd</span><input type="range" id="velRnd" min="0" max="100" step="1" value="0"><span class="vp-val" id="velRndVal">0</span></div>
+          <div class="vp-head"><span>Block</span><label class="ev-switch" data-tooltip="Ramp&#10;Velocity ramp over the whole block, from Start to End. The notes stay unchanged; playback and MIDI export follow."><input type="checkbox" id="velRampOn"><span class="ev-switch-ui"></span>Ramp</label></div>
+          <div class="vp-row" data-tooltip="Start&#10;Velocity of the loudest note at the beginning of the block."><span class="vp-lbl">Start</span><input type="range" id="velStart" min="0" max="127" step="1" value="0" disabled><span class="vp-val" id="velStartVal">0</span></div>
+          <div class="vp-row" data-tooltip="End&#10;Velocity of the loudest note at the end of the block."><span class="vp-lbl">End</span><input type="range" id="velEnd" min="0" max="127" step="1" value="100" disabled><span class="vp-val" id="velEndVal">100</span></div>
+        </div>
+     </div>
+    </div>
+  </div>
+
+    <!-- Steps per bar for the MIDI exports (File menu): fixed default, no UI. -->
+  <input type="hidden" id="exportStretch" value="16">
+  </div> <!-- End of seqSection pane -->
+
+  <!-- Engine tab -->
+  <div id="synthSection" class="section-pane" hidden>
+  <!-- Sound of the plugin's synth (no effect in a plain browser). Sent as 'synthParams' / 'fxParams'. -->
+  <div id="synthPanel" class="ev">
+  <!-- Columns follow the signal flow: sources, filters, modulation, effects. Knobs: knobs.js, graphs and tabs:
+       engine-view.js. -->
+    <div class="ev-col ev-c1">
+      <section class="ev-card ev-oscs ev-r1" style="--acc:#3498DB"><h3>Oscillators <span class="ev-table"><span>Table</span><select id="synWtSet" class="ev-sel" data-tooltip="Wavetable set&#10;Used by an oscillator set to the wavetable icon. Morph moves through 5 frames; PWM depth / rate and the LFO PWM targets move the morph position too."><option value="0" selected>Monster</option><option value="1">Drift</option><option value="2">Vocal</option><option value="3">Bells</option><option value="4">Organ</option><option value="5">FM</option></select></span></h3>
+        <div class="ev-osc tall"><span class="ev-oscname">Osc 1</span><select id="synOsc1" class="ev-sel ev-wave"><option value="0">Sine</option><option value="1" selected>Saw</option><option value="2">Square</option><option value="3">Triangle</option><option value="4">Pulse (PWM)</option><option value="5">Wavetable</option></select>
+          <div class="ctrl t1"><div class="ctrl-label"><span class="lbl">Pitch</span><span class="val" id="synPitchVal">0 ST</span></div><input type="range" id="synPitch" min="-12" max="12" step="1" value="0"></div>
+          <div class="ctrl ev-morph"><div class="ctrl-label"><span class="lbl">Morph</span><span class="val" id="synOsc1WtVal">0%</span></div><input type="range" id="synOsc1Wt" min="0" max="100" step="1" value="0"></div>
+          <div class="ctrl"><div class="ctrl-label"><span class="lbl">Level</span><span class="val" id="synOsc1LvlVal">100%</span></div><input type="range" id="synOsc1Lvl" min="0" max="100" step="1" value="100"></div></div>
+        <div class="ev-osc tall"><span class="ev-oscname">Osc 2</span><select id="synOsc2" class="ev-sel ev-wave"><option value="0">Sine</option><option value="1" selected>Saw</option><option value="2">Square</option><option value="3">Triangle</option><option value="4">Pulse (PWM)</option><option value="5">Wavetable</option></select>
+          <div class="ctrl t1"><div class="ctrl-label"><span class="lbl">Detune</span><span class="val" id="synDetuneVal">+7 ct</span></div><input type="range" id="synDetune" min="-2400" max="2400" step="1" value="7"></div>
+          <div class="ctrl ev-morph"><div class="ctrl-label"><span class="lbl">Morph</span><span class="val" id="synOsc2WtVal">0%</span></div><input type="range" id="synOsc2Wt" min="0" max="100" step="1" value="0"></div>
+          <div class="ctrl"><div class="ctrl-label"><span class="lbl">Level</span><span class="val" id="synOsc2LvlVal">100%</span></div><input type="range" id="synOsc2Lvl" min="0" max="100" step="1" value="100"></div><label class="ev-switch ev-sync"><input type="checkbox" id="synSync"><span class="ev-switch-ui"></span><span>Sync</span></label></div>
+        <div class="ev-osc "><span class="ev-oscname">Pulse</span><span class="ev-selspace"></span>
+          <div class="ctrl"><div class="ctrl-label"><span class="lbl">Width</span><span class="val" id="synPulseWVal">50%</span></div><input type="range" id="synPulseW" min="5" max="95" step="1" value="50"></div>
+          <div class="ctrl"><div class="ctrl-label"><span class="lbl">PWM</span><span class="val" id="synPwmDepthVal">0%</span></div><input type="range" id="synPwmDepth" min="0" max="45" step="1" value="0"></div>
+          <div class="ctrl"><div class="ctrl-label"><span class="lbl">Rate</span><span class="val" id="synPwmRateVal">30</span></div><input type="range" id="synPwmRate" min="1" max="300" step="1" value="30"></div></div>
+        <div class="ev-osc "><label class="ev-switch ev-oscname"><input type="checkbox" id="synSubOn" checked><span class="ev-switch-ui"></span><span>Sub</span></label><select id="synSubWave" class="ev-sel ev-wave"><option value="0" selected>Sine</option><option value="1">Saw</option><option value="2">Square</option><option value="3">Triangle</option></select>
+          <div class="ctrl ev-selctrl"><div class="ctrl-label"><span class="lbl">Octave</span></div><select id="synSubOct" class="ev-sel" data-tooltip="Sub octave&#10;Pitch of the sub oscillator relative to the main oscillators."><option value="-2">-2</option><option value="-1" selected>-1</option><option value="0">0</option><option value="1">+1</option></select></div>
+          <span class="ev-gap"></span>
+          <div class="ctrl"><div class="ctrl-label"><span class="lbl">Level</span><span class="val" id="synSubVal">45%</span></div><input type="range" id="synSub" min="0" max="100" step="1" value="45"></div></div>
+      </section>
+      <section class="ev-card ev-voice ev-grow" style="--acc:#4CAF50"><h3>Voice</h3>
+        <div class="ev-voicerow">
+          <div class="ev-grp"><div class="ev-grpt">Unison</div>
+          <div class="ev-knobs">
+          <div class="ctrl t1"><div class="ctrl-label"><span class="lbl">Voices</span><span class="val" id="synUniVoicesVal">1</span></div><input type="range" id="synUniVoices" min="1" max="7" step="1" value="1"></div>
+          <div class="ctrl"><div class="ctrl-label"><span class="lbl">Detune</span><span class="val" id="synUniDetuneVal">12 ct</span></div><input type="range" id="synUniDetune" min="0" max="50" step="1" value="12"></div>
+          <div class="ctrl"><div class="ctrl-label"><span class="lbl">Spread</span><span class="val" id="synUniSpreadVal">80%</span></div><input type="range" id="synUniSpread" min="0" max="100" step="1" value="80"></div>
+        </div>
+          </div>
+          <div class="ev-grp"><div class="ev-grpt">Play</div>
+          <div class="ev-knobs">
+          <div class="ctrl"><div class="ctrl-label"><span class="lbl">Glide</span><span class="val" id="synGlideVal">0 ms</span></div><input type="range" id="synGlide" min="0" max="2000" step="1" value="0"></div>
+          <div class="ctrl"><div class="ctrl-label"><span class="lbl">Slide</span><span class="val" id="synSlideVal">70 ms</span></div><input type="range" id="synSlide" min="5" max="1000" step="1" value="70"></div>
+          <div class="ctrl" data-tooltip="Drift&#10;Analog unsteadiness: the oscillators wander slightly in pitch and every note differs a little in brightness."><div class="ctrl-label"><span class="lbl">Drift</span><span class="val" id="synDriftVal">off</span></div><input type="range" id="synDrift" min="0" max="100" step="1" value="0"></div>
+          <div class="ctrl" data-tooltip="Level&#10;Output level of this sound, behind the effects. Presets use it to play equally loud."><div class="ctrl-label"><span class="lbl">Level</span><span class="val" id="fxLevelVal">0 dB</span></div><input type="range" id="fxLevel" min="-12" max="30" step="1" value="0"></div>
+          <label class="ev-switch ev-mono" data-tooltip="Mono&#10;One voice: every new note ends the sounding one. Off = polyphonic."><input type="checkbox" id="synMono" checked><span class="ev-switch-ui"></span><span>Mono</span></label>
+          <label class="ev-switch ev-mono" data-tooltip="Legato&#10;Mono, played over MIDI: a key pressed while another is held changes the pitch without restarting the envelopes."><input type="checkbox" id="synLegato"><span class="ev-switch-ui"></span><span>Legato</span></label>
+        </div>
+          </div>
+        </div>
+      </section>
+      <section class="ev-card ev-noise ev-grow" style="--acc:#3498DB"><h3>Noise</h3>
+        <div class="ev-noiserow"><div class="ctrl"><div class="ctrl-label"><span class="lbl">Level</span><span class="val" id="synNoiseVal">0%</span></div><input type="range" id="synNoise" min="0" max="100" step="1" value="0"></div><div class="ev-type"><span>Type</span><select id="synNoiseType" class="ev-sel" data-tooltip="Noise type&#10;White = hiss, Pink = softer (wind, sea), Brown = deep rumble, Crackle = sparse clicks (vinyl, fire)."><option value="0" selected>White</option><option value="1">Pink</option><option value="2">Brown</option><option value="3">Crackle</option></select></div></div>
+      </section>
+    </div>
+    <div class="ev-col ev-c2">
+      <section class="ev-card ev-vcf ev-r1" style="--acc:#72B01D"><h3>VCF</h3>
+        <div class="ev-moderow"><select id="synFiltMode" class="ev-sel ev-filtmode" data-tooltip="Filter Mode&#10;LP24 = classic Moog ladder, LP12 softer slope, BP band-pass, HP high-pass."><option value="0" selected>Lowpass 24 dB</option><option value="1">Lowpass 12 dB</option><option value="2">Bandpass</option><option value="3">Highpass</option></select></div>
+        <div class="ev-disp"><canvas id="engVcf"></canvas></div>
+        <div class="ev-knobs">
+          <div class="ctrl t1"><div class="ctrl-label"><span class="lbl">Cutoff</span><span class="val" id="synCutoffVal">950 Hz</span></div><input type="range" id="synCutoff" min="30" max="8000" step="1" value="950"></div>
+          <div class="ctrl t1"><div class="ctrl-label"><span class="lbl">Reso</span><span class="val" id="synResoVal">0.60</span></div><input type="range" id="synReso" min="0" max="160" step="5" value="60"></div>
+          <div class="ctrl"><div class="ctrl-label"><span class="lbl">Drive</span><span class="val" id="synDriveVal">1.80</span></div><input type="range" id="synDrive" min="50" max="400" step="5" value="180"></div>
+          <div class="ctrl"><div class="ctrl-label"><span class="lbl">Key Track</span><span class="val" id="synKeyTrackVal">0%</span></div><input type="range" id="synKeyTrack" min="0" max="100" step="1" value="0"></div>
+          <div class="ctrl"><div class="ctrl-label"><span class="lbl">Vel &gt; Cut</span><span class="val" id="synVelCutVal">0 ST</span></div><input type="range" id="synVelCut" min="0" max="48" step="1" value="0"></div>
+        </div>
+      </section>
+      <section class="ev-card ev-f2 ev-fill" style="--acc:#72B01D"><h3>Filter 2</h3>
+        <div class="ev-moderow"><select id="synF2Mode" class="ev-sel" data-tooltip="Filter 2&#10;A second 12 dB filter behind (or beside) the ladder: lowpass, bandpass, highpass or notch. Off = bypassed."><option value="0" selected>Off</option><option value="1">Lowpass</option><option value="2">Bandpass</option><option value="3">Highpass</option><option value="4">Notch</option></select><label class="ev-switch"><input type="checkbox" id="synF2Par"><span class="ev-switch-ui"></span><span>Parallel</span></label></div>
+        <div class="ev-disp"><canvas id="engF2"></canvas></div>
+        <div class="ev-knobs">
+          <div class="ctrl t1"><div class="ctrl-label"><span class="lbl">Cutoff</span><span class="val" id="synF2HzVal">1200 Hz</span></div><input type="range" id="synF2Hz" min="30" max="16000" step="1" value="1200"></div>
+          <div class="ctrl t1"><div class="ctrl-label"><span class="lbl">Reso</span><span class="val" id="synF2ResoVal">0.30</span></div><input type="range" id="synF2Reso" min="0" max="100" step="1" value="30"></div>
+          <div class="ctrl"><div class="ctrl-label"><span class="lbl">Follow</span><span class="val" id="synF2FollowVal">0%</span></div><input type="range" id="synF2Follow" min="0" max="100" step="1" value="0"></div>
+        </div>
+        <div class="ev-grp ev-ring"><div class="ev-grpt">Ring Modulator</div>
+          <div class="ev-knobs">
+            <div class="ctrl t1" data-tooltip="Ring Mix&#10;0 = off."><div class="ctrl-label"><span class="lbl">Mix</span><span class="val" id="synRingMixVal"></span></div><input type="range" id="synRingMix" min="0" max="100" step="1" value="0"></div>
+            <div class="ctrl t1" data-tooltip="Carrier frequency&#10;With Follow on: the value at middle C."><div class="ctrl-label"><span class="lbl">Freq</span><span class="val" id="synRingHzVal"></span></div><input type="range" id="synRingHz" min="1" max="5000" step="1" value="220"></div>
+            <div class="ctrl t1" data-tooltip="Fine tune in cents"><div class="ctrl-label"><span class="lbl">Fine</span><span class="val" id="synRingFineVal"></span></div><input type="range" id="synRingFine" min="-100" max="100" step="1" value="0"></div>
+            <label class="ev-switch ev-ringfollow" data-tooltip="Follow&#10;The carrier moves with the played note."><input type="checkbox" id="synRingFollow" checked><span class="ev-switch-ui"></span>Follow</label>
+          </div>
+        </div>
+      </section>
+    </div>
+    <div class="ev-col ev-c3">
+      <section class="ev-card ev-env ev-r1" id="engEnvCard" data-env="amp"><h3>Envelope</h3>
+        <div class="ev-tabs" id="engEnvTabs"><button type="button" class="on" data-env="amp">Amp</button><button type="button" data-env="filt">Filter</button></div>
+        <div class="ev-disp"><canvas id="engEnv"></canvas></div>
+        <div id="engEnvAmp">
+        <div class="ev-knobs">
+          <div class="ctrl t1"><div class="ctrl-label"><span class="lbl">Attack</span><span class="val" id="synAAttVal">250 ms</span></div><input type="range" id="synAAtt" min="1" max="10000" step="1" value="250"></div>
+          <div class="ctrl t1"><div class="ctrl-label"><span class="lbl">Curve</span><span class="val" id="synACurveVal">linear</span></div><input type="range" id="synACurve" min="-100" max="100" step="1" value="0"></div>
+          <div class="ctrl t1"><div class="ctrl-label"><span class="lbl">Decay</span><span class="val" id="synADecVal">2 s</span></div><input type="range" id="synADec" min="50" max="8000" step="50" value="2000"></div>
+          <div class="ctrl t1"><div class="ctrl-label"><span class="lbl">Sustain</span><span class="val" id="synASusVal">70%</span></div><input type="range" id="synASus" min="0" max="100" step="1" value="70"></div>
+          <div class="ctrl t1"><div class="ctrl-label"><span class="lbl">Release</span><span class="val" id="synRelVal">400 ms</span></div><input type="range" id="synRel" min="20" max="12000" step="10" value="400"></div>
+          <div class="ctrl t1"><div class="ctrl-label"><span class="lbl">Gate</span><span class="val" id="synGateVal">90%</span></div><input type="range" id="synGate" min="10" max="100" step="1" value="90"></div>
+        </div>
+        </div>
+        <div id="engEnvFilt" hidden>
+        <div class="ev-knobs">
+          <div class="ctrl t1"><div class="ctrl-label"><span class="lbl">Attack</span><span class="val" id="synFAttVal">350 ms</span></div><input type="range" id="synFAtt" min="1" max="10000" step="1" value="350"></div>
+          <div class="ctrl t1"><div class="ctrl-label"><span class="lbl">Decay</span><span class="val" id="synFDecVal">2.5 s</span></div><input type="range" id="synFDec" min="50" max="12000" step="50" value="2500"></div>
+          <div class="ctrl t1"><div class="ctrl-label"><span class="lbl">Sustain</span><span class="val" id="synFSusVal">30%</span></div><input type="range" id="synFSus" min="0" max="100" step="1" value="30"></div>
+          <div class="ctrl t1"><div class="ctrl-label"><span class="lbl">Release</span><span class="val" id="synFRelVal">0 ms</span></div><input type="range" id="synFRel" min="0" max="8000" step="1" value="0"></div>
+          <div class="ctrl t1"><div class="ctrl-label"><span class="lbl">Amount</span><span class="val" id="synFAmtVal">+12 ST</span></div><input type="range" id="synFAmt" min="0" max="60" step="1" value="12"></div>
+        </div>
+        </div>
+      </section>
+      <section class="ev-card ev-lfo ev-fill" id="engLfoCard" data-lfo="1"><h3>LFO <label class="ev-switch ev-lfosw ev-lfosw1"><input type="checkbox" id="synL1On" checked><span class="ev-switch-ui"></span></label><label class="ev-switch ev-lfosw ev-lfosw2"><input type="checkbox" id="synL2On"><span class="ev-switch-ui"></span></label></h3>
+        <div class="lm-head"><div class="ev-tabs ev-lfotabs" id="engLfoTabs"><button type="button" class="on" data-lfo="1"><svg viewBox="0 0 34 14" preserveAspectRatio="none"><path d="M1 7 Q9 -6 17 7 T33 7"/></svg><span>LFO 1</span></button><button type="button" data-lfo="2"><svg viewBox="0 0 34 14" preserveAspectRatio="none"><path d="M1 7 Q9 -6 17 7 T33 7"/></svg><span>LFO 2</span></button></div>
+          <select id="synL1Trig" class="ev-sel lm-trig" data-tooltip="LFO Trigger&#10;Free = runs on, Retrig = restarts on each note, Envelope = runs once per note and holds."><option value="0" selected>Free</option><option value="1">Retrig</option><option value="2">Envelope</option></select><select id="synL2Trig" class="ev-sel lm-trig" data-tooltip="LFO Trigger&#10;Free = runs on, Retrig = restarts on each note, Envelope = runs once per note and holds."><option value="0" selected>Free</option><option value="1">Retrig</option><option value="2">Envelope</option></select>
+          <select id="synL1Shape" class="ev-sel lm-shape" data-tooltip="LFO Shape&#10;Loads the start curve. * = the curve was edited."><option value="0" selected>Sine</option><option value="1">Triangle</option><option value="2">Saw</option><option value="3">Square</option><option value="4">S &amp; H</option></select><select id="synL2Shape" class="ev-sel lm-shape" data-tooltip="LFO Shape&#10;Loads the start curve. * = the curve was edited."><option value="0" selected>Sine</option><option value="1">Triangle</option><option value="2">Saw</option><option value="3">Square</option><option value="4">S &amp; H</option></select></div>
+        <div class="ev-lfobody">
+        <div class="lm-ed"><canvas id="engLfo"></canvas></div>
+        <div class="lm-tools"><select id="synL1Sync" class="ev-sel" data-tooltip="LFO Sync&#10;Free = the Rate knob; otherwise one cycle per note value of the tempo."><option value="0" selected>Free</option><option value="1">4 bars</option><option value="2">2 bars</option><option value="3">1 bar</option><option value="4">1/2</option><option value="5">1/4</option><option value="6">1/8</option><option value="7">1/16</option></select><select id="synL2Sync" class="ev-sel" data-tooltip="LFO Sync&#10;Free = the Rate knob; otherwise one cycle per note value of the tempo."><option value="0" selected>Free</option><option value="1">4 bars</option><option value="2">2 bars</option><option value="3">1 bar</option><option value="4">1/2</option><option value="5">1/4</option><option value="6">1/8</option><option value="7">1/16</option></select>
+          <span>Grid</span><select id="lfoGridX" class="ev-sel lm-grid" data-tooltip="Grid columns&#10;Drag a point: move. Double-click: add or delete. Right-click: delete. Small ring: bend. Shift-drag: draw steps. Ctrl+Z: undo."><option value="4">4</option><option value="8" selected>8</option><option value="12">12</option><option value="16">16</option><option value="32">32</option></select><span>×</span><select id="lfoGridY" class="ev-sel lm-grid" data-tooltip="Grid rows"><option value="2">2</option><option value="4" selected>4</option><option value="8">8</option><option value="12">12</option><option value="16">16</option></select>
+          <label class="ev-switch" data-tooltip="Snap to the grid&#10;Hold Ctrl to invert."><input type="checkbox" id="lfoSnap" checked><span class="ev-switch-ui"></span>Snap</label></div>
+          <div class="ev-lfoset" data-set="1">
+        <div class="ev-knobs ev-lforow">
+          <div class="ctrl t1"><div class="ctrl-label"><span class="lbl">Rate</span><span class="val" id="synLfoRateVal">0.70 Hz</span></div><input type="range" id="synLfoRate" min="1" max="1500" step="1" value="70"></div>
+          <div class="ctrl"><div class="ctrl-label"><span class="lbl">Delay</span><span class="val" id="synL1DelayVal"></span></div><input type="range" id="synL1Delay" min="0" max="5000" step="1" value="0"></div>
+          <div class="ctrl"><div class="ctrl-label"><span class="lbl">Rise</span><span class="val" id="synL1FadeVal">0 ms</span></div><input type="range" id="synL1Fade" min="0" max="5000" step="1" value="0"></div>
+          <div class="ctrl"><div class="ctrl-label"><span class="lbl">Smooth</span><span class="val" id="synL1SmoothVal"></span></div><input type="range" id="synL1Smooth" min="0" max="100" step="1" value="0"></div>
+          <div class="ctrl"><div class="ctrl-label"><span class="lbl">Phase</span><span class="val" id="synL1PhaseVal"></span></div><input type="range" id="synL1Phase" min="0" max="360" step="1" value="0"></div>
+        </div>
+        <div class="ev-knobs ev-lforow">
+          <div class="ctrl t1"><div class="ctrl-label"><span class="lbl">Cutoff</span><span class="val" id="synLfoDepthVal">300 ct</span></div><input type="range" id="synLfoDepth" min="0" max="2400" step="5" value="300"></div>
+          <div class="ctrl"><div class="ctrl-label"><span class="lbl">Pitch</span><span class="val" id="synL1PitchVal">0 ct</span></div><input type="range" id="synL1Pitch" min="0" max="1200" step="1" value="0"></div>
+          <div class="ctrl"><div class="ctrl-label"><span class="lbl">Amp</span><span class="val" id="synL1AmpVal">0%</span></div><input type="range" id="synL1Amp" min="0" max="100" step="1" value="0"></div>
+          <div class="ctrl"><div class="ctrl-label"><span class="lbl">PWM</span><span class="val" id="synL1PwmVal">0%</span></div><input type="range" id="synL1Pwm" min="0" max="45" step="1" value="0"></div>
+          <div class="ctrl lm-slot"><select id="synL1DestA" class="lm-dest" data-tooltip="Free target A&#10;Pick what this knob modulates. F2 needs Filter 2 on, Sub needs the sub oscillator."><option value="0" selected>—</option><option value="1">Reso</option><option value="2">F2 Cut</option><option value="3">F2 Res</option><option value="4">Drive</option><option value="5">Osc 1</option><option value="6">Osc 2</option><option value="7">Noise</option><option value="8">Sub</option><option value="9">Pitch 2</option><option value="10">Ring Mix</option><option value="11">Ring Hz</option></select><span class="val" id="synL1AmtAVal"></span><input type="range" id="synL1AmtA" min="0" max="100" step="1" value="0"></div>
+          <div class="ctrl lm-slot"><select id="synL1DestB" class="lm-dest" data-tooltip="Free target B&#10;Pick what this knob modulates. F2 needs Filter 2 on, Sub needs the sub oscillator."><option value="0" selected>—</option><option value="1">Reso</option><option value="2">F2 Cut</option><option value="3">F2 Res</option><option value="4">Drive</option><option value="5">Osc 1</option><option value="6">Osc 2</option><option value="7">Noise</option><option value="8">Sub</option><option value="9">Pitch 2</option><option value="10">Ring Mix</option><option value="11">Ring Hz</option></select><span class="val" id="synL1AmtBVal"></span><input type="range" id="synL1AmtB" min="0" max="100" step="1" value="0"></div>
+        </div>
+        <input type="hidden" id="synL1Curve" value="">
+          </div>
+          <div class="ev-lfoset" data-set="2" hidden>
+        <div class="ev-knobs ev-lforow">
+          <div class="ctrl t1"><div class="ctrl-label"><span class="lbl">Rate</span><span class="val" id="synL2RateVal">20</span></div><input type="range" id="synL2Rate" min="1" max="3000" step="1" value="20"></div>
+          <div class="ctrl"><div class="ctrl-label"><span class="lbl">Delay</span><span class="val" id="synL2DelayVal"></span></div><input type="range" id="synL2Delay" min="0" max="5000" step="1" value="0"></div>
+          <div class="ctrl"><div class="ctrl-label"><span class="lbl">Rise</span><span class="val" id="synL2FadeVal">0 ms</span></div><input type="range" id="synL2Fade" min="0" max="5000" step="1" value="0"></div>
+          <div class="ctrl"><div class="ctrl-label"><span class="lbl">Smooth</span><span class="val" id="synL2SmoothVal"></span></div><input type="range" id="synL2Smooth" min="0" max="100" step="1" value="0"></div>
+          <div class="ctrl"><div class="ctrl-label"><span class="lbl">Phase</span><span class="val" id="synL2PhaseVal"></span></div><input type="range" id="synL2Phase" min="0" max="360" step="1" value="0"></div>
+        </div>
+        <div class="ev-knobs ev-lforow">
+          <div class="ctrl t1"><div class="ctrl-label"><span class="lbl">Cutoff</span><span class="val" id="synL2CutVal">0 ct</span></div><input type="range" id="synL2Cut" min="0" max="4800" step="1" value="0"></div>
+          <div class="ctrl"><div class="ctrl-label"><span class="lbl">Pitch</span><span class="val" id="synL2PitchVal">0 ct</span></div><input type="range" id="synL2Pitch" min="0" max="1200" step="1" value="0"></div>
+          <div class="ctrl"><div class="ctrl-label"><span class="lbl">Amp</span><span class="val" id="synL2AmpVal">0%</span></div><input type="range" id="synL2Amp" min="0" max="100" step="1" value="0"></div>
+          <div class="ctrl"><div class="ctrl-label"><span class="lbl">PWM</span><span class="val" id="synL2PwmVal">0%</span></div><input type="range" id="synL2Pwm" min="0" max="45" step="1" value="0"></div>
+          <div class="ctrl lm-slot"><select id="synL2DestA" class="lm-dest" data-tooltip="Free target A&#10;Pick what this knob modulates. F2 needs Filter 2 on, Sub needs the sub oscillator."><option value="0" selected>—</option><option value="1">Reso</option><option value="2">F2 Cut</option><option value="3">F2 Res</option><option value="4">Drive</option><option value="5">Osc 1</option><option value="6">Osc 2</option><option value="7">Noise</option><option value="8">Sub</option><option value="9">Pitch 2</option><option value="10">Ring Mix</option><option value="11">Ring Hz</option></select><span class="val" id="synL2AmtAVal"></span><input type="range" id="synL2AmtA" min="0" max="100" step="1" value="0"></div>
+          <div class="ctrl lm-slot"><select id="synL2DestB" class="lm-dest" data-tooltip="Free target B&#10;Pick what this knob modulates. F2 needs Filter 2 on, Sub needs the sub oscillator."><option value="0" selected>—</option><option value="1">Reso</option><option value="2">F2 Cut</option><option value="3">F2 Res</option><option value="4">Drive</option><option value="5">Osc 1</option><option value="6">Osc 2</option><option value="7">Noise</option><option value="8">Sub</option><option value="9">Pitch 2</option><option value="10">Ring Mix</option><option value="11">Ring Hz</option></select><span class="val" id="synL2AmtBVal"></span><input type="range" id="synL2AmtB" min="0" max="100" step="1" value="0"></div>
+        </div>
+        <input type="hidden" id="synL2Curve" value="">
+          </div>
+        </div>
+      </section>
+    </div>
+    <div class="ev-col ev-c4">
+      <section class="ev-card ev-fx ev-fill" style="--acc:#FFC107"><h3>Effects</h3>
+        <div class="ev-fxcols">
+        <div class="ev-fxcol">
+          <div class="ev-grp ev-fxgrp" data-fx="dist"><div class="ev-fxhead"><span class="ev-grpt">Distortion</span><label class="ev-switch ev-fxsw" data-tooltip="Distortion On/Off&#10;Off bypasses the effect, its settings stay."><input type="checkbox" id="fxDistOn" checked><span class="ev-switch-ui"></span></label></div>
+        <div class="ev-type"><span>Type</span><select id="fxDistType" class="ev-sel" data-tooltip="Distortion type&#10;Soft = warm tube-like clipping, Tube = asymmetric (even harmonics), Fold = wavefolder (metallic), Crush = bit/sample-rate reducer."><option value="0" selected>Soft</option><option value="1">Tube</option><option value="2">Fold</option><option value="3">Crush</option></select></div>
+        <div class="ev-knobs">
+          <div class="ctrl"><div class="ctrl-label"><span class="lbl">Dist</span><span class="val" id="fxDistVal">0%</span></div><input type="range" id="fxDist" min="0" max="100" step="1" value="0"></div>
+        </div>
+          </div>
+          <div class="ev-grp ev-fxgrp" data-fx="chorus"><div class="ev-fxhead"><span class="ev-grpt">Chorus</span><label class="ev-switch ev-fxsw" data-tooltip="Chorus On/Off&#10;Off bypasses the effect, its settings stay."><input type="checkbox" id="fxChorusOn" checked><span class="ev-switch-ui"></span></label></div>
+        <div class="ev-knobs">
+          <div class="ctrl"><div class="ctrl-label"><span class="lbl">Mix</span><span class="val" id="fxChorusMixVal">0%</span></div><input type="range" id="fxChorusMix" min="0" max="100" step="1" value="0"></div>
+          <div class="ctrl"><div class="ctrl-label"><span class="lbl">Rate</span><span class="val" id="fxChorusRateVal">60</span></div><input type="range" id="fxChorusRate" min="1" max="800" step="1" value="60"></div>
+          <div class="ctrl"><div class="ctrl-label"><span class="lbl">Depth</span><span class="val" id="fxChorusDepthVal">30</span></div><input type="range" id="fxChorusDepth" min="0" max="120" step="1" value="30"></div>
+        </div>
+          </div>
+          <div class="ev-grp ev-fxgrp" data-fx="phaser"><div class="ev-fxhead"><span class="ev-grpt">Phaser</span><label class="ev-switch ev-fxsw" data-tooltip="Phaser On/Off&#10;Off bypasses the effect, its settings stay."><input type="checkbox" id="fxPhOn" checked><span class="ev-switch-ui"></span></label></div>
+        <div class="ev-knobs two">
+          <div class="ctrl"><div class="ctrl-label"><span class="lbl">Mix</span><span class="val" id="fxPhMixVal">0%</span></div><input type="range" id="fxPhMix" min="0" max="100" step="1" value="0"></div>
+          <div class="ctrl"><div class="ctrl-label"><span class="lbl">Rate</span><span class="val" id="fxPhRateVal">0.30 Hz</span></div><input type="range" id="fxPhRate" min="2" max="500" step="1" value="30"></div>
+          <div class="ctrl"><div class="ctrl-label"><span class="lbl">Depth</span><span class="val" id="fxPhDepthVal">60%</span></div><input type="range" id="fxPhDepth" min="0" max="100" step="1" value="60"></div>
+          <div class="ctrl"><div class="ctrl-label"><span class="lbl">Feedback</span><span class="val" id="fxPhFbVal">40%</span></div><input type="range" id="fxPhFb" min="0" max="90" step="1" value="40"></div>
+        </div>
+          </div>
+          <div class="ev-grp ev-fxgrp" data-fx="flanger"><div class="ev-fxhead"><span class="ev-grpt">Flanger</span><label class="ev-switch ev-fxsw" data-tooltip="Flanger On/Off&#10;Off bypasses the effect, its settings stay."><input type="checkbox" id="fxFlOn" checked><span class="ev-switch-ui"></span></label></div>
+        <div class="ev-knobs two">
+          <div class="ctrl"><div class="ctrl-label"><span class="lbl">Mix</span><span class="val" id="fxFlMixVal">0%</span></div><input type="range" id="fxFlMix" min="0" max="100" step="1" value="0"></div>
+          <div class="ctrl"><div class="ctrl-label"><span class="lbl">Rate</span><span class="val" id="fxFlRateVal">0.20 Hz</span></div><input type="range" id="fxFlRate" min="2" max="500" step="1" value="20"></div>
+          <div class="ctrl"><div class="ctrl-label"><span class="lbl">Depth</span><span class="val" id="fxFlDepthVal">2.0 ms</span></div><input type="range" id="fxFlDepth" min="0" max="50" step="1" value="20"></div>
+          <div class="ctrl"><div class="ctrl-label"><span class="lbl">Feedback</span><span class="val" id="fxFlFbVal">50%</span></div><input type="range" id="fxFlFb" min="0" max="90" step="1" value="50"></div>
+        </div>
+          </div>
+        </div>
+        <div class="ev-fxcol">
+          <div class="ev-grp ev-fxgrp" data-fx="echo"><div class="ev-fxhead"><span class="ev-grpt">Echo</span><label class="ev-switch ev-fxsw" data-tooltip="Echo On/Off&#10;Off bypasses the effect, its settings stay."><input type="checkbox" id="fxDelayOn" checked><span class="ev-switch-ui"></span></label></div>
+        <div class="ev-type"><span>Sync</span><select id="fxDelaySync" class="ev-sel" data-tooltip="Echo Sync&#10;Locks the echo time to the tempo (note values). Free = the Time knob."><option value="0" selected>Free</option><option value="1">1/2</option><option value="2">1/4</option><option value="3">1/8 dotted</option><option value="4">1/8</option><option value="5">1/8 triplet</option><option value="6">1/16</option><option value="7">1/4 dotted</option></select></div>
+        <div class="ev-knobs">
+          <div class="ctrl t1"><div class="ctrl-label"><span class="lbl">Time</span><span class="val" id="fxDelayTimeVal">350 ms</span></div><input type="range" id="fxDelayTime" min="10" max="3000" step="10" value="350"></div>
+          <div class="ctrl"><div class="ctrl-label"><span class="lbl">Feedback</span><span class="val" id="fxDelayFbVal">45%</span></div><input type="range" id="fxDelayFb" min="0" max="95" step="1" value="45"></div>
+          <div class="ctrl"><div class="ctrl-label"><span class="lbl">Mix</span><span class="val" id="fxDelayMixVal">25%</span></div><input type="range" id="fxDelayMix" min="0" max="100" step="1" value="25"></div>
+          <div class="ctrl"><div class="ctrl-label"><span class="lbl">Ping-Pong</span><span class="val" id="fxDelayPPVal">0%</span></div><input type="range" id="fxDelayPP" min="0" max="100" step="1" value="0"></div>
+          <div class="ctrl"><div class="ctrl-label"><span class="lbl">Damp</span><span class="val" id="fxDelayDampVal">30%</span></div><input type="range" id="fxDelayDamp" min="0" max="100" step="1" value="30"></div>
+        </div>
+          </div>
+          <div class="ev-grp ev-fxgrp" data-fx="reverb"><div class="ev-fxhead"><span class="ev-grpt">Reverb</span><label class="ev-switch ev-fxsw" data-tooltip="Reverb On/Off&#10;Off bypasses the effect, its settings stay."><input type="checkbox" id="fxRevOn" checked><span class="ev-switch-ui"></span></label></div>
+        <div class="ev-knobs">
+          <div class="ctrl"><div class="ctrl-label"><span class="lbl">Size</span><span class="val" id="fxRevSizeVal">60%</span></div><input type="range" id="fxRevSize" min="0" max="100" step="1" value="60"></div>
+          <div class="ctrl"><div class="ctrl-label"><span class="lbl">Damp</span><span class="val" id="fxRevDampVal">50%</span></div><input type="range" id="fxRevDamp" min="0" max="100" step="1" value="50"></div>
+          <div class="ctrl"><div class="ctrl-label"><span class="lbl">Mix</span><span class="val" id="fxRevMixVal">20%</span></div><input type="range" id="fxRevMix" min="0" max="100" step="1" value="20"></div>
+          <div class="ctrl"><div class="ctrl-label"><span class="lbl">Pre-Delay</span><span class="val" id="fxRevPreVal">0 ms</span></div><input type="range" id="fxRevPre" min="0" max="200" step="1" value="0"></div>
+          <div class="ctrl"><div class="ctrl-label"><span class="lbl">Width</span><span class="val" id="fxRevWidthVal">100%</span></div><input type="range" id="fxRevWidth" min="0" max="100" step="1" value="100"></div>
+        </div>
+          </div>
+        </div>
+        </div>
+      </section>
+    </div>
+  </div>
+  <!-- On-screen keyboard (engine-keyboard.js): audition the sound with the mouse. -->
+  <div class="engine-keyboard-wrap"><div id="engineKeyboard" class="engine-keyboard" data-tooltip="Keyboard&#10;Click or drag to audition the current sound (all MIDI notes)."></div></div>
+  </div> <!-- End of synthSection pane -->
+
+  <!-- Song tab: block chips, timeline arrangement, song generator. -->
+  <div id="songSection" class="section-pane" hidden>
+
+    <!-- Block palette: click a chip to append that block to the song. Like the Note Editor's block line it sits on
+         the transport row, next to Play/Stop/volume (absolute overlay; see style.css #songSection > .block-editor-row). -->
+    <div class="block-editor-row panel-row ev-line" style="--acc:#0ea5e9">
+      <span id="blockPalette" class="flex-center gap-xs flex-wrap"></span>
+      <!-- Scrollbar of the block line, visible while the chips do not fit. -->
+      <div id="songPaletteScrollTrack" class="palette-scroll-track"><div id="songPaletteScrollThumb" class="palette-scroll-thumb"></div></div>
+    </div>
+
+    <!-- Toolbar: Evolution panel toggle and zoom. -->
+    <div class="controls-group panel-row flex-center gap-sm flex-wrap" style="align-items:center;">
+      <!-- Evolution panel toggle (collapsed by default). Toggling is NOT an arrangement edit
+           (no undo capture); the state survives undo/redo and is persisted in cacheState. -->
+      <button id="genModeEvolution" class="genmode-btn" type="button" aria-expanded="false" data-tooltip="Evolution&#10;Show or hide the Evolution generator: it builds a chain of new blocks from the start block.">Evolution ▸</button>
+      <!-- Zoom -->
+      <span class="ne-zoom-ctl"><span class="seed-label">ZOOM</span><input type="range" id="tlZoom" min="25" max="800" step="25" value="100" data-tooltip="Zoom&#10;Horizontal zoom of the timeline. Scroll sideways when zoomed in."><span class="val" id="tlZoomVal">100%</span><button class="btn btn-refresh" id="tlZoomFit" type="button" data-tooltip="Fit&#10;Shows the whole song (100%).">⤢</button></span>
+    </div>
+
+    <!-- Evolution panel -->
+    <div id="genPanelEvolution" hidden>
+      <div id="evoPanel" >
+            <!-- Evo Row 1: Generate. MIDI export lives in the File menu (the hidden button/select below are its plumbing). -->
+            <input type="hidden" id="exportStretchEvo" value="16">
+            <button id="exportEvoBtn" type="button" hidden></button>
+            <div class="flex-center gap-lg panel-row mb-sm">
+              <button class="btn primary nowrap" id="evoGenerateBtn" type="button" data-tooltip="Generate Evolved Song&#10;Builds a chain of new blocks from the start block and lays them out as the song. Replaces the current arrangement.">Generate Evolved Song</button>
+            </div>
+      
+            <!-- Evo Row 2: All sliders + dropdowns, packed together, wraps onto a 2nd line if needed -->
+            <div class="flex-center flex-wrap gap-xs row-gap-md panel-row mb-sm" style="align-items: stretch;">
+      
+              <!-- Start block of the evolution chain (UI + state; generateEvolutionaryChain reads it) -->
+              <div class="ctrl">
+                <div class="ctrl-label">Startblock</div>
+                <select id="evoStartBlock"></select>
+              </div>
+      
+      
+              <div class="ctrl">
+                <div class="ctrl-label"><span class="lbl">Iterations</span><span class="val" id="evoIterVal">12</span></div>
+                <input type="range" id="evoIterations" min="1" max="64" value="12">
+              </div>
+      
+              <div class="v-sep v-sep-m"></div>
+      
+              <div class="ctrl">
+                <div class="ctrl-label"><span class="lbl">Mutation</span><span class="val" id="evoMutVal">20%</span></div>
+                <input type="range" id="evoMutation" min="0" max="100" value="20">
+              </div>
+      
+              <div class="ctrl">
+                <div class="ctrl-label"><span class="lbl">Drift</span><span class="val" id="evoDriftVal">5%</span></div>
+                <input type="range" id="evoDrift" min="0" max="100" value="5">
+              </div>
+      
+              <!-- Octave Drift -->
+              <div class="ctrl">
+                <div class="ctrl-label"><span class="lbl">Oct Drift</span><span class="val" id="driftValEvo">Off</span></div>
+                <input type="range" id="octaveDriftEvo" min="0" max="100" value="0">
+              </div>
+      
+              <div class="ctrl">
+                <div class="ctrl-label"><span class="lbl">Grip</span><span class="val" id="evoGripVal">50%</span></div>
+                <input type="range" id="evoGrip" min="0" max="100" value="50">
+              </div>
+      
+              <div class="ctrl">
+                <div class="ctrl-label"><span class="lbl">Chaos</span><span class="val" id="evoChaosVal">Off</span></div>
+                <input type="range" id="evoChaos" min="0" max="100" value="0">
+              </div>
+      
+              <!-- Visual Separator -->
+              <div class="v-sep v-sep-m"></div>
+      
+            <!-- Evolution curve dropdown -->
+            <div class="ctrl shrink-0" style="width: 110px;">
+              <div class="ctrl-label">Evolution Curve</div>
+              <select id="evolutionCurve">
+                <option value="linear">Linear</option>
+                <option value="rampUp">Ramp Up</option>
+                <option value="rampDown">Ramp Down</option>
+                <option value="arch">Arch</option>
+                <option value="valley">Valley</option>
+                <option value="easeIn">Ease In</option>
+                <option value="easeOut">Ease Out</option>
+                <option value="easeInOut">Ease In/Out</option>
+              </select>
+            </div>
+      
+            <!-- Mutation Style dropdown -->
+            <div class="ctrl shrink-0" style="width: 110px;">
+              <div class="ctrl-label">Mutation Style</div>
+              <select id="evoMutationStyle">
+                <option value="walk" selected>Palette Walk</option>
+                <option value="random">Palette Random</option>
+                <option value="mix">Mix (Walk + Random)</option>
+              </select>
+            </div>
+      
+              <!-- Root Mode Dropdown -->
+              <div class="ctrl shrink-0" style="width: 160px;">
+                <div class="ctrl-label">Root</div>
+                <select id="evoRootMode" style="overflow: hidden; text-overflow: ellipsis;">
+                  <option value="none" selected>None (Static)</option>
+                  <option value="free">Free (Random)</option>
+                  <option value="thirds">Thirds (3rd/4th)</option>
+                  <option value="fourths">4ths/5ths</option>
+                  <option value="fifths">Cycle of 5ths</option>
+                  <option value="alt_whole">Alt. Whole Tones (+2/-2)</option>
+                  <option value="alt_semi">Alt. Semitones (+1/-1)</option>
+                  <optgroup label="Berliner Schule / Ambient">
+                    <option value="modal_iii">Modal I → III</option>
+                    <option value="modal_iv">Modal I → IV</option>
+                    <option value="circulating">Circulating Fifths/Fourths</option>
+                    <option value="slow_osc">Slow Oscillation (I-IV-I-V)</option>
+                  </optgroup>
+                  <optgroup label="Pop / Rock / Standards">
+                    <option value="pop_standard">Pop Standard (I-V-vi-IV)</option>
+                    <option value="fifties">50s Progression (vi-IV-I-V)</option>
+                    <option value="andalusian">Andalusian / Hollywood (i-bVII-bVI-bV)</option>
+                    <option value="minor_common">Minor Common (vi-III-IV-V)</option>
+                    <option value="jazz_standard">Jazz Standard (ii-V-I-IV-III-VI-II-V)</option>
+                    <option value="pachelbel">Pachelbel's Canon</option>
+                    <option value="chromatic">Chromatic Descent</option>
+                    <option value="pentatonic">Minor Pentatonic</option>
+      
+                  </optgroup>
+                </select>
+              </div>
+      
+              <!-- Interval Container: appears next to Root Mode without pushing everything -->
+              <div id="evoIntervalContainer" class="ctrl shrink-0" style="display: none; width: 80px; gap: 5px;">
+                <div class="ctrl-label">Every</div>
+                <select id="evoRootInterval">
+                  <option value="1">1 Block</option>
+                  <option value="2" selected>2 Blocks</option>
+                  <option value="4">4 Blocks</option>
+                  <option value="8">8 Blocks</option>
+                </select>
+              </div>
+      
+              <!-- Root Constraints: Palette + Range knobs — only visible in Free (Random) mode -->
+              <div id="evoRootConstraintSep" class="v-sep v-sep-m" style="display: none;"></div>
+              <div id="evoRootPaletteCtrl" class="ctrl" style="display: none;">
+                <div class="ctrl-label"><span class="lbl">Palette</span><span class="val" id="evoRootPalVal">4</span></div>
+                <input type="range" id="evoRootPalette" min="1" max="12" value="4">
+              </div>
+              <div id="evoRootRangeCtrl" class="ctrl" style="display: none;">
+                <div class="ctrl-label"><span class="lbl">Range</span><span class="val" id="evoRootRangeVal">7</span></div>
+                <input type="range" id="evoRootRange" min="0" max="24" value="7">
+              </div>
+            </div>
+      
+            <!-- Evo Preview -->
+            <div id="evoPreviewSection" class="panel-row mt-sm">
+              <div class="flex-center gap-sm mb-sm">
+                <div class="seed-bar">
+                  <span class="seed-label">SEED</span>
+                  <input type="number" id="evoSeedValue" value="0" min="0" max="9999999">
+                  <button class="btn btn-refresh seed-dice" id="evoSeedRollBtn" type="button" aria-label="Refresh Seed" data-tooltip="Refresh Seed&#10;Rolls a new seed."><span class="dice-icon">&#127922;</span></button>
+                </div>
+                <span class="mono muted-10" id="evoPreviewInfo"></span>
+              </div>
+              <div class="canvas-frame" style="display: flex; align-items: stretch;">
+                <canvas id="evoPianoKeys" class="piano-keys"></canvas>
+                <canvas id="evoPreviewCanvas" height="140" class="canvas-fill" style="flex: 1; min-width: 0;"></canvas>
+              </div>
+            </div>
+          </div>
+    </div>
+
+
+    <!-- Timeline: ruler + clip lane + playhead -->
+    <div class="panel-row tl-wrap">
+      <div class="tl-main" id="tlMain">
+        <div class="tl-ruler" id="tlRuler"></div>
+        <!-- Loop row of the timeline -->
+        <div class="tl-loop-ruler" id="tlLoopRuler"></div>
+        <div class="tl-track" id="tlTrack"></div>
+      </div>
+    </div>
+
+    <!-- Clip lane height grip: drag to resize, double-click resets -->
+    <div class="tl-resize-handle" id="tlResizeHandle" data-tooltip="Height&#10;Drag to make the clips taller or shorter. Double-click resets it."></div>
+
+    <!-- Block overview: every block of the pool; double click opens it in the Note Editor. -->
+  <div class="tl-blocks" id="tlBlocks">
+    <div class="tl-blocks-head"><span class="tl-blocks-title">Blocks</span><span class="tl-blocks-cols"><span class="c-idx">#</span><span class="c-name">Name</span><span class="c-type">Type</span><span class="c-bars">Bars</span><span class="c-notes">Notes</span></span></div>
+    <div class="tl-blocks-list" id="tlBlocksList"></div>
+  </div>
+</div> <!-- End of songSection pane -->
+
+</div> <!-- End of transport-section -->
+
+  
+</div>
+
+
+<script src="bridge.js"></script>
+<script src="select-popup.js"></script>
+<script src="tooltips.js"></script>
+<script src="scales.js"></script>
+<script src="generator.js"></script>
+<script src="evolution.js"></script>
+<script src="render.js"></script>
+<script src="audio.js"></script>
+<script src="knobs.js"></script>
+<script src="params.js"></script>
+<script src="presets.js"></script>
+<script src="transport.js"></script>
+<script src="blocks.js"></script>
+<script src="block-derive.js"></script>
+<script src="song-engine.js"></script>
+<script src="song-state.js"></script>
+<script src="song-generator.js"></script>
+<script src="song-tab.js"></script>
+<script src="timeline.js"></script>
+<script src="timeline-edit.js"></script>
+<script src="timeline-drag.js"></script>
+<script src="timeline-gestures.js"></script>
+<script src="undo.js"></script>
+<!-- Block Undo/Redo (pure functions, one stack per block ID) — alongside undo.js (song stack). -->
+<script src="block-undo.js"></script>
+<script src="menus.js"></script>
+<script src="project-io.js"></script>
+<!-- Note editor core (pure functions on block.steps) — loaded before app.js. -->
+<script src="note-edit-core.js"></script>
+<!-- Note editor selection (UI layer; pure logic in note-edit-core.js) -->
+<script src="note-editor.js"></script>
+<script src="note-editor-view.js"></script>
+<script src="note-editor-block.js"></script>
+<script src="note-editor-mouse.js"></script>
+<script src="note-editor-velocity.js"></script>
+<script src="note-editor-commands.js"></script>
+<script src="mute.js"></script>
+<script src="engine-keyboard.js"></script>
+<script src="lfo-editor.js"></script>
+<script src="engine-view.js"></script>
+<script src="synth-presets.js"></script>
+<script src="synth-presets-bank.js"></script>
+<script src="user-presets.js"></script>
+<script src="howto-content.js"></script>
+<script src="hotkeys.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

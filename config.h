@@ -1,0 +1,44 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Reiner Prokein
+#define PLUG_NAME "BSSGroover"
+#define PLUG_MFR "Reiner Prokein"
+// The one place for the version number (CMake reads it from here). HEX is 0x00MMmmpp of the same number.
+#define PLUG_VERSION_HEX 0x00000900
+#define PLUG_VERSION_STR "0.9.0"
+#define PLUG_UNIQUE_ID 'Bsq1'
+#define PLUG_MFR_ID 'Rprk'
+#define PLUG_URL_STR "https://reinerprokein.com"
+#define PLUG_EMAIL_STR ""
+#define PLUG_COPYRIGHT_STR "Copyright 2026 Reiner Prokein"
+#define PLUG_CLASS_NAME Bss
+
+#define BUNDLE_NAME "BSSGroover"
+#define BUNDLE_MFR "ReinerProkein"
+#define BUNDLE_DOMAIN "com"
+
+// Instrument: no audio inputs, stereo output (internal preview synth).
+#define PLUG_CHANNEL_IO "0-2"
+#define SHARED_RESOURCES_SUBPATH "BSSGroover"
+
+#define PLUG_LATENCY 0
+#define PLUG_TYPE 1
+// 1 = the DAW routes its keyboard / hardware MIDI into ProcessMidiMsg (audio thread).
+#define PLUG_DOES_MIDI_IN 1
+#define PLUG_DOES_MIDI_OUT 0
+#define PLUG_DOES_MPE 0
+// State chunks are needed so the host saves and restores the project through SerializeState/UnserializeState.
+#define PLUG_DOES_STATE_CHUNKS 1
+#define PLUG_HAS_UI 1
+// The interface is a fixed 1440x810 canvas scaled to the window; the window keeps 16:9.
+#define PLUG_WIDTH 1440
+#define PLUG_HEIGHT 810
+// Resize range: the maximum is 200 % so that every interface scale of the Options menu is accepted.
+#define PLUG_MIN_WIDTH 720
+#define PLUG_MAX_WIDTH 2880
+#define PLUG_MIN_HEIGHT 405
+#define PLUG_MAX_HEIGHT 1620
+#define PLUG_FPS 60
+#define PLUG_SHARED_RESOURCES 0
+#define PLUG_HOST_RESIZE 1
+
+#define VST3_SUBCATEGORY "Instrument|Melodic"

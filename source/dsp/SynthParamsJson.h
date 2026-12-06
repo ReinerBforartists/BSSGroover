@@ -1,0 +1,165 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Reiner Prokein
+#pragma once
+
+// Included by bare name: the include path points into the nlohmann folder.
+#include "json.hpp"
+
+#include <cmath>
+
+#include "SynthParams.h"
+
+namespace bss {
+
+// Editor points [[x, y, m], ...] -> table. x 0..1 ascending, y -1..1, m = progress at the middle of the segment that starts
+// at this point (0.5 = straight). An empty or invalid list switches the curve off.
+inline void LfoCurveFromJson(const nlohmann::json& j, LfoCurve& c)
+{
+  c.on = false;
+  if (!j.is_array() || j.size() < 2 || j.size() > 256) return;
+  double x[256], y[256], e[256];
+  const int n = static_cast<int>(j.size());
+  for (int i = 0; i < n; ++i)
+  {
+    const auto& p = j[i];
+    if (!p.is_array() || p.size() < 3 || !p[0].is_number() || !p[1].is_number() || !p[2].is_number()) return;
+    x[i] = p[0].get<double>(); y[i] = p[1].get<double>();
+    double m = p[2].get<double>();
+    m = m < 0.01 ? 0.01 : (m > 0.99 ? 0.99 : m);
+    e[i] = std::log(m) / std::log(0.5);
+    y[i] = y[i] < -1.0 ? -1.0 : (y[i] > 1.0 ? 1.0 : y[i]);
+    if (i > 0 && x[i] < x[i - 1]) return;
+  }
+  int s = 0;
+  for (int k = 0; k <= kLfoTabN; ++k)
+  {
+    const double ph = static_cast<double>(k) / kLfoTabN;
+    while (s < n - 2 && ph >= x[s + 1]) ++s;
+    const double w = x[s + 1] - x[s];
+    double t = w > 0.0 ? (ph - x[s]) / w : 1.0;
+    t = t < 0.0 ? 0.0 : (t > 1.0 ? 1.0 : t);
+    c.tab[k] = static_cast<float>(y[s] + (y[s + 1] - y[s]) * std::pow(t, e[s]));
+  }
+  c.on = true;
+}
+
+// Maps a JSON object from the web UI onto SynthParams.
+//
+// Key names are the SynthParams field names. Missing keys or non-numeric values
+// keep the current value of p — so callers initialize with DefaultSynthParams() and can
+// send partial updates. Returns false if j is not a JSON object (p left untouched).
+inline bool SynthParamsFromJson(const nlohmann::json& j, SynthParams& p)
+{
+  if (!j.is_object()) return false;
+
+  auto num = [&j](const char* key, double fallback) -> double {
+    if (j.contains(key) && j[key].is_number()) return j[key].get<double>();
+    return fallback;
+  };
+
+  // Waveforms: bss::Wave as integer, oscillators 0..5, sub 0..3; out-of-range keeps current.
+  auto wave = [&j](const char* key, int fallback) -> int {
+    if (j.contains(key) && j[key].is_number_integer()) return j[key].get<int>();
+    return fallback;
+  };
+  { int w = wave("osc1Wave", static_cast<int>(p.osc1Wave)); if (w >= 0 && w <= 5) p.osc1Wave = static_cast<Wave>(w); }
+  { int w = wave("osc2Wave", static_cast<int>(p.osc2Wave)); if (w >= 0 && w <= 5) p.osc2Wave = static_cast<Wave>(w); }
+  { int w = wave("subWave",  static_cast<int>(p.subWave));  if (w >= 0 && w <= 3) p.subWave  = static_cast<Wave>(w); }
+  if (j.contains("subOn") && j["subOn"].is_boolean()) p.subOn = j["subOn"].get<bool>();
+
+  p.cutoffHz        = num("cutoffHz", p.cutoffHz);
+  p.resonance       = num("resonance", p.resonance);
+  p.drive           = num("drive", p.drive);
+  p.fEnvAmtSemi     = num("fEnvAmtSemi", p.fEnvAmtSemi);
+  p.fEnvAttackMs    = num("fEnvAttackMs", p.fEnvAttackMs);
+  p.fEnvDecayMs     = num("fEnvDecayMs", p.fEnvDecayMs);
+  p.fEnvSustain     = num("fEnvSustain", p.fEnvSustain);
+  p.aAttackMs       = num("aAttackMs", p.aAttackMs);
+  p.aAttackCurve    = num("aAttackCurve", p.aAttackCurve);
+  p.drift           = num("drift", p.drift);
+  p.aDecayMs        = num("aDecayMs", p.aDecayMs);
+  p.aSustain        = num("aSustain", p.aSustain);
+  p.aReleaseMs      = num("aReleaseMs", p.aReleaseMs);
+  p.lfoRateHz       = num("lfoRateHz", p.lfoRateHz);
+  p.lfoCents        = num("lfoCents", p.lfoCents);
+  p.subLevel        = num("subLevel", p.subLevel);
+  p.subOctave       = static_cast<int>(num("subOctave", p.subOctave));
+  p.wtSet           = static_cast<int>(num("wtSet", p.wtSet));
+  p.osc1WtPos       = num("osc1WtPos", p.osc1WtPos);
+  p.osc2WtPos       = num("osc2WtPos", p.osc2WtPos);
+  p.filter2Mode     = static_cast<int>(num("filter2Mode", p.filter2Mode));
+  p.filter2Hz       = num("filter2Hz", p.filter2Hz);
+  p.filter2Reso     = num("filter2Reso", p.filter2Reso);
+  p.filter2Follow   = num("filter2Follow", p.filter2Follow);
+  if (j.contains("filter2Parallel") && j["filter2Parallel"].is_boolean()) p.filter2Parallel = j["filter2Parallel"].get<bool>();
+  p.osc2DetuneCents = num("osc2DetuneCents", p.osc2DetuneCents);
+  // --- Pulse width, noise, unison, filter settings ---
+  p.osc1Level         = num("osc1Level", p.osc1Level);
+  p.osc2Level         = num("osc2Level", p.osc2Level);
+  p.pulseWidth        = num("pulseWidth", p.pulseWidth);
+  p.pwmDepth          = num("pwmDepth", p.pwmDepth);
+  p.pwmRateHz         = num("pwmRateHz", p.pwmRateHz);
+  p.noiseLevel        = num("noiseLevel", p.noiseLevel);
+  p.noiseType         = static_cast<int>(num("noiseType", p.noiseType));
+  p.unisonVoices      = static_cast<int>(num("unisonVoices", p.unisonVoices));
+  p.unisonDetuneCents = num("unisonDetuneCents", p.unisonDetuneCents);
+  p.unisonSpread      = num("unisonSpread", p.unisonSpread);
+  if (j.contains("oscSync") && j["oscSync"].is_boolean()) p.oscSync = j["oscSync"].get<bool>();
+  if (j.contains("mono") && j["mono"].is_boolean()) p.mono = j["mono"].get<bool>();
+  if (j.contains("legato") && j["legato"].is_boolean()) p.legato = j["legato"].get<bool>();
+  p.glideMs           = num("glideMs", p.glideMs);
+  p.slideMs           = num("slideMs", p.slideMs);
+  p.filterMode        = static_cast<int>(num("filterMode", p.filterMode));
+  p.keyTrack          = num("keyTrack", p.keyTrack);
+  p.velToCutoffSemi   = num("velToCutoffSemi", p.velToCutoffSemi);
+  // --- Modulation ---
+  p.lfo1Shape         = static_cast<int>(num("lfo1Shape", p.lfo1Shape));
+  p.lfo1SyncDiv       = static_cast<int>(num("lfo1SyncDiv", p.lfo1SyncDiv));
+  p.lfo1FadeInMs      = num("lfo1FadeInMs", p.lfo1FadeInMs);
+  p.lfo1PitchCents    = num("lfo1PitchCents", p.lfo1PitchCents);
+  p.lfo1AmpDepth      = num("lfo1AmpDepth", p.lfo1AmpDepth);
+  p.lfo1PwmDepth      = num("lfo1PwmDepth", p.lfo1PwmDepth);
+  if (j.contains("lfoOn") && j["lfoOn"].is_boolean()) p.lfoOn = j["lfoOn"].get<bool>();
+  if (j.contains("lfo2On") && j["lfo2On"].is_boolean()) p.lfo2On = j["lfo2On"].get<bool>();
+  p.lfo2RateHz        = num("lfo2RateHz", p.lfo2RateHz);
+  p.lfo2Shape         = static_cast<int>(num("lfo2Shape", p.lfo2Shape));
+  p.lfo2SyncDiv       = static_cast<int>(num("lfo2SyncDiv", p.lfo2SyncDiv));
+  p.lfo2FadeInMs      = num("lfo2FadeInMs", p.lfo2FadeInMs);
+  p.lfo2CutoffCents   = num("lfo2CutoffCents", p.lfo2CutoffCents);
+  p.lfo2PitchCents    = num("lfo2PitchCents", p.lfo2PitchCents);
+  p.lfo2AmpDepth      = num("lfo2AmpDepth", p.lfo2AmpDepth);
+  p.lfo2PwmDepth      = num("lfo2PwmDepth", p.lfo2PwmDepth);
+  p.fEnvReleaseMs     = num("fEnvReleaseMs", p.fEnvReleaseMs);
+  p.lfo1Trig          = static_cast<int>(num("lfo1Trig", p.lfo1Trig));
+  p.lfo2Trig          = static_cast<int>(num("lfo2Trig", p.lfo2Trig));
+  p.lfo1DelayMs       = num("lfo1DelayMs", p.lfo1DelayMs);
+  p.lfo2DelayMs       = num("lfo2DelayMs", p.lfo2DelayMs);
+  p.lfo1Smooth        = num("lfo1Smooth", p.lfo1Smooth);
+  p.lfo2Smooth        = num("lfo2Smooth", p.lfo2Smooth);
+  p.lfo1Phase         = num("lfo1Phase", p.lfo1Phase);
+  p.lfo2Phase         = num("lfo2Phase", p.lfo2Phase);
+  p.lfo1DestA         = static_cast<int>(num("lfo1DestA", p.lfo1DestA));
+  p.lfo1AmtA          = num("lfo1AmtA", p.lfo1AmtA);
+  p.lfo1DestB         = static_cast<int>(num("lfo1DestB", p.lfo1DestB));
+  p.lfo1AmtB          = num("lfo1AmtB", p.lfo1AmtB);
+  p.lfo2DestA         = static_cast<int>(num("lfo2DestA", p.lfo2DestA));
+  p.lfo2AmtA          = num("lfo2AmtA", p.lfo2AmtA);
+  p.lfo2DestB         = static_cast<int>(num("lfo2DestB", p.lfo2DestB));
+  p.lfo2AmtB          = num("lfo2AmtB", p.lfo2AmtB);
+  p.ringMix           = num("ringMix", p.ringMix);
+  p.ringHz            = num("ringHz", p.ringHz);
+  p.ringFineCents     = num("ringFineCents", p.ringFineCents);
+  if (j.contains("ringFollow") && j["ringFollow"].is_boolean()) p.ringFollow = j["ringFollow"].get<bool>();
+  if (j.contains("lfo1Curve")) LfoCurveFromJson(j["lfo1Curve"], p.lfo1Curve);
+  if (j.contains("lfo2Curve")) LfoCurveFromJson(j["lfo2Curve"], p.lfo2Curve);
+
+  // Pitch transpose: integer semitones, -12..+12; out-of-range or non-integer keeps the current value.
+  if (j.contains("pitchSemi") && j["pitchSemi"].is_number_integer())
+  {
+    int s = j["pitchSemi"].get<int>();
+    if (s >= -12 && s <= 12) p.pitchSemi = s;
+  }
+  return true;
+}
+
+} // namespace bss

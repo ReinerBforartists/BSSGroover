@@ -1,0 +1,353 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Reiner Prokein
+// Engine controls: ids, display formats and the payloads for the plugin. The events are bound in transport.js
+// after initKnobs().
+
+// =========================================
+// VOICE PARAMETERS: the Engine tab controls of the synth voice (audible in the plugin only).
+
+const SYNTH_KNOBS = ['synCutoff','synReso','synDrive','synFAmt','synFAtt','synFDec','synFSus','synAAtt','synACurve','synDrift','synADec','synASus','synRel','synLfoRate','synLfoDepth','synSub','synDetune','synPitch',
+  'synUniVoices','synUniDetune','synUniSpread','synPulseW','synPwmDepth','synPwmRate','synNoise','synOsc1Lvl','synOsc2Lvl','synFiltMode','synKeyTrack','synVelCut','synGlide','synSlide','synSync',
+  'synL1Shape','synL1Sync','synL1Fade','synL1Pitch','synL1Amp','synL1Pwm','synL2On','synL2Rate','synL2Shape','synL2Sync','synL2Fade','synL2Cut','synL2Pitch','synL2Amp','synL2Pwm','synFRel','synNoiseType','synSubOct','synWtSet','synOsc1Wt','synOsc2Wt','synF2Mode','synF2Hz','synF2Reso','synF2Follow','synF2Par','synL1On','synMono','synLegato','synGate',
+  'synL1Trig','synL1Delay','synL1Smooth','synL1Phase','synL1Curve','synL2Trig','synL2Delay','synL2Smooth','synL2Phase','synL2Curve',
+  'synL1DestA','synL1AmtA','synL1DestB','synL1AmtB','synL2DestA','synL2AmtA','synL2DestB','synL2AmtB',
+  'synRingMix','synRingHz','synRingFine','synRingFollow'];
+
+function _fmtMs(v) { v = +v; return v >= 1000 ? String(+((v / 1000).toFixed(3))) + ' s' : v + ' ms'; }
+
+const SYNTH_FMT = {
+  synCutoff:   v => Math.round(v) + ' Hz',
+  synReso:     v => (+v / 100).toFixed(2),
+  synDrive:    v => (+v / 100).toFixed(2),
+  synFAmt:     v => '+' + v + ' ST',
+  synFAtt:     _fmtMs,
+  synFDec:     _fmtMs,
+  synFSus:     v => v + '%',
+  synAAtt:     _fmtMs,
+  synDrift:    v => +v === 0 ? 'off' : v + '%',
+  synACurve:   v => +v === 0 ? 'linear' : (+v > 0 ? 'soft ' : 'fast ') + Math.abs(+v),
+  synADec:     _fmtMs,
+  synASus:     v => v + '%',
+  synRel:      _fmtMs,
+  synGate:     v => v + '%',
+  synLfoRate:  v => (+v / 100).toFixed(2) + ' Hz',
+  synLfoDepth: v => v + ' ct',
+  synSub:      v => v + '%',
+  synDetune:   v => (v > 0 ? '+' : '') + v + ' ct',
+  synPitch:    v => (v > 0 ? '+' : '') + v + ' ST',
+  synOsc1Lvl:  v => v + '%',
+  synOsc2Lvl:  v => v + '%',
+  synUniVoices: v => String(v),
+  synUniDetune: v => v + ' ct',
+  synUniSpread: v => v + '%',
+  synPulseW:   v => v + '%',
+  synPwmDepth: v => v + '%',
+  synPwmRate:  v => (+v / 100).toFixed(2) + ' Hz',
+  synNoise:    v => v + '%',
+  synKeyTrack: v => v + '%',
+  synVelCut:   v => '+' + v + ' ST',
+  synGlide:    v => (+v === 0 ? 'off' : _fmtMs(v)),
+  synSlide:    _fmtMs,
+  synL1Fade:   v => (+v === 0 ? 'off' : _fmtMs(v)),
+  synL1Pitch:  v => v + ' ct',
+  synL1Amp:    v => v + '%',
+  synL1Pwm:    v => v + '%',
+  synL2Rate:   v => (+v / 100).toFixed(2) + ' Hz',
+  synL2Fade:   v => (+v === 0 ? 'off' : _fmtMs(v)),
+  synL2Cut:    v => v + ' ct',
+  synL2Pitch:  v => v + ' ct',
+  synL2Amp:    v => v + '%',
+  synL2Pwm:    v => v + '%',
+  synFRel:     v => (+v === 0 ? 'hold' : _fmtMs(v)),
+  synL1AmtA:   v => v + '%',
+  synL1AmtB:   v => v + '%',
+  synL2AmtA:   v => v + '%',
+  synL2AmtB:   v => v + '%',
+  synRingMix:  v => (+v === 0 ? 'off' : v + '%'),
+  synRingHz:   v => v + ' Hz',
+  synRingFine: v => (v > 0 ? '+' : '') + v + ' ct',
+  synL1Delay:  v => (+v === 0 ? 'off' : _fmtMs(v)),
+  synL2Delay:  v => (+v === 0 ? 'off' : _fmtMs(v)),
+  synL1Smooth: v => v + '%',
+  synL2Smooth: v => v + '%',
+  synL1Phase:  v => v + '\u00b0',
+  synL2Phase:  v => v + '\u00b0',
+  synOsc1Wt:   v => v + '%',
+  synOsc2Wt:   v => v + '%',
+  synF2Hz:     v => Math.round(v) + ' Hz',
+  synF2Reso:   v => (+v / 100).toFixed(2),
+  synF2Follow: v => v + '%'
+};
+
+function _updateSynthVal(id) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const span = el.closest('.ctrl')?.querySelector('.val');
+  if (span && SYNTH_FMT[id]) span.textContent = SYNTH_FMT[id](el.value);
+}
+
+
+// Drawn LFO curve (lfo-editor.js): JSON points, [] = use the built-in shape.
+function _lfoCurve(id) {
+  try { const a = JSON.parse(document.getElementById(id).value || '[]'); return Array.isArray(a) ? a : []; } catch (_) { return []; }
+}
+
+// Physical values for the C++ engine — key names match bss::SynthParams fields.
+function synthPayloadFromUI() {
+  const g = id => +document.getElementById(id).value || 0;
+  const sel = id => +document.getElementById(id).value;
+  return {
+    osc1Wave: sel('synOsc1'),
+    osc2Wave: sel('synOsc2'),
+    subOn: document.getElementById('synSubOn').checked,
+    subWave: sel('synSubWave'),
+    cutoffHz: g('synCutoff'),
+    resonance: g('synReso') / 100,
+    drive: g('synDrive') / 100,
+    fEnvAmtSemi: g('synFAmt'),
+    fEnvAttackMs: g('synFAtt'),
+    fEnvDecayMs: g('synFDec'),
+    fEnvSustain: g('synFSus') / 100,
+    aAttackMs: g('synAAtt'),
+    aAttackCurve: g('synACurve') / 100,
+    drift: g('synDrift') / 100,
+    aDecayMs: g('synADec'),
+    aSustain: g('synASus') / 100,
+    aReleaseMs: g('synRel'),
+    lfoRateHz: g('synLfoRate') / 100,
+    lfoCents: g('synLfoDepth'),
+    subLevel: g('synSub') / 100,
+    osc2DetuneCents: g('synDetune'),
+    pitchSemi: g('synPitch'),
+    osc1Level: g('synOsc1Lvl') / 100,
+    osc2Level: g('synOsc2Lvl') / 100,
+    unisonVoices: g('synUniVoices') || 1,
+    unisonDetuneCents: g('synUniDetune'),
+    unisonSpread: g('synUniSpread') / 100,
+    pulseWidth: g('synPulseW') / 100,
+    pwmDepth: g('synPwmDepth') / 100,
+    pwmRateHz: g('synPwmRate') / 100,
+    noiseLevel: g('synNoise') / 100,
+    noiseType: sel('synNoiseType'),
+    subOctave: sel('synSubOct'),
+    wtSet: sel('synWtSet'),
+    osc1WtPos: g('synOsc1Wt') / 100,
+    osc2WtPos: g('synOsc2Wt') / 100,
+    filter2Mode: sel('synF2Mode'),
+    filter2Hz: g('synF2Hz'),
+    filter2Reso: g('synF2Reso') / 100,
+    filter2Follow: g('synF2Follow') / 100,
+    filter2Parallel: document.getElementById('synF2Par').checked,
+    filterMode: sel('synFiltMode'),
+    keyTrack: g('synKeyTrack') / 100,
+    velToCutoffSemi: g('synVelCut'),
+    glideMs: g('synGlide'),
+    slideMs: g('synSlide') || 70,
+    oscSync: document.getElementById('synSync').checked,
+    mono: document.getElementById('synMono').checked,
+    legato: document.getElementById('synLegato').checked,
+    lfo1Shape: sel('synL1Shape'),
+    lfo1SyncDiv: sel('synL1Sync'),
+    lfo1FadeInMs: g('synL1Fade'),
+    lfo1PitchCents: g('synL1Pitch'),
+    lfo1AmpDepth: g('synL1Amp') / 100,
+    lfo1PwmDepth: g('synL1Pwm') / 100,
+    lfoOn: document.getElementById('synL1On').checked,
+    lfo2On: document.getElementById('synL2On').checked,
+    lfo2RateHz: g('synL2Rate') / 100,
+    lfo2Shape: sel('synL2Shape'),
+    lfo2SyncDiv: sel('synL2Sync'),
+    lfo2FadeInMs: g('synL2Fade'),
+    lfo2CutoffCents: g('synL2Cut'),
+    lfo2PitchCents: g('synL2Pitch'),
+    lfo2AmpDepth: g('synL2Amp') / 100,
+    lfo2PwmDepth: g('synL2Pwm') / 100,
+    fEnvReleaseMs: g('synFRel'),
+    lfo1Trig: sel('synL1Trig'),
+    lfo1DelayMs: g('synL1Delay'),
+    lfo1Smooth: g('synL1Smooth') / 100,
+    lfo1Phase: g('synL1Phase') / 360,
+    lfo1Curve: _lfoCurve('synL1Curve'),
+    lfo2Trig: sel('synL2Trig'),
+    lfo2DelayMs: g('synL2Delay'),
+    lfo2Smooth: g('synL2Smooth') / 100,
+    lfo2Phase: g('synL2Phase') / 360,
+    lfo2Curve: _lfoCurve('synL2Curve'),
+    ringMix: g('synRingMix') / 100,
+    ringHz: g('synRingHz'),
+    ringFineCents: g('synRingFine'),
+    ringFollow: document.getElementById('synRingFollow').checked,
+    lfo1DestA: sel('synL1DestA'),
+    lfo1AmtA: g('synL1AmtA') / 100,
+    lfo1DestB: sel('synL1DestB'),
+    lfo1AmtB: g('synL1AmtB') / 100,
+    lfo2DestA: sel('synL2DestA'),
+    lfo2AmtA: g('synL2AmtA') / 100,
+    lfo2DestB: sel('synL2DestB'),
+    lfo2AmtB: g('synL2AmtB') / 100
+  };
+}
+
+function pushSynthParams() {
+  if (typeof hostBridge === 'undefined' || !hostBridge.isEmbedded) return;
+  try { hostBridge.send('synthParams', synthPayloadFromUI()); syncHostParams(); } catch (e) { console.error(e); }
+}
+
+// =========================================
+// HOST PARAMETERS: every Engine control is a parameter of the plugin (dsp/HostParams.h), so the host can automate it.
+let _hostSeen = null;      // control values the plugin knows
+const _hostEdited = {};    // id -> time of the last change made here
+
+function hostParamIds() {
+  return SYNTH_KNOBS.concat(FX_KNOBS, ['synOsc1', 'synOsc2', 'synSubOn', 'synSubWave'])
+    .filter((id) => id !== 'synL1Curve' && id !== 'synL2Curve');   // the drawn LFO shapes are no single value
+}
+function _hostValue(el) { return el.type === 'checkbox' ? (el.checked ? 1 : 0) : +el.value; }
+
+/** Sends the controls that changed since the last call. */
+function syncHostParams() {
+  if (typeof hostBridge === 'undefined' || !hostBridge.isEmbedded) return;
+  const first = !_hostSeen;
+  if (first) _hostSeen = {};
+  const values = {};
+  for (const id of hostParamIds()) {
+    const el = document.getElementById(id);
+    if (!el) continue;
+    const v = _hostValue(el);
+    if (_hostSeen[id] === v) continue;
+    values[id] = _hostSeen[id] = v;
+    if (!first) _hostEdited[id] = Date.now();
+  }
+  if (Object.keys(values).length) hostBridge.send('paramEdit', { values, notify: !first });
+}
+
+/** Values set by the host (automation, state load): shows them. The plugin's synth has them already. */
+function applyHostParams(values) {
+  if (!values) return;
+  let changed = false;
+  for (const id of Object.keys(values)) {
+    const el = document.getElementById(id);
+    if (!el || Date.now() - (_hostEdited[id] || 0) < 500) continue;   // a knob being turned is not pulled back
+    const v = Math.round(+values[id]);
+    if (_hostValue(el) !== v) {
+      if (el.type === 'checkbox') el.checked = v > 0; else el.value = String(v);
+      changed = true;
+      if (window.knobRefresh && window.knobRefresh[id]) window.knobRefresh[id]();
+      _updateSynthVal(id);
+      _updateFxVal(id);
+    }
+    if (_hostSeen) _hostSeen[id] = _hostValue(el);
+  }
+  if (!changed) return;
+  if (typeof window.engineViewRedraw === 'function') window.engineViewRedraw();
+  if (typeof scheduleCacheState === 'function') scheduleCacheState();
+}
+if (typeof hostBridge !== 'undefined' && hostBridge.on) hostBridge.on('hostParams', (p) => applyHostParams(p && p.values));
+
+/** Id of the parameter control at this element: the control itself, or the one of its knob or switch box. */
+function hostParamIdAt(target) {
+  if (!target || !target.closest) return null;
+  const box = target.closest('select, input, label.ev-switch, .ctrl');
+  if (!box) return null;
+  const ids = hostParamIds();
+  const el = box.matches('select, input') ? box : (box.querySelector('input[type=range]') || box.querySelector('input, select'));
+  return el && ids.includes(el.id) ? el.id : null;
+}
+
+// Right click on an Engine control: the host's menu for that parameter (create automation clip, link a controller).
+if (typeof document !== 'undefined' && document.addEventListener) {
+  document.addEventListener('contextmenu', (e) => {
+    if (typeof hostBridge === 'undefined' || !hostBridge.isEmbedded) return;
+    const id = hostParamIdAt(e.target);
+    if (!id) return;
+    e.preventDefault();
+    hostBridge.send('paramMenu', { id });
+  });
+}
+
+// =========================================
+// EFFECT PARAMETERS: the Engine tab controls of the effect chain (StereoFx.h), sent as 'fxParams'.
+
+const FX_KNOBS = ['fxDist','fxDelayTime','fxDelayFb','fxDelayMix','fxRevSize','fxRevDamp','fxRevMix',
+  'fxChorusMix','fxChorusRate','fxChorusDepth','fxDelaySync','fxDelayPP','fxDelayDamp','fxRevPre','fxRevWidth',
+  'fxDistType','fxPhMix','fxPhRate','fxPhDepth','fxPhFb','fxFlMix','fxFlRate','fxFlDepth','fxFlFb',
+  'fxDistOn','fxChorusOn','fxPhOn','fxFlOn','fxDelayOn','fxRevOn','fxLevel'];
+
+const FX_FMT = {
+  fxDist:      v => v + '%',
+  fxDelayTime: _fmtMs,
+  fxDelayFb:   v => v + '%',
+  fxDelayMix:  v => v + '%',
+  fxRevSize:   v => v + '%',
+  fxRevDamp:   v => v + '%',
+  fxRevMix:    v => v + '%',
+  fxLevel:     v => (v > 0 ? '+' : '') + v + ' dB',
+  fxChorusMix: v => v + '%',
+  fxChorusRate:  v => (v / 100).toFixed(2) + ' Hz',
+  fxChorusDepth: v => (v / 10).toFixed(1) + ' ms',
+  fxDelayPP:   v => v + '%',
+  fxDelayDamp: v => v + '%',
+  fxRevPre:    v => v + ' ms',
+  fxRevWidth:  v => v + '%',
+  fxPhMix:     v => v + '%',
+  fxPhRate:    v => (v / 100).toFixed(2) + ' Hz',
+  fxPhDepth:   v => v + '%',
+  fxPhFb:      v => v + '%',
+  fxFlMix:     v => v + '%',
+  fxFlRate:    v => (v / 100).toFixed(2) + ' Hz',
+  fxFlDepth:   v => (v / 10).toFixed(1) + ' ms',
+  fxFlFb:      v => v + '%'
+};
+
+function _updateFxVal(id) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const span = el.closest('.ctrl')?.querySelector('.val');
+  if (span && FX_FMT[id]) span.textContent = FX_FMT[id](el.value);
+}
+
+
+// Physical values for the C++ engine — key names match bss::FxParams fields.
+function fxPayloadFromUI() {
+  const g = id => +document.getElementById(id).value || 0;
+  const on = id => document.getElementById(id).checked;
+  return {
+    distAmount:    g('fxDist') / 100,
+    delayTimeMs:   g('fxDelayTime'),
+    delayFeedback: g('fxDelayFb') / 100,
+    delayMix:      g('fxDelayMix') / 100,
+    revSize:       g('fxRevSize') / 100,
+    revDamp:       g('fxRevDamp') / 100,
+    revMix:        g('fxRevMix') / 100,
+    chorusMix:     g('fxChorusMix') / 100,
+    chorusRateHz:  g('fxChorusRate') / 100,
+    chorusDepthMs: g('fxChorusDepth') / 10,
+    delaySyncDiv:  g('fxDelaySync'),
+    delayPingPong: g('fxDelayPP') / 100,
+    delayDamp:     g('fxDelayDamp') / 100,
+    revPreDelayMs: g('fxRevPre'),
+    revWidth:      g('fxRevWidth') / 100,
+    distType:      g('fxDistType'),
+    phaserMix:     g('fxPhMix') / 100,
+    phaserRateHz:  g('fxPhRate') / 100,
+    phaserDepth:   g('fxPhDepth') / 100,
+    phaserFeedback: g('fxPhFb') / 100,
+    flangerMix:    g('fxFlMix') / 100,
+    flangerRateHz: g('fxFlRate') / 100,
+    flangerDepthMs: g('fxFlDepth') / 10,
+    flangerFeedback: g('fxFlFb') / 100,
+    outGainDb:     g('fxLevel'),
+    distOn:        on('fxDistOn'),
+    chorusOn:      on('fxChorusOn'),
+    phaserOn:      on('fxPhOn'),
+    flangerOn:     on('fxFlOn'),
+    delayOn:       on('fxDelayOn'),
+    revOn:         on('fxRevOn')
+  };
+}
+
+function pushFxParams() {
+  if (typeof hostBridge === 'undefined' || !hostBridge.isEmbedded) return;
+  try { hostBridge.send('fxParams', fxPayloadFromUI()); syncHostParams(); } catch (e) { console.error(e); }
+}
+

@@ -1,0 +1,152 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Reiner Prokein
+#pragma once
+
+// Parameters of the synth voice (see SynthParamsJson.h) and the shared constants. No DSP code here.
+
+namespace bss {
+
+// Free targets of the two LFO slots. Full amount: resonance +/-0.8, filter 2 cutoff +/-4 octaves, drive +/-2 octaves,
+// levels, filter 2 resonance and ring mix +/-1 of their range, osc 2 pitch +/-12 semitones, ring carrier +/-4 octaves.
+enum LfoDest { kDestOff = 0, kDestReso, kDestF2Cut, kDestF2Reso, kDestDrive, kDestOsc1, kDestOsc2, kDestNoise, kDestSub, kDestPitch2, kDestRingMix, kDestRingHz, kDestCount };
+
+// A drawn LFO cycle, sampled from the editor's points (see SynthParamsJson.h). on = false: the LFO uses its built-in shape.
+inline constexpr int kLfoTabN = 1024;
+struct LfoCurve
+{
+  bool  on = false;
+  float tab[kLfoTabN + 1] = {};   // value -1..1 at phase i / kLfoTabN, the last entry is the end of the cycle
+};
+
+// lfoTrig values: free running, restart on every note, run once and hold.
+enum LfoTrig { kLfoFree = 0, kLfoRetrig = 1, kLfoEnvelope = 2 };
+
+// Waveforms for the band-limited wavetable oscillators.
+enum Wave { kSine = 0, kSaw = 1, kSquare = 2, kTriangle = 3, kPulse = 4, kWavetable = 5 };   // kPulse = variable pulse width (PWM), built from two saws
+
+inline constexpr double kPi = 3.14159265358979323846;   // portable pi (M_PI is not guaranteed under MSVC)
+inline constexpr double kHeldNoteDurSec = 3600.0;       // keyboard notes: "held" = one hour of sustain until released
+
+// Voice parameters. The defaults are a Berlin School sequencer sound: two detuned saws and a sine sub, resonant
+// 4-pole lowpass with drive, plucked filter envelope, soft amp envelope and a slow cutoff LFO. Plain data, filled from
+// the interface. Times in ms, frequencies in Hz.
+struct SynthParams
+{
+  // --- Oscillators ---
+  Wave   osc1Wave = kSaw;           // main voice (bright sequences: kSquare)
+  Wave   osc2Wave = kSaw;
+  double osc2DetuneCents = 7.0;     // beating between the two mains (analog width)
+  int    pitchSemi = 0;             // global transpose in semitones (-12..+12); live — retunes running voices too
+  double osc1Level = 1.0;           // mix weights, 0..1
+  double osc2Level = 1.0;
+  bool   subOn = true;
+  Wave   subWave = kSine;           // sine sub = weight without harshness
+  double subLevel = 0.45;           // level of the sub oscillator
+  int    subOctave = -1;            // sub pitch in octaves relative to the mains: -2, -1 (default), 0, +1
+
+  // --- Filter: 4-pole ladder lowpass (Moog-style) ---
+  double cutoffHz = 950.0;          // base cutoff (bright sequences: raise, pads: lower)
+  double resonance = 0.6;           // ladder resonance; self-oscillates above about 1.0
+  double drive = 1.8;               // input drive into the ladder's tanh stages (warmth); 1.0 = clean
+
+  // --- Filter envelope: boosts the cutoff by fEnvAmtSemi at note start, decays to base ---
+  double fEnvAmtSemi = 12.0;        // boost in semitones (how far the cutoff blooms open)
+  double fEnvAttackMs = 350.0;      // slow attack: the note "blooms" open
+  double fEnvDecayMs = 2500.0;      // slow close after the bloom
+  double fEnvSustain = 0.3;         // fraction of the boost held (0..1)
+
+  // --- Amp envelope (over the note's fixed duration) ---
+  double aAttackMs = 250.0;         // slow fade-in
+  double aAttackCurve = 0.0;        // attack shape -1..1: 0 linear, >0 soft start, <0 fast start
+  double drift = 0.0;               // analog drift 0..1: oscillators wander in pitch, every note scatters a little in cutoff
+  double aDecayMs = 2000.0;         // slow fall to sustain
+  double aSustain = 0.7;            // level held after decay (0..1)
+  double aReleaseMs = 400.0;        // fall to zero across the note's end
+
+  // --- LFO: slow movement on the cutoff frequency ("floating" pads) ---
+  bool   lfoOn = true;
+  double lfoRateHz = 0.7;
+  double lfoCents = 300.0;          // +/- depth on the cutoff, in cents
+
+  // --- Pulse width, noise, unison, sync, mono, glide, filter mode (defaults: off) ---
+  double pulseWidth = 0.5;          // kPulse: centre width 0.05..0.95
+  double pwmDepth = 0.0;            // kPulse: width modulation depth 0..0.45
+  double pwmRateHz = 0.3;           // kPulse: PWM LFO rate
+  double noiseLevel = 0.0;          // noise before the filter, 0..1
+  int    noiseType = 0;             // 0 white, 1 pink, 2 brown, 3 crackle (sparse clicks, vinyl / fire)
+  int    unisonVoices = 1;          // 1..7 detuned copies of both oscillators (stereo-spread)
+  double unisonDetuneCents = 12.0;  // outermost voices +/- this many cents
+  double unisonSpread = 0.8;        // stereo spread of the unison voices 0..1
+  bool   oscSync = false;           // osc2 hard-synced to osc1
+  bool   mono = true;            // one voice: every new note fades out the sounding one (handled by the voice allocation)
+  bool   legato = false;            // mono, MIDI keyboard: a key played while another is down does not restart the envelopes
+  double glideMs = 0.0;             // portamento time (0 = off)
+  double slideMs = 70.0;            // glide time of notes marked "slide" in the sequence (legato slide)
+  int    filterMode = 0;            // 0 LP24, 1 LP12, 2 BP, 3 HP
+  double keyTrack = 0.0;            // cutoff follows the note, 0..1 (1 = one octave per octave, centred on MIDI 60)
+  double velToCutoffSemi = 0.0;     // cutoff shift in semitones per unit velocity (relative to vel 0.79)
+
+  // --- Modulation. LFO 1: lfoOn / lfoRateHz / lfoCents (cutoff depth) plus further shapes and targets. ---
+  // shape: 0 sine, 1 triangle, 2 saw, 3 square, 4 sample & hold. syncDiv: 0 = free (rate in Hz), else one cycle per
+  // 1 = 4 bars, 2 = 2 bars, 3 = 1 bar, 4 = 1/2, 5 = 1/4, 6 = 1/8, 7 = 1/16 note of the tempo.
+  int    lfo1Shape = 0;
+  int    lfo1SyncDiv = 0;
+  double lfo1FadeInMs = 0.0;        // fade-in after each note start
+  double lfo1PitchCents = 0.0;      // vibrato depth
+  double lfo1AmpDepth = 0.0;        // tremolo / gate depth 0..1
+  double lfo1PwmDepth = 0.0;        // pulse-width modulation, 0..0.45
+  bool   lfo2On = false;
+  double lfo2RateHz = 0.2;
+  int    lfo2Shape = 0;
+  int    lfo2SyncDiv = 0;
+  double lfo2FadeInMs = 0.0;
+  double lfo2CutoffCents = 0.0;
+  double lfo2PitchCents = 0.0;
+  double lfo2AmpDepth = 0.0;
+  double lfo2PwmDepth = 0.0;
+  // LFO editor settings of both LFOs. lfoNFadeInMs is the rise time; it starts after the delay.
+  int    lfo1Trig = 0;               // LfoTrig
+  double lfo1DelayMs = 0.0;          // silent time after each note start
+  double lfo1Smooth = 0.0;           // 0..1, one-pole with a time constant of 0.5 s * value^2
+  double lfo1Phase = 0.0;            // 0..1 start position inside the cycle
+  int    lfo2Trig = 0;               // LfoTrig
+  double lfo2DelayMs = 0.0;          // silent time after each note start
+  double lfo2Smooth = 0.0;           // 0..1, one-pole with a time constant of 0.5 s * value^2
+  double lfo2Phase = 0.0;            // 0..1 start position inside the cycle
+  int    lfo1DestA = 0;               // LfoDest
+  double lfo1AmtA = 0.0;              // 0..1
+  int    lfo1DestB = 0;               // LfoDest
+  double lfo1AmtB = 0.0;              // 0..1
+  int    lfo2DestA = 0;               // LfoDest
+  double lfo2AmtA = 0.0;              // 0..1
+  int    lfo2DestB = 0;               // LfoDest
+  double lfo2AmtB = 0.0;              // 0..1
+  LfoCurve lfo1Curve, lfo2Curve;                 // drawn shape; ignored for sample & hold
+  // --- Ring modulator: the oscillator mix times a sine carrier, before the filters. ringMix 0 = off. ---
+  double ringMix = 0.0;             // 0..1 dry -> ring
+  double ringHz = 220.0;            // carrier 1..5000 Hz (with ringFollow: the frequency at middle C)
+  double ringFineCents = 0.0;       // -100..100
+  bool   ringFollow = true;         // carrier moves with the note
+  // --- Wavetable oscillator (kWavetable): a set of 5 morphing frames. The oscillator's morph position is set here and moved by the
+  // PWM sources (PWM depth / rate, LFO PWM), which act as morph modulation for wavetable oscillators. ---
+  int    wtSet = 0;                 // 0 Monster, 1 Drift, 2 Vocal, 3 Bells, 4 Organ, 5 FM
+  double osc1WtPos = 0.0;           // 0..1 position across the 5 frames
+  double osc2WtPos = 0.0;
+  // --- Second filter (state-variable, 12 dB) behind or beside the ladder ---
+  int    filter2Mode = 0;           // 0 off, 1 lowpass, 2 bandpass, 3 highpass, 4 notch
+  double filter2Hz = 1200.0;        // 30..16000
+  double filter2Reso = 0.3;         // 0..1
+  double filter2Follow = 0.0;       // 0..1: how much of the main cutoff's envelope / LFO movement it follows
+  bool   filter2Parallel = false;   // false = in series after the ladder, true = in parallel (average)
+  double fEnvReleaseMs = 0.0;       // > 0: the filter envelope falls to zero over this time after the note (0 = it holds)
+};
+
+// Cycle length in beats for the LFO tempo-sync divisions (see SynthParams::lfo1SyncDiv).
+inline double LfoSyncBeats(int div)
+{
+  switch (div) { case 1: return 16.0; case 2: return 8.0; case 3: return 4.0; case 4: return 2.0; case 5: return 1.0; case 6: return 0.5; case 7: return 0.25; default: return 0.0; }
+}
+
+inline const SynthParams& DefaultSynthParams() { static const SynthParams p; return p; }
+
+} // namespace bss
