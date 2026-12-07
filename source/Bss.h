@@ -266,6 +266,7 @@ private:
 
   // Host-transport-synced playback and free-running preview.
   bss::HostScheduler mHostScheduler;
+  std::atomic<bool> mPreviewStoppedByHost{false};
   bss::FreeScheduler mFreeScheduler;
 
   // Armed flag for host-synced playback: audio only flows while the DAW transport runs.

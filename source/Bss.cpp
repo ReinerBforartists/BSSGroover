@@ -544,11 +544,16 @@ void Bss::TriggerPreviews()
   mTakenPreviews.clear();
 }
 
-// Fills mDue with the sequencer notes of this block. The DAW-synced sequence and the internal preview can run at the
-// same time; their notes are merged.
+// Fills mDue with the sequencer notes of this block. Only one source plays: a running DAW transport stops the internal
+// playback.
 void Bss::CollectDueNotes(int nFrames)
 {
   mDue.clear();
+  if (mFreeScheduler.IsPlaying() && mHostArmed.load(std::memory_order_relaxed) && GetTransportIsRunning())
+  {
+    mFreeScheduler.Stop();
+    mPreviewStoppedByHost.store(true, std::memory_order_release);   // OnIdle tells the page
+  }
   if (mHostArmed.load(std::memory_order_relaxed))
     mHostScheduler.Advance(GetPPQPos(), GetTempo(), GetTransportIsRunning(), nFrames, GetSampleRate(), mDue);
   mFreeScheduler.Advance(nFrames, GetSampleRate(), mDue);
@@ -855,6 +860,9 @@ void Bss::OnIdle()
     SendBridgeMessage("hostTempo", { {"bpm", tempo} });
   }
 
+  if (mPreviewStoppedByHost.exchange(false, std::memory_order_acquire))
+    SendBridgeMessage("previewStopped", nlohmann::json::object());
+
   // Playhead -> JS, throttled to ~10 Hz while playback is active. On stop, exactly one
   // "clear" (beat < 0) goes out immediately so the cursor line disappears without a timeout.
   const double beat = mPlayPosBeat.load(std::memory_order_relaxed);
@@ -1017,7 +1025,6 @@ void Bss::HandleSyncArm(const nlohmann::json& payload)
   if (armed)
   {
     mMasterVol.store(payload.value("masterVol", mMasterVol.load()), std::memory_order_relaxed);
-    // Arming the DAW-synced playback leaves the internal playback running; both are mixed.
     mHostScheduler.SetSequence(SequenceFromPayload(payload));
   }
   mHostArmed.store(armed, std::memory_order_relaxed);

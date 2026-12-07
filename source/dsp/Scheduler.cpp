@@ -163,8 +163,7 @@ bool FreeScheduler::CurrentBeatPosition(double sampleRate, double& beatOut, doub
 
 void FreeScheduler::Stop()
 {
-  std::lock_guard<std::mutex> lock(mSeqMutex);
-  mPlaying = false;
+  mPlaying = false;   // atomic, no lock: the audio thread calls this too
 }
 
 bool FreeScheduler::IsPlaying() const

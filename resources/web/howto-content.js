@@ -34,7 +34,7 @@ section('Your first sequence', `
 </ol>`);
 
 section('Playing &amp; DAW sync', `
-<p><b>The Play button</b> uses the plugin's own clock and the <b>BPM</b> knob, independent of your DAW's transport. What you hear depends on the tab: in the Note Editor the open block loops, in the Song tab the arrangement plays.</p>
+<p><b>The Play button</b> uses the plugin's own clock and the <b>BPM</b> knob, independent of your DAW's transport; starting the transport stops it, so only one of the two plays. What you hear depends on the tab: in the Note Editor the open block loops, in the Song tab the arrangement plays.</p>
 <p><b>Your DAW's transport.</b> When the DAW runs, the plugin plays in sync with it at the DAW's tempo — again the open block or the song, whichever tab was active last.</p>
 <p><b>Playing by hand.</b> MIDI notes sent to the plugin play the synth, so you can try a sound with your keyboard. The keys at the bottom of the Engine tab do the same.</p>
 <p><b>MIDI controllers.</b> Sustain pedal holds the notes. Pitch wheel bends up and down by 2 semitones. Modulation wheel adds vibrato. Aftertouch opens the filter.</p>

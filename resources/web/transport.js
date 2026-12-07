@@ -323,6 +323,8 @@ function initHostMessages() {
   });
 
   hostBridge.on('hostTempo', (p) => { if (p) onHostTempo(+p.bpm); });
+  // The DAW transport started: the plugin stopped the internal playback, the Play button follows.
+  hostBridge.on('previewStopped', () => { if (playing) _setPlayingUI(false, 'DAW is playing', false); });
 
   hostBridge.on('restoreState', (p) => {
     if (p && p.text) applyHostState(p.text);
