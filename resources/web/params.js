@@ -190,6 +190,7 @@ function synthPayloadFromUI() {
 
 // Sent before the two pushes above and below when another sound is chosen (not for knob moves).
 function pushSoundChange() {
+  if (_pageBooting) return;
   if (typeof hostBridge === 'undefined' || !hostBridge.isEmbedded) return;
   try { hostBridge.send('soundChange', { synth: synthPayloadFromUI(), fx: fxPayloadFromUI() }); } catch (e) { console.error(e); }
 }
@@ -211,6 +212,11 @@ function hostParamIds() {
 function _hostValue(el) { return el.type === 'checkbox' ? (el.checked ? 1 : 0) : +el.value; }
 
 /** Sends the controls that changed since the last call. */
+// While the page starts, its controls hold start values, not choices of the user: they must neither replace the sound
+// the DAW already has nor cut what is playing. app.js ends this phase.
+let _pageBooting = false;
+function setPageBooting(on) { _pageBooting = !!on; }
+
 function syncHostParams() {
   if (typeof hostBridge === 'undefined' || !hostBridge.isEmbedded) return;
   const first = !_hostSeen;
@@ -222,9 +228,9 @@ function syncHostParams() {
     const v = _hostValue(el);
     if (_hostSeen[id] === v) continue;
     values[id] = _hostSeen[id] = v;
-    if (!first) _hostEdited[id] = Date.now();
+    if (!first && !_pageBooting) _hostEdited[id] = Date.now();
   }
-  if (Object.keys(values).length) hostBridge.send('paramEdit', { values, notify: !first });
+  if (Object.keys(values).length) hostBridge.send('paramEdit', { values, notify: !first && !_pageBooting });
 }
 
 /** Values set by the host (automation, state load): shows them. The plugin's synth has them already. */

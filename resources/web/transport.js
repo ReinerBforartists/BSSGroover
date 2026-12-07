@@ -251,6 +251,7 @@ function applyHostState(text) {
       if (st[id] !== undefined) window.knobRefresh[id]();
     }
   }
+  if (window.soundBrowser) window.soundBrowser.refresh();   // the Sounds tab marks the restored sound
   // A stored playback source is ignored: it follows the active tab (setSection below).
 
   // Restore blocks and arrangement, then open the saved block. Nothing is regenerated: a restore reproduces exactly what

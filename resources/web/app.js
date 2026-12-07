@@ -482,6 +482,7 @@ function applyModeUI() {
 }
 
 // Playback and plugin wiring (transport.js); it has to run after all other modules are set up.
+if (typeof setPageBooting === 'function') setPageBooting(true);
 initTransport();
 // Fresh instance: start with the default sound (a host recall arrives later and overrides it).
 if (typeof loadDefaultSound === 'function') loadDefaultSound();
@@ -743,3 +744,6 @@ document.getElementById('phraseLen')?.addEventListener('input', () => {
   }
 })();
 
+
+// Everything is set up: from here on, changed controls are choices of the user.
+if (typeof setPageBooting === 'function') setPageBooting(false);
