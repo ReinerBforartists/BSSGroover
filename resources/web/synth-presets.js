@@ -50,7 +50,7 @@ const SYNTH_PRESETS = {
   'Pulsing Gate': {
     synOsc1: 2, synOsc2: 1, synDetune: 6, synSub: 30, synCutoff: 1260, synReso: 20, synDrive: 160,
     synFAmt: 10, synFAtt: 20, synFDec: 400, synFSus: 40, synAAtt: 10, synADec: 100, synASus: 100, synRel: 150,
-    synLfoDepth: 0, synL1Shape: 3, synL1Sync: 6, synL1Amp: 80,
+    synLfoDepth: 0, synL1Shape: 3, synL1Smooth: 8, synL1Sync: 6, synL1Amp: 80,
     fxDelaySync: 3, fxDelayMix: 30, fxDelayFb: 45, fxDelayPP: 70, fxRevSize: 55, fxRevMix: 18, fxChorusMix: 20, fxLevel: -1 },
   'Sync Lead': {
     synOsc1: 1, synOsc2: 1, synDetune: 700, synSync: 1, synSubOn: 0, synCutoff: 3960, synReso: 25, synDrive: 170,

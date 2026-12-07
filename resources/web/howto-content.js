@@ -186,7 +186,8 @@ section('Synthesizer: LFOs', `
 <p><b>Shape</b>: Sine, Triangle, Saw, Square, Sample &amp; Hold — or your own curve. Drag points, double-click to add or remove, bend with the small rings, <b>Shift+drag</b> draws steps (a little step sequencer for the filter). <b>Grid</b> and <b>Snap</b> help, <b>Ctrl</b> inverts snapping, <b>Ctrl+Z</b> undoes.</p>
 <p><b>Speed.</b> <b>Rate</b> in Hz, or <b>Sync</b> to 4 bars … 1/16 of the tempo.</p>
 <p><b>Trigger.</b> <b>Free</b> runs on (slow sweeps across the whole sequence), <b>Retrig</b> starts again with each note, <b>Envelope</b> runs once and holds. <b>Delay</b>, <b>Rise</b>, <b>Smooth</b> and <b>Phase</b> decide when and how it comes in.</p>
-<p><b>Targets.</b> Fixed: Cutoff (sweep), Pitch (vibrato), Amp (tremolo, gating), PWM. Two free targets per LFO: resonance, Filter 2, drive, oscillator, noise and sub levels, pitch of oscillator 2, ring modulator.</p>`);
+<p><b>Targets.</b> Fixed: Cutoff (sweep), Pitch (vibrato), Amp (tremolo, gating), PWM. Two free targets per LFO: resonance, Filter 2, drive, oscillator, noise and sub levels, pitch of oscillator 2, ring modulator.</p>
+<p><b>Gating.</b> A square or stepped LFO on Amp switches the level at once, which clicks. Set <b>Smooth</b> to about 8 % to soften the edges.</p>`);
 
 section('Synthesizer: effects', `
 <p>Each effect has its own switch; switched off it keeps its settings.</p>
