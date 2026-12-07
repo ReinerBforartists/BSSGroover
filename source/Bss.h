@@ -224,6 +224,11 @@ private:
   void ApplyAllHostParams();              // all parameter values -> sound (state load)
   bool ApplyOneHostParam(int idx);        // one value into mSynthParams / mFxParams; mSynthMutex and mFxMutex held
   void SetVoiceParams();                  // mSynthParams -> voices; mSynthMutex held
+  // Another sound was chosen: until the old one has faded out and been cleared, new values are only stored.
+  void HandleSoundChange(const nlohmann::json& payload);
+  void CutSound(int nFrames);             // audio thread: fade out, then clear and take the new sound
+  std::atomic<bool> mCutPending{false};
+  double mCutGain = 1.0;                  // audio thread only
   void HandleParamEdit(const nlohmann::json& payload);
   void HandleParamMenu(const nlohmann::json& payload);
   void SendHostParams(bool onlyChanged);  // UI thread

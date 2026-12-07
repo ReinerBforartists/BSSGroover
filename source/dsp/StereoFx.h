@@ -366,6 +366,13 @@ public:
     Apply();
   }
 
+  // Empties every effect. The next SetParams takes gates and output level at once, as before the first sample.
+  void Reset()
+  {
+    for (int i = 0; i < kFxCount; ++i) ClearFx(i);
+    mRunning = false; mFading = false;
+  }
+
   // bpm is the tempo the synced echo follows (quarter note = one beat).
   void SetParams(const FxParams& p, double bpm)
   {

@@ -106,6 +106,8 @@ function applySynthPreset(name) {
     if (typeof _updateSynthVal === 'function') _updateSynthVal(id);
     if (typeof _updateFxVal === 'function') _updateFxVal(id);
   });
+  // A new sound starts from silence: the engine fades out, drops all notes and tails, then takes the new values.
+  if (typeof pushSoundChange === 'function') pushSoundChange();
   if (typeof pushSynthParams === 'function') pushSynthParams();
   if (typeof pushFxParams === 'function') pushFxParams();
   if (typeof resendSequence === 'function') resendSequence();   // the preset may change the gate

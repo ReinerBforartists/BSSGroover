@@ -188,6 +188,12 @@ function synthPayloadFromUI() {
   };
 }
 
+// Sent before the two pushes above and below when another sound is chosen (not for knob moves).
+function pushSoundChange() {
+  if (typeof hostBridge === 'undefined' || !hostBridge.isEmbedded) return;
+  try { hostBridge.send('soundChange', { synth: synthPayloadFromUI(), fx: fxPayloadFromUI() }); } catch (e) { console.error(e); }
+}
+
 function pushSynthParams() {
   if (typeof hostBridge === 'undefined' || !hostBridge.isEmbedded) return;
   try { hostBridge.send('synthParams', synthPayloadFromUI()); syncHostParams(); } catch (e) { console.error(e); }

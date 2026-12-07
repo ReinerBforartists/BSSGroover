@@ -645,7 +645,7 @@ void Bss::ApplyEffects(int nFrames)
   const double bpm = synced ? GetTempo() : mFreeBpm.load(std::memory_order_relaxed);
   mFxBpm.store(bpm, std::memory_order_relaxed);
   // New parameters from the UI; if it is writing them right now, they are taken with the next block.
-  if (mFxDirty.load(std::memory_order_acquire) && mFxMutex.try_lock())
+  if (!mCutPending.load(std::memory_order_acquire) && mFxDirty.load(std::memory_order_acquire) && mFxMutex.try_lock())
   {
     mFxDirty.store(false, std::memory_order_relaxed);
     mFx.SetParams(mFxParams, bpm);
@@ -700,7 +700,7 @@ void Bss::ProcessBlock(sample** inputs, sample** outputs, int nFrames)
 
   mHostTempo.store(GetTempo(), std::memory_order_relaxed);   // shown by the UI's "Host BPM" switch
   ApplyHostChanges();
-  TriggerPreviews();
+  if (!mCutPending.load(std::memory_order_acquire)) TriggerPreviews();   // else they would be cut with the old sound
   CollectDueNotes(nFrames);
   RenderVoices(nFrames);
   PublishPlayPosition();
@@ -713,7 +713,33 @@ void Bss::ProcessBlock(sample** inputs, sample** outputs, int nFrames)
   }
 
   ApplyEffects(nFrames);
+  if (mCutPending.load(std::memory_order_acquire)) CutSound(nFrames);
   WriteOutput(outputs, nFrames, nChans);
+}
+
+void Bss::CutSound(int nFrames)
+{
+  const double step = 1.0 / (0.008 * std::max(1.0, GetSampleRate()));   // 8 ms, no click
+  for (int s = 0; s < nFrames; s++)
+  {
+    mCutGain = std::max(0.0, mCutGain - step);
+    mFxL[s] *= mCutGain; mFxR[s] *= mCutGain;
+  }
+  if (mCutGain > 0.0) return;
+  // Never wait for the UI thread: stay silent and try again with the next block.
+  if (!mSynthMutex.try_lock()) return;
+  if (!mFxMutex.try_lock()) { mSynthMutex.unlock(); return; }
+  mCutPending.store(false, std::memory_order_release);
+  for (auto& v : mVoices) v.ForgetCarriedState();
+  mKeyboard.Forget();
+  SetVoiceParams();
+  mFx.Reset();
+  mFx.SetParams(mFxParams, mFxBpm.load(std::memory_order_relaxed));
+  mFxDirty.store(false, std::memory_order_relaxed);
+  mDcL.Reset(); mDcR.Reset();
+  mFxMutex.unlock();
+  mSynthMutex.unlock();
+  mCutGain = 1.0;
 }
 
 bool Bss::SerializeState(IByteChunk& chunk) const
@@ -1024,6 +1050,22 @@ void Bss::ApplyEngineState(const std::string& stateJson)
   }
 }
 
+void Bss::HandleSoundChange(const nlohmann::json& payload)
+{
+#if IPLUG_DSP
+  bss::SynthParams synth = bss::DefaultSynthParams();
+  bss::FxParams fx = bss::DefaultFxParams();
+  if (!payload.contains("synth") || !payload.contains("fx")) return;
+  if (!bss::SynthParamsFromJson(payload["synth"], synth) || !bss::FxParamsFromJson(payload["fx"], fx)) return;
+
+  std::lock_guard<std::mutex> lock(mSynthMutex);
+  std::lock_guard<std::mutex> fxLock(mFxMutex);
+  mSynthParams = synth;
+  mFxParams = fx;
+  mCutPending.store(true, std::memory_order_release);
+#endif // IPLUG_DSP
+}
+
 void Bss::HandleSynthParams(const nlohmann::json& payload)
 {
 #if IPLUG_DSP
@@ -1039,6 +1081,7 @@ void Bss::HandleSynthParams(const nlohmann::json& payload)
 #if IPLUG_DSP
 void Bss::SetVoiceParams()
 {
+  if (mCutPending.load(std::memory_order_acquire)) return;   // CutSound() applies them
   for (auto& v : mVoices) v.SetParams(mSynthParams);
   mMono.store(mSynthParams.mono, std::memory_order_relaxed);
   mLegato.store(mSynthParams.legato, std::memory_order_relaxed);
@@ -1539,6 +1582,7 @@ bool Bss::OnMessage(int msgTag, int ctrlTag, int dataSize, const void* pData)
     else if (type == "userPresetSave") HandleUserPresetSave(payload);
     else if (type == "userPresetDelete") HandleUserPresetDelete(payload);
     else if (type == "cacheState") HandleCacheState(payload);
+    else if (type == "soundChange") HandleSoundChange(payload);
     else if (type == "synthParams") HandleSynthParams(payload);
     else if (type == "fxParams") HandleFxParams(payload);
     else if (type == "mixParams") HandleMixParams(payload);
