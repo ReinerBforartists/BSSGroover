@@ -270,6 +270,8 @@ async function newProject() {
   blockCounter = 0;
   songEngine.songSequence.length = 0;
   openBlockId = null;
+  const sync = document.getElementById('bpmSync');
+  if (sync) { sync.checked = true; if (typeof bpmSyncApply === 'function') bpmSyncApply(); }
   if (typeof loadDefaultSound === 'function') loadDefaultSound();
   try { createBlock(undefined, 'classic'); } catch (e) { console.error('newProject: boot block failed', e); }
   // Then the blocks a song is made of (Intro, A, breaks, B, C, Outro).

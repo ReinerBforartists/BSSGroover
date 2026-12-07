@@ -698,7 +698,7 @@ void Bss::ProcessBlock(sample** inputs, sample** outputs, int nFrames)
 
   if (nFrames <= 0) return;
 
-  mHostTempo.store(GetTempo(), std::memory_order_relaxed);   // shown by the UI's "Host BPM" switch
+  mHostTempo.store(GetTempo(), std::memory_order_relaxed);   // shown by the UI's "Sync" switch
   ApplyHostChanges();
   if (!mCutPending.load(std::memory_order_acquire)) TriggerPreviews();   // else they would be cut with the old sound
   CollectDueNotes(nFrames);

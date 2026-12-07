@@ -49,7 +49,7 @@ function applyPreset(name) {
 
   // Basic Timing & Rhythm
   set('bpm', p.bpm);
-  if (typeof bpmSyncApply === 'function') bpmSyncApply();   // Host BPM wins over the preset tempo
+  if (typeof bpmSyncApply === 'function') bpmSyncApply();   // Sync wins over the preset tempo
   set('stepsPerBeat', p.stepsPerBeat);
   set('numerator', p.numerator);
   set('denominator', p.denominator);

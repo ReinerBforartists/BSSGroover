@@ -43,10 +43,10 @@ function effectivePlaybackBpm() {
   return raw * (den / 4);
 }
 
-// Host BPM: the DAW tempo as last reported by the plugin (null = none yet, e.g. in a plain browser).
+// Sync: the DAW tempo as last reported by the plugin (null = none yet, e.g. in a plain browser).
 let _hostTempo = null;
 
-/** With "Host BPM" on, the BPM control is locked and holds the host tempo (decimals included), so
+/** With "Sync" on, the BPM control is locked and holds the host tempo (decimals included), so
  *  everything that reads #bpm (Play, MIDI export, LFO view) follows it. Returns true if the value changed. */
 function bpmSyncApply() {
   const sync = document.getElementById('bpmSync'), el = document.getElementById('bpm');
@@ -234,10 +234,10 @@ function applyHostState(text) {
     else el.value = st[id];
   }
 
-  // Without the Host BPM entry the switch is off.
+  // A state with its own tempo but without the Sync entry loads with the switch off.
   const syncEl = document.getElementById('bpmSync');
   if (syncEl) {
-    if (st.bpmSync === undefined) syncEl.checked = false;
+    if (st.bpmSync === undefined && st.bpm !== undefined) syncEl.checked = false;
     const bpmEl = document.getElementById('bpm');
     if (bpmEl && st.bpm !== undefined) { bpmEl.step = syncEl.checked ? '0.01' : '1'; bpmEl.value = st.bpm; }
     bpmSyncApply();
@@ -433,6 +433,7 @@ function initTransport() {
   if (typeof hostBridge !== 'undefined' && hostBridge.isEmbedded) initHostMessages();
 
   document.getElementById('playBtn').addEventListener('click', onPlayClick);
+  bpmSyncApply();   // on by default: lock the BPM knob from the start
   document.getElementById('bpmSync')?.addEventListener('change', () => {
     if (bpmSyncApply()) rearmPlayback();
     scheduleCacheState();

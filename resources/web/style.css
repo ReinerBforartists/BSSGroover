@@ -1488,7 +1488,7 @@ input[type="checkbox"] { accent-color:var(--green); }   /* like the switches */
 .howto-body ul, .howto-body ol { margin:0 0 10px 20px; }
 .howto-body li { margin:0 0 4px; }
 
-/* Timing card: Host BPM switch at the right end of the title line. */
+/* Timing card: Sync switch at the right end of the title line. */
 .timing-head { display:flex; align-items:center; justify-content:space-between; gap:8px; }
 .timing-head .ev-switch { text-transform:none; letter-spacing:0; font-weight:400; }
 #ctlPanels .ctrl.locked:has(#bpm) { opacity:.65; }   /* the host tempo stays readable */
