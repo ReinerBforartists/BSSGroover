@@ -29,29 +29,29 @@ const SYNTH_PRESETS = {
     synFAmt: 3, synFAtt: 2, synFDec: 200, synFSus: 10, synAAtt: 60, synADec: 300, synASus: 55, synRel: 90,
     synLfoRate: 4, synLfoDepth: 1600, synL1Sync: 2, synKeyTrack: 40, synVelCut: 8,
     fxDelaySync: 3, fxDelayMix: 25, fxDelayFb: 40, fxDelayPP: 60, fxDelayDamp: 25,
-    fxRevSize: 55, fxRevMix: 12, fxRevDamp: 35, fxLevel: 10 },
+    fxRevSize: 55, fxRevMix: 12, fxRevDamp: 35, fxLevel: 9 },
   'Moog Sequence Bass': {
     synOsc1: 1, synOsc2: 1, synDetune: 5, synSub: 40, synCutoff: 900, synReso: 40, synDrive: 150,
     synFAmt: 18, synFAtt: 5, synFDec: 220, synFSus: 15, synAAtt: 4, synADec: 250, synASus: 65, synRel: 120,
     synLfoDepth: 0, synKeyTrack: 40, synVelCut: 12,
-    fxDelaySync: 3, fxDelayMix: 22, fxDelayFb: 40, fxDelayPP: 60, fxDelayDamp: 50, fxRevSize: 40, fxRevMix: 12, fxLevel: 11 },
+    fxDelaySync: 3, fxDelayMix: 22, fxDelayFb: 40, fxDelayPP: 60, fxDelayDamp: 50, fxRevSize: 40, fxRevMix: 12, fxLevel: 9 },
   'Mirage Sweep Pad': {
     synOsc1: 1, synOsc2: 1, synDetune: 12, synSub: 25, synUniVoices: 5, synUniDetune: 14, synUniSpread: 90,
     synCutoff: 756, synReso: 25, synDrive: 130, synFAmt: 14, synFAtt: 4000, synFDec: 6000, synFSus: 40,
     synAAtt: 2500, synADec: 3000, synASus: 85, synRel: 4000, synLfoRate: 7, synLfoDepth: 900,
     fxChorusMix: 55, fxChorusRate: 40, fxChorusDepth: 45, fxDelaySync: 3, fxDelayMix: 30, fxDelayFb: 55, fxDelayPP: 80,
-    fxRevSize: 85, fxRevMix: 40, fxRevPre: 40, fxLevel: 6 },
+    fxRevSize: 85, fxRevMix: 40, fxRevPre: 40, fxLevel: 4 },
   'Timewind Drone': {
     synOsc1: 1, synOsc2: 2, synOsc1Lvl: 42, synOsc2Lvl: 26, synDetune: 9, synSub: 30, synUniVoices: 7, synUniDetune: 8, synUniSpread: 100,
     synCutoff: 540, synReso: 25, synDrive: 110, synFAmt: 10, synFAtt: 6000, synFDec: 8000, synFSus: 50,
     synAAtt: 5000, synADec: 2000, synASus: 100, synRel: 6000, synLfoRate: 3, synLfoDepth: 600,
     synL2On: 1, synL2Rate: 3, synL2Cut: 1500, fxChorusMix: 40, fxChorusRate: 20, fxChorusDepth: 60,
-    fxDelayTime: 1200, fxDelayMix: 16, fxDelayFb: 60, fxDelayPP: 70, fxRevSize: 100, fxRevMix: 36, fxRevPre: 60, fxLevel: 13 },
+    fxDelayTime: 1200, fxDelayMix: 16, fxDelayFb: 60, fxDelayPP: 70, fxRevSize: 100, fxRevMix: 36, fxRevPre: 60, fxLevel: 11 },
   'Pulsing Gate': {
     synOsc1: 2, synOsc2: 1, synDetune: 6, synSub: 30, synCutoff: 1260, synReso: 20, synDrive: 160,
     synFAmt: 10, synFAtt: 20, synFDec: 400, synFSus: 40, synAAtt: 10, synADec: 100, synASus: 100, synRel: 150,
     synLfoDepth: 0, synL1Shape: 3, synL1Sync: 6, synL1Amp: 80,
-    fxDelaySync: 3, fxDelayMix: 30, fxDelayFb: 45, fxDelayPP: 70, fxRevSize: 55, fxRevMix: 18, fxChorusMix: 20, fxLevel: 7 },
+    fxDelaySync: 3, fxDelayMix: 30, fxDelayFb: 45, fxDelayPP: 70, fxRevSize: 55, fxRevMix: 18, fxChorusMix: 20, fxLevel: -1 },
   'Sync Lead': {
     synOsc1: 1, synOsc2: 1, synDetune: 700, synSync: 1, synSubOn: 0, synCutoff: 3960, synReso: 25, synDrive: 170,
     synFAmt: 8, synFAtt: 10, synFDec: 600, synFSus: 50, synAAtt: 8, synADec: 300, synASus: 85, synRel: 250,
@@ -61,12 +61,12 @@ const SYNTH_PRESETS = {
   'Classic Sync (Moog)': {
     synOsc1: 1, synOsc1Lvl: 30, synOsc2: 1, synDetune: 1902, synSync: 1, synSubOn: 0, synCutoff: 3960, synReso: 20, synDrive: 130,
     synFAmt: 0, synAAtt: 10, synADec: 400, synASus: 100, synRel: 300, synLfoDepth: 0, synKeyTrack: 60,
-    fxDelaySync: 3, fxDelayMix: 20, fxDelayFb: 35, fxRevSize: 40, fxRevMix: 12, fxLevel: 9 },
+    fxDelaySync: 3, fxDelayMix: 20, fxDelayFb: 35, fxRevSize: 40, fxRevMix: 12, fxLevel: 11 },
   'PWM Strings': {
     synOsc1: 4, synOsc2: 4, synDetune: 8, synSubOn: 0, synUniVoices: 3, synUniDetune: 10, synUniSpread: 85, synPulseW: 50,
     synPwmDepth: 30, synPwmRate: 40, synCutoff: 3240, synReso: 15, synDrive: 120, synFAmt: 6, synFAtt: 600, synFDec: 2000, synFSus: 60,
     synAAtt: 500, synADec: 1500, synASus: 90, synRel: 900, synLfoDepth: 0, synKeyTrack: 50,
-    fxChorusMix: 70, fxChorusRate: 50, fxChorusDepth: 50, fxRevSize: 70, fxRevMix: 30, fxRevPre: 20, fxLevel: 4 },
+    fxChorusMix: 70, fxChorusRate: 50, fxChorusDepth: 50, fxRevSize: 70, fxRevMix: 30, fxRevPre: 20, fxLevel: 2 },
   'Moog Lead (Mono)': {
     synOsc1: 1, synOsc2: 2, synDetune: 4, synSub: 30, synCutoff: 2700, synReso: 35, synDrive: 170,
     synFAmt: 14, synFAtt: 6, synFDec: 350, synFSus: 45, synAAtt: 6, synADec: 400, synASus: 80, synRel: 200,
@@ -75,21 +75,21 @@ const SYNTH_PRESETS = {
   'Deep Drone Bass': {
     synOsc1: 3, synOsc1Lvl: 55, synOsc2: 1, synOsc2Lvl: 22, synDetune: 3, synSub: 60, synSubWave: 0, synCutoff: 396, synReso: 15, synDrive: 130,
     synFAmt: 6, synFAtt: 3000, synFDec: 6000, synFSus: 50, synAAtt: 3500, synADec: 2000, synASus: 100, synRel: 5000,
-    synLfoRate: 4, synLfoDepth: 400, fxRevSize: 90, fxRevMix: 35, fxRevDamp: 70, fxLevel: 22 },
+    synLfoRate: 4, synLfoDepth: 400, fxRevSize: 90, fxRevMix: 35, fxRevDamp: 70, fxLevel: 1 },
   'Strings Ensemble': {
     synOsc1: 1, synOsc2: 1, synDetune: 10, synSubOn: 0, synUniVoices: 5, synUniDetune: 12, synUniSpread: 95,
     synFiltMode: 1, synCutoff: 4500, synReso: 10, synDrive: 110, synFAmt: 4, synFAtt: 700, synFDec: 2500, synFSus: 70,
     synAAtt: 700, synADec: 2000, synASus: 90, synRel: 1200, synLfoDepth: 0, synKeyTrack: 60,
-    fxChorusMix: 80, fxChorusRate: 45, fxChorusDepth: 70, fxRevSize: 75, fxRevMix: 30, fxRevPre: 25, fxLevel: 5 },
+    fxChorusMix: 80, fxChorusRate: 45, fxChorusDepth: 70, fxRevSize: 75, fxRevMix: 30, fxRevPre: 25, fxLevel: 3 },
   'Wind Sweep': {
     synOsc1: 0, synOsc2: 0, synOsc1Lvl: 0, synOsc2Lvl: 0, synSubOn: 0, synNoise: 100, synFiltMode: 0, synCutoff: 900, synReso: 85, synDrive: 100,
     synFAmt: 0, synAAtt: 3000, synADec: 1000, synASus: 100, synRel: 4000, synLfoDepth: 0,
-    synL2On: 1, synL2Rate: 10, synL2Shape: 0, synL2Cut: 2000, fxChorusMix: 35, fxRevSize: 90, fxRevMix: 33, fxRevWidth: 100, fxLevel: 14, fxDelayMix: 16 },
+    synL2On: 1, synL2Rate: 10, synL2Shape: 0, synL2Cut: 2000, fxChorusMix: 35, fxRevSize: 90, fxRevMix: 33, fxRevWidth: 100, fxLevel: 12, fxDelayMix: 16 },
   'Sample & Hold Arp': {
     synOsc1: 2, synOsc2: 1, synDetune: 7, synSub: 35, synCutoff: 1620, synReso: 50, synDrive: 150,
     synFAmt: 12, synFAtt: 4, synFDec: 180, synFSus: 10, synAAtt: 3, synADec: 200, synASus: 50, synRel: 100,
     synLfoDepth: 0, synL2On: 1, synL2Shape: 4, synL2Sync: 6, synL2Cut: 1800,
-    fxDelaySync: 3, fxDelayMix: 28, fxDelayFb: 50, fxDelayPP: 80, fxRevSize: 50, fxRevMix: 15, fxLevel: 11 }
+    fxDelaySync: 3, fxDelayMix: 28, fxDelayFb: 50, fxDelayPP: 80, fxRevSize: 50, fxRevMix: 15, fxLevel: 9 }
 };
 
 // Sets the Engine controls to a preset (all other controls back to SYNTH_BASE), refreshes knobs/graphs, sends to the engine.
