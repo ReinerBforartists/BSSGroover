@@ -514,7 +514,7 @@ function setSection(name) {
   const songPane  = document.getElementById('songSection');
   const howtoPane = document.getElementById('howtoSection');
   const engOnly   = document.getElementById('trEngineOnly');   // sound list in the transport row
-  if (engOnly)   engOnly.hidden   = (name !== 'synth');
+  if (engOnly)   engOnly.hidden   = (name === 'howto');
   const sndPane   = document.getElementById('soundsSection');
   if (sndPane)   sndPane.hidden   = (name !== 'sounds');
   // Edit menu: only where there is something to edit (notes or clips).
@@ -744,6 +744,11 @@ document.getElementById('phraseLen')?.addEventListener('input', () => {
   }
 })();
 
+
+// In the editors the keys belong to the notes and clips: the sound list gives the focus back after a choice.
+document.getElementById('synthPresetSelect')?.addEventListener?.('change', (e) => {
+  if (currentSection === 'sequencer' || currentSection === 'song') e.target.blur?.();
+});
 
 // Everything is set up: from here on, changed controls are choices of the user.
 if (typeof setPageBooting === 'function') setPageBooting(false);

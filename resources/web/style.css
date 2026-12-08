@@ -976,7 +976,7 @@ html, body { height:100%; min-height:0; overflow:hidden; }
 
 /* Block tab: chips and preset in the transport row next to Play */
 .transport-section { position:relative; }
-#seqSection > .block-editor-row, #songSection > .block-editor-row { position:absolute; top:0; left:280px; right:0; height:34px; padding:0 12px; border-width:0; background:transparent; display:flex; align-items:center; gap:12px; z-index:3; } /* Block line on the transport row, next to Play and the volume (both tabs). left: volume box (#trVol) ends at x 270 (fixed width: knob 28 + val 38); 10 px gap */
+#seqSection > .block-editor-row, #songSection > .block-editor-row { position:absolute; top:0; left:200px; right:256px; height:34px; padding:0 0 0 8px; border-width:0; background:transparent; display:flex; align-items:center; gap:12px; z-index:3; } /* Block line on the transport row, between the volume knob and the sound list (both tabs). right: sound list 200 + save button 30 + gaps */
 #seqSection > .block-editor-row #blockPaletteEditor { flex:1 1 auto; min-width:0; overflow-x:auto; overflow-y:hidden; flex-wrap:nowrap; scrollbar-width:none; -ms-overflow-style:none; /* Firefox: the scrollbar is drawn separately below */ }
 #seqSection > .block-editor-row #blockPaletteEditor::-webkit-scrollbar { display:none; } /* Chromium / WebView2 */
 /* Block line scrollbar: a thin track at the bottom edge of a block row, visible while the chips overflow. */
@@ -1348,8 +1348,7 @@ input:disabled, select:disabled, textarea:disabled { opacity:1; color:#D4D4D4; }
 /* transport row: preview + sound (Engine tab) and master volume */
 .tr-engine { margin-left:auto; display:flex; align-items:center; gap:16px; }
 .tr-engine-only { display:flex; align-items:center; gap:8px; }
-.tr-label { font-size:12px; color:#D0D5DB; letter-spacing:.06em; }
-.tr-engine-only .ev-sel { min-width:190px; }
+.tr-engine-only .ev-sel { width:200px; min-width:0; }
 .transport > .ctrl.tr-vol { flex-direction:row; align-items:center; width:auto; height:auto; gap:6px; --acc:#FFC107; }
 .transport > .tr-vol .ev-knob { --ks:28px; }
 /* Detent mark at 100 % of 400 %: a quarter of the 270 degree arc from 225 degrees */
@@ -1419,7 +1418,6 @@ input:disabled, select:disabled, textarea:disabled { opacity:1; color:#D4D4D4; }
 .ne-vthumb::after { bottom:0; border-radius:0 0 4px 4px; }
 
 /* Own sounds: save / rename dialog and the right-click menu of the Sounds tab (user-presets.js) */
-#soundSaveBtn { margin-left:6px; }
 .usnd-overlay { position:fixed; inset:0; z-index:9000; background:rgba(0,0,0,.6); display:flex; align-items:center; justify-content:center; }
 .usnd-box { background:var(--panel,#23252B); border:1px solid var(--border,#4A4E56); border-radius:3px; padding:18px 20px; width:360px; display:flex; flex-direction:column; gap:6px; color:var(--text,#E6E6E6); font-size:13px; }
 .usnd-title { font-weight:600; font-size:15px; }
@@ -1441,6 +1439,7 @@ input:disabled, select:disabled, textarea:disabled { opacity:1; color:#D4D4D4; }
 /* Transport row: bigger keys, Play and Mute with a status LED. */
 :is(.btn, .tab-btn-like, .genmode-btn, .ne-sidebar-toggle, .snd-chip, #k#k#k):not(.toolbar-left-menus .btn):is(#playBtn, #muteBtn, #soundSaveBtn, #helpBtn) { display:inline-flex !important; align-items:center; justify-content:center; gap:8px; height:30px !important; min-width:92px; padding:0 14px !important; font-size:12.5px !important; }
 :is(.btn, .tab-btn-like, .genmode-btn, .ne-sidebar-toggle, .snd-chip, #k#k#k):not(.toolbar-left-menus .btn):is(#playBtn, #muteBtn, #soundSaveBtn, #helpBtn)#helpBtn { min-width:30px; padding:0 !important; }
+:is(.btn, .tab-btn-like, .genmode-btn, .ne-sidebar-toggle, .snd-chip, #k#k#k):not(.toolbar-left-menus .btn):is(#playBtn, #muteBtn, #soundSaveBtn, #helpBtn)#soundSaveBtn { min-width:30px; padding:0 !important; }
 #playBtn .led, #muteBtn::before { content:""; width:8px; height:8px; border-radius:50%; background:#6A707C; flex:none; }
 #playBtn.on .led { background:#9BE15D; box-shadow:0 0 8px #9BE15D; }
 #muteBtn[aria-pressed="true"]::before { background:#FF5A5A; box-shadow:0 0 8px #FF5A5A; }
