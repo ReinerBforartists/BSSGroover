@@ -167,7 +167,40 @@
   <div class="transport">
     <button class="btn primary" id="playBtn" data-tooltip="Play&#10;Starts playback, a second click stops it."><span class="led" aria-hidden="true"></span>Play</button>
     <div class="ctrl t1 tr-vol" id="trVol" data-tooltip="Volume&#10;100 % is the normal level (mark). Double-click resets to 100 %."><input type="range" id="masterVol" min="0" max="400" value="100"><span class="val" id="volVal">100%</span></div>
-    <div class="tr-engine" id="trEngine"><span class="tr-engine-only" id="trEngineOnly"><select id="synthPresetSelect" class="ev-sel" data-tooltip="Sound Preset&#10;Loads a Berlin-School / ambient sound: all Engine controls are set (the sequence stays)."><option value="" selected disabled>-- Select Sound --</option></select><button type="button" class="btn btn-refresh" id="soundSaveBtn" aria-label="Save Preset" data-tooltip="Save Preset&#10;Stores the current Engine settings as your own sound."><svg class="tr-icon" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 1h8l3 3v9H1V2zM4 2v3h5V2zM7 7.5a2.2 2.2 0 100 4.4 2.2 2.2 0 000-4.4z" fill="currentColor"/></svg></button></span></div>
+    <div class="ctrl tr-bpm" id="trBpm" data-tooltip="BPM&#10;Tempo of Play and of the MIDI export, 10 to 500."><span class="tr-bpm-label">BPM</span><input type="number" id="bpm" min="10" max="500" step="1" value="108"></div>
+    <label class="ev-switch" data-tooltip="Sync BPM to Host&#10;BPM follows the tempo of the DAW. Play and MIDI export use it too."><input type="checkbox" id="bpmSync" checked><span class="ev-switch-ui"></span>Sync</label>
+    <div class="tr-pattern" id="trPattern"><select id="presetSelect" class="ev-sel" data-tooltip="Pattern Preset&#10;Sets the parameters of the open block, BPM and the grid. The block type remains.">
+        <option value="" disabled selected>-- Select Pattern --</option>
+        <optgroup label="Classic Mode">
+          <option value="phaedra">Phaedra</option>
+          <option value="rubycon">Rubycon</option>
+          <option value="timewind">Timewind</option>
+          <option value="ricochet">Ricochet</option>
+          <option value="mirage">Mirage</option>
+          <option value="irrlicht">Irrlicht</option>
+        </optgroup>
+        <optgroup label="Klaus Schulze Mode">
+          <option value="xenoglossia">Xenoglossia</option>
+          <option value="crystals">Crystals of Time</option>
+          <option value="dune">Dune (Atmosphere)</option>
+        </optgroup>
+        <optgroup label="Offbeat Anchor Mode">
+          <option value="moog_sequencer">Moog Sequence</option>
+          <option value="berlin_pulse">Berlin Pulse</option>
+          <option value="hypnosis">Hypnosis</option>
+        </optgroup>
+        <optgroup label="Arpeggiator Mode">
+          <option value="starlight">Starlight Arp</option>
+          <option value="cosmic_wind">Cosmic Wind</option>
+          <option value="nebula">Nebula Shift</option>
+        </optgroup>
+        <optgroup label="Motivic Mode">
+          <option value="dna_structure">DNA Structure</option>
+          <option value="recursive">Recursive Loop</option>
+          <option value="evolutionary">Evolutionary Theme</option>
+        </optgroup>
+      </select></div>
+    <div class="tr-engine" id="trEngine"><span class="tr-engine-only" id="trEngineOnly"><select id="synthPresetSelect" class="ev-sel" data-tooltip="Sound Preset&#10;Loads a Berlin-School / ambient sound: all Engine controls are set (the sequence stays)."><option value="" selected disabled>-- Select Sound --</option></select><button type="button" class="btn btn-refresh" id="soundSaveBtn" data-tooltip="Save Sound&#10;Stores the current Engine settings as your own sound."><svg class="tr-icon" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 1h8l3 3v9H1V2zM4 2v3h5V2zM7 7.5a2.2 2.2 0 100 4.4 2.2 2.2 0 000-4.4z" fill="currentColor"/></svg>Save Sound</button></span></div>
 
     
 
@@ -183,25 +216,23 @@
   <div id="seqSection" class="section-pane">
 
   <!-- Block line: chips open a block in the editor. New blocks come from the Add Block menu. -->
+
+<!-- CONTROLS: three semantic groups in one row -->
+
+
+  <!-- Sequencer display -->
+  <div class="ne-layout">
+  <div class="ne-main">
   <div class="block-editor-row panel-row ev-line" style="--acc:#0ea5e9">
     <span id="blockPaletteEditor" class="flex-center gap-xs flex-wrap"></span>
     <!-- Scrollbar of the block line, visible while the chips do not fit. -->
     <div id="blockPaletteScrollTrack" class="palette-scroll-track"><div id="blockPaletteScrollThumb" class="palette-scroll-thumb"></div></div>
-    <!-- Presets (block tab): parameter set for the open block — the block type remains unchanged. -->
-    
   </div>
-
-<!-- CONTROLS: three semantic groups in one row -->
 <div class="controls-group ctl-panels" id="ctlPanels">
   <div class="controls">
     <!-- Parameter panels; knobs.js turns every range input into a control. -->
-    <div class="ctl-panel ev-card" style="--acc:#4CAF50">
-      <h3 class="timing-head">Timing<label class="ev-switch" data-tooltip="Sync BPM to Host&#10;BPM follows the tempo of the DAW. Play and MIDI export use it too."><input type="checkbox" id="bpmSync" checked><span class="ev-switch-ui"></span>Sync</label></h3>
-      <div class="ctl-body">
-      <div class="ctrl t1">
-        <div class="ctrl-label live"><span class="lbl">BPM</span><span class="val" id="bpmVal">108</span></div>
-        <input type="range" id="bpm" min="10" max="500" value="108">
-      </div>
+    <!-- Data inputs without a control: phrase length (set below the piano roll) and repeats. -->
+    <div hidden>
       <div class="ctrl t1" hidden>
         <div class="ctrl-label"><span class="lbl">Phrase</span><span class="val" id="phraseVal">16</span></div>
         <input type="range" id="phraseLen" min="4" max="16000" value="16">
@@ -209,7 +240,6 @@
       <div class="ctrl t1" hidden>
         <div class="ctrl-label"><span class="lbl">Repeats</span><span class="val" id="repsVal">4</span></div>
         <input type="range" id="repeats" min="2" max="16" value="4">
-      </div>
       </div>
     </div>
     <div class="ctl-panel ev-card" style="--acc:#26A69A">
@@ -339,11 +369,6 @@
     <div id="sepArpMode" hidden></div>
   </div>
 </div>
-
-
-  <!-- Sequencer display -->
-  <div class="ne-layout">
-  <div class="ne-main">
   <div class="anchor-panel ev-line" id="anchorPanel" style="--acc:#F0A030">
     <div class="anchor-label">▸ Anchor</div>
     <div class="anchor-controls">
@@ -452,43 +477,6 @@
     <!-- Sidebar: Main, Selected notes, Block -->
     <div class="ne-sidebar-col" id="neSidebarCol">
      <button class="ne-sidebar-toggle" id="neSidebarToggle" type="button" data-tooltip="Sidebar&#10;Hides or shows this sidebar. Tab key.">›</button>
-     <div class="ne-side-box ev-line" id="nePresetBox" style="--acc:#9B59B6">
-      <div class="ne-side-heading">Preset</div>
-      <div class="preset-bar ne-side-row">
-      
-      <select id="presetSelect" data-tooltip="Preset&#10;Sets the parameters of the open block and BPM, steps per beat and swing. The block type remains.">
-        <option value="" disabled selected>-- Select Preset --</option>
-        <optgroup label="Classic Mode">
-          <option value="phaedra">Phaedra</option>
-          <option value="rubycon">Rubycon</option>
-          <option value="timewind">Timewind</option>
-          <option value="ricochet">Ricochet</option>
-          <option value="mirage">Mirage</option>
-          <option value="irrlicht">Irrlicht</option>
-        </optgroup>
-        <optgroup label="Klaus Schulze Mode">
-          <option value="xenoglossia">Xenoglossia</option>
-          <option value="crystals">Crystals of Time</option>
-          <option value="dune">Dune (Atmosphere)</option>
-        </optgroup>
-        <optgroup label="Offbeat Anchor Mode">
-          <option value="moog_sequencer">Moog Sequence</option>
-          <option value="berlin_pulse">Berlin Pulse</option>
-          <option value="hypnosis">Hypnosis</option>
-        </optgroup>
-        <optgroup label="Arpeggiator Mode">
-          <option value="starlight">Starlight Arp</option>
-          <option value="cosmic_wind">Cosmic Wind</option>
-          <option value="nebula">Nebula Shift</option>
-        </optgroup>
-        <optgroup label="Motivic Mode">
-          <option value="dna_structure">DNA Structure</option>
-          <option value="recursive">Recursive Loop</option>
-          <option value="evolutionary">Evolutionary Theme</option>
-        </optgroup>
-      </select>
-    </div>
-     </div>
      <div class="ne-side-box ev-line" style="--acc:#3498DB">
       <div class="ne-side-heading">Main</div>
       <div class="ctrl">

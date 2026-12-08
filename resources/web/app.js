@@ -166,7 +166,7 @@ document.getElementById('masterVol')?.addEventListener('input', (e) => {
 
 // ─── UI wiring ───
 const sliderMap={
-  bpm:'bpmVal', phraseLen:'phraseVal', repeats:'repsVal',
+  phraseLen:'phraseVal', repeats:'repsVal',
   maxInterval:'intervalVal', noteCount:'noteCountVal',
   minNoteLen:'minLenVal', maxNoteLen:'maxNoteLenVal', paletteSize:'paletteVal', toneRange:'rangeVal',
 };
@@ -508,6 +508,8 @@ function setSection(name) {
   const howtoPane = document.getElementById('howtoSection');
   const engOnly   = document.getElementById('trEngineOnly');   // sound list in the transport row
   if (engOnly)   engOnly.hidden   = (name === 'howto');
+  const patSel = document.getElementById('trPattern');   // pattern presets act on the open block
+  if (patSel)    patSel.hidden    = (name !== 'sequencer');
   const sndPane   = document.getElementById('soundsSection');
   if (sndPane)   sndPane.hidden   = (name !== 'sounds');
   // Edit menu: only where there is something to edit (notes or clips).
@@ -663,6 +665,12 @@ document.getElementById('octave')?.addEventListener('change', () => { neVView = 
 
 // Pattern (cells per beat): the blocks move to the new grid first.
 document.getElementById('stepsPerBeat')?.addEventListener('change', () => { neApplyStepsPerBeat(); triggerMainSequencerUpdate(); });
+
+// A typed tempo stays within the field's range.
+document.getElementById('bpm')?.addEventListener('change', (e) => {
+  const v = +e.target.value;
+  e.target.value = String(v ? Math.max(10, Math.min(500, v)) : 120);
+});
 
 sequencerControls.forEach(id => {
   document.getElementById(id)?.addEventListener('change', triggerMainSequencerUpdate);

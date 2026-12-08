@@ -57,14 +57,14 @@ section('Blocks', `
 
 section('Generating patterns', `
 <p>The panels above the grid are the generator. Turn something and the open block is rewritten immediately; the seed stays, so going back gives the old line again.</p>
-<p><b>Timing.</b> <b>BPM</b> tempo of the Play button and of the MIDI export, 10 to 500. With <b>Sync</b> switched on it follows your DAW's tempo and the knob is locked. The grid is set in the sidebar box <b>Grid</b>: <b>Pattern per Steps</b> is the number of cells in one beat, <b>Steps per Beat</b> how many of these a bar has.</p>
+<p><b>Tempo.</b> <b>BPM</b> in the row with Play is the tempo of the Play button and of the MIDI export, 10 to 500. With <b>Sync</b> switched on it follows your DAW's tempo and the field is locked. The grid is set in the sidebar box <b>Grid</b>: <b>Pattern per Steps</b> is the number of cells in one beat, <b>Steps per Beat</b> how many of these a bar has.</p>
 <p><b>Length.</b> How long a block is and how long the generated phrase is, are two separate settings: see <b>Block length &amp; Phrase Length</b> below.</p>
 <p><b>Scale.</b> Scale, root note and octave (0–10). A new octave moves the same pattern up or down.</p>
 <p><b>Notes.</b> <b>Palette</b>: how many different pitches are used. <b>Range</b>: how far they may lie apart. <b>Min Len / Max Len</b>: shortest and longest note in steps.</p>
 <p><b>Generator.</b> <b>Density</b>: share of the phrase that gets notes. <b>Interval</b>: largest jump from note to note. <b>Variation</b>: how much each repeat differs from the one before — low is meditative, high wanders. <b>Chaos</b>: lets foreign notes and wider jumps in. <b>Course</b> and <b>Amount</b>: see <b>Course: build up and wind down</b> below.</p>
 <p><b>Slide.</b> <b>Amount</b> makes a share of the notes glide in from the previous pitch, the 303-like articulation. The 🎲 in the panel title picks other notes without changing the melody. Slides are played by the built-in synth; exported MIDI has none.</p>
 <p><b>Only what applies is shown.</b> Klaus Schulze has <b>Notes</b> (1–3) instead of note lengths and density. The Arpeggiator has chord, pattern and octaves instead of scale and palette. Offbeat Anchor adds melody range, pattern and onbeat.</p>
-<p><b>Presets.</b> The <b>Preset</b> box in the sidebar fills the open block with a ready-made setting including BPM, Steps/Beat and Swing. It does not touch the block type or the sound.</p>`);
+<p><b>Presets.</b> The <b>Select Pattern</b> box in the row with Play fills the open block with a ready-made setting including BPM, Steps/Beat and Swing. It does not touch the block type or the sound.</p>`);
 
 section('Block length &amp; Phrase Length', `
 <p>A block has two lengths. The <b>block length</b> says how long it plays. The <b>phrase length</b> says how much of it is actually generated; that phrase is then repeated to the end of the block, and <b>Variation</b> changes each repeat a little.</p>
@@ -197,7 +197,7 @@ section('Synthesizer: effects', `
 <p><b>Reverb</b>: <b>Size</b>, <b>Damp</b>, <b>Mix</b>, <b>Pre-Delay</b> (keeps the attack clear), <b>Width</b>.</p>`);
 
 section('Make your own sounds', `
-<p>Load any patch that is close, change it step by step and listen with the sequence running. Save the result with <b>Save Preset</b>, the disk button next to the sound list at the top right.</p>
+<p>Load any patch that is close, change it step by step and listen with the sequence running. Save the result with <b>Save Sound</b> next to the sound list at the top right.</p>
 <p><b>A sequencer voice</b></p>
 <ol>
 <li>Two Saws, Detune about 7 ct, Sub on, Mono on.</li>

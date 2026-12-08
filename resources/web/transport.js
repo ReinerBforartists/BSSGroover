@@ -53,6 +53,7 @@ function bpmSyncApply() {
   const on = !!sync.checked;
   const ctrl = el.closest ? el.closest('.ctrl') : null;
   if (ctrl) ctrl.classList.toggle('locked', on);
+  el.readOnly = on;
   const before = +el.value;
   el.step = on ? '0.01' : '1';
   el.value = String(on ? (_hostTempo !== null ? Math.round(_hostTempo * 100) / 100 : before) : Math.round(before));

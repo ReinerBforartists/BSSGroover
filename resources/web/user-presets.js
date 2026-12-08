@@ -129,10 +129,10 @@ async function userSoundSave() {
   const sel = userSoundEl('synthPresetSelect'), cur = (sel && sel.value) || '';
   let suggest = cur;
   if (cur && !USER_SOUNDS.has(cur)) { let i = 2; while (userSoundFind(cur + ' ' + i)) i++; suggest = cur + ' ' + i; }
-  const r = await userSoundDialog('Save Preset', suggest.replace(/[\\/:*?"<>|]/g, '-'), SYNTH_PRESET_CAT[cur]);
+  const r = await userSoundDialog('Save Sound', suggest.replace(/[\\/:*?"<>|]/g, '-'), SYNTH_PRESET_CAT[cur]);
   if (!r) return;
   const hit = userSoundFind(r.name);
-  if (hit && !(await _bssConfirm('Save Preset', 'Replace your sound "' + hit + '"?', 'Replace', 'saveOverSound'))) return;
+  if (hit && !(await _bssConfirm('Save Sound', 'Replace your sound "' + hit + '"?', 'Replace', 'saveOverSound'))) return;
   const values = userSoundValues();
   _userSoundSelect = r.name;
   if (hit && hit !== r.name) userSoundRemove(hit);   // same file, new spelling

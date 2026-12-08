@@ -974,11 +974,11 @@ html, body { height:100%; min-height:0; overflow:hidden; }
 .tl-wrap::-webkit-scrollbar-track { background:transparent; }
 .engine-keyboard { height:96px; }
 
-/* Block tab: chips and preset in the transport row next to Play */
+/* Block line of the Note Editor and the Song tab: its own row below the transport row */
 .transport-section { position:relative; }
-#seqSection > .block-editor-row, #songSection > .block-editor-row { position:absolute; top:0; left:200px; right:256px; height:34px; padding:0 0 0 8px; border-width:0; background:transparent; display:flex; align-items:center; gap:12px; z-index:3; } /* Block line on the transport row, between the volume knob and the sound list (both tabs). right: sound list 200 + save button 30 + gaps */
-#seqSection > .block-editor-row #blockPaletteEditor { flex:1 1 auto; min-width:0; overflow-x:auto; overflow-y:hidden; flex-wrap:nowrap; scrollbar-width:none; -ms-overflow-style:none; /* Firefox: the scrollbar is drawn separately below */ }
-#seqSection > .block-editor-row #blockPaletteEditor::-webkit-scrollbar { display:none; } /* Chromium / WebView2 */
+#seqSection .block-editor-row, #songSection > .block-editor-row { position:relative; flex:0 0 36px; height:36px; padding:0 12px; border-width:0; background:transparent; display:flex; align-items:center; gap:12px; z-index:3; } /* Block line on the transport row, between the volume knob and the sound list (both tabs). right: sound list 200 + save button 30 + gaps */
+#seqSection .block-editor-row #blockPaletteEditor { flex:1 1 auto; min-width:0; overflow-x:auto; overflow-y:hidden; flex-wrap:nowrap; scrollbar-width:none; -ms-overflow-style:none; /* Firefox: the scrollbar is drawn separately below */ }
+#seqSection .block-editor-row #blockPaletteEditor::-webkit-scrollbar { display:none; } /* Chromium / WebView2 */
 /* Block line scrollbar: a thin track at the bottom edge of a block row, visible while the chips overflow. */
 .palette-scroll-track { position:absolute; bottom:0; height:7px; border-radius:4px; opacity:0; pointer-events:none; transition:opacity .15s; }
 .palette-scroll-track.visible { opacity:1; pointer-events:auto; background:var(--bg); }
@@ -988,7 +988,7 @@ html, body { height:100%; min-height:0; overflow:hidden; }
 /* Song tab block line (#blockPalette, on the transport row like the Note Editor's): same horizontal scroll. */
 #songSection #blockPalette { flex:1 1 auto; min-width:0; overflow-x:auto; overflow-y:hidden; flex-wrap:nowrap; scrollbar-width:none; -ms-overflow-style:none; /* Firefox: the scrollbar is drawn separately below */ }
 #songSection #blockPalette::-webkit-scrollbar { display:none; } /* Chromium / WebView2 */
-#seqSection > .block-editor-row .preset-bar { flex:0 0 auto; }
+#seqSection .block-editor-row .preset-bar { flex:0 0 auto; }
 #seqSection { padding-top:0; }
 
 /* Toolbar Mute / ? buttons, sidebar toggle, expanded roll */
@@ -1008,7 +1008,7 @@ body.plugin-muted #statusText { display:none; }
 .ne-sidebar-toggle:hover { color:color-mix(in srgb, var(--cyan) 35%, #fff); border-color:var(--cyan); }
 .ne-layout.side-collapsed .ne-sidebar-col > :not(.ne-sidebar-toggle) { display:none; }
 .ne-layout.side-collapsed .ne-sidebar-col { flex:0 0 0; width:0; }
-#seqSection.ne-expanded > .controls-group { display:none; }
+#seqSection.ne-expanded .controls-group { display:none; }
 #seqSection.ne-expanded .seq-canvas-container { height:calc(810px - 190px); flex-basis:calc(810px - 190px); }
 
 /* ── Own select popup (select-popup.js) ── */
@@ -1077,7 +1077,6 @@ body.plugin-muted #statusText { display:none; }
 #playBtn { flex:0 0 auto; justify-content:center; }
 /* Transport row is part of the toolbar surface (panel colour, no dark strip) */
 .transport { background:var(--panel); height:40px; padding:0 12px; align-items:center; }
-#seqSection > .block-editor-row, #songSection > .block-editor-row { height:40px; }
 /* Active chip: inner ring, because the palette box would clip an outer one */
 .block-chip.active { outline:none; box-shadow:inset 0 0 0 2px var(--amber); }
 #blockPaletteEditor { padding:0; }
@@ -1497,3 +1496,21 @@ input[type="checkbox"] { accent-color:var(--green); }   /* like the switches */
 #synthPanel .ctrl-label .lbl { overflow:visible; text-overflow:clip; }
 /* Ring modulator knobs on the same height as the lower LFO knob row. */
 .ev-f2 > .ev-grp.ev-ring { position:relative; top:4.6px; padding-bottom:3px; }
+
+/* Parameter toolbar inside the editor column, beside the sidebar */
+#seqSection .ne-main > .ctl-panels { padding:0; flex:0 0 auto; }
+/* Tempo in the transport row */
+.transport > .ctrl.tr-bpm { display:flex; flex-direction:row; align-items:center; gap:6px; width:auto; margin:0; padding:0; background:none; border:0; }
+.tr-bpm-label { font-size:12px; color:#D0D5DB; }
+.tr-bpm input { width:64px; height:26px; padding:0 6px; background:var(--well); color:var(--text); border:1px solid var(--border); border-radius:3px; font-size:12px; font-weight:600; }
+.tr-bpm.locked input { opacity:.65; pointer-events:none; }
+#neSidebarCol { gap:4px; }
+#soundSaveBtn#soundSaveBtn { gap:6px; white-space:nowrap; }
+/* Pattern preset in the middle of the transport row */
+.tr-pattern { margin-left:auto; display:flex; }
+.tr-pattern[hidden] { display:none; }
+.tr-pattern #presetSelect { width:200px; min-width:0; height:22px; padding:0 4px; font-family:Arial; font-size:12px; line-height:normal; color:var(--text); background:var(--well); border:1px solid var(--border); border-radius:3px; }
+/* The sidebar starts beside the block line */
+#seqSection > .ne-layout { padding-top:0; }
+#seqSection .ne-main > .block-editor-row { padding:0; }
+#seqSection #neSidebarCol { padding-top:4px; }
