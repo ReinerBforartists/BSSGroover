@@ -194,7 +194,7 @@ function collectHostState() {
     'octaveDriftEvo', 'evoGrip', 'evoChaos', 'evolutionCurve', 'evoMutationStyle', 'evoRootMode',
     'evoRootInterval', 'evoRootPalette', 'evoRootRange', 'evoSeedValue', 'evoStartBlock']);
   document.querySelectorAll('input[id], select[id]').forEach(el => {
-    if (EVO_PERSIST_SKIP.has(el.id) || el.id === 'blockBars') return;   // blockBars only shows the open block's length
+    if (EVO_PERSIST_SKIP.has(el.id) || el.id === 'blockBars' || el.id === 'beatsSelect') return;   // blockBars only shows the open block's length
     if (el.type === 'checkbox') state[el.id] = el.checked;
     else state[el.id] = el.value;
   });

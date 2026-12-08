@@ -167,7 +167,7 @@ document.getElementById('masterVol')?.addEventListener('input', (e) => {
 // ─── UI wiring ───
 const sliderMap={
   bpm:'bpmVal', phraseLen:'phraseVal', repeats:'repsVal',
-  maxInterval:'intervalVal', stepsPerBeat:'spbVal', noteCount:'noteCountVal',
+  maxInterval:'intervalVal', noteCount:'noteCountVal',
   minNoteLen:'minLenVal', maxNoteLen:'maxNoteLenVal', paletteSize:'paletteVal', toneRange:'rangeVal',
 };
 const pctSliders={density:'densityVal',variation:'varVal',courseAmt:'courseAmtVal'};
@@ -661,12 +661,15 @@ document.getElementById('seedValue')?.addEventListener('change', triggerMainSequ
 
 const sequencerControls = [
   'scale', 'root', 'density', 'variation', 'minNoteLen', 'maxNoteLen',
-  'noteCount', 'phraseLen', 'repeats', 'bpm', 'swing', 'stepsPerBeat', 'maxInterval',
+  'noteCount', 'phraseLen', 'repeats', 'bpm', 'swing', 'maxInterval',
   'paletteSize', 'toneRange', 'chaos', 'slideAmt', 'octave', 'courseAmt'
 ];
 
 // A new octave moves the notes: back to the fitted view (before the regeneration renders).
 document.getElementById('octave')?.addEventListener('change', () => { neVView = null; });
+
+// Pattern (cells per beat): the blocks move to the new grid first.
+document.getElementById('stepsPerBeat')?.addEventListener('change', () => { neApplyStepsPerBeat(); triggerMainSequencerUpdate(); });
 
 sequencerControls.forEach(id => {
   document.getElementById(id)?.addEventListener('change', triggerMainSequencerUpdate);

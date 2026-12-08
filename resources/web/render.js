@@ -167,8 +167,8 @@ function renderSequenceBackground() {
     const isBarLine = i % gridStepsPerBar === 0;
     const isBeatLine = i % gridStepsPerBeat === 0;
     ctx.strokeStyle = isRepeatBoundary ? 'rgba(255, 255, 255, 0.18)'
-      : isBarLine ? 'rgba(255, 255, 255, 0.12)'
-      : isBeatLine ? 'rgba(255, 255, 255, 0.08)'
+      : isBarLine ? 'rgba(255, 255, 255, 0.3)'
+      : isBeatLine ? 'rgba(255, 255, 255, 0.2)'
       : 'rgba(255, 255, 255, 0.05)';
     ctx.beginPath();
     ctx.moveTo(x, 0);

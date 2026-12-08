@@ -323,6 +323,8 @@ function neInitBarsInput() {
   const el = document.getElementById('blockBars');
   if (!el || el._neAttached) return;
   el._neAttached = true;
+  neSyncGridControls();
+  neInitBeatsSelect();
   el.addEventListener('change', () => {
     try {
       const v = parseInt(el.value, 10);
@@ -355,10 +357,81 @@ let neNumeratorPrev = (typeof beatsPerBar === 'function') ? beatsPerBar() : 4;
 // change flow. A value that does not parse to an integer in 2-16 leaves neNumeratorPrev
 // unchanged.
 function neSyncNumeratorPrev() {
+  neSyncGridControls();
   const sel = document.getElementById('numerator');
   if (!sel) return;
   const v = parseInt(sel.value, 10);
   if (v >= 2 && v <= 16) neNumeratorPrev = v;
+}
+
+// Cells per beat the blocks were made for.
+let neStepsPerBeatPrev = 0;
+
+/** Presets and restores set the grid controls without events: take over the cell count and show the beats per bar. */
+function neSyncGridControls() {
+  neStepsPerBeatPrev = +document.getElementById('stepsPerBeat')?.value || 0;
+  const beats = document.getElementById('beatsSelect');
+  if (beats) beats.value = String(beatsPerBar());
+}
+
+/** A block without a stored length gets the one it has on the given grid, so a grid change can resize it. */
+function neFixBlockBars(b, beats, stepsPerBeat) {
+  if (!(b.bars >= 1)) b.bars = Math.max(1, Math.ceil(b.steps.length / (beats * stepsPerBeat)));
+}
+
+/** Pattern changed: every generated block keeps its bars and its phrase length in beats and is regenerated.
+ *  Hand-edited and evolution blocks keep their steps, derived blocks follow their parent. */
+function neApplyStepsPerBeat() {
+  const neu = +document.getElementById('stepsPerBeat').value || 0;
+  const old = neStepsPerBeatPrev;
+  neStepsPerBeatPrev = neu;
+  if (!old || !neu || neu === old) return;
+  const open = findOpenBlock();
+  for (const b of blocks) {
+    if (b.edited === true || b.origin || !b.params || !(b.params.phraseLen > 0)) continue;
+    neScalePhrase(b, beatsPerBar() * old, beatsPerBar() * neu);
+    if (isFollowingBlock(b)) continue;
+    neFixBlockBars(b, beatsPerBar(), old);
+    regenerateBlockSteps(b);
+    if (typeof blockUndoDropBlock === 'function') blockUndoDropBlock(b.id);
+  }
+  for (const b of blocks.slice()) refreshDerivedBlocks(b.id);
+  if (typeof renderBlockEditorPalette === 'function') { try { renderBlockEditorPalette(); } catch (e) { console.error(e); } }
+}
+
+// Exact phrase/bar ratio per block, so that rounding to whole cells does not add up over several grid changes.
+const nePhraseExact = new Map();
+
+/** A grid change keeps the ratio of phrase length to bar length (1, 1.5, 0.7 bars ...); oldBar and newBar are the cells
+ *  of one bar. */
+function neScalePhrase(b, oldBar, newBar) {
+  const len = b.params.phraseLen;
+  const known = nePhraseExact.get(b.id);
+  const ratio = (known && known.len === len) ? known.ratio : len / oldBar;
+  b.params.phraseLen = Math.max(4, Math.round(ratio * newBar));
+  nePhraseExact.set(b.id, { len: b.params.phraseLen, ratio });
+  if (b === findOpenBlock()) document.getElementById('phraseLen').value = String(b.params.phraseLen);
+}
+
+/** Beats per bar changed: the phrases of the generated and derived blocks follow. */
+function neScalePhrasesForBeats(oldBeats, newBeats) {
+  const spb = +document.getElementById('stepsPerBeat').value || 1;
+  for (const b of blocks) {
+    if (b.edited === true || b.origin || !b.params || !(b.params.phraseLen > 0)) continue;
+    neScalePhrase(b, oldBeats * spb, newBeats * spb);
+  }
+}
+
+/** Sidebar Steps/Beat: sets the beats per bar through the time-signature numerator. */
+function neInitBeatsSelect() {
+  const sel = document.getElementById('beatsSelect');
+  if (!sel || sel._neAttached) return;
+  sel._neAttached = true;
+  sel.addEventListener('change', () => {
+    const num = document.getElementById('numerator');
+    num.value = sel.value;
+    num.dispatchEvent(new Event('change'));
+  });
 }
 
 /** Wire the #numerator select: on change, re-apply every block's stored bar length at the
@@ -378,9 +451,12 @@ function neInitNumeratorSelect() {
       sel.value = String(neNumeratorPrev);
       if (typeof songUndoCapture === 'function') songUndoCapture('Change time signature');
       sel.value = String(neu);
+      for (const b of blocks) if (!isFollowingBlock(b)) neFixBlockBars(b, neNumeratorPrev, +document.getElementById('stepsPerBeat').value || 1);
+      neScalePhrasesForBeats(neNumeratorPrev, neu);
       for (const b of blocks) applyBlockNumerator(b);
       for (const b of blocks.slice()) { if (typeof refreshDerivedBlocks === 'function') refreshDerivedBlocks(b.id); }   // followers: from their parents' new steps
       neNumeratorPrev = neu;
+      neSyncGridControls();
       const open = (typeof findOpenBlock === 'function') ? findOpenBlock() : null;
       if (open) sequence = open.steps;
       if (typeof renderSequence === 'function') { try { renderSequence(); } catch (e) { console.error(e); } }

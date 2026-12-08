@@ -52,12 +52,12 @@ section('Blocks', `
 <li><b>Motivic</b> — a short motif that returns inverted, backwards or transposed.</li>
 </ul>
 <p><b>Managing blocks.</b> <b>Add Block ▾ → Duplicate Current</b> copies the open block. Double-click a chip in the Song tab to rename it. Right-click deletes it; holding the right button and dragging over several deletes them all at once. One block always remains.</p>
-<p><b>Derived blocks (↳).</b> <b>Derive: Transpose…, Intro, Outro</b> and <b>Break</b> in the <b>Add Block</b> menu create a child of the open block. A child is not a copy: change the parent and the child follows. Intro keeps only every n-th note, Outro lets the velocity die away, Break keeps only the lowest note (a pedal tone between sections), Transpose moves the line by semitones. The parameter and <b>Unlink</b> are in the sidebar box <b>Block</b>. Editing a child by hand also frees it from its parent.</p>
+<p><b>Derived blocks (↳).</b> <b>Derive: Transpose…, Intro, Outro</b> and <b>Break</b> in the <b>Add Block</b> menu create a child of the open block. A child is not a copy: change the parent and the child follows. Intro keeps only every n-th note, Outro lets the velocity die away, Break keeps only the lowest note (a pedal tone between sections), Transpose moves the line by semitones. The parameter and <b>Unlink</b> are in the sidebar box <b>Main</b>. Editing a child by hand also frees it from its parent.</p>
 <p><b>The lock 🔒.</b> As soon as you change notes by hand, the block is protected: knobs and dice no longer overwrite your work. Click the lock (or <b>Edit ▾ → Discard (Block)</b>) to throw your edits away and go back to the generator.</p>`);
 
 section('Generating patterns', `
 <p>The panels above the grid are the generator. Turn something and the open block is rewritten immediately; the seed stays, so going back gives the old line again.</p>
-<p><b>Timing.</b> <b>BPM</b> tempo of the Play button and of the MIDI export, 10 to 500. With <b>Sync</b> switched on it follows your DAW's tempo and the knob is locked. <b>Swing</b> delays the off-beats. <b>Steps/Beat</b> is the grid resolution (4 = sixteenths).</p>
+<p><b>Timing.</b> <b>BPM</b> tempo of the Play button and of the MIDI export, 10 to 500. With <b>Sync</b> switched on it follows your DAW's tempo and the knob is locked. <b>Swing</b> delays the off-beats. The grid is set in the sidebar box <b>Grid</b>: <b>Pattern per Steps</b> is the number of cells in one beat, <b>Steps per Beat</b> how many of these a bar has.</p>
 <p><b>Length.</b> How long a block is and how long the generated phrase is, are two separate settings: see <b>Block length &amp; Phrase Length</b> below.</p>
 <p><b>Scale.</b> Scale, root note and octave (0–10). A new octave moves the same pattern up or down.</p>
 <p><b>Notes.</b> <b>Palette</b>: how many different pitches are used. <b>Range</b>: how far they may lie apart. <b>Min Len / Max Len</b>: shortest and longest note in steps.</p>
@@ -69,8 +69,8 @@ section('Generating patterns', `
 section('Block length &amp; Phrase Length', `
 <p>A block has two lengths. The <b>block length</b> says how long it plays. The <b>phrase length</b> says how much of it is actually generated; that phrase is then repeated to the end of the block, and <b>Variation</b> changes each repeat a little.</p>
 <ul>
-<li><b>Length (Bars)</b> in the sidebar box <b>Block</b>: 1 to 500 bars.</li>
-<li><b>Pattern</b> in the <b>Timing</b> card: the phrase length in steps, from 4 steps up to the whole block.</li>
+<li><b>Number of Beats</b> in the sidebar box <b>Grid</b>: 1 to 500 beats.</li>
+<li><b>Phrase Length</b> below the piano roll: from 4 steps up to the whole block.</li>
 <li>The <b>Phrase Length</b> row between the piano roll and the velocity lane shows it as a bar. The first, highlighted part is the generated phrase, the parts with an arrow are its repeats.</li>
 </ul>
 <p><b>Setting it with the mouse.</b> Drag the right edge of the first part. The row counts in steps; hold <b>Ctrl</b> to jump in whole bars. The block is generated anew when you release the button.</p>
@@ -103,7 +103,7 @@ section('Course: build up and wind down', `
 <p><b>Good to know.</b></p>
 <ul>
 <li>A note that has arrived stays while the block builds up. Which notes come first depends on the seed.</li>
-<li>The steps are spread over the repeats: a short phrase in a long block gives a slow, fine development, two or three repeats only a few jumps. Set <b>Length (Bars)</b> and <b>Pattern</b> accordingly.</li>
+<li>The steps are spread over the repeats: a short phrase in a long block gives a slow, fine development, two or three repeats only a few jumps. Set <b>Number of Beats</b> and <b>Phrase Length</b> accordingly.</li>
 <li><b>Variation</b> works independently: 0 gives a pure build-up of an unchanging figure.</li>
 <li><b>Offbeat Anchor</b> keeps its anchor notes longest, so the pulse stays.</li>
 <li>A <b>Klaus Schulze</b> block has only one to three notes per phrase, so the steps are coarse.</li>
@@ -115,7 +115,7 @@ section('Editing by hand', `
 <p><b>Move and stretch.</b> Drag a note to another time or pitch; drag its right edge to make it longer or shorter. The <b>Snap</b> grid in the sidebar sets the raster.</p>
 <p><b>Work on many notes.</b> Drag a rectangle on empty space (<b>Shift</b> toggles) or press <b>Ctrl+A</b>. Then move with the arrow keys, copy, cut and paste (<b>Ctrl+C / X / V</b>) or delete. <b>Ctrl+Z / Ctrl+Y</b> undo and redo; each block has its own history.</p>
 <p><b>Finding your way.</b> Wheel scrolls the pitches, <b>Ctrl+wheel</b> zooms in time, <b>Alt+wheel</b> zooms in pitch, middle-drag pans, <b>F</b> fits everything. <b>⛶</b> hides the parameter rows and the sidebar, <b>Tab</b> shows or hides the sidebar.</p>
-<p><b>Length.</b> <b>Length (Bars)</b> in the sidebar box <b>Block</b> sets the number of bars, see <b>Block length &amp; Phrase Length</b>.</p>`);
+<p><b>Length.</b> <b>Number of Beats</b> in the sidebar box <b>Grid</b> sets the number of beats, see <b>Block length &amp; Phrase Length</b>.</p>`);
 
 section('Velocity, slides &amp; feel', `
 <p><b>Velocity lane.</b> Under the grid, one stem per note. Drag a head for a single note, <b>Ctrl+drag</b> to paint across several. Velocity changes loudness and, if the sound uses <b>Vel &gt; Cut</b>, brightness.</p>

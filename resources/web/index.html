@@ -206,12 +206,8 @@
         <div class="ctrl-label live"><span class="lbl">Swing</span><span class="val" id="swingVal">0%</span></div>
         <input type="range" id="swing" min="0" max="66" value="0">
       </div>
-      <div class="ctrl t1">
-        <div class="ctrl-label live"><span class="lbl">Steps/Beat</span><span class="val" id="spbVal">4</span></div>
-        <input type="range" id="stepsPerBeat" min="2" max="8" value="4">
-      </div>
-      <div class="ctrl t1">
-        <div class="ctrl-label"><span class="lbl">Pattern</span><span class="val" id="phraseVal">16</span></div>
+      <div class="ctrl t1" hidden>
+        <div class="ctrl-label"><span class="lbl">Phrase</span><span class="val" id="phraseVal">16</span></div>
         <input type="range" id="phraseLen" min="4" max="16000" value="16">
       </div>
       <div class="ctrl t1" hidden>
@@ -500,15 +496,6 @@
      <div class="ne-side-box ev-line" style="--acc:#3498DB">
       <div class="ne-side-heading">Main</div>
       <div class="ctrl">
-      <div class="ctrl-label">Snap</div>
-      <select id="snapSelect" data-tooltip="Snap&#10;The grid of the note editor — how finely created/moved/painted notes snap to the bar grid. Controls note length when creating, painting/moving and 'Snap to Grid'.">
-      <option value="2">8th</option>
-      <option value="4" selected>16th</option>
-      <option value="8">32nd</option>
-      <option value="16">64th</option>
-      </select>
-      </div>
-      <div class="ctrl">
       <div class="ctrl-label">Genre</div>
       <select id="genreSelect" data-tooltip="Genre&#10;A starting point, not a lock-in — sets the time signature and a baseline Feel for new blocks. Everything it sets can be freely overridden afterward.">
       <option value="straight" selected>Straight</option>
@@ -544,14 +531,9 @@
       </select>
       </div>
      </div>
-     <div class="ne-side-box ev-line" id="neSelectedNotes" style="--acc:#E573A8">
-      <div class="ne-side-heading">Selected notes</div>
-      <div class="ne-btnrow"><button class="btn btn-refresh" id="neSlideBtn" data-tooltip="Slide&#10;Toggles a legato slide for the selected note(s): the pitch glides in from the previous note (glide time: Slide in the Engine tab). No effect without a selection.">&#8767; Slide</button></div>
-     </div>
      <div class="ne-side-box ev-line" style="--acc:#D9534F">
       <div class="ne-side-heading">Block</div>
       <div class="ne-side-row"><span class="ne-side-label">Type</span><select id="blockType" data-tooltip="Type&#10;How this block invents its notes. Changing it regenerates the block with the same seed and settings."><option value="classic">Classic</option><option value="schulze">Klaus Schulze</option><option value="offbeat">Offbeat Anchor</option><option value="arp">Arpeggiator</option><option value="motivic">Motivic</option></select></div>
-      <div class="ne-side-row"><span class="ne-side-label">Length (Bars)</span><input type="number" id="blockBars" min="1" step="1" data-tooltip="Length&#10;This block's length in bars (1 to 500). A generated block repeats its pattern into the new length; a hand-edited block continues its existing bars."></div>
       <div class="ne-side-row"><span class="ne-side-label">Feel</span><select id="blockFeel" data-tooltip="Feel&#10;This block's groove feel. Global swing follows the Swing control; Straight has no swing; Swing is a fixed 2:1 swing for this block. Half-Time stretches the first half of every bar over the whole bar (generated blocks; a hand-edited block keeps its steps until the lock)."> <option value="">Global swing</option> <option value="straight">Straight</option> <option value="swing">Swing</option> <option value="halftime">Half-Time</option> </select></div>
       <!-- Derived block (blocks.js derive): only visible while the open block is linked to a parent. -->
       <div id="blockDeriveBox" hidden>
@@ -560,6 +542,63 @@
        <div class="ne-side-row"><button class="btn btn-refresh" id="blockUnlinkBtn" type="button" data-tooltip="Unlink&#10;Cuts the link to the parent: the block keeps its current notes and stops following the parent.">Unlink</button></div>
       </div>
       </div>
+     <div class="ne-side-box ev-line" id="neGridBox" style="--acc:#4CAF50">
+      <div class="ne-side-heading">Grid</div>
+      <div class="ctrl">
+      <div class="ctrl-label">Pattern per Steps</div>
+      <select id="stepsPerBeat" data-tooltip="Pattern per Steps&#10;Number of cells in one beat. Applies to all generated blocks.">
+      <option value="2">2</option>
+      <option value="3">3</option>
+      <option value="4" selected>4</option>
+      <option value="5">5</option>
+      <option value="6">6</option>
+      <option value="7">7</option>
+      <option value="8">8</option>
+      <option value="9">9</option>
+      <option value="10">10</option>
+      <option value="11">11</option>
+      <option value="12">12</option>
+      <option value="13">13</option>
+      <option value="14">14</option>
+      <option value="15">15</option>
+      <option value="16">16</option>
+      </select>
+      </div>
+      <div class="ctrl">
+      <div class="ctrl-label">Steps per Beat</div>
+      <select id="beatsSelect" data-tooltip="Steps per Beat&#10;How many times the pattern appears in one bar (the top number of the time signature).">
+      <option value="2">2</option>
+      <option value="3">3</option>
+      <option value="4" selected>4</option>
+      <option value="5">5</option>
+      <option value="6">6</option>
+      <option value="7">7</option>
+      <option value="8">8</option>
+      <option value="9">9</option>
+      <option value="10">10</option>
+      <option value="11">11</option>
+      <option value="12">12</option>
+      <option value="13">13</option>
+      <option value="14">14</option>
+      <option value="15">15</option>
+      <option value="16">16</option>
+      </select>
+      </div>
+      <div class="ne-side-row"><span class="ne-side-label">Number of Beats</span><input type="number" id="blockBars" min="1" step="1" data-tooltip="Number of Beats&#10;This block's length in beats (1 to 500). A generated block repeats its pattern into the new length; a hand-edited block continues its existing beats."></div>
+      <div class="ctrl">
+      <div class="ctrl-label">Snap</div>
+      <select id="snapSelect" data-tooltip="Snap&#10;The grid of the note editor — how finely created/moved/painted notes snap to the bar grid. Controls note length when creating, painting/moving and 'Snap to Grid'.">
+      <option value="2">8th</option>
+      <option value="4" selected>16th</option>
+      <option value="8">32nd</option>
+      <option value="16">64th</option>
+      </select>
+      </div>
+     </div>
+     <div class="ne-side-box ev-line" id="neSelectedNotes" style="--acc:#E573A8">
+      <div class="ne-side-heading">Selected notes</div>
+      <div class="ne-btnrow"><button class="btn btn-refresh" id="neSlideBtn" data-tooltip="Slide&#10;Toggles a legato slide for the selected note(s): the pitch glides in from the previous note (glide time: Slide in the Engine tab). No effect without a selection.">&#8767; Slide</button></div>
+     </div>
      <div class="ne-side-box ev-line" id="neVelocityBox" style="--acc:#FFC107">
       <div class="ne-side-heading">Velocity</div>
       <div class="vel-panel" id="velPanel">
