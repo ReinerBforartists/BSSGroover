@@ -395,7 +395,11 @@ function initWheelControls() {
       // (prevents stealing scroll from siblings)
       e.preventDefault();
       const dir = e.deltaY < 0 ? -1 : 1;
-      const newIdx = Math.min(sel.options.length - 1, Math.max(0, sel.selectedIndex + dir));
+      const n = sel.options.length;
+      // The sound list goes round in both directions, the other lists stop at their ends.
+      const newIdx = sel.id === 'synthPresetSelect'
+        ? (sel.selectedIndex < 0 ? (dir > 0 ? 0 : n - 1) : (sel.selectedIndex + dir + n) % n)
+        : Math.min(n - 1, Math.max(0, sel.selectedIndex + dir));
       if (newIdx !== sel.selectedIndex) {
         sel.selectedIndex = newIdx;
         sel.dispatchEvent(new Event('change'));
