@@ -187,7 +187,7 @@ section('Synthesizer: LFOs', `
 <p><b>Speed.</b> <b>Rate</b> in Hz, or <b>Sync</b> to 4 bars … 1/16 of the tempo.</p>
 <p><b>Trigger.</b> <b>Free</b> runs on (slow sweeps across the whole sequence), <b>Retrig</b> starts again with each note, <b>Envelope</b> runs once and holds. <b>Delay</b>, <b>Rise</b>, <b>Smooth</b> and <b>Phase</b> decide when and how it comes in.</p>
 <p><b>Targets.</b> Fixed: Cutoff (sweep), Pitch (vibrato), Amp (tremolo, gating), PWM. Two free targets per LFO: resonance, Filter 2, drive, oscillator, noise and sub levels, pitch of oscillator 2, ring modulator.</p>
-<p><b>Gating.</b> A square or stepped LFO on Amp switches the level at once, which clicks. Set <b>Smooth</b> to about 8 % to soften the edges.</p>`);
+<p><b>Gating.</b> A square or stepped LFO on Amp switches the level at once, which clicks. <b>Smooth</b> therefore goes to 8 % when you choose such a shape or draw steps; you can turn it down again if you want the click.</p>`);
 
 section('Synthesizer: effects', `
 <p>Each effect has its own switch; switched off it keeps its settings.</p>

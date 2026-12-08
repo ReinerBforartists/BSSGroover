@@ -46,8 +46,25 @@
     el.dispatchEvent(new Event('change', { bubbles: true }));   // engine push and project cache
     draw();
   }
+  // A shape that switches hard (saw, square, sample & hold, drawn steps) clicks on Amp or PWM without smoothing: Smooth
+  // goes up to this value when such a shape is chosen or drawn. It stays adjustable.
+  const SMOOTH_HARD = 8;
+  const hasJump = (text) => {
+    if (!text) return false;
+    const pts = parse(text) || [];
+    return pts.some((p, i) => i > 0 && p[0] - pts[i - 1][0] < 0.02 && Math.abs(p[1] - pts[i - 1][1]) > 0.25);
+  };
+  function smoothHardShape(n) {
+    const el = $('synL' + n + 'Smooth');
+    if (!el || +el.value >= SMOOTH_HARD) return;
+    el.value = String(SMOOTH_HARD);
+    el.dispatchEvent(new Event('input'));
+    el.dispatchEvent(new Event('change'));
+    if (window.knobRefresh && window.knobRefresh['synL' + n + 'Smooth']) window.knobRefresh['synL' + n + 'Smooth']();
+  }
   function commit(n, text) {
     if (text === stored(n)) return;
+    if (hasJump(text) && !hasJump(stored(n))) smoothHardShape(n);
     const h = history[n];
     h.undo.push(stored(n)); if (h.undo.length > 100) h.undo.shift();
     h.redo.length = 0;
@@ -271,7 +288,10 @@
     if (!cv || !cv.addEventListener || !$('synL1Curve')) return;
     initEditing(cv);
     // Choosing a shape loads its start curve (undo brings the drawn one back).
-    [1, 2].forEach((n) => $('synL' + n + 'Shape').addEventListener('change', () => commit(n, '')));
+    [1, 2].forEach((n) => $('synL' + n + 'Shape').addEventListener('change', () => {
+      if (['2', '3', '4'].includes($('synL' + n + 'Shape').value)) smoothHardShape(n);
+      commit(n, '');
+    }));
     ['lfoGridX', 'lfoGridY', 'lfoSnap'].forEach((id) => $(id).addEventListener('change', draw));
     // Ctrl+Z / Ctrl+Y / Ctrl+Shift+Z while the Engine tab is open: curve of the shown LFO.
     document.addEventListener('keydown', (e) => {
