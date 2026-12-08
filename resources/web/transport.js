@@ -13,7 +13,8 @@ function gateFrac() {
 // Converts a step array into playback events. offsetBeats shifts the whole block, which assembles a song from blocks.
 function stepsToEvents(arr, spb, swing, offsetBeats = 0) {
   const events = [];
-  let totalBeats = 0;
+  // The loop is as long as the block, also when it ends in rests.
+  const totalBeats = offsetBeats + arr.length / spb;
   for (let i = 0; i < arr.length; i++) {
     const head = arr[i];
     if ((!isNoteStep(head) && !head.isAnchor) || head.tie) continue;
@@ -26,10 +27,8 @@ function stepsToEvents(arr, spb, swing, offsetBeats = 0) {
     const ev = { midi: s.midi, vel: vel, start: beatStart, len: Math.max(0.02, holdBeats * gateFrac()) };
     if (s.slide) ev.slide = true;   // legato slide into this note (only hand-set notes carry it)
     events.push(ev);
-    totalBeats = Math.max(totalBeats, beatStart + holdBeats);
     }
   }
-  if (totalBeats <= 0) totalBeats = offsetBeats + arr.length / spb;
   return { events, totalBeats };
 }
 
