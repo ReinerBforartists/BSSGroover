@@ -412,15 +412,12 @@ function initEditMenu() {
   bind('editRedoBtn', blockUndo('redo'), () => { if (typeof songRedo === 'function') songRedo(); else if (typeof songUndo === 'function') songUndo(); });
 }
 
-/** At least one block exists and is open; a fresh project also gets the blocks a song is made of. */
+/** At least one block exists and is open. The further blocks of a song come with Generate Song. */
 function ensureStartBlocks() {
   if (typeof renderBlockEditorPalette === 'function') renderBlockEditorPalette();
   // initTransport's generateSequence() normally already created the first block.
   if (!(typeof findOpenBlock === 'function' && findOpenBlock())) {
     try { createBlock(); } catch (e) { console.error(e); }
-  }
-  if (typeof ensureSongBlocks === 'function' && blocks.length === 1 && songEngine.songSequence.length === 0) {
-    try { ensureSongBlocks({ fresh: true }); } catch (e) { console.error('ensureSongBlocks failed', e); }
   }
 }
 

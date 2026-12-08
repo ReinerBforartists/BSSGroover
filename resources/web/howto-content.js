@@ -23,7 +23,7 @@ section('What BSSGroover is', `
 
 section('Your first sequence', `
 <ol>
-<li><b>Open a block.</b> A new project already contains <b>Intro, A, A Break, B, B Break, C, C Break, Outro</b>. Click <b>A</b>.</li>
+<li><b>Start with the block.</b> A new project contains one block; it is already open. <b>Generate Song</b> adds the others later.</li>
 <li><b>Press Play</b> (or the Space bar). The open block loops, so you hear every change you make.</li>
 <li><b>Pick the tonality.</b> In the <b>Scale</b> panel choose a scale (Dorian and Phrygian are good Berlin School starting points), a root note and an octave.</li>
 <li><b>Roll until it grabs you.</b> The 🎲 next to <b>Seed</b> writes a new line with the same settings. A seed you like can be noted down and typed in again.</li>

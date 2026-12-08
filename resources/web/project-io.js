@@ -274,8 +274,6 @@ async function newProject() {
   if (sync) { sync.checked = true; if (typeof bpmSyncApply === 'function') bpmSyncApply(); }
   if (typeof loadDefaultSound === 'function') loadDefaultSound();
   try { createBlock(undefined, 'classic'); } catch (e) { console.error('newProject: boot block failed', e); }
-  // Then the blocks a song is made of (Intro, A, breaks, B, C, Outro).
-  try { if (typeof ensureSongBlocks === 'function') ensureSongBlocks({ fresh: true }); } catch (e) { console.error('newProject: song blocks failed', e); }
   markProjectClean();
   setStatus('New project started', false);
 }

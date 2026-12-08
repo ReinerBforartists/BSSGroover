@@ -15,14 +15,12 @@ function renderBlockEditorPalette() {
   const wrap = document.getElementById('blockPaletteEditor');
   if (!wrap) return;
   wrap.innerHTML = '';
-  const spb = +document.getElementById('stepsPerBeat').value || 1;
   blocks.forEach((b, i) => {
     const chip = document.createElement('button');
     chip.type = 'button';
     chip.className = 'block-chip tl-block-' + ((i % 6) + 1);
     if (b.id === openBlockId) chip.classList.add('active');
-    const beats = b.steps.length / spb;
-    chip.textContent = blockLabel(b) + ' · ' + (Number.isInteger(beats) ? beats : beats.toFixed(1)) + ' beats';
+    chip.textContent = blockLabel(b);
     chip.dataset.tooltip = (BLOCK_TYPE_LABELS[b.type] || b.type) + (deriveInfoText(b) ? '\n' + deriveInfoText(b) : '') + '\nClick: open in editor · Drag into the DAW: export as MIDI · Right-click: delete';
     attachEditorChipDragOut(chip, b.id);
     chip.addEventListener('click', () => {
@@ -131,14 +129,12 @@ function renderBlockPalette() {
   const wrap = document.getElementById('blockPalette');
   if (!wrap) return;
   wrap.innerHTML = '';
-  const spb = +document.getElementById('stepsPerBeat').value || 1;
   blocks.forEach((b, i) => {
     const chip = document.createElement('button');
     chip.type = 'button';
     chip.className = 'block-chip tl-block-' + ((i % 6) + 1);
     if (b.id === openBlockId) chip.classList.add('active');
-    const beats = b.steps.length / spb;
-    chip.textContent = blockLabel(b) + ' · ' + (Number.isInteger(beats) ? beats : beats.toFixed(1)) + ' beats';
+    chip.textContent = blockLabel(b);
     chip.dataset.tooltip = (BLOCK_TYPE_LABELS[b.type] || b.type) + (deriveInfoText(b) ? '\n' + deriveInfoText(b) : '') + '\nClick: activate block · Drag onto the timeline: insert there · Double-click: rename · Right-click: delete';
     attachPaletteChipDrag(chip, b.id);
     // A plain click opens the block; it does not append it to the song and does not switch the tab.

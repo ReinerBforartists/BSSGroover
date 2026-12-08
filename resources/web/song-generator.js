@@ -26,6 +26,16 @@ const SONG_STRUCTURES = {
 // Helper blocks of a song (derive.role): how each one is derived from its parent letter block.
 const SONG_ROLE_RECIPES = { intro: { type: 'thin', every: 2 }, outro: { type: 'fade', to: 20 }, break: { type: 'break' } };
 
+/** Block line in song order: Intro, each part followed by its Break, Outro, then all other blocks. */
+function songSortBlockLine() {
+  const helperOf = (role, parent) => blocks.find((b) => b.derive && b.derive.role === role && (!parent || b.derive.parentId === parent.id));
+  const parts = songLetterBlocks().slice(0, 3);
+  const order = [helperOf('intro'), ...parts.flatMap((p) => [p, helperOf('break', p)]), helperOf('outro')].filter(Boolean);
+  const rest = blocks.filter((b) => !order.includes(b));
+  blocks.splice(0, blocks.length, ...order, ...rest);
+  if (typeof renderBlockEditorPalette === 'function') { try { renderBlockEditorPalette(); } catch (e) { console.error(e); } }
+}
+
 /** The blocks a song is made of. The letter blocks A, B, C are the first independent blocks of the pool (helper blocks
  *  with derive.role and evolution results do not count); missing letter and helper blocks are created. */
 function ensureSongBlocks(opts) {
@@ -34,17 +44,15 @@ function ensureSongBlocks(opts) {
   while (songLetterBlocks().length < need) createBlock(Math.floor(Math.random() * 9999999));
   const letters = songLetterBlocks().slice(0, need);
   if (opts.fresh) letters.forEach((b, i) => { b.name = String.fromCharCode(65 + i); });
-  if (opts.helpers === false) return { letters, intro: null, outro: null, breaks: [] };
+  if (opts.helpers === false) { songSortBlockLine(); return { letters, intro: null, outro: null, breaks: [] }; }
   const helper = (role, parent, name) =>
     blocks.find((b) => b.derive && b.derive.role === role && b.derive.parentId === parent.id)
     || newDerivedBlock(parent.id, SONG_ROLE_RECIPES[role], { name, role, noCapture: true });
   const intro = helper('intro', letters[0], 'Intro');
   const outro = helper('outro', letters[0], 'Outro');
   const breaks = letters.map((b) => helper('break', b, b.name + ' Break'));
+  songSortBlockLine();
   if (opts.fresh) {
-    const order = [intro, letters[0], breaks[0], letters[1], breaks[1], letters[2], breaks[2], outro].filter(Boolean);
-    const rest = blocks.filter((b) => !order.includes(b));
-    blocks.splice(0, blocks.length, ...order, ...rest);
     openBlock(letters[0].id);
     if (typeof renderSongTab === 'function') { try { renderSongTab(); } catch (e) { console.error(e); } }
   }
