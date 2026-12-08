@@ -46,7 +46,12 @@ const SYNTH_PRESETS = {
 function applySynthPreset(name) {
   const p = SYNTH_PRESETS[name];
   if (!p) return false;
-  const vals = Object.assign({}, SYNTH_BASE, p);
+  applySynthValues(Object.assign({}, SYNTH_BASE, p));
+  return true;
+}
+
+/** Writes a complete set of Engine values into the controls and sends the sound to the engine. */
+function applySynthValues(vals) {
   Object.keys(vals).forEach((id) => {
     const el = document.getElementById(id);
     if (!el) return;
@@ -63,8 +68,59 @@ function applySynthPreset(name) {
   if (typeof resendSequence === 'function') resendSequence();   // the preset may change the gate
   if (typeof window.engineViewRedraw === 'function') window.engineViewRedraw();
   if (typeof scheduleCacheState === 'function') scheduleCacheState();
-  return true;
 }
+
+// ── Randomize ──
+// A random sound is bred from two sounds of the same category. Oscillators, filter and level always come from the same
+// parent (together they decide how loud a sound is); envelope, modulation and effects may come from the other one.
+const RANDOM_TONE = /^(syn(Osc|Detune|Pitch|PulseW|Pwm|Uni|WtSet|Noise|Ring|Sync|Sub|Cutoff|Reso|Drive|FiltMode|KeyTrack|F2)|fxLevel|fxDist)/;
+const RANDOM_SECTIONS = [/^syn(AAtt|ADec|ASus|ACurve|Rel|FAmt|FAtt|FDec|FSus|FRel|VelCut)/, /^syn(Lfo|L1|L2|Drift)/, /^fx(?!Level|Dist)/];
+
+/** Values of a new sound of the category; rnd() gives 0..1. */
+function randomSoundValues(category, rnd) {
+  const names = Object.keys(SYNTH_PRESETS).filter((n) => SYNTH_PRESET_CAT[n] === category
+    && !(typeof USER_SOUNDS !== 'undefined' && USER_SOUNDS.has(n)));
+  const pick = () => Object.assign({}, SYNTH_BASE, SYNTH_PRESETS[names[Math.floor(rnd() * names.length)]]);
+  const tone = pick(), other = pick();
+  const out = Object.assign({}, tone);
+  RANDOM_SECTIONS.forEach((re) => {
+    if (rnd() < 0.5) Object.keys(out).forEach((id) => { if (re.test(id) && !RANDOM_TONE.test(id)) out[id] = other[id]; });
+  });
+  const scale = (id, lo, hi) => { out[id] = Math.round(out[id] * (lo + rnd() * (hi - lo))); };
+  scale('synCutoff', 0.8, 1.25);
+  scale('synFDec', 0.7, 1.5);
+  scale('synADec', 0.8, 1.3);
+  scale('synRel', 0.8, 1.3);
+  out.synReso = Math.max(0, Math.round(out.synReso - rnd() * 12));
+  out.fxLevel = Math.max(-12, tone.fxLevel - 6);
+  return out;
+}
+
+const _randomHistory = [];
+function randomSoundButtons() {
+  const back = document.getElementById('soundBackBtn');
+  if (back && back.style) back.style.visibility = _randomHistory.length ? '' : 'hidden';
+  if (typeof userSoundMarkDirty === 'function') userSoundMarkDirty();
+}
+function randomSound() {
+  const sel = document.getElementById('synthPresetSelect');
+  const category = (sel && SYNTH_PRESET_CAT[sel.value]) || 'Sequence';
+  _randomHistory.push(userSoundValues());
+  if (_randomHistory.length > 30) _randomHistory.shift();
+  applySynthValues(randomSoundValues(category, Math.random));
+  randomSoundButtons();
+}
+function randomSoundBack() {
+  const before = _randomHistory.pop();
+  if (before) applySynthValues(before);
+  randomSoundButtons();
+}
+(function initRandomSound() {
+  if (typeof document === 'undefined' || !document.getElementById) return;
+  document.getElementById('soundRandomBtn')?.addEventListener?.('click', randomSound);
+  document.getElementById('soundBackBtn')?.addEventListener?.('click', randomSoundBack);
+  document.getElementById('synthPresetSelect')?.addEventListener?.('change', () => { _randomHistory.length = 0; randomSoundButtons(); });
+})();
 
 // Sound of a fresh instance and of File > New. Saved projects and host recalls bring their own values.
 const SYNTH_DEFAULT_PRESET = 'Schulze Sequenz (70 to 07)';

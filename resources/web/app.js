@@ -507,6 +507,8 @@ function setSection(name) {
   if (engOnly)   engOnly.hidden   = (name === 'howto');
   const patSel = document.getElementById('trPattern');   // pattern presets act on the open block
   if (patSel)    patSel.hidden    = (name !== 'sequencer');
+  const rndBox = document.getElementById('trRandom');   // random sound: Engine tab only
+  if (rndBox)    rndBox.hidden    = (name !== 'synth');
   const sndPane   = document.getElementById('soundsSection');
   if (sndPane)   sndPane.hidden   = (name !== 'sounds');
   // Edit menu: only where there is something to edit (notes or clips).

@@ -1509,6 +1509,7 @@ input[type="checkbox"] { accent-color:var(--green); }   /* like the switches */
 /* Pattern preset in the middle of the transport row */
 .tr-pattern { margin-left:auto; display:flex; }
 .tr-pattern[hidden] { display:none; }
+.tr-random { align-items:center; gap:8px; }
 .tr-pattern #presetSelect { width:200px; min-width:0; height:22px; padding:0 4px; font-family:Arial; font-size:12px; line-height:normal; color:var(--text); background:var(--well); border:1px solid var(--border); border-radius:3px; }
 /* fixed width: the step value changes with Sync and must not resize the field */
 .transport .tr-bpm input#bpm { box-sizing:border-box; flex:0 0 72px; width:72px; min-width:72px; max-width:72px; }

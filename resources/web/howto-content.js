@@ -197,7 +197,7 @@ section('Synthesizer: effects', `
 <p><b>Reverb</b>: <b>Size</b>, <b>Damp</b>, <b>Mix</b>, <b>Pre-Delay</b> (keeps the attack clear), <b>Width</b>.</p>`);
 
 section('Make your own sounds', `
-<p>Load any patch that is close, change it step by step and listen with the sequence running. Save the result with <b>Save Sound</b> next to the sound list at the top right.</p>
+<p>Load any patch that is close, change it step by step and listen with the sequence running. <b>Random</b> on the Engine tab rolls a new sound in the category of the selected one, <b>&#8630;</b> goes back. Save the result with <b>Save Sound</b> next to the sound list at the top right.</p>
 <p><b>A sequencer voice</b></p>
 <ol>
 <li>Two Saws, Detune about 7 ct, Sub on, Mono on.</li>
