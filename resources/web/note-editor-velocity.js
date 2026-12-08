@@ -174,7 +174,6 @@ function neInitVelocityLane() {
 }
 
 // =========================================================
-// Snap: #snapSelect affects later gestures only.
 // =========================================================
 
 // ---- Velocity panel: Vel / Dyn / Rnd act on the selection, Ramp on the block. ----

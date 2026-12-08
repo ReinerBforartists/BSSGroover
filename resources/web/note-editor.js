@@ -38,12 +38,9 @@ function neSwingFraction() {
   return 0;
 }
 
-/** Snap grid in steps (#snapSelect and steps per beat); an empty or invalid selection gives the finest grid. */
+/** Snap grid in steps: notes always snap to one cell of the grid. */
 function neCurrentGrid() {
-  const spb = +document.getElementById('stepsPerBeat').value || 4;
-  let sub = +(document.getElementById('snapSelect')?.value);
-  if (!isFinite(sub) || sub <= 0) sub = spb;
-  return snapGridFromSubdivision(spb, sub);
+  return 1;
 }
 
 /** Highlighting: fill + outline on the overlay canvas (#seqSelectionCanvas). */

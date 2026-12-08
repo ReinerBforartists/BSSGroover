@@ -45,10 +45,13 @@ function neRenderGesturePreview(drag) {
       }
     }
   } else if (drag.kind === 'resize') {
-    const r0 = noteRectAt(sequence, drag.noteId, geom, swing);
-    if (r0 && drag.curX !== null && drag.curX !== undefined) {
-      ctx.fillStyle = 'rgba(52,152,219,0.38)';
-      ctx.fillRect(r0.x, r0.y, Math.max(1, drag.curX - r0.x), r0.h);
+    if (drag.curX !== null && drag.curX !== undefined) {
+      // The bar snaps like the release: it is the note as the commit would write it.
+      const r = noteRectAt(resizeNoteToX(sequence, drag.noteId, drag.curX, geom, swing), drag.noteId, geom, swing);
+      if (r) {
+        ctx.fillStyle = '#FFB000';   // orange: stands out over the old note, also when it gets shorter
+        ctx.fillRect(r.x, r.y, r.w, r.h);
+      }
     }
   }
 }

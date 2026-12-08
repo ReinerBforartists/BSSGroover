@@ -112,7 +112,7 @@ section('Course: build up and wind down', `
 
 section('Editing by hand', `
 <p><b>Draw and erase.</b> Click empty grid to add a note. <b>Ctrl+drag</b> paints a run of notes; starting on a note it erases instead. <b>Right-drag</b> erases everything you sweep over.</p>
-<p><b>Move and stretch.</b> Drag a note to another time or pitch; drag its right edge to make it longer or shorter. The <b>Snap</b> grid in the sidebar sets the raster.</p>
+<p><b>Move and stretch.</b> Drag a note to another time or pitch; drag its right edge to make it longer or shorter. Notes snap to the cells of the grid.</p>
 <p><b>Work on many notes.</b> Drag a rectangle on empty space (<b>Shift</b> toggles) or press <b>Ctrl+A</b>. Then move with the arrow keys, copy, cut and paste (<b>Ctrl+C / X / V</b>) or delete. <b>Ctrl+Z / Ctrl+Y</b> undo and redo; each block has its own history.</p>
 <p><b>Finding your way.</b> Wheel scrolls the pitches, <b>Ctrl+wheel</b> zooms in time, <b>Alt+wheel</b> zooms in pitch, middle-drag pans, <b>F</b> fits everything. <b>⛶</b> hides the parameter rows and the sidebar, <b>Tab</b> shows or hides the sidebar.</p>
 <p><b>Length.</b> <b>Number of Beats</b> in the sidebar box <b>Grid</b> sets the number of beats, see <b>Block length &amp; Phrase Length</b>.</p>`);

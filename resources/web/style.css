@@ -1514,3 +1514,5 @@ input[type="checkbox"] { accent-color:var(--green); }   /* like the switches */
 #seqSection > .ne-layout { padding-top:0; }
 #seqSection .ne-main > .block-editor-row { padding:0; }
 #seqSection #neSidebarCol { padding-top:4px; }
+/* fixed width: the step value changes with Sync and must not resize the field */
+.transport .tr-bpm input#bpm { box-sizing:border-box; flex:0 0 72px; width:72px; min-width:72px; max-width:72px; }
