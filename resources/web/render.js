@@ -190,9 +190,7 @@ function renderSequenceBackground() {
   // 3. Notes, with the rectangle of noteRectAt() (also used for hit tests). Drawn at the note start only; tied steps
   // belong to the same rectangle.
   const openB = (typeof findOpenBlock === 'function') ? findOpenBlock() : null;
-  const swingFraction = (openB && typeof blockSwingAmount === 'function')
-    ? blockSwingAmount(openB)
-    : ((+document.getElementById('swing')?.value || 0) / 100);
+  const swingFraction = (openB && typeof blockSwingAmount === 'function') ? blockSwingAmount(openB) : 0;
   for (const n of notesOf(sequence)) {
     const r = noteRectAt(sequence, n.id, seqGeom, swingFraction);
     if (!r) continue;

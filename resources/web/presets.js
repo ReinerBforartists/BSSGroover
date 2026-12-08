@@ -4,12 +4,12 @@
 
 const PRESETS = {
   // --- Classic Mode ---
-  phaedra:        { mode:'classic', scale:'dorian',     root:50, bpm:100, stepsPerBeat:4, numerator:4, denominator:4, phraseLen:16, repeats:4,  density:70, maxInterval:3, variation:20, swing:0,  minNoteLen:2, maxNoteLen:6  },
-  rubycon:        { mode:'classic', scale:'phrygian',   root:48, bpm:88,  stepsPerBeat:4, numerator:4, denominator:4, phraseLen:16, repeats:6,  density:65, maxInterval:2, variation:15, swing:15, minNoteLen:2, maxNoteLen:8  },
-  timewind:       { mode:'classic', scale:'aeolian',    root:55, bpm:72,  stepsPerBeat:2, numerator:4, denominator:4, phraseLen:16, repeats:4,  density:60, maxInterval:4, variation:10, swing:0,  minNoteLen:3, maxNoteLen:10 },
-  ricochet:       { mode:'classic', scale:'minorPent',  root:52, bpm:132, stepsPerBeat:4, numerator:4, denominator:4, phraseLen:16, repeats:8,  density:80, maxInterval:4, variation:30, swing:30, minNoteLen:1, maxNoteLen:4  },
-  mirage:         { mode:'classic', scale:'mixolydian', root:57, bpm:96,  stepsPerBeat:4, numerator:4, denominator:4, phraseLen:12, repeats:4,  density:68, maxInterval:3, variation:25, swing:20, minNoteLen:2, maxNoteLen:5  },
-  irrlicht:       { mode:'classic', scale:'phrygian',   root:48, bpm:60,  stepsPerBeat:2, numerator:4, denominator:4, phraseLen:24, repeats:3,  density:40, maxInterval:2, variation:8,  swing:0,  minNoteLen:4, maxNoteLen:12 },
+  phaedra:        { mode:'classic', scale:'dorian',     root:50, bpm:100, stepsPerBeat:4, numerator:4, denominator:4, phraseLen:16, repeats:4,  density:70, maxInterval:3, variation:20, minNoteLen:2, maxNoteLen:6  },
+  rubycon:        { mode:'classic', scale:'phrygian',   root:48, bpm:88,  stepsPerBeat:4, numerator:4, denominator:4, phraseLen:16, repeats:6,  density:65, maxInterval:2, variation:15, minNoteLen:2, maxNoteLen:8  },
+  timewind:       { mode:'classic', scale:'aeolian',    root:55, bpm:72,  stepsPerBeat:2, numerator:4, denominator:4, phraseLen:16, repeats:4,  density:60, maxInterval:4, variation:10, minNoteLen:3, maxNoteLen:10 },
+  ricochet:       { mode:'classic', scale:'minorPent',  root:52, bpm:132, stepsPerBeat:4, numerator:4, denominator:4, phraseLen:16, repeats:8,  density:80, maxInterval:4, variation:30, minNoteLen:1, maxNoteLen:4  },
+  mirage:         { mode:'classic', scale:'mixolydian', root:57, bpm:96,  stepsPerBeat:4, numerator:4, denominator:4, phraseLen:12, repeats:4,  density:68, maxInterval:3, variation:25, minNoteLen:2, maxNoteLen:5  },
+  irrlicht:       { mode:'classic', scale:'phrygian',   root:48, bpm:60,  stepsPerBeat:2, numerator:4, denominator:4, phraseLen:24, repeats:3,  density:40, maxInterval:2, variation:8,  minNoteLen:4, maxNoteLen:12 },
 
   // --- Klaus Schulze Mode ---
   xenoglossia:    { mode:'schulze', scale:'phrygian',   root:48, bpm:65,  stepsPerBeat:2, numerator:4, denominator:4, phraseLen:24, repeats:4,  noteCount:2, minNoteLen:10, variation:10, swing:0  },
@@ -17,19 +17,19 @@ const PRESETS = {
   dune:           { mode:'schulze', scale:'aeolian',    root:48, bpm:55,  stepsPerBeat:2, numerator:4, denominator:4, phraseLen:32, repeats:3,  noteCount:1, minNoteLen:20, variation:5,  swing:0  },
 
   // --- Offbeat Anchor Mode ---
-  moog_sequencer: { mode:'offbeat', scale:'dorian',     root:50, bpm:115, stepsPerBeat:4, numerator:4, denominator:4, phraseLen:16, repeats:8,  density:80, maxInterval:3, anchorPattern:'offbeat', variation:25, swing:10, minNoteLen:2, maxNoteLen:4 },
-  berlin_pulse:   { mode:'offbeat', scale:'phrygian',   root:48, bpm:125, stepsPerBeat:4, numerator:4, denominator:4, phraseLen:16, repeats:4,  density:60, maxInterval:2, anchorPattern:'every4',  variation:15, swing:0,  minNoteLen:2, maxNoteLen:4 },
-  hypnosis:       { mode:'offbeat', scale:'aeolian',    root:55, bpm:95,  stepsPerBeat:4, numerator:4, denominator:4, phraseLen:12, repeats:6,  density:70, maxInterval:4, anchorPattern:'every3',  variation:30, swing:20, minNoteLen:2, maxNoteLen:6 },
+  moog_sequencer: { mode:'offbeat', scale:'dorian',     root:50, bpm:115, stepsPerBeat:4, numerator:4, denominator:4, phraseLen:16, repeats:8,  density:80, maxInterval:3, anchorPattern:'offbeat', variation:25, minNoteLen:2, maxNoteLen:4 },
+  berlin_pulse:   { mode:'offbeat', scale:'phrygian',   root:48, bpm:125, stepsPerBeat:4, numerator:4, denominator:4, phraseLen:16, repeats:4,  density:60, maxInterval:2, anchorPattern:'every4',  variation:15, minNoteLen:2, maxNoteLen:4 },
+  hypnosis:       { mode:'offbeat', scale:'aeolian',    root:55, bpm:95,  stepsPerBeat:4, numerator:4, denominator:4, phraseLen:12, repeats:6,  density:70, maxInterval:4, anchorPattern:'every3',  variation:30, minNoteLen:2, maxNoteLen:6 },
 
   // --- Arpeggiator Mode ---
-  starlight:      { mode:'arp', scale:'majorPent',  root:57, bpm:110, stepsPerBeat:4, numerator:4, denominator:4, phraseLen:16, repeats:4, density:100, arpChord:'maj7',  arpPattern:'updown', arpOctaves:2, variation:10, swing:0,  minNoteLen:1, maxNoteLen:2 },
-  cosmic_wind:    { mode:'arp', scale:'dorian',     root:50, bpm:85,  stepsPerBeat:4, numerator:4, denominator:4, phraseLen:16, repeats:6, density:90,  arpChord:'min9',  arpPattern:'up',     arpOctaves:3, variation:20, swing:10, minNoteLen:1, maxNoteLen:3 },
-  nebula:         { mode:'arp', scale:'mixolydian', root:55, bpm:120, stepsPerBeat:4, numerator:4, denominator:4, phraseLen:12, repeats:8, density:80,  arpChord:'dom13', arpPattern:'random', arpOctaves:2, variation:40, swing:25, minNoteLen:1, maxNoteLen:2 },
+  starlight:      { mode:'arp', scale:'majorPent',  root:57, bpm:110, stepsPerBeat:4, numerator:4, denominator:4, phraseLen:16, repeats:4, density:100, arpChord:'maj7',  arpPattern:'updown', arpOctaves:2, variation:10, minNoteLen:1, maxNoteLen:2 },
+  cosmic_wind:    { mode:'arp', scale:'dorian',     root:50, bpm:85,  stepsPerBeat:4, numerator:4, denominator:4, phraseLen:16, repeats:6, density:90,  arpChord:'min9',  arpPattern:'up',     arpOctaves:3, variation:20, minNoteLen:1, maxNoteLen:3 },
+  nebula:         { mode:'arp', scale:'mixolydian', root:55, bpm:120, stepsPerBeat:4, numerator:4, denominator:4, phraseLen:12, repeats:8, density:80,  arpChord:'dom13', arpPattern:'random', arpOctaves:2, variation:40, minNoteLen:1, maxNoteLen:2 },
 
   // --- Motivic Mode ---
-  dna_structure:  { mode:'motivic', scale:'dorian',   root:50, bpm:105, stepsPerBeat:4, numerator:4, denominator:4, phraseLen:16, repeats:4, density:75, maxInterval:3, variation:20, swing:0,  minNoteLen:2, maxNoteLen:6 },
-  recursive:      { mode:'motivic', scale:'phrygian', root:48, bpm:90,  stepsPerBeat:4, numerator:4, denominator:4, phraseLen:16, repeats:6, density:65, maxInterval:2, variation:15, swing:15, minNoteLen:2, maxNoteLen:5 },
-  evolutionary:   { mode:'motivic', scale:'aeolian',  root:55, bpm:80,  stepsPerBeat:4, numerator:4, denominator:4, phraseLen:24, repeats:3, density:70, maxInterval:4, variation:30, swing:0,  minNoteLen:2, maxNoteLen:8 },
+  dna_structure:  { mode:'motivic', scale:'dorian',   root:50, bpm:105, stepsPerBeat:4, numerator:4, denominator:4, phraseLen:16, repeats:4, density:75, maxInterval:3, variation:20, minNoteLen:2, maxNoteLen:6 },
+  recursive:      { mode:'motivic', scale:'phrygian', root:48, bpm:90,  stepsPerBeat:4, numerator:4, denominator:4, phraseLen:16, repeats:6, density:65, maxInterval:2, variation:15, minNoteLen:2, maxNoteLen:5 },
+  evolutionary:   { mode:'motivic', scale:'aeolian',  root:55, bpm:80,  stepsPerBeat:4, numerator:4, denominator:4, phraseLen:24, repeats:3, density:70, maxInterval:4, variation:30, minNoteLen:2, maxNoteLen:8 },
 };
 
 
@@ -53,7 +53,6 @@ function applyPreset(name) {
   set('stepsPerBeat', p.stepsPerBeat);
   set('numerator', p.numerator);
   set('denominator', p.denominator);
-  set('swing', p.swing);
 
   // Phrase & Notes structure
   set('phraseLen', p.phraseLen);

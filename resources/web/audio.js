@@ -64,11 +64,9 @@ async function playSequence() {
     // the same pulse length as the SMF export and the C++ scheduler payload.
     const den          = (typeof denominator === 'function') ? denominator() : 4;
     const stepDur      = (4 / den) * 60 / bpm / stepsPerBeat;
-    // Swing for the scheduler preview: the open block's feel when it has one, otherwise the global control.
+    // Swing for the scheduler preview: from the open block's feel.
     const openB = (typeof findOpenBlock === 'function') ? findOpenBlock() : null;
-    const swingFraction = (openB && typeof blockSwingAmount === 'function')
-      ? blockSwingAmount(openB)
-      : ((+document.getElementById('swing').value) / 100);
+    const swingFraction = (openB && typeof blockSwingAmount === 'function') ? blockSwingAmount(openB) : 0;
     const swingOffset = (i % 2 === 1) ? stepDur * swingFraction * 0.5 : 0;
     const targetTime = nextStepTime + swingOffset;
 
@@ -176,7 +174,7 @@ function buildSmf(tracks) {
 
 /** MIDI file of a block sequence. stepsPerBar names the control to read ('exportStretch' or 'exportStretchEvo'). */
 function buildBlockSmfBytes(seq, stepsPerBar, block) {
-  const swing = (typeof blockSwingAmount === 'function') ? blockSwingAmount(block) : (+document.getElementById('swing').value / 100);
+  const swing = (typeof blockSwingAmount === 'function') ? blockSwingAmount(block) : 0;
   const tpq   = 480;
   if (typeof blockRampSteps === 'function') seq = blockRampSteps(seq, block);
 

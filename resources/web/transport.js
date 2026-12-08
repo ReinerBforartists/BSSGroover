@@ -77,11 +77,9 @@ function resendSequence() {
 function buildSeqPayload(arr) {
   arr = arr || sequence;
   const spb   = +document.getElementById('stepsPerBeat').value || 1;
-  // The open block owns the groove feel; without one the global swing control applies.
+  // The open block owns the groove feel.
   const b = (typeof findOpenBlock === 'function') ? findOpenBlock() : null;
-  const swingFraction = (typeof blockSwingAmount === 'function')
-    ? blockSwingAmount(b)
-    : ((+document.getElementById('swing').value) / 100);
+  const swingFraction = (typeof blockSwingAmount === 'function') ? blockSwingAmount(b) : 0;
   return stepsToEvents(typeof blockRampSteps === 'function' ? blockRampSteps(arr, b) : arr, spb, swingFraction);
 }
 

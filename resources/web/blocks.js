@@ -400,11 +400,9 @@ function blockRampSteps(arr, block) {
   });
 }
 
-/** Swing fraction (0..1) for a block: its feel value, or the global swing control when the block has no valid feel. */
+/** Swing fraction (0..1) of a block: only the feel 'swing' has one. */
 function blockSwingAmount(block) {
-  if (!block || !isValidBlockFeel(block.feel)) return (+document.getElementById('swing').value) / 100;
-  if (block.feel === 'swing') return BLOCK_FEEL_SWING;
-  return 0;
+  return (block && block.feel === 'swing') ? BLOCK_FEEL_SWING : 0;
 }
 
 /** The pool never gets empty: the last block cannot be deleted (Note Editor and Song tab alike). */

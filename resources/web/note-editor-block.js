@@ -22,7 +22,7 @@ function neUpdateBarsInput() {
 }
 
 /** Keep the #blockFeel select in sync with the OPEN block: shows its stored feel when
- *  valid ('straight'/'swing'/'halftime'), otherwise '' (global swing). Disabled when no
+ *  valid ('straight'/'swing'/'halftime'), otherwise Straight. Disabled when no
  *  block is open. Runs on every neUpdateDiscardBtn call plus after a change in
  *  neInitFeelSelect. */
 function neUpdateFeelSelect() {
@@ -31,7 +31,7 @@ function neUpdateFeelSelect() {
   const b = (typeof findOpenBlock === 'function') ? findOpenBlock() : null;
   if (!b) { el.disabled = true; return; }
   el.disabled = (typeof isFollowingBlock === 'function') && isFollowingBlock(b);   // a follower's feel comes from its parent
-  el.value = (b.feel === 'straight' || b.feel === 'swing' || b.feel === 'halftime') ? b.feel : '';
+  el.value = (b.feel === 'swing' || b.feel === 'halftime') ? b.feel : 'straight';
 }
 
 /** Keep the #blockType select in sync with the OPEN block. A follower takes its notes from the parent, so it has no
@@ -131,8 +131,7 @@ function neSetBlockBars(bars) {
 }
 
 /** Set the groove feel of the OPEN block (undoable). value must be '', 'straight',
- *  'swing' or 'halftime'; '' clears the stored feel field (the global Swing control
- *  applies again). No-op (false) when no block is open, the value is invalid or it
+ *  'swing' or 'halftime'; '' clears the stored feel field (which plays straight). No-op (false) when no block is open, the value is invalid or it
  *  equals the current feel. For a non-edited block, setting or clearing 'halftime'
  *  regenerates the steps from params + seed and applies the bars and feel afterwards;
  *  an edited block only changes the field (its hand-edited steps stay untouched).
@@ -145,7 +144,7 @@ function neSetBlockFeel(value) {
     if (typeof setStatus === 'function') { try { setStatus('Derived block follows its parent — change the parent', false); } catch (e) {} }
     return false;
   }
-  // Current feel: the stored field when valid, otherwise global swing ('').
+  // Current feel: the stored field when valid, otherwise none ('').
   const current = (b.feel === 'straight' || b.feel === 'swing' || b.feel === 'halftime') ? b.feel : '';
   if (value === current) return false;
   let undoBefore = null;   // snapshot before the change (only if a stack exists)
@@ -153,7 +152,7 @@ function neSetBlockFeel(value) {
   if (value === '') delete b.feel;
   else b.feel = value;
   const label = (value === 'straight') ? 'Straight' : (value === 'swing') ? 'Swing'
-    : (value === 'halftime') ? 'Half-Time' : 'Global swing';
+    : (value === 'halftime') ? 'Half-Time' : 'None';
   // Half-Time changes the generated steps: for a non-edited block, set or clear of
   // 'halftime' regenerates them from params + seed (like neDiscardEdits).
   if (b.edited !== true && (current === 'halftime' || value === 'halftime')) {

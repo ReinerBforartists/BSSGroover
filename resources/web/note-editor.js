@@ -35,7 +35,7 @@ function neCurrentGeometry() {
 function neSwingFraction() {
   const b = (typeof findOpenBlock === 'function') ? findOpenBlock() : null;
   if (b && typeof blockSwingAmount === 'function') return blockSwingAmount(b);
-  return (+document.getElementById('swing')?.value || 0) / 100;
+  return 0;
 }
 
 /** Snap grid in steps (#snapSelect and steps per beat); an empty or invalid selection gives the finest grid. */

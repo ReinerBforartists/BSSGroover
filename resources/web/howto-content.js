@@ -57,7 +57,7 @@ section('Blocks', `
 
 section('Generating patterns', `
 <p>The panels above the grid are the generator. Turn something and the open block is rewritten immediately; the seed stays, so going back gives the old line again.</p>
-<p><b>Timing.</b> <b>BPM</b> tempo of the Play button and of the MIDI export, 10 to 500. With <b>Sync</b> switched on it follows your DAW's tempo and the knob is locked. <b>Swing</b> delays the off-beats. The grid is set in the sidebar box <b>Grid</b>: <b>Pattern per Steps</b> is the number of cells in one beat, <b>Steps per Beat</b> how many of these a bar has.</p>
+<p><b>Timing.</b> <b>BPM</b> tempo of the Play button and of the MIDI export, 10 to 500. With <b>Sync</b> switched on it follows your DAW's tempo and the knob is locked. The grid is set in the sidebar box <b>Grid</b>: <b>Pattern per Steps</b> is the number of cells in one beat, <b>Steps per Beat</b> how many of these a bar has.</p>
 <p><b>Length.</b> How long a block is and how long the generated phrase is, are two separate settings: see <b>Block length &amp; Phrase Length</b> below.</p>
 <p><b>Scale.</b> Scale, root note and octave (0–10). A new octave moves the same pattern up or down.</p>
 <p><b>Notes.</b> <b>Palette</b>: how many different pitches are used. <b>Range</b>: how far they may lie apart. <b>Min Len / Max Len</b>: shortest and longest note in steps.</p>

@@ -49,8 +49,8 @@ function initKnobs() {
 }
 
 // Display text and upper bound of a knob: percent values, "Off" at 0, note lengths limited by the phrase length.
-const KNOB_PCT = ['density', 'variation', 'courseAmt', 'swing', 'chaos', 'slideAmt', 'neRndAmount', 'evoMutation', 'evoDrift', 'evoGrip', 'octaveDriftEvo', 'evoChaos'];
-const KNOB_OFFABLE = ['chaos', 'slideAmt', 'swing', 'evoChaos', 'octaveDriftEvo'];
+const KNOB_PCT = ['density', 'variation', 'courseAmt', 'chaos', 'slideAmt', 'neRndAmount', 'evoMutation', 'evoDrift', 'evoGrip', 'octaveDriftEvo', 'evoChaos'];
+const KNOB_OFFABLE = ['chaos', 'slideAmt', 'evoChaos', 'octaveDriftEvo'];
 function knobFormat(slider, v) {
   const f = window.synthFmt && window.synthFmt[slider.id];
   if (f) return f(v);

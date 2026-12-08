@@ -96,7 +96,7 @@ function evoDrawNotes(ctx, chain, view, height, pxPerStep) {
   const viewCenter = view.viewCenter;
   const cssHeight = height;
   const GAP = 2;
-  const swingFraction = (+document.getElementById('swing')?.value || 0) / 100;
+  const swingFraction = 0;
 
   // Minimum rendered dimensions so notes stay visible even with many steps
   // or a wide pitch range: at least 2px tall, at least 1.5px wide.

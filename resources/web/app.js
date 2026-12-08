@@ -187,7 +187,6 @@ Object.entries(pctSliders).forEach(([id,valId])=>{
 
 // Offable sliders: show "Off" at 0, otherwise show percentage
 [
-  { id: 'swing', valId: 'swingVal' },
   { id: 'chaos', valId: 'chaosVal' },
   { id: 'slideAmt', valId: 'slideAmtVal' },
 ].forEach(s => {
@@ -230,12 +229,6 @@ evoSliderConfigs.forEach(s => {
   });
 });
 
-// Swing is a "live" timing parameter (no regeneration needed) - just redraw
-// the piano rolls so the visual offset stays in sync while dragging.
-document.getElementById('swing')?.addEventListener('input', () => {
-  renderSequence();
-  renderEvolutionPreview();
-});
 
 
 
@@ -661,7 +654,7 @@ document.getElementById('seedValue')?.addEventListener('change', triggerMainSequ
 
 const sequencerControls = [
   'scale', 'root', 'density', 'variation', 'minNoteLen', 'maxNoteLen',
-  'noteCount', 'phraseLen', 'repeats', 'bpm', 'swing', 'maxInterval',
+  'noteCount', 'phraseLen', 'repeats', 'bpm', 'maxInterval',
   'paletteSize', 'toneRange', 'chaos', 'slideAmt', 'octave', 'courseAmt'
 ];
 
