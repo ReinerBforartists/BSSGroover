@@ -35,11 +35,6 @@ const SYNTH_PRESETS = {
     synFAmt: 10, synFAtt: 20, synFDec: 400, synFSus: 40, synAAtt: 10, synADec: 100, synASus: 100, synRel: 150,
     synLfoDepth: 0, synL1Shape: 3, synL1Smooth: 8, synL1Sync: 6, synL1Amp: 80,
     fxDelaySync: 3, fxDelayMix: 30, fxDelayFb: 45, fxDelayPP: 70, fxRevSize: 55, fxRevMix: 18, fxChorusMix: 20, fxLevel: -1 },
-  'Strings Ensemble': {
-    synOsc1: 1, synOsc2: 1, synDetune: 10, synSubOn: 0, synUniVoices: 5, synUniDetune: 12, synUniSpread: 95,
-    synFiltMode: 1, synCutoff: 4500, synReso: 10, synDrive: 110, synFAmt: 4, synFAtt: 700, synFDec: 2500, synFSus: 70,
-    synAAtt: 700, synADec: 2000, synASus: 90, synRel: 1200, synLfoDepth: 0, synKeyTrack: 60,
-    fxChorusMix: 80, fxChorusRate: 45, fxChorusDepth: 70, fxRevSize: 75, fxRevMix: 30, fxRevPre: 25, fxLevel: 3 },
 };
 
 // Sets the Engine controls to a preset (all other controls back to SYNTH_BASE), refreshes knobs/graphs, sends to the engine.
