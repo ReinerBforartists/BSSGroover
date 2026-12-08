@@ -273,6 +273,8 @@ async function newProject() {
   const sync = document.getElementById('bpmSync');
   if (sync) { sync.checked = true; if (typeof bpmSyncApply === 'function') bpmSyncApply(); }
   if (typeof loadDefaultSound === 'function') loadDefaultSound();
+  // note lengths of a first start (the controls still show those of the old project)
+  ['minNoteLen', 'maxNoteLen'].forEach((id) => { const el = document.getElementById(id); if (el && el.defaultValue) el.value = el.defaultValue; });
   try { createBlock(undefined, 'classic'); } catch (e) { console.error('newProject: boot block failed', e); }
   markProjectClean();
   setStatus('New project started', false);
