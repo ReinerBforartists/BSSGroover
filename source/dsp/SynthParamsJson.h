@@ -57,16 +57,14 @@ inline bool SynthParamsFromJson(const nlohmann::json& j, SynthParams& p)
     return fallback;
   };
 
-  // Waveforms: bss::Wave as integer, osc 1/2/3 0..5, sub 0..3; out-of-range keeps current.
+  // Waveforms: bss::Wave as integer, osc 1/2/3 0..5; out-of-range keeps current.
   auto wave = [&j](const char* key, int fallback) -> int {
     if (j.contains(key) && j[key].is_number_integer()) return j[key].get<int>();
     return fallback;
   };
   { int w = wave("osc1Wave", static_cast<int>(p.osc1Wave)); if (w >= 0 && w <= 5) p.osc1Wave = static_cast<Wave>(w); }
   { int w = wave("osc2Wave", static_cast<int>(p.osc2Wave)); if (w >= 0 && w <= 5) p.osc2Wave = static_cast<Wave>(w); }
-  { int w = wave("subWave",  static_cast<int>(p.subWave));  if (w >= 0 && w <= 3) p.subWave  = static_cast<Wave>(w); }
   { int w = wave("osc3Wave", static_cast<int>(p.osc3Wave)); if (w >= 0 && w <= 5) p.osc3Wave = static_cast<Wave>(w); }
-  if (j.contains("subOn") && j["subOn"].is_boolean()) p.subOn = j["subOn"].get<bool>();
   if (j.contains("osc3On") && j["osc3On"].is_boolean()) p.osc3On = j["osc3On"].get<bool>();
   if (j.contains("osc3Uni") && j["osc3Uni"].is_boolean()) p.osc3Uni = j["osc3Uni"].get<bool>();
 
@@ -85,9 +83,7 @@ inline bool SynthParamsFromJson(const nlohmann::json& j, SynthParams& p)
   p.aReleaseMs      = num("aReleaseMs", p.aReleaseMs);
   p.lfoRateHz       = num("lfoRateHz", p.lfoRateHz);
   p.lfoCents        = num("lfoCents", p.lfoCents);
-  p.subLevel        = num("subLevel", p.subLevel);
-  p.subOctave       = static_cast<int>(num("subOctave", p.subOctave));
-  p.osc3Level       = num("osc3Level", p.osc3Level);   // Clamp01 at the point of use, like subLevel
+  p.osc3Level       = num("osc3Level", p.osc3Level);   // Clamp01 at the point of use
   // Osc 3 octave and fine: integer / cents with a range check; out-of-range keeps current, like pitchSemi.
   if (j.contains("osc3Octave") && j["osc3Octave"].is_number_integer())
   { int o = j["osc3Octave"].get<int>(); if (o >= -2 && o <= 2) p.osc3Octave = o; }
@@ -168,6 +164,28 @@ inline bool SynthParamsFromJson(const nlohmann::json& j, SynthParams& p)
   {
     int s = j["pitchSemi"].get<int>();
     if (s >= -12 && s <= 12) p.pitchSemi = s;
+  }
+
+  // Legacy tolerance (D3.0 5.2c): data saved before osc 3 replaced the sub oscillator still carries the sub keys.
+  // Map them onto the osc 3 fields so old sessions and projects sound as before, also when the editor is never
+  // opened; explicit osc3* keys win. Missing keys take the values the old defaults had (sub on, sine, octave -1).
+  const bool legacySub = j.contains("subOn") || j.contains("subWave") || j.contains("subOctave") || j.contains("subLevel");
+  if (legacySub)
+  {
+    bool mappedOn = false;
+    if (!j.contains("osc3On"))
+    {
+      p.osc3On = j.contains("subOn") && j["subOn"].is_boolean() ? j["subOn"].get<bool>() : true;   // old default: on
+      mappedOn = true;
+    }
+    if (!j.contains("osc3Wave") && j.contains("subWave") && j["subWave"].is_number_integer())
+    { int w = j["subWave"].get<int>(); if (w >= 0 && w <= 3) p.osc3Wave = static_cast<Wave>(w); }   // old range was 0..3
+    if (!j.contains("osc3Octave") && j.contains("subOctave") && j["subOctave"].is_number_integer())
+    { int o = j["subOctave"].get<int>(); if (o >= -2 && o <= 2) p.osc3Octave = o; }                 // old data only holds -2..+1
+    if (!j.contains("osc3Level") && j.contains("subLevel") && j["subLevel"].is_number())
+      p.osc3Level = j["subLevel"].get<double>();
+    // A sub that was on with unison ran as one single voice (no detuned copies): keep exactly that behaviour.
+    if (!j.contains("osc3Uni") && mappedOn && p.osc3On && p.unisonVoices >= 2) p.osc3Uni = false;
   }
   return true;
 }

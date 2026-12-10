@@ -8,7 +8,8 @@ namespace bss {
 
 // Free targets of the two LFO slots. Full amount: resonance +/-0.8, filter 2 cutoff +/-4 octaves, drive +/-2 octaves,
 // levels, filter 2 resonance and ring mix +/-1 of their range, osc 2 pitch +/-12 semitones, ring carrier +/-4 octaves.
-enum LfoDest { kDestOff = 0, kDestReso, kDestF2Cut, kDestF2Reso, kDestDrive, kDestOsc1, kDestOsc2, kDestNoise, kDestSub, kDestPitch2, kDestRingMix, kDestRingHz, kDestCount };
+// Slot 8 used to be the sub oscillator; it is now osc 3 (same slot, saved target values keep pointing at it).
+enum LfoDest { kDestOff = 0, kDestReso, kDestF2Cut, kDestF2Reso, kDestDrive, kDestOsc1, kDestOsc2, kDestNoise, kDestOsc3, kDestPitch2, kDestRingMix, kDestRingHz, kDestCount };
 
 // A drawn LFO cycle, sampled from the editor's points (see SynthParamsJson.h). on = false: the LFO uses its built-in shape.
 inline constexpr int kLfoTabN = 1024;
@@ -27,7 +28,7 @@ enum Wave { kSine = 0, kSaw = 1, kSquare = 2, kTriangle = 3, kPulse = 4, kWaveta
 inline constexpr double kPi = 3.14159265358979323846;   // portable pi (M_PI is not guaranteed under MSVC)
 inline constexpr double kHeldNoteDurSec = 3600.0;       // keyboard notes: "held" = one hour of sustain until released
 
-// Voice parameters. The defaults are a Berlin School sequencer sound: two detuned saws and a sine sub, resonant
+// Voice parameters. The defaults are a Berlin School sequencer sound: two detuned saws, resonant
 // 4-pole lowpass with drive, plucked filter envelope, soft amp envelope and a slow cutoff LFO. Plain data, filled from
 // the interface. Times in ms, frequencies in Hz.
 struct SynthParams
@@ -39,18 +40,15 @@ struct SynthParams
   int    pitchSemi = 0;             // global transpose in semitones (-12..+12); live — retunes running voices too
   double osc1Level = 1.0;           // mix weights, 0..1
   double osc2Level = 1.0;
-  bool   subOn = true;
-  Wave   subWave = kSine;           // sine sub = weight without harshness
-  double subLevel = 0.45;           // level of the sub oscillator
-  int    subOctave = -1;            // sub pitch in octaves relative to the mains: -2, -1 (default), 0, +1
   // --- Oscillator 3: a full third oscillator like osc 1/2 (waveforms 0..5 incl. pulse and wavetable). Default off,
-  // so existing sounds keep their mix until it is switched on. ---
+  // so sounds without the keys keep their mix; sounds saved before osc 3 existed are migrated from their sub values
+  // by SynthParamsFromJson (legacy tolerance) and by the page. ---
   bool   osc3On = false;
   Wave   osc3Wave = kSaw;
   int    osc3Octave = 0;            // -2..+2 octaves relative to the mains
   double osc3FineCents = 0.0;       // -50..+50 cents fine tuning
   double osc3Level = 0.0;           // mix level 0..1
-  bool   osc3Uni = true;            // unison participation: true = detuned copies like osc 1/2; false = one voice outside the loop (how the sub sounds in unison today)
+  bool   osc3Uni = true;            // unison participation: true = detuned copies like osc 1/2; false = one single voice outside the voice loop
   double osc3WtPos = 0.0;           // kWavetable: morph position across the 5 frames (like osc1WtPos/osc2WtPos)
 
   // --- Filter: 4-pole ladder lowpass (Moog-style) ---

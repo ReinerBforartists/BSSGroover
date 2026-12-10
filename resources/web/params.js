@@ -6,9 +6,9 @@
 // =========================================
 // VOICE PARAMETERS: the Engine tab controls of the synth voice (audible in the plugin only).
 
-const SYNTH_KNOBS = ['synCutoff','synReso','synDrive','synFAmt','synFAtt','synFDec','synFSus','synAAtt','synACurve','synDrift','synADec','synASus','synRel','synLfoRate','synLfoDepth','synSub','synDetune','synPitch',
+const SYNTH_KNOBS = ['synCutoff','synReso','synDrive','synFAmt','synFAtt','synFDec','synFSus','synAAtt','synACurve','synDrift','synADec','synASus','synRel','synLfoRate','synLfoDepth','synOsc3Level','synDetune','synPitch',
   'synUniVoices','synUniDetune','synUniSpread','synPulseW','synPwmDepth','synPwmRate','synNoise','synOsc1Lvl','synOsc2Lvl','synFiltMode','synKeyTrack','synVelCut','synGlide','synSlide','synSync',
-  'synL1Shape','synL1Sync','synL1Fade','synL1Pitch','synL1Amp','synL1Pwm','synL2On','synL2Rate','synL2Shape','synL2Sync','synL2Fade','synL2Cut','synL2Pitch','synL2Amp','synL2Pwm','synFRel','synNoiseType','synSubOct','synWtSet','synOsc1Wt','synOsc2Wt','synF2Mode','synF2Hz','synF2Reso','synF2Follow','synF2Par','synL1On','synMono','synLegato','synGate',
+  'synL1Shape','synL1Sync','synL1Fade','synL1Pitch','synL1Amp','synL1Pwm','synL2On','synL2Rate','synL2Shape','synL2Sync','synL2Fade','synL2Cut','synL2Pitch','synL2Amp','synL2Pwm','synFRel','synNoiseType','synOsc3Oct','synWtSet','synOsc1Wt','synOsc2Wt','synF2Mode','synF2Hz','synF2Reso','synF2Follow','synF2Par','synL1On','synMono','synLegato','synGate',
   'synL1Trig','synL1Delay','synL1Smooth','synL1Phase','synL1Curve','synL2Trig','synL2Delay','synL2Smooth','synL2Phase','synL2Curve',
   'synL1DestA','synL1AmtA','synL1DestB','synL1AmtB','synL2DestA','synL2AmtA','synL2DestB','synL2AmtB',
   'synRingMix','synRingHz','synRingFine','synRingFollow',
@@ -33,7 +33,7 @@ const SYNTH_FMT = {
   synGate:     v => v + '%',
   synLfoRate:  v => (+v / 100).toFixed(2) + ' Hz',
   synLfoDepth: v => v + ' ct',
-  synSub:      v => v + '%',
+  synOsc3Level: v => v + '%',
   synDetune:   v => (v > 0 ? '+' : '') + v + ' ct',
   synPitch:    v => (v > 0 ? '+' : '') + v + ' ST',
   synOsc1Lvl:  v => v + '%',
@@ -100,8 +100,6 @@ function synthPayloadFromUI() {
   return {
     osc1Wave: sel('synOsc1'),
     osc2Wave: sel('synOsc2'),
-    subOn: document.getElementById('synSubOn').checked,
-    subWave: sel('synSubWave'),
     osc3On: document.getElementById('synOsc3On').checked,
     osc3Wave: sel('synOsc3Wave'),
     osc3Octave: sel('synOsc3Oct'),
@@ -124,7 +122,6 @@ function synthPayloadFromUI() {
     aReleaseMs: g('synRel'),
     lfoRateHz: g('synLfoRate') / 100,
     lfoCents: g('synLfoDepth'),
-    subLevel: g('synSub') / 100,
     osc2DetuneCents: g('synDetune'),
     pitchSemi: g('synPitch'),
     osc1Level: g('synOsc1Lvl') / 100,
@@ -137,7 +134,6 @@ function synthPayloadFromUI() {
     pwmRateHz: g('synPwmRate') / 100,
     noiseLevel: g('synNoise') / 100,
     noiseType: sel('synNoiseType'),
-    subOctave: sel('synSubOct'),
     wtSet: sel('synWtSet'),
     osc1WtPos: g('synOsc1Wt') / 100,
     osc2WtPos: g('synOsc2Wt') / 100,
@@ -196,6 +192,27 @@ function synthPayloadFromUI() {
   };
 }
 
+// Migration of sounds saved before osc 3 replaced the sub oscillator: map the old synSub* keys onto the new synOsc3*
+// keys so old projects and user sounds keep their sound. Explicit synOsc3* keys win; a missing key takes the value the
+// old SYNTH_BASE had (sub on, sine, octave -1, level 45 %). A sub that was on with unisonVoices >= 2 ran as one single
+// voice: the migrated osc 3 keeps exactly that with synOsc3Uni = false. Idempotent — data without sub keys passes through.
+function migrateLegacySubKeys(vals) {
+  if (!vals || typeof vals !== 'object') return vals;
+  const OLD = { synSubOn: 1, synSubWave: 0, synSubOct: -1, synSub: 45 };   // the SYNTH_BASE of before the migration
+  const MAP = { synSubOn: 'synOsc3On', synSubWave: 'synOsc3Wave', synSubOct: 'synOsc3Oct', synSub: 'synOsc3Level' };
+  if (!Object.keys(MAP).some((old) => old in vals)) return vals;
+  for (const old of Object.keys(MAP))
+  {
+    const neu = MAP[old];
+    if (!(neu in vals)) vals[neu] = old in vals ? vals[old] : OLD[old];
+    delete vals[old];
+  }
+  // The unison rule of the migration: single voice outside the loop, like the sub was.
+  if (!('synOsc3Uni' in vals) && Number(vals.synOsc3On) > 0
+      && Number('synUniVoices' in vals ? vals.synUniVoices : 1) >= 2) vals.synOsc3Uni = 0;
+  return vals;
+}
+
 // Sent before the two pushes above and below when another sound is chosen (not for knob moves).
 function pushSoundChange() {
   if (_pageBooting) return;
@@ -214,7 +231,7 @@ let _hostSeen = null;      // control values the plugin knows
 const _hostEdited = {};    // id -> time of the last change made here
 
 function hostParamIds() {
-  return SYNTH_KNOBS.concat(FX_KNOBS, ['synOsc1', 'synOsc2', 'synSubOn', 'synSubWave'])
+  return SYNTH_KNOBS.concat(FX_KNOBS, ['synOsc1', 'synOsc2', 'synOsc3On', 'synOsc3Wave'])
     .filter((id) => id !== 'synL1Curve' && id !== 'synL2Curve');   // the drawn LFO shapes are no single value
 }
 function _hostValue(el) { return el.type === 'checkbox' ? (el.checked ? 1 : 0) : +el.value; }

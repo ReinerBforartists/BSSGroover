@@ -8,14 +8,14 @@ const SYNTH_BASE = {
   synRingMix: 0, synRingHz: 220, synRingFine: 0, synRingFollow: 1,
   synL1DestA: 0, synL1AmtA: 0, synL1DestB: 0, synL1AmtB: 0, synL2DestA: 0, synL2AmtA: 0, synL2DestB: 0, synL2AmtB: 0,
   synL1Trig: 0, synL1Delay: 0, synL1Smooth: 0, synL1Phase: 0, synL1Curve: '', synL2Trig: 0, synL2Delay: 0, synL2Smooth: 0, synL2Phase: 0, synL2Curve: '',
-  synOsc1: 1, synOsc2: 1, synSubOn: 1, synSubWave: 0, synCutoff: 950, synReso: 60, synDrive: 180, synFAmt: 12, synFAtt: 350,
+  synOsc1: 1, synOsc2: 1, synCutoff: 950, synReso: 60, synDrive: 180, synFAmt: 12, synFAtt: 350,
   // Osc 3: off by default. The uni flag has no visible control; it persists through project files and user sounds like every other value.
   synOsc3On: 0, synOsc3Wave: 1, synOsc3Oct: 0, synOsc3Level: 0, synOsc3Fine: 0, synOsc3Wt: 0, synOsc3Uni: 1,
-  synFDec: 2500, synFSus: 30, synAAtt: 250, synACurve: 0, synDrift: 0, synADec: 2000, synASus: 70, synRel: 400, synLfoRate: 70, synLfoDepth: 300, synSub: 45,
+  synFDec: 2500, synFSus: 30, synAAtt: 250, synACurve: 0, synDrift: 0, synADec: 2000, synASus: 70, synRel: 400, synLfoRate: 70, synLfoDepth: 300,
   synDetune: 7, synPitch: 0, synOsc1Lvl: 100, synOsc2Lvl: 100, synUniVoices: 1, synUniDetune: 12, synUniSpread: 80, synPulseW: 50, synPwmDepth: 0, synPwmRate: 30,
   synNoise: 0, synFiltMode: 0, synKeyTrack: 0, synVelCut: 0, synGlide: 0, synSlide: 70, synSync: 0, synL1Shape: 0, synL1Sync: 0, synL1Fade: 0,
   synL1Pitch: 0, synL1Amp: 0, synL1Pwm: 0, synL2On: 0, synL2Rate: 20, synL2Shape: 0, synL2Sync: 0, synL2Fade: 0, synL2Cut: 0,
-  synL2Pitch: 0, synL2Amp: 0, synL2Pwm: 0, synFRel: 0, synL1On: 1, synNoiseType: 0, synSubOct: -1, synWtSet: 0, synOsc1Wt: 0, synOsc2Wt: 0, synF2Mode: 0, synF2Hz: 1200, synF2Reso: 30, synF2Follow: 0, synF2Par: 0, synMono: 1, synLegato: 0, synGate: 90,
+  synL2Pitch: 0, synL2Amp: 0, synL2Pwm: 0, synFRel: 0, synL1On: 1, synNoiseType: 0, synWtSet: 0, synOsc1Wt: 0, synOsc2Wt: 0, synF2Mode: 0, synF2Hz: 1200, synF2Reso: 30, synF2Follow: 0, synF2Par: 0, synMono: 1, synLegato: 0, synGate: 90,
   fxDist: 0, fxDelayTime: 350, fxDelayFb: 45, fxDelayMix: 25, fxRevSize: 60, fxRevDamp: 50, fxRevMix: 20, fxChorusMix: 0,
   fxChorusRate: 60, fxChorusDepth: 30, fxDelaySync: 0, fxDelayPP: 0, fxDelayDamp: 30, fxRevPre: 0, fxRevWidth: 100,
   fxDistType: 0, fxPhMix: 0, fxPhRate: 30, fxPhDepth: 60, fxPhFb: 40, fxFlMix: 0, fxFlRate: 20, fxFlDepth: 20, fxFlFb: 50,
@@ -27,13 +27,13 @@ const SYNTH_BASE = {
 const SYNTH_PRESETS = {
   // Sequencer voice: even notes, one cutoff swell per two bars (tempo-synced LFO), little echo and hall.
   'Schulze Sequenz (70 to 07)': {
-    synOsc1: 1, synOsc2: 1, synOsc2Lvl: 80, synDetune: 3, synSub: 25, synCutoff: 2200, synReso: 30, synDrive: 160,
+    synOsc1: 1, synOsc2: 1, synOsc2Lvl: 80, synDetune: 3, synOsc3On: 1, synOsc3Wave: 0, synOsc3Oct: -1, synOsc3Level: 25, synCutoff: 2200, synReso: 30, synDrive: 160,
     synFAmt: 3, synFAtt: 2, synFDec: 200, synFSus: 10, synAAtt: 60, synADec: 300, synASus: 55, synRel: 90,
     synLfoRate: 4, synLfoDepth: 1600, synL1Sync: 2, synKeyTrack: 40, synVelCut: 8,
     fxDelaySync: 3, fxDelayMix: 25, fxDelayFb: 40, fxDelayPP: 60, fxDelayDamp: 25,
     fxRevSize: 55, fxRevMix: 12, fxRevDamp: 35, fxLevel: 9 },
   'Pulsing Gate': {
-    synOsc1: 2, synOsc2: 1, synDetune: 6, synSub: 30, synCutoff: 1260, synReso: 20, synDrive: 160,
+    synOsc1: 2, synOsc2: 1, synDetune: 6, synOsc3On: 1, synOsc3Wave: 0, synOsc3Oct: -1, synOsc3Level: 30, synCutoff: 1260, synReso: 20, synDrive: 160,
     synFAmt: 10, synFAtt: 20, synFDec: 400, synFSus: 40, synAAtt: 10, synADec: 100, synASus: 100, synRel: 150,
     synLfoDepth: 0, synL1Shape: 3, synL1Smooth: 8, synL1Sync: 6, synL1Amp: 80,
     fxDelaySync: 3, fxDelayMix: 30, fxDelayFb: 45, fxDelayPP: 70, fxRevSize: 55, fxRevMix: 18, fxChorusMix: 20, fxLevel: -1 },
@@ -70,7 +70,7 @@ function applySynthValues(vals) {
 // ── Randomize ──
 // A random sound is bred from two sounds of the same category. Oscillators, filter and level always come from the same
 // parent (together they decide how loud a sound is); envelope, modulation and effects may come from the other one.
-const RANDOM_TONE = /^(syn(Osc|Detune|Pitch|PulseW|Pwm|Uni|WtSet|Noise|Ring|Sync|Sub|Cutoff|Reso|Drive|FiltMode|KeyTrack|F2)|fxLevel|fxDist)/;
+const RANDOM_TONE = /^(syn(Osc|Detune|Pitch|PulseW|Pwm|Uni|WtSet|Noise|Ring|Sync|Cutoff|Reso|Drive|FiltMode|KeyTrack|F2)|fxLevel|fxDist)/;
 const RANDOM_SECTIONS = [/^syn(AAtt|ADec|ASus|ACurve|Rel|FAmt|FAtt|FDec|FSus|FRel|VelCut)/, /^syn(Lfo|L1|L2|Drift)/, /^fx(?!Level|Dist)/];
 
 /** Values of a new sound of the category; rnd() gives 0..1. */

@@ -148,7 +148,7 @@ section('Evolution', `
 
 section('Synthesizer: how it works', `
 <p>The Engine tab is a subtractive synthesizer: oscillators make a bright raw tone, filters take away, envelopes and LFOs make it move. One sound plays the whole project.</p>
-<p><b>The path of a note:</b><br>Oscillator 1 + Oscillator 2 + Sub + Noise → Ring Modulator → Drive → VCF → Filter 2 → amplitude envelope<br>then for all voices together: Distortion → Chorus → Phaser → Flanger → Echo → Reverb → Level → Volume.</p>
+<p><b>The path of a note:</b><br>Oscillator 1 + Oscillator 2 + Oscillator 3 + Noise → Ring Modulator → Drive → VCF → Filter 2 → amplitude envelope<br>then for all voices together: Distortion → Chorus → Phaser → Flanger → Echo → Reverb → Level → Volume.</p>
 <p><b>When do you hear a change?</b> Pitch, Cutoff, Reso, Drive and the effects act at once. Everything else is taken over by the next note — keep the sequence running while you turn.</p>
 <p><b>Use the pictures.</b> Drag the filter curves to set cutoff and resonance, drag the points of the envelope, draw the LFO curves.</p>
 <p><b>While it sounds.</b> The controls act on notes that are already sounding. From the next note on: both Attack times and the attack Curve, Gate, Unison Voices, Glide, Slide and Mono.</p>`);
@@ -158,7 +158,6 @@ section('Synthesizer: oscillators, voice, noise', `
 <p><b>Pitch</b> transposes the whole voice in semitones. <b>Detune</b> sets oscillator 2 against oscillator 1 in cents: 5–10 ct give a slow, wide beating, 700 a fifth, 1200 an octave. <b>Level</b> balances the two.</p>
 <p><b>Sync</b> restarts oscillator 2 with every cycle of oscillator 1. Set Detune high and move it: the tearing sync sound.</p>
 <p><b>Width, PWM, Rate</b> shape the pulse wave. Moving the width gives a rich, string-like shimmer; on wavetables the same movement travels through the frames.</p>
-<p><b>Sub</b> adds a third oscillator below (or at) the pitch for weight, with its own wave, octave and level.</p>
 <p><b>Unison.</b> <b>Voices</b> stacks up to seven detuned copies, <b>Detune</b> sets their spread in pitch, <b>Spread</b> in stereo. Wide pads and big leads.</p>
 <p><b>Drift</b> adds the unsteadiness of analog hardware: the two oscillators wander slowly and independently in pitch, and every note differs a little in brightness. Low values are enough for life, high values sound like an old machine that is still warming up.</p>
 <p><b>Mono</b> on: one voice, each note ends the one before, filter and LFOs run on — the tight sequencer character. Off: notes overlap, for pads and chords. Playing mono over MIDI, releasing a key returns to the one still held; with <b>Legato</b> on, tied keys change the pitch without restarting the envelopes.</p>
@@ -186,7 +185,7 @@ section('Synthesizer: LFOs', `
 <p><b>Shape</b>: Sine, Triangle, Saw, Square, Sample &amp; Hold — or your own curve. Drag points, double-click to add or remove, bend with the small rings, <b>Shift+drag</b> draws steps (a little step sequencer for the filter). <b>Grid</b> and <b>Snap</b> help, <b>Ctrl</b> inverts snapping, <b>Ctrl+Z</b> undoes.</p>
 <p><b>Speed.</b> <b>Rate</b> in Hz, or <b>Sync</b> to 4 bars … 1/16 of the tempo.</p>
 <p><b>Trigger.</b> <b>Free</b> runs on (slow sweeps across the whole sequence), <b>Retrig</b> starts again with each note, <b>Envelope</b> runs once and holds. <b>Delay</b>, <b>Rise</b>, <b>Smooth</b> and <b>Phase</b> decide when and how it comes in.</p>
-<p><b>Targets.</b> Fixed: Cutoff (sweep), Pitch (vibrato), Amp (tremolo, gating), PWM. Two free targets per LFO: resonance, Filter 2, drive, oscillator, noise and sub levels, pitch of oscillator 2, ring modulator.</p>
+<p><b>Targets.</b> Fixed: Cutoff (sweep), Pitch (vibrato), Amp (tremolo, gating), PWM. Two free targets per LFO: resonance, Filter 2, drive, oscillator and noise levels, pitch of oscillator 2, ring modulator.</p>
 <p><b>Gating.</b> A square or stepped LFO on Amp switches the level at once, which clicks. <b>Smooth</b> therefore goes to 8 % when you choose such a shape or draw steps; you can turn it down again if you want the click.</p>`);
 
 section('Synthesizer: effects', `
@@ -200,7 +199,7 @@ section('Make your own sounds', `
 <p>Load any patch that is close, change it step by step and listen with the sequence running. <b>Random</b> on the Engine tab rolls a new sound in the category of the selected one, <b>&#8630;</b> goes back. Save the result with <b>Save Sound</b> next to the sound list at the top right.</p>
 <p><b>A sequencer voice</b></p>
 <ol>
-<li>Two Saws, Detune about 7 ct, Sub on, Mono on.</li>
+<li>Two Saws, Detune about 7 ct, Mono on.</li>
 <li>VCF LP24, Cutoff low (around 600–1000 Hz), some Reso, Drive above 1.</li>
 <li>Filter envelope: short Attack, Decay of a few hundred ms, low Sustain, Amount around +12.</li>
 <li>Amp envelope: quick Attack, medium Decay, Release short.</li>
@@ -214,7 +213,7 @@ section('Make your own sounds', `
 <li>Soft lowpass; LFO very slow, Free, on Cutoff.</li>
 <li>Chorus, large Reverb.</li>
 </ol>
-<p><b>A bass</b>: one Saw or Square plus Sub, Mono, low Cutoff, short filter Decay, hardly any Reverb.</p>
+<p><b>A bass</b>: one Saw or Square, Mono, low Cutoff, short filter Decay, hardly any Reverb.</p>
 <p><b>Wind and surf</b>: oscillator levels down, Pink noise, resonant filter, slow Sample &amp; Hold or drawn LFO on Cutoff.</p>`);
 
 section('Sound library', `

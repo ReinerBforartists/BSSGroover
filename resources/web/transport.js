@@ -215,6 +215,9 @@ function applyHostState(text) {
   let st;
   try { st = typeof text === 'string' ? JSON.parse(text) : text; } catch (e) { console.error('restoreState: bad JSON', e); return; }
   if (!st || typeof st !== 'object') return;
+  // Old projects and DAW sessions carry the pre-migration sub keys: map them onto osc 3 before anything is applied
+  // (the loop below silently drops ids without a control).
+  if (typeof migrateLegacySubKeys === 'function') migrateLegacySubKeys(st);
   if (typeof resetSynthControls === 'function') resetSynthControls();
   // A state with synth settings but without the Mono entry loads polyphonic.
   const monoEl = document.getElementById('synMono');
@@ -422,7 +425,7 @@ function initEngineKnobs() {
   bind(SYNTH_KNOBS, (id) => _updateSynthVal(id), () => pushSynthParams());
   document.getElementById('synGate')?.addEventListener('change', resendSequence);
   // Oscillator selects and sub on/off are no knobs: just send on change.
-  ['synOsc1', 'synOsc2', 'synSubWave', 'synSubOn'].forEach(id => document.getElementById(id)?.addEventListener('change', pushSynthParams));
+  ['synOsc1', 'synOsc2', 'synOsc3Wave', 'synOsc3On'].forEach(id => document.getElementById(id)?.addEventListener('change', pushSynthParams));
   window.synthFmt = SYNTH_FMT;   // the knobs format their values with it
   // The interface is the source of truth: send the control state to the engine on load.
   if (embedded()) pushSynthParams();

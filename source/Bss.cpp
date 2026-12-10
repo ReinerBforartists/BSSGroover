@@ -783,6 +783,16 @@ int Bss::UnserializeState(const IByteChunk& chunk, int startPos)
   // The parameter values are the newest: automation may have changed them after the page saved its state.
   if (state.contains("params") && state["params"].is_object())
   {
+    // Legacy sessions (saved before osc 3 replaced the sub) carry the old parameter ids at positions 13-16; map them
+    // onto the renamed ones so their values are not lost. Explicit new ids win (D3.0 5.6). The positions are stable:
+    // the host parameter list is append-only.
+    {
+      auto& pv = state["params"];
+      static const char* kLegacySubIds[4] = { "synSubOn", "synSubWave", "synSubOct", "synSub" };
+      for (int i = 0; i < 4; ++i)
+        if (!pv.contains(bss::kHostParams[13 + i].id) && pv.contains(kLegacySubIds[i]))
+          pv[bss::kHostParams[13 + i].id] = pv[kLegacySubIds[i]];
+    }
     for (int i = 0; i < bss::kNumHostParams; ++i)
     {
       const auto it = state["params"].find(bss::kHostParams[i].id);

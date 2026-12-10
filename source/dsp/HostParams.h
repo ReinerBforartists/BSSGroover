@@ -37,10 +37,10 @@ inline constexpr HostParam kHostParams[] = {
   { "synPulseW", "Pulse Width", HostKind::Knob, 5, 95, 1, 50, false },
   { "synPwmDepth", "PWM Depth", HostKind::Knob, 0, 45, 1, 0, false },
   { "synPwmRate", "PWM Rate", HostKind::Knob, 1, 300, 1, 30, false },
-  { "synSubOn", "Sub On", HostKind::Switch, 0, 1, 1, 1, false },
-  { "synSubWave", "Sub Wave", HostKind::Choice, 0, 3, 1, 0, false },
-  { "synSubOct", "Sub Octave", HostKind::Choice, -2, 1, 1, -1, false },
-  { "synSub", "Sub Level", HostKind::Knob, 0, 100, 1, 45, false },
+  { "synOsc3On", "Osc 3 On", HostKind::Switch, 0, 1, 1, 0, false },
+  { "synOsc3Wave", "Osc 3 Wave", HostKind::Choice, 0, 5, 1, 1, false },
+  { "synOsc3Oct", "Osc 3 Octave", HostKind::Choice, -2, 2, 1, 0, false },
+  { "synOsc3Level", "Osc 3 Level", HostKind::Knob, 0, 100, 1, 0, false },
   { "synNoise", "Noise Level", HostKind::Knob, 0, 100, 1, 0, false },
   { "synNoiseType", "Noise Type", HostKind::Choice, 0, 3, 1, 0, false },
   { "synFiltMode", "VCF Mode", HostKind::Choice, 0, 3, 1, 0, false },
@@ -171,10 +171,13 @@ inline constexpr HostChoice kHostChoices[] = {
   { 14, 1, "Saw" },
   { 14, 2, "Square" },
   { 14, 3, "Triangle" },
+  { 14, 4, "Pulse (PWM)" },
+  { 14, 5, "Wavetable" },
   { 15, -2, "-2" },
   { 15, -1, "-1" },
   { 15, 0, "0" },
   { 15, 1, "+1" },
+  { 15, 2, "+2" },
   { 18, 0, "White" },
   { 18, 1, "Pink" },
   { 18, 2, "Brown" },
@@ -212,7 +215,7 @@ inline constexpr HostChoice kHostChoices[] = {
   { 58, 5, "Osc 1" },
   { 58, 6, "Osc 2" },
   { 58, 7, "Noise" },
-  { 58, 8, "Sub" },
+  { 58, 8, "Osc 3" },
   { 58, 9, "Pitch 2" },
   { 58, 10, "Ring Mix" },
   { 58, 11, "Ring Hz" },
@@ -224,7 +227,7 @@ inline constexpr HostChoice kHostChoices[] = {
   { 60, 5, "Osc 1" },
   { 60, 6, "Osc 2" },
   { 60, 7, "Noise" },
-  { 60, 8, "Sub" },
+  { 60, 8, "Osc 3" },
   { 60, 9, "Pitch 2" },
   { 60, 10, "Ring Mix" },
   { 60, 11, "Ring Hz" },
@@ -252,7 +255,7 @@ inline constexpr HostChoice kHostChoices[] = {
   { 75, 5, "Osc 1" },
   { 75, 6, "Osc 2" },
   { 75, 7, "Noise" },
-  { 75, 8, "Sub" },
+  { 75, 8, "Osc 3" },
   { 75, 9, "Pitch 2" },
   { 75, 10, "Ring Mix" },
   { 75, 11, "Ring Hz" },
@@ -264,7 +267,7 @@ inline constexpr HostChoice kHostChoices[] = {
   { 77, 5, "Osc 1" },
   { 77, 6, "Osc 2" },
   { 77, 7, "Noise" },
-  { 77, 8, "Sub" },
+  { 77, 8, "Osc 3" },
   { 77, 9, "Pitch 2" },
   { 77, 10, "Ring Mix" },
   { 77, 11, "Ring Hz" },
@@ -302,10 +305,10 @@ inline void ApplyHostParam(int i, double v, SynthParams& s, FxParams& f)
     case 10: s.pulseWidth = v / 100.0; break;
     case 11: s.pwmDepth = v / 100.0; break;
     case 12: s.pwmRateHz = v / 100.0; break;
-    case 13: s.subOn = v > 0.5; break;
-    case 14: s.subWave = static_cast<Wave>(static_cast<int>(v)); break;
-    case 15: s.subOctave = static_cast<int>(v); break;
-    case 16: s.subLevel = v / 100.0; break;
+    case 13: s.osc3On = v > 0.5; break;
+    case 14: s.osc3Wave = static_cast<Wave>(static_cast<int>(v)); break;
+    case 15: s.osc3Octave = static_cast<int>(v); break;
+    case 16: s.osc3Level = v / 100.0; break;
     case 17: s.noiseLevel = v / 100.0; break;
     case 18: s.noiseType = static_cast<int>(v); break;
     case 19: s.filterMode = static_cast<int>(v); break;
@@ -430,10 +433,10 @@ inline double HostParamFrom(int i, const SynthParams& s, const FxParams& f)
     case 10: return s.pulseWidth * 100.0;
     case 11: return s.pwmDepth * 100.0;
     case 12: return s.pwmRateHz * 100.0;
-    case 13: return s.subOn ? 1.0 : 0.0;
-    case 14: return static_cast<double>(s.subWave);
-    case 15: return static_cast<double>(s.subOctave);
-    case 16: return s.subLevel * 100.0;
+    case 13: return s.osc3On ? 1.0 : 0.0;
+    case 14: return static_cast<double>(s.osc3Wave);
+    case 15: return static_cast<double>(s.osc3Octave);
+    case 16: return s.osc3Level * 100.0;
     case 17: return s.noiseLevel * 100.0;
     case 18: return static_cast<double>(s.noiseType);
     case 19: return static_cast<double>(s.filterMode);
