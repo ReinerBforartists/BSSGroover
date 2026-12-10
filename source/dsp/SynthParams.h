@@ -37,6 +37,10 @@ struct SynthParams
   Wave   osc1Wave = kSaw;           // main voice (bright sequences: kSquare)
   Wave   osc2Wave = kSaw;
   double osc2DetuneCents = 7.0;     // beating between the two mains (analog width)
+  int    osc1Octave = 0;            // -2..+2 octaves relative to the note; like osc 2 and osc 3
+  double osc1FineCents = 0.0;       // -50..+50 cents fine tuning of osc 1
+  int    osc2Octave = 0;            // -2..+2 octaves relative to the note, on top of the detune above
+  double osc2FineCents = 0.0;       // -50..+50 cents fine tuning of osc 2
   int    pitchSemi = 0;             // global transpose in semitones (-12..+12); live — retunes running voices too
   double osc1Level = 1.0;           // mix weights, 0..1
   double osc2Level = 1.0;

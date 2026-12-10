@@ -54,7 +54,7 @@ public:
     // running note keeps its pitch after a host rate change.
     if (mSamplesSinceTrigger >= 0)
     {
-      mOsc1Inc = mFreq / mSampleRate;
+      mOsc1Inc = mFreq * mOsc1Ratio / mSampleRate;
       mOsc2Inc = mFreq * mOsc2Ratio / mSampleRate;
       mOsc3Inc = (mOsc3On ? mFreq * mOsc3Ratio : 0.0) / mSampleRate;
     }
@@ -73,12 +73,12 @@ public:
     const SynthParams& p = TakeParams();
     mFreq = 440.0 * std::pow(2.0, (mBaseMidi - 69 + want) / 12.0);
     const WavetableBank& bank = WavetableBank::Get();
-    mTab1 = bank.For(p.osc1Wave, mFreq, sr);
+    mTab1 = bank.For(p.osc1Wave, mFreq * mOsc1Ratio, sr);
     mTab2 = bank.For(p.osc2Wave, mFreq * mOsc2Ratio, sr);
     mTabOsc3 = mOsc3On ? bank.For(p.osc3Wave, mFreq * mOsc3Ratio, sr) : nullptr;
-    mWtLvl1 = WtBank::LevelFor(mFreq, sr); mWtLvl2 = WtBank::LevelFor(mFreq * mOsc2Ratio, sr);
+    mWtLvl1 = WtBank::LevelFor(mFreq * mOsc1Ratio, sr); mWtLvl2 = WtBank::LevelFor(mFreq * mOsc2Ratio, sr);
     mWtLvl3 = mOsc3On ? WtBank::LevelFor(mFreq * mOsc3Ratio, sr) : 0;
-    mOsc1Inc = std::min(0.49, mFreq / sr);
+    mOsc1Inc = std::min(0.49, mFreq * mOsc1Ratio / sr);
     mOsc2Inc = std::min(0.49, (mFreq * mOsc2Ratio) / sr);
     mOsc3Inc = mOsc3On ? std::min(0.49, (mFreq * mOsc3Ratio) / sr) : 0.0;
     mPitchSemi = want;
@@ -120,21 +120,27 @@ public:
     mPitchSemi = p.pitchSemi;
     mDesiredPitchSemi.store(p.pitchSemi, std::memory_order_relaxed);   // no redundant rebuild after this trigger
     mFreq = 440.0 * std::pow(2.0, (midi - 69 + p.pitchSemi) / 12.0);
-    mOsc2Ratio = std::pow(2.0, p.osc2DetuneCents / 1200.0);
+    // Octave and fine of osc 1/2 are multiplicative ratio factors on the oscillator frequency; osc 3 works the same.
+    mOsc1Oct = p.osc1Octave < -2 ? -2 : (p.osc1Octave > 2 ? 2 : p.osc1Octave);
+    mOsc1FineCents = p.osc1FineCents < -50.0 ? -50.0 : (p.osc1FineCents > 50.0 ? 50.0 : p.osc1FineCents);
+    mOsc1Ratio = std::pow(2.0, (double)mOsc1Oct + mOsc1FineCents / 1200.0);
+    mOsc2Oct = p.osc2Octave < -2 ? -2 : (p.osc2Octave > 2 ? 2 : p.osc2Octave);
+    mOsc2FineCents = p.osc2FineCents < -50.0 ? -50.0 : (p.osc2FineCents > 50.0 ? 50.0 : p.osc2FineCents);
+    mOsc2Ratio = std::pow(2.0, (double)mOsc2Oct + mOsc2FineCents / 1200.0 + p.osc2DetuneCents / 1200.0);
 
     // Band-limited wavetables for the oscillators (rebuilt per note: frequency-dependent). Osc 3 only when on.
     const WavetableBank& bank = WavetableBank::Get();
-    mTab1 = bank.For(p.osc1Wave, mFreq, sr);
+    mTab1 = bank.For(p.osc1Wave, mFreq * mOsc1Ratio, sr);
     mTab2 = bank.For(p.osc2Wave, mFreq * mOsc2Ratio, sr);
     mOsc3On = p.osc3On;
     mOsc3Oct = p.osc3Octave < -2 ? -2 : (p.osc3Octave > 2 ? 2 : p.osc3Octave);
     mOsc3FineCents = p.osc3FineCents < -50.0 ? -50.0 : (p.osc3FineCents > 50.0 ? 50.0 : p.osc3FineCents);
     mOsc3Ratio = std::pow(2.0, (double)mOsc3Oct + mOsc3FineCents / 1200.0);
     mTabOsc3 = mOsc3On ? bank.For(p.osc3Wave, mFreq * mOsc3Ratio, sr) : nullptr;
-    mWtLvl1 = WtBank::LevelFor(mFreq, sr); mWtLvl2 = WtBank::LevelFor(mFreq * mOsc2Ratio, sr);
+    mWtLvl1 = WtBank::LevelFor(mFreq * mOsc1Ratio, sr); mWtLvl2 = WtBank::LevelFor(mFreq * mOsc2Ratio, sr);
     mWtLvl3 = mOsc3On ? WtBank::LevelFor(mFreq * mOsc3Ratio, sr) : 0;
 
-    mOsc1Inc = std::min(0.49, mFreq / sr);
+    mOsc1Inc = std::min(0.49, mFreq * mOsc1Ratio / sr);
     mOsc2Inc = std::min(0.49, (mFreq * mOsc2Ratio) / sr);
     mOsc3Inc = mOsc3On ? std::min(0.49, (mFreq * mOsc3Ratio) / sr) : 0.0;
     SetupP2(p, midi, velocity01, sr, glideFromMidi, slide, keepFilter);
@@ -219,10 +225,10 @@ public:
     mBaseMidi = mNoteMidi = midi;
     mFreq = 440.0 * std::pow(2.0, (midi - 69 + mPitchSemi) / 12.0);
     const WavetableBank& bank = WavetableBank::Get();
-    mTab1 = bank.For(p.osc1Wave, mFreq, sr);
+    mTab1 = bank.For(p.osc1Wave, mFreq * mOsc1Ratio, sr);
     mTab2 = bank.For(p.osc2Wave, mFreq * mOsc2Ratio, sr);
     if (mOsc3On) { mTabOsc3 = bank.For(p.osc3Wave, mFreq * mOsc3Ratio, sr); mWtLvl3 = WtBank::LevelFor(mFreq * mOsc3Ratio, sr); }
-    mWtLvl1 = WtBank::LevelFor(mFreq, sr); mWtLvl2 = WtBank::LevelFor(mFreq * mOsc2Ratio, sr);
+    mWtLvl1 = WtBank::LevelFor(mFreq * mOsc1Ratio, sr); mWtLvl2 = WtBank::LevelFor(mFreq * mOsc2Ratio, sr);
     mLogTgt = std::log2(mFreq);
     mGliding = p.glideMs > 0.0 && glideFromMidi >= 0;
     if (mGliding)
@@ -232,7 +238,7 @@ public:
     }
     else
     {
-      mOsc1Inc = std::min(0.49, mFreq / sr);
+      mOsc1Inc = std::min(0.49, mFreq * mOsc1Ratio / sr);
       mOsc2Inc = std::min(0.49, (mFreq * mOsc2Ratio) / sr);
       mOsc3Inc = mOsc3On ? std::min(0.49, (mFreq * mOsc3Ratio) / sr) : 0.0;
     }
@@ -373,7 +379,7 @@ private:
     mLogCur += (mLogTgt - mLogCur) * mGlideK;
     if (std::fabs(mLogTgt - mLogCur) < 1e-5) { mLogCur = mLogTgt; mGliding = false; }
     const double f = std::exp2(mLogCur);
-    mOsc1Inc = std::min(0.49, f / mSampleRate);
+    mOsc1Inc = std::min(0.49, f * mOsc1Ratio / mSampleRate);
     mOsc2Inc = std::min(0.49, (f * mOsc2Ratio) / mSampleRate);
     mOsc3Inc = mOsc3On ? std::min(0.49, (f * mOsc3Ratio) / mSampleRate) : 0.0;
   }
@@ -973,15 +979,16 @@ private:
   // kEnvFixMs, and a change of a switch or selector dips the voice for 2 x kSwapMs. ---
   struct Shape   // the switches and selectors that cannot change without a jump
   {
-    int v[18] = {};
-    bool operator!=(const Shape& o) const { for (int i = 0; i < 18; ++i) if (v[i] != o.v[i]) return true; return false; }
+    int v[20] = {};
+    bool operator!=(const Shape& o) const { for (int i = 0; i < 20; ++i) if (v[i] != o.v[i]) return true; return false; }
   };
   static Shape ShapeOf(const SynthParams& p)
   {
     return { { p.osc1Wave, p.osc2Wave, p.wtSet, p.noiseType, p.oscSync, p.filterMode,
                p.filter2Mode, p.filter2Parallel, p.lfoOn, p.lfo2On, p.lfo1Shape, p.lfo2Shape,
                p.lfo1DestA * 16 + p.lfo1DestB, p.lfo2DestA * 16 + p.lfo2DestB, p.ringFollow,
-               static_cast<int>(p.osc3On), static_cast<int>(p.osc3Wave), p.osc3Octave } };
+               static_cast<int>(p.osc3On), static_cast<int>(p.osc3Wave), p.osc3Octave,
+               p.osc1Octave, p.osc2Octave } };
   }
 
   void TakeLive()
@@ -1019,6 +1026,10 @@ private:
   void ApplyShape(const SynthParams& p)
   {
     mShape = ShapeOf(p);
+    mOsc1Oct = p.osc1Octave < -2 ? -2 : (p.osc1Octave > 2 ? 2 : p.osc1Octave);
+    mOsc1Ratio = std::pow(2.0, (double)mOsc1Oct + mOsc1FineCents / 1200.0);
+    mOsc2Oct = p.osc2Octave < -2 ? -2 : (p.osc2Octave > 2 ? 2 : p.osc2Octave);
+    mOsc2Ratio = std::pow(2.0, (double)mOsc2Oct + mOsc2FineCents / 1200.0 + mDetuneCents / 1200.0);
     mOsc3On = p.osc3On;
     mOsc3Oct = p.osc3Octave < -2 ? -2 : (p.osc3Octave > 2 ? 2 : p.osc3Octave);
     mOsc3Ratio = std::pow(2.0, (double)mOsc3Oct + mOsc3FineCents / 1200.0);
@@ -1063,14 +1074,14 @@ private:
   {
     const double sr = mSampleRate;
     const WavetableBank& bank = WavetableBank::Get();
-    mTab1 = bank.For(static_cast<Wave>(mShape.v[0]), mFreq, sr);
+    mTab1 = bank.For(static_cast<Wave>(mShape.v[0]), mFreq * mOsc1Ratio, sr);
     mTab2 = bank.For(static_cast<Wave>(mShape.v[1]), mFreq * mOsc2Ratio, sr);
     mTabOsc3 = mOsc3On ? bank.For(static_cast<Wave>(mShape.v[16]), mFreq * mOsc3Ratio, sr) : nullptr;
-    mWtLvl1 = WtBank::LevelFor(mFreq, sr); mWtLvl2 = WtBank::LevelFor(mFreq * mOsc2Ratio, sr);
+    mWtLvl1 = WtBank::LevelFor(mFreq * mOsc1Ratio, sr); mWtLvl2 = WtBank::LevelFor(mFreq * mOsc2Ratio, sr);
     mWtLvl3 = mOsc3On ? WtBank::LevelFor(mFreq * mOsc3Ratio, sr) : 0;
     if (!mGliding)
     {
-      mOsc1Inc = std::min(0.49, mFreq / sr);
+      mOsc1Inc = std::min(0.49, mFreq * mOsc1Ratio / sr);
       mOsc2Inc = std::min(0.49, (mFreq * mOsc2Ratio) / sr);
       mOsc3Inc = mOsc3On ? std::min(0.49, (mFreq * mOsc3Ratio) / sr) : 0.0;
     }
@@ -1107,12 +1118,14 @@ private:
     mKeyVelMul = mDriftScatter;
     if (mKeyTrackNow > 0.0) mKeyVelMul *= Pow2(mKeyTrackNow * (mNoteMidi - 60) / 12.0);
     if (mVelCutNow != 0.0) mKeyVelMul *= Pow2(mVelCutNow * (mVelocity - 0.79) / 12.0);
-    const double ratio = std::pow(2.0, mDetuneCents / 1200.0);
+    const double ratio = std::pow(2.0, (double)mOsc2Oct + mOsc2FineCents / 1200.0 + mDetuneCents / 1200.0);
     if (ratio != mOsc2Ratio)
     {
       mOsc2Ratio = ratio;
       RebuildOscillators();
     }
+    const double r1 = std::pow(2.0, (double)mOsc1Oct + mOsc1FineCents / 1200.0);   // osc 1 fine tuning ramps live
+    if (r1 != mOsc1Ratio) { mOsc1Ratio = r1; RebuildOscillators(); }
     const double r3 = std::pow(2.0, (double)mOsc3Oct + mOsc3FineCents / 1200.0);   // osc 3 fine tuning ramps live
     if (mOsc3On && r3 != mOsc3Ratio) { mOsc3Ratio = r3; RebuildOscillators(); }
     if (mUni > 1)
@@ -1141,6 +1154,8 @@ private:
     mPwmInc = std::min(0.49, std::max(0.0, p.pwmRateHz) / sr);
     Ramp(mWt1Pos, Clamp01(p.osc1WtPos)); Ramp(mWt2Pos, Clamp01(p.osc2WtPos)); Ramp(mWt3Pos, Clamp01(p.osc3WtPos));
     Ramp(mDetuneCents, p.osc2DetuneCents);
+    Ramp(mOsc1FineCents, p.osc1FineCents < -50.0 ? -50.0 : (p.osc1FineCents > 50.0 ? 50.0 : p.osc1FineCents));
+    Ramp(mOsc2FineCents, p.osc2FineCents < -50.0 ? -50.0 : (p.osc2FineCents > 50.0 ? 50.0 : p.osc2FineCents));
     Ramp(mOsc3FineCents, p.osc3FineCents < -50.0 ? -50.0 : (p.osc3FineCents > 50.0 ? 50.0 : p.osc3FineCents));
     Ramp(mUniDetNow, p.unisonDetuneCents < 0.0 ? 0.0 : p.unisonDetuneCents);
     Ramp(mUniSpreadNow, Clamp01(p.unisonSpread));
@@ -1225,7 +1240,12 @@ private:
   int    mBaseMidi = 69;                 // base note of the current voice (Trigger sets it); pitch offset applied on top
   int    mPitchSemi = 0;                 // last-applied transpose (audio-thread owned)
   std::atomic<int> mDesiredPitchSemi{0}; // UI thread publishes via SetParams(); audio thread applies in Process()
-  double mOsc2Ratio = 1.0;
+  double mOsc1Ratio = 1.0;   // octave + fine of osc 1 as a multiplicative factor on the note frequency
+  int    mOsc1Oct = 0;
+  double mOsc1FineCents = 0.0;
+  double mOsc2Ratio = 1.0;   // octave + fine + detune of osc 2 as one multiplicative factor
+  int    mOsc2Oct = 0;
+  double mOsc2FineCents = 0.0;
   double mOsc1Inc = 0.0, mOsc2Inc = 0.0, mOsc3Inc = 0.0;
   double mOsc1Phase = 0.0, mOsc2Phase = 0.0, mOsc3Phase = 0.0;
   bool   mOsc3On = false, mOsc3Uni = true;   // osc 3: on/off and unison participation (latched per note like mUni)

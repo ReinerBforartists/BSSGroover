@@ -84,6 +84,15 @@ inline bool SynthParamsFromJson(const nlohmann::json& j, SynthParams& p)
   p.lfoRateHz       = num("lfoRateHz", p.lfoRateHz);
   p.lfoCents        = num("lfoCents", p.lfoCents);
   p.osc3Level       = num("osc3Level", p.osc3Level);   // Clamp01 at the point of use
+  // Osc 1/2 octave and fine: integer / cents with a range check; out-of-range keeps current, like pitchSemi.
+  if (j.contains("osc1Octave") && j["osc1Octave"].is_number_integer())
+  { int o = j["osc1Octave"].get<int>(); if (o >= -2 && o <= 2) p.osc1Octave = o; }
+  if (j.contains("osc1FineCents") && j["osc1FineCents"].is_number())
+  { double f = j["osc1FineCents"].get<double>(); if (f >= -50.0 && f <= 50.0) p.osc1FineCents = f; }
+  if (j.contains("osc2Octave") && j["osc2Octave"].is_number_integer())
+  { int o = j["osc2Octave"].get<int>(); if (o >= -2 && o <= 2) p.osc2Octave = o; }
+  if (j.contains("osc2FineCents") && j["osc2FineCents"].is_number())
+  { double f = j["osc2FineCents"].get<double>(); if (f >= -50.0 && f <= 50.0) p.osc2FineCents = f; }
   // Osc 3 octave and fine: integer / cents with a range check; out-of-range keeps current, like pitchSemi.
   if (j.contains("osc3Octave") && j["osc3Octave"].is_number_integer())
   { int o = j["osc3Octave"].get<int>(); if (o >= -2 && o <= 2) p.osc3Octave = o; }
