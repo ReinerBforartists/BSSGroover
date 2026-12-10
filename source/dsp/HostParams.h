@@ -144,8 +144,12 @@ inline constexpr HostParam kHostParams[] = {
   { "fxRevWidth", "Reverb Width", HostKind::Knob, 0, 100, 1, 100, false },
   { "synOsc3Fine", "Osc 3 Fine", HostKind::Knob, -50, 50, 1, 0, false },
   { "synOsc3Wt", "Osc 3 Morph", HostKind::Knob, 0, 100, 1, 0, false },
+  { "synOsc1Fine", "Osc 1 Fine", HostKind::Knob, -50, 50, 1, 0, false },
+  { "synOsc1Oct", "Osc 1 Octave", HostKind::Knob, -2, 2, 1, 0, false },
+  { "synOsc2Fine", "Osc 2 Fine", HostKind::Knob, -50, 50, 1, 0, false },
+  { "synOsc2Oct", "Osc 2 Octave", HostKind::Knob, -2, 2, 1, 0, false },
 };
-inline constexpr int kNumHostParams = 120;
+inline constexpr int kNumHostParams = 124;
 inline constexpr int kHostGate = 39;
 
 inline constexpr HostChoice kHostChoices[] = {
@@ -411,6 +415,10 @@ inline void ApplyHostParam(int i, double v, SynthParams& s, FxParams& f)
     case 117: f.revWidth = v / 100.0; break;
     case 118: s.osc3FineCents = v; break;
     case 119: s.osc3WtPos = v / 100.0; break;
+    case 120: s.osc1FineCents = v; break;
+    case 121: s.osc1Octave = static_cast<int>(v); break;
+    case 122: s.osc2FineCents = v; break;
+    case 123: s.osc2Octave = static_cast<int>(v); break;
     default: break;
   }
 }
@@ -539,6 +547,10 @@ inline double HostParamFrom(int i, const SynthParams& s, const FxParams& f)
     case 117: return f.revWidth * 100.0;
     case 118: return s.osc3FineCents;
     case 119: return s.osc3WtPos * 100.0;
+    case 120: return s.osc1FineCents;
+    case 121: return static_cast<double>(s.osc1Octave);
+    case 122: return s.osc2FineCents;
+    case 123: return static_cast<double>(s.osc2Octave);
     default: return kHostParams[i].def;
   }
 }

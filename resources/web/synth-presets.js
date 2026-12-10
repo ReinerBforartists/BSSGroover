@@ -11,6 +11,8 @@ const SYNTH_BASE = {
   synOsc1: 1, synOsc2: 1, synCutoff: 950, synReso: 60, synDrive: 180, synFAmt: 12, synFAtt: 350,
   // Osc 3: off by default. The uni flag has no visible control; it persists through project files and user sounds like every other value.
   synOsc3On: 0, synOsc3Wave: 1, synOsc3Oct: 0, synOsc3Level: 0, synOsc3Fine: 0, synOsc3Wt: 0, synOsc3Uni: 1,
+  // Osc 1/2 octave and fine tuning (D1): 0 = as before; they persist through project files and user sounds like every other value.
+  synOsc1Fine: 0, synOsc1Oct: 0, synOsc2Fine: 0, synOsc2Oct: 0,
   synFDec: 2500, synFSus: 30, synAAtt: 250, synACurve: 0, synDrift: 0, synADec: 2000, synASus: 70, synRel: 400, synLfoRate: 70, synLfoDepth: 300,
   synDetune: 7, synPitch: 0, synOsc1Lvl: 100, synOsc2Lvl: 100, synUniVoices: 1, synUniDetune: 12, synUniSpread: 80, synPulseW: 50, synPwmDepth: 0, synPwmRate: 30,
   synNoise: 0, synFiltMode: 0, synKeyTrack: 0, synVelCut: 0, synGlide: 0, synSlide: 70, synSync: 0, synL1Shape: 0, synL1Sync: 0, synL1Fade: 0,

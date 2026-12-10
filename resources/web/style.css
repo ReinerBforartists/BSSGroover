@@ -1216,9 +1216,12 @@ input:disabled, select:disabled, textarea:disabled { opacity:1; color:#D4D4D4; }
 
 /* ═══════════ Engine tab ═══════════ */
 #synthSection .engine-keyboard { height:72px; }
-#synthPanel { display:flex; gap:5px; padding:4px 12px 4px; flex:1 1 0; min-height:0; overflow:hidden; }
+#synthPanel { display:flex; gap:5px; padding:4px 12px 4px; flex:1 1 0; min-height:0; overflow:auto; }
 .ev-col { display:flex; flex-direction:column; gap:6px; min-width:0; min-height:0; flex:none; }
-.ev-c1 { width:327px; } .ev-c2 { width:346px; } .ev-c3 { width:346px; } .ev-c4 { width:382px; }
+/* Scrollable in both axes; columns and knob rows grow to their content width instead of being clipped. */
+.ev-c1 { min-width:327px; } .ev-c2 { min-width:346px; } .ev-c3 { min-width:346px; } .ev-c4 { min-width:382px; }
+#synthPanel .ev-osc { width:max-content; }
+#synthPanel .ev-c1 > .ev-card { flex-shrink:0; }
 .ev-card { position:relative; background:var(--panel); border:1px solid var(--border); border-radius:5px; padding:5px 9px 6px; display:flex; flex-direction:column; gap:4px; min-width:0; min-height:0; overflow:hidden; }
 .ev-card::before { content:''; position:absolute; top:0; left:0; right:0; height:3px; background:linear-gradient(90deg,var(--acc),transparent 85%); }
 .ev-card > h3 { display:flex; align-items:center; gap:8px; height:15px; flex:none; margin:0; font-size:13px; font-weight:600; letter-spacing:.09em; text-transform:uppercase; color:color-mix(in srgb, var(--acc) 35%, #fff); }

@@ -12,7 +12,8 @@ const SYNTH_KNOBS = ['synCutoff','synReso','synDrive','synFAmt','synFAtt','synFD
   'synL1Trig','synL1Delay','synL1Smooth','synL1Phase','synL1Curve','synL2Trig','synL2Delay','synL2Smooth','synL2Phase','synL2Curve',
   'synL1DestA','synL1AmtA','synL1DestB','synL1AmtB','synL2DestA','synL2AmtA','synL2DestB','synL2AmtB',
   'synRingMix','synRingHz','synRingFine','synRingFollow',
-  'synOsc3Fine','synOsc3Wt'];   // osc 3 fine tuning and wavetable morph; hidden controls until the row is shown
+  'synOsc3Fine','synOsc3Wt',   // osc 3 fine tuning and wavetable morph; hidden controls until the row is shown
+  'synOsc1Fine','synOsc1Oct','synOsc2Fine','synOsc2Oct'];   // osc 1/2 fine tuning and octave range (D1)
 
 function _fmtMs(v) { v = +v; return v >= 1000 ? String(+((v / 1000).toFixed(3))) + ' s' : v + ' ms'; }
 
@@ -36,6 +37,10 @@ const SYNTH_FMT = {
   synOsc3Level: v => v + '%',
   synDetune:   v => (v > 0 ? '+' : '') + v + ' ct',
   synPitch:    v => (v > 0 ? '+' : '') + v + ' ST',
+  synOsc1Fine: v => (v > 0 ? '+' : '') + v + ' ct',
+  synOsc2Fine: v => (v > 0 ? '+' : '') + v + ' ct',
+  synOsc1Oct:  v => (v > 0 ? '+' : '') + v,
+  synOsc2Oct:  v => (v > 0 ? '+' : '') + v,
   synOsc1Lvl:  v => v + '%',
   synOsc2Lvl:  v => v + '%',
   synUniVoices: v => String(v),
@@ -123,6 +128,10 @@ function synthPayloadFromUI() {
     lfoRateHz: g('synLfoRate') / 100,
     lfoCents: g('synLfoDepth'),
     osc2DetuneCents: g('synDetune'),
+    osc1FineCents: g('synOsc1Fine'),
+    osc1Octave: g('synOsc1Oct'),
+    osc2FineCents: g('synOsc2Fine'),
+    osc2Octave: g('synOsc2Oct'),
     pitchSemi: g('synPitch'),
     osc1Level: g('synOsc1Lvl') / 100,
     osc2Level: g('synOsc2Lvl') / 100,
