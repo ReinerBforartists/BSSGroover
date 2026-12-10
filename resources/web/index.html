@@ -617,6 +617,16 @@
           <div class="ctrl ev-selctrl"><div class="ctrl-label"><span class="lbl">Octave</span></div><select id="synSubOct" class="ev-sel" data-tooltip="Sub octave&#10;Pitch of the sub oscillator relative to the main oscillators."><option value="-2">-2</option><option value="-1" selected>-1</option><option value="0">0</option><option value="1">+1</option></select></div>
           <span class="ev-gap"></span>
           <div class="ctrl"><div class="ctrl-label"><span class="lbl">Level</span><span class="val" id="synSubVal">45%</span></div><input type="range" id="synSub" min="0" max="100" step="1" value="45"></div></div>
+        <!-- Osc 3 controls: hidden plumbing until the oscillator row is shown in the interface. Fine and Morph are host
+             parameters; On/Wave/Oct/Level have no host slot so far (the sub still owns its automation positions);
+             osc3Uni is deliberately never a host parameter. -->
+        <input type="checkbox" id="synOsc3On" hidden>
+        <input type="range" id="synOsc3Wave" min="0" max="5" step="1" value="1" hidden>
+        <input type="range" id="synOsc3Oct" min="-2" max="2" step="1" value="0" hidden>
+        <input type="range" id="synOsc3Level" min="0" max="100" step="1" value="0" hidden>
+        <input type="range" id="synOsc3Fine" min="-50" max="50" step="1" value="0" hidden>
+        <input type="range" id="synOsc3Wt" min="0" max="100" step="1" value="0" hidden>
+        <input type="checkbox" id="synOsc3Uni" checked hidden>
       </section>
       <section class="ev-card ev-voice ev-grow" style="--acc:#4CAF50"><h3>Voice</h3>
         <div class="ev-voicerow">

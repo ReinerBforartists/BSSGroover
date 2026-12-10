@@ -11,7 +11,8 @@ const SYNTH_KNOBS = ['synCutoff','synReso','synDrive','synFAmt','synFAtt','synFD
   'synL1Shape','synL1Sync','synL1Fade','synL1Pitch','synL1Amp','synL1Pwm','synL2On','synL2Rate','synL2Shape','synL2Sync','synL2Fade','synL2Cut','synL2Pitch','synL2Amp','synL2Pwm','synFRel','synNoiseType','synSubOct','synWtSet','synOsc1Wt','synOsc2Wt','synF2Mode','synF2Hz','synF2Reso','synF2Follow','synF2Par','synL1On','synMono','synLegato','synGate',
   'synL1Trig','synL1Delay','synL1Smooth','synL1Phase','synL1Curve','synL2Trig','synL2Delay','synL2Smooth','synL2Phase','synL2Curve',
   'synL1DestA','synL1AmtA','synL1DestB','synL1AmtB','synL2DestA','synL2AmtA','synL2DestB','synL2AmtB',
-  'synRingMix','synRingHz','synRingFine','synRingFollow'];
+  'synRingMix','synRingHz','synRingFine','synRingFollow',
+  'synOsc3Fine','synOsc3Wt'];   // osc 3 fine tuning and wavetable morph; hidden controls until the row is shown
 
 function _fmtMs(v) { v = +v; return v >= 1000 ? String(+((v / 1000).toFixed(3))) + ' s' : v + ' ms'; }
 
@@ -101,6 +102,13 @@ function synthPayloadFromUI() {
     osc2Wave: sel('synOsc2'),
     subOn: document.getElementById('synSubOn').checked,
     subWave: sel('synSubWave'),
+    osc3On: document.getElementById('synOsc3On').checked,
+    osc3Wave: sel('synOsc3Wave'),
+    osc3Octave: sel('synOsc3Oct'),
+    osc3FineCents: g('synOsc3Fine'),
+    osc3Level: g('synOsc3Level') / 100,
+    osc3WtPos: g('synOsc3Wt') / 100,
+    osc3Uni: document.getElementById('synOsc3Uni').checked,
     cutoffHz: g('synCutoff'),
     resonance: g('synReso') / 100,
     drive: g('synDrive') / 100,

@@ -57,7 +57,7 @@ inline bool SynthParamsFromJson(const nlohmann::json& j, SynthParams& p)
     return fallback;
   };
 
-  // Waveforms: bss::Wave as integer, oscillators 0..5, sub 0..3; out-of-range keeps current.
+  // Waveforms: bss::Wave as integer, osc 1/2/3 0..5, sub 0..3; out-of-range keeps current.
   auto wave = [&j](const char* key, int fallback) -> int {
     if (j.contains(key) && j[key].is_number_integer()) return j[key].get<int>();
     return fallback;
@@ -65,7 +65,10 @@ inline bool SynthParamsFromJson(const nlohmann::json& j, SynthParams& p)
   { int w = wave("osc1Wave", static_cast<int>(p.osc1Wave)); if (w >= 0 && w <= 5) p.osc1Wave = static_cast<Wave>(w); }
   { int w = wave("osc2Wave", static_cast<int>(p.osc2Wave)); if (w >= 0 && w <= 5) p.osc2Wave = static_cast<Wave>(w); }
   { int w = wave("subWave",  static_cast<int>(p.subWave));  if (w >= 0 && w <= 3) p.subWave  = static_cast<Wave>(w); }
+  { int w = wave("osc3Wave", static_cast<int>(p.osc3Wave)); if (w >= 0 && w <= 5) p.osc3Wave = static_cast<Wave>(w); }
   if (j.contains("subOn") && j["subOn"].is_boolean()) p.subOn = j["subOn"].get<bool>();
+  if (j.contains("osc3On") && j["osc3On"].is_boolean()) p.osc3On = j["osc3On"].get<bool>();
+  if (j.contains("osc3Uni") && j["osc3Uni"].is_boolean()) p.osc3Uni = j["osc3Uni"].get<bool>();
 
   p.cutoffHz        = num("cutoffHz", p.cutoffHz);
   p.resonance       = num("resonance", p.resonance);
@@ -84,9 +87,16 @@ inline bool SynthParamsFromJson(const nlohmann::json& j, SynthParams& p)
   p.lfoCents        = num("lfoCents", p.lfoCents);
   p.subLevel        = num("subLevel", p.subLevel);
   p.subOctave       = static_cast<int>(num("subOctave", p.subOctave));
+  p.osc3Level       = num("osc3Level", p.osc3Level);   // Clamp01 at the point of use, like subLevel
+  // Osc 3 octave and fine: integer / cents with a range check; out-of-range keeps current, like pitchSemi.
+  if (j.contains("osc3Octave") && j["osc3Octave"].is_number_integer())
+  { int o = j["osc3Octave"].get<int>(); if (o >= -2 && o <= 2) p.osc3Octave = o; }
+  if (j.contains("osc3FineCents") && j["osc3FineCents"].is_number())
+  { double f = j["osc3FineCents"].get<double>(); if (f >= -50.0 && f <= 50.0) p.osc3FineCents = f; }
   p.wtSet           = static_cast<int>(num("wtSet", p.wtSet));
   p.osc1WtPos       = num("osc1WtPos", p.osc1WtPos);
   p.osc2WtPos       = num("osc2WtPos", p.osc2WtPos);
+  p.osc3WtPos       = num("osc3WtPos", p.osc3WtPos);
   p.filter2Mode     = static_cast<int>(num("filter2Mode", p.filter2Mode));
   p.filter2Hz       = num("filter2Hz", p.filter2Hz);
   p.filter2Reso     = num("filter2Reso", p.filter2Reso);

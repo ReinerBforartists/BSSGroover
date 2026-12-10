@@ -142,8 +142,10 @@ inline constexpr HostParam kHostParams[] = {
   { "fxRevMix", "Reverb Mix", HostKind::Knob, 0, 100, 1, 20, false },
   { "fxRevPre", "Reverb Pre-Delay", HostKind::Knob, 0, 200, 1, 0, false },
   { "fxRevWidth", "Reverb Width", HostKind::Knob, 0, 100, 1, 100, false },
+  { "synOsc3Fine", "Osc 3 Fine", HostKind::Knob, -50, 50, 1, 0, false },
+  { "synOsc3Wt", "Osc 3 Morph", HostKind::Knob, 0, 100, 1, 0, false },
 };
-inline constexpr int kNumHostParams = 118;
+inline constexpr int kNumHostParams = 120;
 inline constexpr int kHostGate = 39;
 
 inline constexpr HostChoice kHostChoices[] = {
@@ -404,6 +406,8 @@ inline void ApplyHostParam(int i, double v, SynthParams& s, FxParams& f)
     case 115: f.revMix = v / 100.0; break;
     case 116: f.revPreDelayMs = v; break;
     case 117: f.revWidth = v / 100.0; break;
+    case 118: s.osc3FineCents = v; break;
+    case 119: s.osc3WtPos = v / 100.0; break;
     default: break;
   }
 }
@@ -530,6 +534,8 @@ inline double HostParamFrom(int i, const SynthParams& s, const FxParams& f)
     case 115: return f.revMix * 100.0;
     case 116: return f.revPreDelayMs;
     case 117: return f.revWidth * 100.0;
+    case 118: return s.osc3FineCents;
+    case 119: return s.osc3WtPos * 100.0;
     default: return kHostParams[i].def;
   }
 }

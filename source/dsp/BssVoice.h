@@ -17,7 +17,7 @@ namespace bss {
 
 // One note voice of the internal synth, a small virtual-analogue engine:
 //
-//   osc 1 + osc 2 + sub + noise > ring modulator > drive > ladder VCF > filter 2 > amp envelope > out
+//   osc 1 + osc 2 + sub + osc 3 + noise > ring modulator > drive > ladder VCF > filter 2 > amp envelope > out
 //
 // The cutoff follows the filter envelope, the LFOs, the key and the velocity. The oscillators read band-limited
 // wavetables (only harmonics below Nyquist), so bright settings do not alias.
@@ -57,6 +57,7 @@ public:
       mOsc1Inc = mFreq / mSampleRate;
       mOsc2Inc = mFreq * mOsc2Ratio / mSampleRate;
       mSubInc  = (mSubOn ? mFreq * mSubRatio : 0.0) / mSampleRate;
+      mOsc3Inc = (mOsc3On ? mFreq * mOsc3Ratio : 0.0) / mSampleRate;
     }
   }
 
@@ -76,10 +77,13 @@ public:
     mTab1 = bank.For(p.osc1Wave, mFreq, sr);
     mTab2 = bank.For(p.osc2Wave, mFreq * mOsc2Ratio, sr);
     mTab3 = mSubOn ? bank.For(p.subWave, mFreq * mSubRatio, sr) : nullptr;
+    mTabOsc3 = mOsc3On ? bank.For(p.osc3Wave, mFreq * mOsc3Ratio, sr) : nullptr;
     mWtLvl1 = WtBank::LevelFor(mFreq, sr); mWtLvl2 = WtBank::LevelFor(mFreq * mOsc2Ratio, sr);
+    mWtLvl3 = mOsc3On ? WtBank::LevelFor(mFreq * mOsc3Ratio, sr) : 0;
     mOsc1Inc = std::min(0.49, mFreq / sr);
     mOsc2Inc = std::min(0.49, (mFreq * mOsc2Ratio) / sr);
     mSubInc  = mSubOn ? std::min(0.49, (mFreq * mSubRatio) / sr) : 0.0;
+    mOsc3Inc = mOsc3On ? std::min(0.49, (mFreq * mOsc3Ratio) / sr) : 0.0;
     mPitchSemi = want;
   }
 
@@ -121,18 +125,25 @@ public:
     mFreq = 440.0 * std::pow(2.0, (midi - 69 + p.pitchSemi) / 12.0);
     mOsc2Ratio = std::pow(2.0, p.osc2DetuneCents / 1200.0);
 
-    // Band-limited wavetables for the three oscillators (rebuilt per note: frequency-dependent).
+    // Band-limited wavetables for the oscillators (rebuilt per note: frequency-dependent). Osc 3 only when on.
     const WavetableBank& bank = WavetableBank::Get();
     mTab1 = bank.For(p.osc1Wave, mFreq, sr);
     mTab2 = bank.For(p.osc2Wave, mFreq * mOsc2Ratio, sr);
     mSubOn = p.subOn;
     mSubRatio = std::pow(2.0, p.subOctave < -2 ? -2 : (p.subOctave > 1 ? 1 : p.subOctave));
     mTab3 = mSubOn ? bank.For(p.subWave, mFreq * mSubRatio, sr) : nullptr;
+    mOsc3On = p.osc3On;
+    mOsc3Oct = p.osc3Octave < -2 ? -2 : (p.osc3Octave > 2 ? 2 : p.osc3Octave);
+    mOsc3FineCents = p.osc3FineCents < -50.0 ? -50.0 : (p.osc3FineCents > 50.0 ? 50.0 : p.osc3FineCents);
+    mOsc3Ratio = std::pow(2.0, (double)mOsc3Oct + mOsc3FineCents / 1200.0);
+    mTabOsc3 = mOsc3On ? bank.For(p.osc3Wave, mFreq * mOsc3Ratio, sr) : nullptr;
     mWtLvl1 = WtBank::LevelFor(mFreq, sr); mWtLvl2 = WtBank::LevelFor(mFreq * mOsc2Ratio, sr);
+    mWtLvl3 = mOsc3On ? WtBank::LevelFor(mFreq * mOsc3Ratio, sr) : 0;
 
     mOsc1Inc = std::min(0.49, mFreq / sr);
     mOsc2Inc = std::min(0.49, (mFreq * mOsc2Ratio) / sr);
     mSubInc  = mSubOn ? std::min(0.49, (mFreq * mSubRatio) / sr) : 0.0;
+    mOsc3Inc = mOsc3On ? std::min(0.49, (mFreq * mOsc3Ratio) / sr) : 0.0;
     SetupP2(p, midi, velocity01, sr, glideFromMidi, slide, keepFilter);
     SetupDrift(p.drift, pause, sr);
 
@@ -142,6 +153,7 @@ public:
     mOsc1Lvl = Clamp01(p.osc1Level);
     mOsc2Lvl = Clamp01(p.osc2Level);
     mSubLvl  = Clamp01(p.subLevel);
+    mOsc3Lvl = Clamp01(p.osc3Level);
     mDrive   = p.drive > 0.5 ? p.drive : 0.5;
     mResonance = p.resonance < 0.0 ? 0.0 : (p.resonance > 1.6 ? 1.6 : p.resonance);   // ~0..1 sings; >~1.2 self-osc
     mCutoff  = p.cutoffHz < 30.0 ? 30.0 : (p.cutoffHz > sr * 0.45 ? sr * 0.45 : p.cutoffHz);
@@ -218,6 +230,7 @@ public:
     mTab1 = bank.For(p.osc1Wave, mFreq, sr);
     mTab2 = bank.For(p.osc2Wave, mFreq * mOsc2Ratio, sr);
     if (mSubOn) mTab3 = bank.For(p.subWave, mFreq * mSubRatio, sr);
+    if (mOsc3On) { mTabOsc3 = bank.For(p.osc3Wave, mFreq * mOsc3Ratio, sr); mWtLvl3 = WtBank::LevelFor(mFreq * mOsc3Ratio, sr); }
     mWtLvl1 = WtBank::LevelFor(mFreq, sr); mWtLvl2 = WtBank::LevelFor(mFreq * mOsc2Ratio, sr);
     mLogTgt = std::log2(mFreq);
     mGliding = p.glideMs > 0.0 && glideFromMidi >= 0;
@@ -231,6 +244,7 @@ public:
       mOsc1Inc = std::min(0.49, mFreq / sr);
       mOsc2Inc = std::min(0.49, (mFreq * mOsc2Ratio) / sr);
       mSubInc  = mSubOn ? std::min(0.49, (mFreq * mSubRatio) / sr) : 0.0;
+      mOsc3Inc = mOsc3On ? std::min(0.49, (mFreq * mOsc3Ratio) / sr) : 0.0;
     }
   }
 
@@ -277,14 +291,15 @@ public:
   // keep running.
   void ForgetCarriedState()
   {
-    mOsc1Phase = mOsc2Phase = mSubPhase = 0.0;
+    mOsc1Phase = mOsc2Phase = mSubPhase = mOsc3Phase = 0.0;
     mUniSeeded = 0; mIdleSamples = 0; mPrimed = false; mSamplesSinceTrigger = -1; mChokeLeft = -1;
   }
 
-  // Oscillator phase 0..1 (test harness). osc: 0 = osc1, 1 = osc2, 2 = sub; unisonVoice >= 0 picks a unison copy.
+  // Oscillator phase 0..1 (test harness). osc: 0 = osc1, 1 = osc2, 2 = sub, 3 = osc3; unisonVoice >= 0 picks a unison copy.
   double OscPhase(int osc, int unisonVoice = -1) const
   {
     if (osc == 2) return mSubPhase;
+    if (osc == 3) return unisonVoice >= 0 ? mPh3[unisonVoice] : mOsc3Phase;
     if (unisonVoice >= 0) return osc == 0 ? mPh1[unisonVoice] : mPh2[unisonVoice];
     return osc == 0 ? mOsc1Phase : mOsc2Phase;
   }
@@ -321,6 +336,11 @@ private:
     if (mW2Wt) return WtBank::Get().Read(mWtSet, mWtLvl2, mWt2Pos + (pw - mPulseW) * 2.0, ph);
     return OscRead(*mTab2, ph, mW2Pulse, pw);
   }
+  double Osc3(double ph, double pw) const
+  {
+    if (mW3Wt) return WtBank::Get().Read(mWtSet, mWtLvl3, mWt3Pos + (pw - mPulseW) * 2.0, ph);
+    return OscRead(*mTabOsc3, ph, mW3Pulse, pw);
+  }
   double mKeyVelMulTmp(int midi, double velocity01, const SynthParams& p) const
   {
     double m = 1.0;
@@ -352,6 +372,11 @@ private:
     else
       AdvancePair(mOsc1Phase, mOsc2Phase, mOsc1Inc, mOsc2Inc, n);
     if (mSubOn) mSubPhase = Frac(mSubPhase + n * mSubInc);
+    if (mOsc3On)
+    {
+      if (mUni > 1 && mOsc3Uni) for (int u = 0; u < mUni; ++u) mPh3[u] = Frac(mPh3[u] + n * mOsc3Inc * mUniRatio[u]);
+      else mOsc3Phase = Frac(mOsc3Phase + n * mOsc3Inc);
+    }
   }
 
   // One sample of the glide: exponential approach in the log-frequency domain.
@@ -363,6 +388,7 @@ private:
     mOsc1Inc = std::min(0.49, f / mSampleRate);
     mOsc2Inc = std::min(0.49, (f * mOsc2Ratio) / mSampleRate);
     mSubInc  = mSubOn ? std::min(0.49, (f * mSubRatio) / mSampleRate) : 0.0;
+    mOsc3Inc = mOsc3On ? std::min(0.49, (f * mOsc3Ratio) / mSampleRate) : 0.0;
   }
 
   // Moves one LFO n samples ahead while the voice is silent (same rate rule as in Render).
@@ -395,6 +421,7 @@ private:
   // keepFilter: the filters run on (see Trigger).
   void SetupP2(const SynthParams& p, int midi, double velocity01, double sr, int glideFromMidi, bool slide, bool keepFilter)
   {
+    mOsc3Uni = p.osc3Uni;   // latched per note like mUni: the unison layout of osc 3 does not change mid-note
     mUni = p.unisonVoices < 1 ? 1 : (p.unisonVoices > 7 ? 7 : p.unisonVoices);
     const double det = p.unisonDetuneCents < 0.0 ? 0.0 : p.unisonDetuneCents;
     const double spread = Clamp01(p.unisonSpread);
@@ -410,11 +437,11 @@ private:
     mUniNorm = mUni > 1 ? 1.0 / std::sqrt((double)mUni) : 1.0;
     // A unison copy starts at a random phase the first time it is used, then runs free: coherent starts add up to a click-like
     // onset peak (+6..10 dB) that then collapses within ~30 ms as the detuned voices drift apart.
-    if (mUni > 1) for (; mUniSeeded < mUni; ++mUniSeeded) { mPh1[mUniSeeded] = 0.5 + 0.5 * NextNoise(); mPh2[mUniSeeded] = 0.5 + 0.5 * NextNoise(); }
-    mW1Pulse = (p.osc1Wave == kPulse); mW2Pulse = (p.osc2Wave == kPulse);
-    mW1Wt = (p.osc1Wave == kWavetable); mW2Wt = (p.osc2Wave == kWavetable);
+    if (mUni > 1) for (; mUniSeeded < mUni; ++mUniSeeded) { mPh1[mUniSeeded] = 0.5 + 0.5 * NextNoise(); mPh2[mUniSeeded] = 0.5 + 0.5 * NextNoise(); if (mOsc3On && mOsc3Uni) mPh3[mUniSeeded] = 0.5 + 0.5 * NextNoise(); }
+    mW1Pulse = (p.osc1Wave == kPulse); mW2Pulse = (p.osc2Wave == kPulse); mW3Pulse = (p.osc3Wave == kPulse);
+    mW1Wt = (p.osc1Wave == kWavetable); mW2Wt = (p.osc2Wave == kWavetable); mW3Wt = (p.osc3Wave == kWavetable);
     mWtSet = p.wtSet < 0 ? 0 : (p.wtSet >= kWtSets ? kWtSets - 1 : p.wtSet);
-    mWt1Pos = Clamp01(p.osc1WtPos); mWt2Pos = Clamp01(p.osc2WtPos);
+    mWt1Pos = Clamp01(p.osc1WtPos); mWt2Pos = Clamp01(p.osc2WtPos); mWt3Pos = Clamp01(p.osc3WtPos);
     mF2Mode = (p.filter2Mode >= 1 && p.filter2Mode <= 4) ? p.filter2Mode : 0;
     mF2Parallel = p.filter2Parallel;
     mF2Hz = p.filter2Hz < 30.0 ? 30.0 : (p.filter2Hz > 16000.0 ? 16000.0 : p.filter2Hz);
@@ -540,7 +567,7 @@ private:
 
       // --- PWM ---
       double pw = mPulseW;
-      if ((mW1Pulse || mW2Pulse || mW1Wt || mW2Wt) && (mPwmDepth > 0.0 || mLfo1Pwm != 0.0 || mLfo2Pwm != 0.0))
+      if ((mW1Pulse || mW2Pulse || mW3Pulse || mW1Wt || mW2Wt || mW3Wt) && (mPwmDepth > 0.0 || mLfo1Pwm != 0.0 || mLfo2Pwm != 0.0))
       {
         mPwmPhase += mPwmInc; if (mPwmPhase >= 1.0) mPwmPhase -= 1.0;
         pw = mPulseW + mPwmDepth * std::sin(2.0 * kPi * mPwmPhase) + mLfo1Pwm * lfoVal + mLfo2Pwm * l2;
@@ -548,7 +575,7 @@ private:
       }
 
       // Levels with the free LFO targets added (unchanged values while no slot is in use).
-      double lv1 = mOsc1Lvl, lv2 = mOsc2Lvl, lvSub = mSubLvl, lvNoise = mNoiseLvl;
+      double lv1 = mOsc1Lvl, lv2 = mOsc2Lvl, lvSub = mSubLvl, lvOsc3 = mOsc3Lvl, lvNoise = mNoiseLvl;
       if (mHasDest)
       {
         lv1 = Clamp01(lv1 + mMod[kDestOsc1]); lv2 = Clamp01(lv2 + mMod[kDestOsc2]); lvSub = Clamp01(lvSub + mMod[kDestSub]);
@@ -561,24 +588,32 @@ private:
         double x = Osc1(mOsc1Phase, pw) * lv1 + Osc2(mOsc2Phase, pw) * lv2;
         if (mSubOn && mTab3 != nullptr)
           x += TabRead(*mTab3, mSubPhase) * lvSub;
+        if (mOsc3On && mTabOsc3 != nullptr)
+          x += Osc3(mOsc3Phase, pw) * lvOsc3;
         if (lvNoise > 0.0) x += NoiseSample(0) * lvNoise;
 
         mOsc1Phase += mOsc1Inc * pf * mDriftMul1;
         if (mOsc1Phase >= 1.0) { mOsc1Phase -= 1.0; if (mSync) mOsc2Phase = 0.0; }
         mOsc2Phase += mOsc2Inc * pf * mPitch2Mul * mDriftMul2; if (mOsc2Phase >= 1.0) mOsc2Phase -= 1.0;
         if (mSubOn && mTab3 != nullptr) { mSubPhase += mSubInc * pf * mDriftMul1; if (mSubPhase >= 1.0) mSubPhase -= 1.0; }
+        if (mOsc3On && mTabOsc3 != nullptr) { mOsc3Phase += mOsc3Inc * pf * mDriftMul3; if (mOsc3Phase >= 1.0) mOsc3Phase -= 1.0; }
         xL = xR = x;
       }
       else
       {
         double sumL = 0.0, sumR = 0.0;
+        // Osc 3 in unison: per-voice detuned copies inside the loop when osc3Uni (like osc 1/2); otherwise one single
+        // voice outside the loop, exactly how the sub sounds in unison today (no detune, no pan, no mUniNorm).
+        const bool o3loop = mOsc3On && mTabOsc3 != nullptr && mOsc3Uni;
         for (int u = 0; u < mUni; ++u)
         {
-          const double o = Osc1(mPh1[u], pw) * lv1 + Osc2(mPh2[u], pw) * lv2;
+          double o = Osc1(mPh1[u], pw) * lv1 + Osc2(mPh2[u], pw) * lv2;
+          if (o3loop) o += Osc3(mPh3[u], pw) * lvOsc3;
           sumL += o * mUniGL[u]; sumR += o * mUniGR[u];
           mPh1[u] += mOsc1Inc * mUniRatio[u] * pf * mDriftMul1;
           if (mPh1[u] >= 1.0) { mPh1[u] -= 1.0; if (mSync) mPh2[u] = 0.0; }
           mPh2[u] += mOsc2Inc * mUniRatio[u] * pf * mPitch2Mul * mDriftMul2; if (mPh2[u] >= 1.0) mPh2[u] -= 1.0;
+          if (o3loop) { mPh3[u] += mOsc3Inc * mUniRatio[u] * pf * mDriftMul3; if (mPh3[u] >= 1.0) mPh3[u] -= 1.0; }
         }
         xL = sumL * mUniNorm; xR = sumR * mUniNorm;
         if (mSubOn && mTab3 != nullptr)
@@ -586,6 +621,12 @@ private:
           const double sb = TabRead(*mTab3, mSubPhase) * lvSub;
           xL += sb; xR += sb;
           mSubPhase += mSubInc * pf * mDriftMul1; if (mSubPhase >= 1.0) mSubPhase -= 1.0;
+        }
+        if (mOsc3On && mTabOsc3 != nullptr && !mOsc3Uni)
+        {
+          const double o3 = Osc3(mOsc3Phase, pw) * lvOsc3;
+          xL += o3; xR += o3;
+          mOsc3Phase += mOsc3Inc * pf * mDriftMul3; if (mOsc3Phase >= 1.0) mOsc3Phase -= 1.0;
         }
         if (lvNoise > 0.0) { xL += NoiseSample(0) * lvNoise; xR += NoiseSample(1) * lvNoise; }
       }
@@ -883,11 +924,19 @@ private:
     static std::atomic<unsigned> count{0};
     mDriftState = 0x2545F491u + 0x9E3779B9u * count.fetch_add(1);
     if (mDriftState == 0) mDriftState = 1;
+    static std::atomic<unsigned> count3{0};   // own stream for the osc 3 walk: keeps the walks of osc 1/2 bit-identical to before
+    mDriftState3 = 0x6C078965u + 0xBB67AE85u * count3.fetch_add(1);
+    if (mDriftState3 == 0) mDriftState3 = 1;
   }
   double DriftRandom()
   {
     mDriftState ^= mDriftState << 13; mDriftState ^= mDriftState >> 17; mDriftState ^= mDriftState << 5;
     return (static_cast<double>(mDriftState) / 2147483648.0) - 1.0;
+  }
+  double DriftRandom3()
+  {
+    mDriftState3 ^= mDriftState3 << 13; mDriftState3 ^= mDriftState3 >> 17; mDriftState3 ^= mDriftState3 << 5;
+    return (static_cast<double>(mDriftState3) / 2147483648.0) - 1.0;
   }
   // Per note: takes over the amount, scatters the cutoff. The oscillators have wandered on during the pause before it.
   void SetupDrift(double amount, long long pause, double sr)
@@ -896,7 +945,7 @@ private:
     mDrift = Clamp01(amount);
     mDriftScatter = 1.0;
     if (mDrift <= 0.0) { mDriftMul1 = mDriftMul2 = 1.0; return; }
-    if (wasOff) for (int i = 0; i < 2; ++i) { mDriftNow[i] = mDriftAim[i] = DriftRandom(); mDriftHold[i] = 0; }
+    if (wasOff) for (int i = 0; i < 3; ++i) { mDriftNow[i] = mDriftAim[i] = i == 2 ? DriftRandom3() : DriftRandom(); mDriftHold[i] = 0; }
     mDriftK = 1.0 - std::exp(-8.0 / (0.6 * sr));     // stepped every 8th sample, time constant 0.6 s
     mDriftScatter = Pow2(mDrift * kDriftCutCents * DriftRandom() / 1200.0);
     mKeyVelMul *= mDriftScatter;
@@ -904,20 +953,22 @@ private:
     for (long long n = std::min(pause, static_cast<long long>(3.0 * sr)) / 8; n > 0; --n) StepDrift();
     StepDrift();
   }
-  // Slow random walk of both main oscillators: a new aim every 0.2..1.2 s, approached smoothly.
+  // Slow random walk of the oscillators: a new aim every 0.7..1.2 s, approached smoothly. Walks 0/1 keep their exact
+  // random sequence (bit-identical to before osc 3 existed); walk 2 drives osc 3 on its own stream (OQ9 "eigener Drift").
   void StepDrift()
   {
-    for (int i = 0; i < 2; ++i)
+    for (int i = 0; i < 3; ++i)
     {
       if ((mDriftHold[i] -= 8) <= 0)
       {
-        mDriftAim[i] = DriftRandom();
-        mDriftHold[i] = static_cast<int>(mSampleRate * (0.7 + 0.5 * DriftRandom()));
+        mDriftAim[i] = i == 2 ? DriftRandom3() : DriftRandom();
+        mDriftHold[i] = static_cast<int>(mSampleRate * (0.7 + 0.5 * (i == 2 ? DriftRandom3() : DriftRandom())));
       }
       mDriftNow[i] += (mDriftAim[i] - mDriftNow[i]) * mDriftK;
     }
     mDriftMul1 = Pow2(mDrift * kDriftCents * mDriftNow[0] / 1200.0);
     mDriftMul2 = Pow2(mDrift * kDriftCents * mDriftNow[1] / 1200.0);
+    mDriftMul3 = Pow2(mDrift * kDriftCents * mDriftNow[2] / 1200.0);
   }
 
   static void Approach(double& value, double target, double k)
@@ -944,14 +995,15 @@ private:
   // kEnvFixMs, and a change of a switch or selector dips the voice for 2 x kSwapMs. ---
   struct Shape   // the switches and selectors that cannot change without a jump
   {
-    int v[18] = {};
-    bool operator!=(const Shape& o) const { for (int i = 0; i < 18; ++i) if (v[i] != o.v[i]) return true; return false; }
+    int v[21] = {};
+    bool operator!=(const Shape& o) const { for (int i = 0; i < 21; ++i) if (v[i] != o.v[i]) return true; return false; }
   };
   static Shape ShapeOf(const SynthParams& p)
   {
     return { { p.osc1Wave, p.osc2Wave, p.subOn, p.subWave, p.subOctave, p.wtSet, p.noiseType, p.oscSync, p.filterMode,
                p.filter2Mode, p.filter2Parallel, p.lfoOn, p.lfo2On, p.lfo1Shape, p.lfo2Shape,
-               p.lfo1DestA * 16 + p.lfo1DestB, p.lfo2DestA * 16 + p.lfo2DestB, p.ringFollow } };
+               p.lfo1DestA * 16 + p.lfo1DestB, p.lfo2DestA * 16 + p.lfo2DestB, p.ringFollow,
+               static_cast<int>(p.osc3On), static_cast<int>(p.osc3Wave), p.osc3Octave } };
   }
 
   void TakeLive()
@@ -991,8 +1043,11 @@ private:
     mShape = ShapeOf(p);
     mSubOn = p.subOn;
     mSubRatio = std::pow(2.0, p.subOctave < -2 ? -2 : (p.subOctave > 1 ? 1 : p.subOctave));
-    mW1Pulse = (p.osc1Wave == kPulse); mW2Pulse = (p.osc2Wave == kPulse);
-    mW1Wt = (p.osc1Wave == kWavetable); mW2Wt = (p.osc2Wave == kWavetable);
+    mOsc3On = p.osc3On;
+    mOsc3Oct = p.osc3Octave < -2 ? -2 : (p.osc3Octave > 2 ? 2 : p.osc3Octave);
+    mOsc3Ratio = std::pow(2.0, (double)mOsc3Oct + mOsc3FineCents / 1200.0);
+    mW1Pulse = (p.osc1Wave == kPulse); mW2Pulse = (p.osc2Wave == kPulse); mW3Pulse = (p.osc3Wave == kPulse);
+    mW1Wt = (p.osc1Wave == kWavetable); mW2Wt = (p.osc2Wave == kWavetable); mW3Wt = (p.osc3Wave == kWavetable);
     mWtSet = p.wtSet < 0 ? 0 : (p.wtSet >= kWtSets ? kWtSets - 1 : p.wtSet);
     mNoiseType = (p.noiseType >= 0 && p.noiseType <= 3) ? p.noiseType : 0;
     if (p.oscSync && !mSync) AlignForSync();
@@ -1035,12 +1090,15 @@ private:
     mTab1 = bank.For(static_cast<Wave>(mShape.v[0]), mFreq, sr);
     mTab2 = bank.For(static_cast<Wave>(mShape.v[1]), mFreq * mOsc2Ratio, sr);
     mTab3 = mSubOn ? bank.For(static_cast<Wave>(mShape.v[3]), mFreq * mSubRatio, sr) : nullptr;
+    mTabOsc3 = mOsc3On ? bank.For(static_cast<Wave>(mShape.v[19]), mFreq * mOsc3Ratio, sr) : nullptr;
     mWtLvl1 = WtBank::LevelFor(mFreq, sr); mWtLvl2 = WtBank::LevelFor(mFreq * mOsc2Ratio, sr);
+    mWtLvl3 = mOsc3On ? WtBank::LevelFor(mFreq * mOsc3Ratio, sr) : 0;
     if (!mGliding)
     {
       mOsc1Inc = std::min(0.49, mFreq / sr);
       mOsc2Inc = std::min(0.49, (mFreq * mOsc2Ratio) / sr);
       mSubInc  = mSubOn ? std::min(0.49, (mFreq * mSubRatio) / sr) : 0.0;
+      mOsc3Inc = mOsc3On ? std::min(0.49, (mFreq * mOsc3Ratio) / sr) : 0.0;
     }
   }
 
@@ -1081,6 +1139,8 @@ private:
       mOsc2Ratio = ratio;
       RebuildOscillators();
     }
+    const double r3 = std::pow(2.0, (double)mOsc3Oct + mOsc3FineCents / 1200.0);   // osc 3 fine tuning ramps live
+    if (mOsc3On && r3 != mOsc3Ratio) { mOsc3Ratio = r3; RebuildOscillators(); }
     if (mUni > 1)
     {
       for (int u = 0; u < mUni; ++u)
@@ -1092,7 +1152,7 @@ private:
         mUniGR[u] = std::sin(th) * 1.41421356237;
       }
     }
-    if (mDrift <= 0.0) mDriftMul1 = mDriftMul2 = 1.0;
+    if (mDrift <= 0.0) mDriftMul1 = mDriftMul2 = mDriftMul3 = 1.0;
   }
 
   void ApplyLive(const SynthParams& p)
@@ -1100,12 +1160,14 @@ private:
     const double sr = mSampleRate;
     // levels and tone
     Ramp(mOsc1Lvl, Clamp01(p.osc1Level)); Ramp(mOsc2Lvl, Clamp01(p.osc2Level)); Ramp(mSubLvl, Clamp01(p.subLevel));
+    Ramp(mOsc3Lvl, Clamp01(p.osc3Level));
     Ramp(mNoiseLvl, Clamp01(p.noiseLevel) * 0.5);
     Ramp(mPulseW, p.pulseWidth < 0.05 ? 0.05 : (p.pulseWidth > 0.95 ? 0.95 : p.pulseWidth));
     Ramp(mPwmDepth, p.pwmDepth < 0.0 ? 0.0 : (p.pwmDepth > 0.45 ? 0.45 : p.pwmDepth));
     mPwmInc = std::min(0.49, std::max(0.0, p.pwmRateHz) / sr);
-    Ramp(mWt1Pos, Clamp01(p.osc1WtPos)); Ramp(mWt2Pos, Clamp01(p.osc2WtPos));
+    Ramp(mWt1Pos, Clamp01(p.osc1WtPos)); Ramp(mWt2Pos, Clamp01(p.osc2WtPos)); Ramp(mWt3Pos, Clamp01(p.osc3WtPos));
     Ramp(mDetuneCents, p.osc2DetuneCents);
+    Ramp(mOsc3FineCents, p.osc3FineCents < -50.0 ? -50.0 : (p.osc3FineCents > 50.0 ? 50.0 : p.osc3FineCents));
     Ramp(mUniDetNow, p.unisonDetuneCents < 0.0 ? 0.0 : p.unisonDetuneCents);
     Ramp(mUniSpreadNow, Clamp01(p.unisonSpread));
     // filters, ring modulator, drift
@@ -1117,7 +1179,7 @@ private:
     Ramp(mRingHz, (p.ringHz < 1.0 ? 1.0 : (p.ringHz > 5000.0 ? 5000.0 : p.ringHz)) * std::exp2(p.ringFineCents / 1200.0));
     if (mDrift <= 0.0 && p.drift > 0.0)
     {
-      for (int i = 0; i < 2; ++i) { mDriftNow[i] = mDriftAim[i] = 0.0; mDriftHold[i] = 0; }
+      for (int i = 0; i < 3; ++i) { mDriftNow[i] = mDriftAim[i] = 0.0; mDriftHold[i] = 0; }
       mDriftK = 1.0 - std::exp(-8.0 / (0.6 * sr));
     }
     Ramp(mDrift, Clamp01(p.drift));
@@ -1190,10 +1252,13 @@ private:
   int    mPitchSemi = 0;                 // last-applied transpose (audio-thread owned)
   std::atomic<int> mDesiredPitchSemi{0}; // UI thread publishes via SetParams(); audio thread applies in Process()
   double mOsc2Ratio = 1.0;
-  double mOsc1Inc = 0.0, mOsc2Inc = 0.0, mSubInc = 0.0;
-  double mOsc1Phase = 0.0, mOsc2Phase = 0.0, mSubPhase = 0.0;
+  double mOsc1Inc = 0.0, mOsc2Inc = 0.0, mSubInc = 0.0, mOsc3Inc = 0.0;
+  double mOsc1Phase = 0.0, mOsc2Phase = 0.0, mSubPhase = 0.0, mOsc3Phase = 0.0;
   bool   mSubOn = true;
-  double mOsc1Lvl = 1.0, mOsc2Lvl = 1.0, mSubLvl = 0.45;
+  bool   mOsc3On = false, mOsc3Uni = true;   // osc 3: on/off and unison participation (latched per note like mUni)
+  int    mOsc3Oct = 0;
+  double mOsc3FineCents = 0.0, mOsc3Ratio = 1.0;
+  double mOsc1Lvl = 1.0, mOsc2Lvl = 1.0, mSubLvl = 0.45, mOsc3Lvl = 0.0;
 
   double mDrive = 1.8;
   double mResonance = 0.6;   // Moog ladder resonance (sings 0..1; >~1.2 self-osc)
@@ -1240,10 +1305,10 @@ private:
   static constexpr double kChokeMs = 3.0;
   int mChokeLeft = -1, mChokeLen = 1;   // Choke(): samples left of the fade (-1 = not choked)
   double mAttExp = 1.0;
-  double mDrift = 0.0, mDriftK = 0.0, mDriftMul1 = 1.0, mDriftMul2 = 1.0;
-  double mDriftNow[2] = {}, mDriftAim[2] = {};
-  int mDriftHold[2] = {};
-  unsigned mDriftState = 1;
+  double mDrift = 0.0, mDriftK = 0.0, mDriftMul1 = 1.0, mDriftMul2 = 1.0, mDriftMul3 = 1.0;
+  double mDriftNow[3] = {}, mDriftAim[3] = {};
+  int mDriftHold[3] = {};
+  unsigned mDriftState = 1, mDriftState3 = 1;   // walk 2 (osc 3) runs on its own stream
   double mAttStart = 0.0, mFStart = 0.0;   // amp / filter envelope level the attack starts from
   bool mPrimed = false;                    // the voice has played a note (before that there is nothing to carry on)
   bool mLfoRunsIdle = false;               // set by Trigger() from SynthParams::mono
@@ -1256,16 +1321,17 @@ private:
   const std::vector<double>* mTab1 = nullptr;   // wavetables from WavetableBank (no per-note building)
   const std::vector<double>* mTab2 = nullptr;
   const std::vector<double>* mTab3 = nullptr;
+  const std::vector<double>* mTabOsc3 = nullptr;
 
   // --- Unison, pulse, noise, second filter, glide ---
   int    mUni = 1;
-  double mPh1[7] = {0,0,0,0,0,0,0}, mPh2[7] = {0,0,0,0,0,0,0};
+  double mPh1[7] = {0,0,0,0,0,0,0}, mPh2[7] = {0,0,0,0,0,0,0}, mPh3[7] = {0,0,0,0,0,0,0};
   double mUniRatio[7] = {1,1,1,1,1,1,1}, mUniGL[7] = {1,1,1,1,1,1,1}, mUniGR[7] = {1,1,1,1,1,1,1};
   double mUniNorm = 1.0;
-  bool   mW1Pulse = false, mW2Pulse = false, mSync = false, mGliding = false;
-  bool   mW1Wt = false, mW2Wt = false, mF2Parallel = false;
-  int    mWtSet = 0, mWtLvl1 = 0, mWtLvl2 = 0, mF2Mode = 0;
-  double mWt1Pos = 0.0, mWt2Pos = 0.0, mSubRatio = 0.5, mF2Hz = 1200.0, mF2Reso = 0.3, mF2Follow = 0.0;
+  bool   mW1Pulse = false, mW2Pulse = false, mW3Pulse = false, mSync = false, mGliding = false;
+  bool   mW1Wt = false, mW2Wt = false, mW3Wt = false, mF2Parallel = false;
+  int    mWtSet = 0, mWtLvl1 = 0, mWtLvl2 = 0, mWtLvl3 = 0, mF2Mode = 0;
+  double mWt1Pos = 0.0, mWt2Pos = 0.0, mWt3Pos = 0.0, mSubRatio = 0.5, mF2Hz = 1200.0, mF2Reso = 0.3, mF2Follow = 0.0;
   Svf    mSvfL, mSvfR;
   double mPulseW = 0.5, mPwmDepth = 0.0, mPwmInc = 0.0, mPwmPhase = 0.0;
   double mNoiseLvl = 0.0; unsigned mNoiseState = 0x9E3779B9u;

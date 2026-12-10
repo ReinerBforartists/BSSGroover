@@ -43,6 +43,15 @@ struct SynthParams
   Wave   subWave = kSine;           // sine sub = weight without harshness
   double subLevel = 0.45;           // level of the sub oscillator
   int    subOctave = -1;            // sub pitch in octaves relative to the mains: -2, -1 (default), 0, +1
+  // --- Oscillator 3: a full third oscillator like osc 1/2 (waveforms 0..5 incl. pulse and wavetable). Default off,
+  // so existing sounds keep their mix until it is switched on. ---
+  bool   osc3On = false;
+  Wave   osc3Wave = kSaw;
+  int    osc3Octave = 0;            // -2..+2 octaves relative to the mains
+  double osc3FineCents = 0.0;       // -50..+50 cents fine tuning
+  double osc3Level = 0.0;           // mix level 0..1
+  bool   osc3Uni = true;            // unison participation: true = detuned copies like osc 1/2; false = one voice outside the loop (how the sub sounds in unison today)
+  double osc3WtPos = 0.0;           // kWavetable: morph position across the 5 frames (like osc1WtPos/osc2WtPos)
 
   // --- Filter: 4-pole ladder lowpass (Moog-style) ---
   double cutoffHz = 950.0;          // base cutoff (bright sequences: raise, pads: lower)
