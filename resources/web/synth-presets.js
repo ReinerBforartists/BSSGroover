@@ -8,13 +8,18 @@ const SYNTH_BASE = {
   synRingMix: 0, synRingHz: 220, synRingFine: 0, synRingFollow: 1,
   synL1DestA: 0, synL1AmtA: 0, synL1DestB: 0, synL1AmtB: 0, synL2DestA: 0, synL2AmtA: 0, synL2DestB: 0, synL2AmtB: 0,
   synL1Trig: 0, synL1Delay: 0, synL1Smooth: 0, synL1Phase: 0, synL1Curve: '', synL2Trig: 0, synL2Delay: 0, synL2Smooth: 0, synL2Phase: 0, synL2Curve: '',
-  synOsc1: 1, synOsc2: 1, synCutoff: 950, synReso: 60, synDrive: 180, synFAmt: 12, synFAtt: 350,
+  synOsc1: 1, synOsc2: 1, synCutoff: 950, synReso: 60, synDrive: 180, synResTrim: 100, synFAmt: 12, synFAtt: 350,
   // Osc 3: off by default. The uni flag has no visible control; it persists through project files and user sounds like every other value.
   synOsc3On: 0, synOsc3Wave: 1, synOsc3Oct: 0, synOsc3Level: 0, synOsc3Fine: 0, synOsc3Wt: 0, synOsc3Uni: 1,
+  // Osc 3 as modulation source (D4): off / 0 = feature silent. Key track defaults on - the measured MMVA source
+  // follows the note exactly (D4.1); off = fixed pitch at middle C plus the osc 3 octave/fine.
+  synOsc3LowMode: 0, synOsc3ModFilter: 0, synOsc3ModTrack: 1,
   // Osc 1/2 octave and fine tuning (D1): 0 = as before; they persist through project files and user sounds like every other value.
   synOsc1Fine: 0, synOsc1Oct: 0, synOsc2Fine: 0, synOsc2Oct: 0,
   // Rectify per oscillator (D2): 0 = clean = today's behaviour; osc 3 hidden until its row is shown.
   synOsc1Rect: 0, synOsc2Rect: 0, synOsc3Rectify: 0,
+  // Saturation per oscillator (D5): 0 = linear = today's behaviour; osc 3 hidden until its row is shown.
+  synOsc1Sat: 0, synOsc2Sat: 0, synOsc3Sat: 0,
   synFDec: 2500, synFSus: 30, synAAtt: 250, synACurve: 0, synDrift: 0, synADec: 2000, synASus: 70, synRel: 400, synLfoRate: 70, synLfoDepth: 300,
   synDetune: 7, synPitch: 0, synOsc1Lvl: 100, synOsc2Lvl: 100, synUniVoices: 1, synUniDetune: 12, synUniSpread: 80, synPulseW: 50, synPwmDepth: 0, synPwmRate: 30,
   synNoise: 0, synFiltMode: 0, synKeyTrack: 0, synVelCut: 0, synGlide: 0, synSlide: 70, synSync: 0, synL1Shape: 0, synL1Sync: 0, synL1Fade: 0,

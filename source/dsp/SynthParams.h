@@ -62,10 +62,29 @@ struct SynthParams
   double osc2Rectify = 0.0;
   double osc3Rectify = 0.0;
 
+  // --- Saturation per oscillator (D5, OQ5): a normalized tanh stage after the level multiplication, 0..1,
+  // 0 = linear = today's behaviour. Same curve family as BssDrive (FxChain.h): y = tanh(k x)/tanh(k) with
+  // k = 3 s, so y(1) = 1 by construction and the identity is reached continuously as s -> 0; Clamp01 at the
+  // point of use like the levels. ---
+  double osc1Sat = 0.0;
+  double osc2Sat = 0.0;
+  double osc3Sat = 0.0;
+
+  // --- Osc 3 as a modulation source (D4): low mode takes osc 3 out of the audio path (it keeps running as a
+  // modulation source); filter mod injects its raw signal into the cutoff at audio rate, independent of its level.
+  // Measured semantics: tools/out/d4_1_mod_meas/D4_1_ERGEBNIS.md. Defaults = feature off = today's behaviour. ---
+  bool   osc3LowMode = false;
+  double osc3ModFilter = 0.0;        // amount 0..1; full deflection = +/-2400 cents of cutoff (kOsc3ModMaxCents)
+  bool   osc3ModTrack = true;        // keyboard tracking of the modulation source: on = follows the note (measured
+                                     // MMVA behaviour), off = fixed pitch at middle C plus the osc 3 octave/fine
+
   // --- Filter: 4-pole ladder lowpass (Moog-style) ---
   double cutoffHz = 950.0;          // base cutoff (bright sequences: raise, pads: lower)
   double resonance = 0.6;           // ladder resonance; self-oscillates above about 1.0
   double drive = 1.8;               // input drive into the ladder's tanh stages (warmth); 1.0 = clean
+  double resTrimAmt = 1.0;          // scale of the ladder input trim with rising resonance (D5, OQ7);
+                                    // 1 = today's curve, 0 = no trim: more saturation and growl under high
+                                    // resonance. Clamp01 at the point of use.
 
   // --- Filter envelope: boosts the cutoff by fEnvAmtSemi at note start, decays to base ---
   double fEnvAmtSemi = 12.0;        // boost in semitones (how far the cutoff blooms open)

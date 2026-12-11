@@ -28,6 +28,11 @@ inline constexpr double kRectA = 0.199594;     // negative side stays identity b
 inline constexpr double kRectQp = 1.380419;    // curvature of the positive schedule in r
 inline constexpr double kRectQn = 0.4;         // curvature of the negative onset in r
 
+// D5 saturation curve per oscillator (OQ5): the normalized tanh family of BssDrive (FxChain.h),
+// y = tanh(k x)/tanh(k) with k = kSatKMax * s; y(1) = 1 by construction and the identity is reached
+// continuously as s -> 0, so an amount of 0 stays bit-identical.
+inline constexpr double kSatKMax = 3.0;   // full amount = the FX distortion soft clip at 100 %
+
 // One note voice of the internal synth, a small virtual-analogue engine:
 //
 //   osc 1 + osc 2 + osc 3 + noise > ring modulator > drive > ladder VCF > filter 2 > amp envelope > out
@@ -95,6 +100,7 @@ public:
     mOsc2Inc = std::min(0.49, (mFreq * mOsc2Ratio) / sr);
     mOsc3Inc = mOsc3On ? std::min(0.49, (mFreq * mOsc3Ratio) / sr) : 0.0;
     mPitchSemi = want;
+    UpdateModInc();   // the fixed-pitch modulator voice follows the global transpose too
   }
 
   // midi: 0-131; velocity01: 0..1; durSec: note length in seconds; masterVol: 0..1 (UI VOL knob).
@@ -168,7 +174,18 @@ public:
     mRect1 = Clamp01(p.osc1Rectify);
     mRect2 = Clamp01(p.osc2Rectify);
     mRect3 = Clamp01(p.osc3Rectify);
+    mSat1 = Clamp01(p.osc1Sat);   // D5: saturation per oscillator, 0 = linear
+    mSat2 = Clamp01(p.osc2Sat);
+    mSat3 = Clamp01(p.osc3Sat);
+    // Osc 3 as modulation source (D4): latched per note like the other osc 3 switches; the modulator voice starts at phase 0.
+    mOsc3LowMode = p.osc3LowMode;
+    mOsc3ModTrack = p.osc3ModTrack;
+    mOsc3ModCents = Clamp01(p.osc3ModFilter) * kOsc3ModMaxCents;
+    mModPhase = 0.0;
+    mPwCur = mPulseW;
+    UpdateModInc();
     mDrive   = p.drive > 0.5 ? p.drive : 0.5;
+    mTrimAmt = Clamp01(p.resTrimAmt);   // D5/OQ7: scale of the ladder input trim; 1 = today's curve
     mResonance = p.resonance < 0.0 ? 0.0 : (p.resonance > 1.6 ? 1.6 : p.resonance);   // ~0..1 sings; >~1.2 self-osc
     mCutoff  = p.cutoffHz < 30.0 ? 30.0 : (p.cutoffHz > sr * 0.45 ? sr * 0.45 : p.cutoffHz);
     mFEnvAmtSemi = p.fEnvAmtSemi;
@@ -360,8 +377,18 @@ private:
     return x;
   }
 
+  // D5 saturation stage after the level multiplication (OQ5). At s = 0 the curve is the exact identity,
+  // so the pass-through stays bit-identical; above it the normalized tanh adds harmonics and warmth.
+  static double SatShape(double x, double s)
+  {
+    if (s <= 0.0) return x;
+    const double k = kSatKMax * s;
+    return std::tanh(k * x) / std::tanh(k);
+  }
+
   // Oscillator reads: wavetable oscillators morph with the PWM modulation (pw - centre width).
-  // Rectify (D2) shapes the raw oscillator output before the level multiplication.
+  // Rectify (D2) shapes the raw oscillator output before the level multiplication; the saturation (D5)
+  // is applied after the level at the mix sites below.
   double Osc1(double ph, double pw) const
   {
     const double v = mW1Wt ? WtBank::Get().Read(mWtSet, mWtLvl1, mWt1Pos + (pw - mPulseW) * 2.0, ph)
@@ -582,7 +609,17 @@ private:
         double fenv = FEnvAt(mSamplesSinceTrigger);
         if (mEnvFixLeft > 0) fenv += mFEnvFix * mEnvFixLeft / mEnvFixLen;
         const double baseCut = mCutNow * mKeyVelMul;
-        double cutoff = baseCut * std::exp2(mFEnvAmtSemi * fenv / 12.0 + (mLfoCents * lfoVal + mLfo2Cut * l2) / 1200.0);
+        // Osc 3 as modulation source (D4): the raw osc 3 signal moves the cutoff at audio rate, independent of its
+        // level (measured in D4.1). Tracking on: a clone of the single-voice osc 3 (note, glide, pitch factors and
+        // drift included); off: fixed pitch at middle C plus the osc 3 octave/fine. Read and held like the control
+        // rate itself; the clamps below apply as usual. An amount of 0 leaves every path untouched.
+        double o3mv = 0.0;
+        if (mOsc3ModCents != 0.0 && mOsc3On && mTabOsc3 != nullptr)
+        {
+          o3mv = Osc3(mModPhase, mPwCur);
+          mModPhase = Frac(mModPhase + (mOsc3ModTrack ? mOsc3Inc * pf * mDriftMul3 : mModInc) * 8.0);
+        }
+        double cutoff = baseCut * std::exp2(mFEnvAmtSemi * fenv / 12.0 + (mLfoCents * lfoVal + mLfo2Cut * l2) / 1200.0 + o3mv * mOsc3ModCents / 1200.0);
         if (mPress > 0.0) cutoff *= std::exp2(kPressureOctaves * mPress);
         if (cutoff < 30.0) cutoff = 30.0;
         const double maxCutoff = mSampleRate * 0.45;
@@ -610,8 +647,10 @@ private:
         pw = mPulseW + mPwmDepth * std::sin(2.0 * kPi * mPwmPhase) + mLfo1Pwm * lfoVal + mLfo2Pwm * l2;
         pw = pw < 0.05 ? 0.05 : (pw > 0.95 ? 0.95 : pw);
       }
+      mPwCur = pw;   // for the control-rate osc 3 modulator read (D4)
 
-      // Levels with the free LFO targets added (unchanged values while no slot is in use).
+      // Levels with the free LFO targets added (unchanged values while no slot is in use). Each source is
+      // saturated after its level multiplication (D5/OQ5); SatShape passes through at an amount of 0.
       double lv1 = mOsc1Lvl, lv2 = mOsc2Lvl, lvOsc3 = mOsc3Lvl, lvNoise = mNoiseLvl;
       if (mHasDest)
       {
@@ -622,9 +661,9 @@ private:
       if (!stereo)
       {
         // --- Oscillators (without unison) ---
-        double x = Osc1(mOsc1Phase, pw) * lv1 + Osc2(mOsc2Phase, pw) * lv2;
-        if (mOsc3On && mTabOsc3 != nullptr)
-          x += Osc3(mOsc3Phase, pw) * lvOsc3;
+        double x = SatShape(Osc1(mOsc1Phase, pw) * lv1, mSat1) + SatShape(Osc2(mOsc2Phase, pw) * lv2, mSat2);
+        if (mOsc3On && mTabOsc3 != nullptr && !mOsc3LowMode)   // low mode: osc 3 leaves the audio path, it keeps running as modulation source
+          x += SatShape(Osc3(mOsc3Phase, pw) * lvOsc3, mSat3);
         if (lvNoise > 0.0) x += NoiseSample(0) * lvNoise;
 
         mOsc1Phase += mOsc1Inc * pf * mDriftMul1;
@@ -641,8 +680,8 @@ private:
         const bool o3loop = mOsc3On && mTabOsc3 != nullptr && mOsc3Uni;
         for (int u = 0; u < mUni; ++u)
         {
-          double o = Osc1(mPh1[u], pw) * lv1 + Osc2(mPh2[u], pw) * lv2;
-          if (o3loop) o += Osc3(mPh3[u], pw) * lvOsc3;
+          double o = SatShape(Osc1(mPh1[u], pw) * lv1, mSat1) + SatShape(Osc2(mPh2[u], pw) * lv2, mSat2);
+          if (o3loop && !mOsc3LowMode) o += SatShape(Osc3(mPh3[u], pw) * lvOsc3, mSat3);
           sumL += o * mUniGL[u]; sumR += o * mUniGR[u];
           mPh1[u] += mOsc1Inc * mUniRatio[u] * pf * mDriftMul1;
           if (mPh1[u] >= 1.0) { mPh1[u] -= 1.0; if (mSync) mPh2[u] = 0.0; }
@@ -652,8 +691,7 @@ private:
         xL = sumL * mUniNorm; xR = sumR * mUniNorm;
         if (mOsc3On && mTabOsc3 != nullptr && !mOsc3Uni)
         {
-          const double o3 = Osc3(mOsc3Phase, pw) * lvOsc3;
-          xL += o3; xR += o3;
+          if (!mOsc3LowMode) { const double o3 = SatShape(Osc3(mOsc3Phase, pw) * lvOsc3, mSat3); xL += o3; xR += o3; }
           mOsc3Phase += mOsc3Inc * pf * mDriftMul3; if (mOsc3Phase >= 1.0) mOsc3Phase -= 1.0;
         }
         if (lvNoise > 0.0) { xL += NoiseSample(0) * lvNoise; xR += NoiseSample(1) * lvNoise; }
@@ -685,14 +723,16 @@ private:
       double drive = mDriveNow;
       if (mHasDest && mMod[kDestDrive] != 0.0) drive = std::max(0.5, drive * std::exp2(2.0 * mMod[kDestDrive]));
       // The ladder's tanh stages flatten the resonance peak when the input is hot. So the input is trimmed with rising
-      // resonance and the output restored by the inverse. Curve: trim = 1 - 0.85 * res^0.6 (res clamped to 0..1; 1.0 at 0, 0.15 at 1.0).
-      // This curve keeps the resonance overshoot close to the small-signal response; the price is less saturation under resonance.
-      // The power is recomputed only when the resonance changes.
-      if (resLive != mTrimRes)
+      // resonance and the output restored by the inverse. Curve: trim = 1 - amt * 0.85 * res^0.6 (res clamped to 0..1;
+      // amt = mTrimAmt, default 1 = today's curve: 1.0 at res 0, 0.15 at res 1). This curve keeps the resonance
+      // overshoot close to the small-signal response; the price is less saturation under resonance.
+      // The power is recomputed only when the resonance or the amount changes.
+      if (resLive != mTrimRes || mTrimAmt != mTrimAmtCache)
       {
         mTrimRes = resLive;
+        mTrimAmtCache = mTrimAmt;
         const double rr = resLive < 0.0 ? 0.0 : (resLive > 1.0 ? 1.0 : resLive);
-        mTrimVal = 1.0 - 0.85 * std::pow(rr, 0.6);
+        mTrimVal = 1.0 - mTrimAmt * 0.85 * std::pow(rr, 0.6);   // at amt = 1 the product is bit-identical to before
         // Above 1.0 the ladder self-oscillates inside the filter, so the output compensation would only make it much louder.
         // The trim therefore returns to 1.0 between resonance 1.0 and 1.1 (smoothstep), where the oscillation starts.
         if (resLive > 1.0)
@@ -1023,8 +1063,8 @@ private:
   // kEnvFixMs, and a change of a switch or selector dips the voice for 2 x kSwapMs. ---
   struct Shape   // the switches and selectors that cannot change without a jump
   {
-    int v[20] = {};
-    bool operator!=(const Shape& o) const { for (int i = 0; i < 20; ++i) if (v[i] != o.v[i]) return true; return false; }
+    int v[24] = {};
+    bool operator!=(const Shape& o) const { for (int i = 0; i < 24; ++i) if (v[i] != o.v[i]) return true; return false; }
   };
   static Shape ShapeOf(const SynthParams& p)
   {
@@ -1032,7 +1072,7 @@ private:
                p.filter2Mode, p.filter2Parallel, p.lfoOn, p.lfo2On, p.lfo1Shape, p.lfo2Shape,
                p.lfo1DestA * 16 + p.lfo1DestB, p.lfo2DestA * 16 + p.lfo2DestB, p.ringFollow,
                static_cast<int>(p.osc3On), static_cast<int>(p.osc3Wave), p.osc3Octave,
-               p.osc1Octave, p.osc2Octave } };
+               p.osc1Octave, p.osc2Octave, static_cast<int>(p.osc3LowMode), static_cast<int>(p.osc3ModTrack) } };
   }
 
   void TakeLive()
@@ -1077,6 +1117,8 @@ private:
     mOsc3On = p.osc3On;
     mOsc3Oct = p.osc3Octave < -2 ? -2 : (p.osc3Octave > 2 ? 2 : p.osc3Octave);
     mOsc3Ratio = std::pow(2.0, (double)mOsc3Oct + mOsc3FineCents / 1200.0);
+    mOsc3LowMode = p.osc3LowMode;   // D4: applied at the bottom of the swap dip like the other routing switches
+    mOsc3ModTrack = p.osc3ModTrack;
     mW1Pulse = (p.osc1Wave == kPulse); mW2Pulse = (p.osc2Wave == kPulse); mW3Pulse = (p.osc3Wave == kPulse);
     mW1Wt = (p.osc1Wave == kWavetable); mW2Wt = (p.osc2Wave == kWavetable); mW3Wt = (p.osc3Wave == kWavetable);
     mWtSet = p.wtSet < 0 ? 0 : (p.wtSet >= kWtSets ? kWtSets - 1 : p.wtSet);
@@ -1113,6 +1155,14 @@ private:
     if (!mHasDest) { for (double& m : mMod) m = 0.0; mPitch2Mul = 1.0; }
   }
 
+  // Increment of the fixed-pitch modulator voice (osc 3 filter mod with keyboard tracking off): middle C (MIDI 60,
+  // global transpose included) times the osc 3 ratio. With tracking on the modulator clone runs on mOsc3Inc instead.
+  void UpdateModInc()
+  {
+    const double f = 440.0 * std::pow(2.0, (60 - 69 + mPitchSemi) / 12.0) * mOsc3Ratio;
+    mModInc = std::min(0.49, f / mSampleRate);
+  }
+
   // Tables and increments of the sounding pitch (phases are kept).
   void RebuildOscillators()
   {
@@ -1129,6 +1179,7 @@ private:
       mOsc2Inc = std::min(0.49, (mFreq * mOsc2Ratio) / sr);
       mOsc3Inc = mOsc3On ? std::min(0.49, (mFreq * mOsc3Ratio) / sr) : 0.0;
     }
+    UpdateModInc();   // the osc 3 ratio may have changed (fine ramp, live switches)
   }
 
   void Ramp(double& value, double target)
@@ -1193,6 +1244,8 @@ private:
     Ramp(mOsc1Lvl, Clamp01(p.osc1Level)); Ramp(mOsc2Lvl, Clamp01(p.osc2Level));
     Ramp(mOsc3Lvl, Clamp01(p.osc3Level));
     Ramp(mRect1, Clamp01(p.osc1Rectify)); Ramp(mRect2, Clamp01(p.osc2Rectify)); Ramp(mRect3, Clamp01(p.osc3Rectify));
+    Ramp(mSat1, Clamp01(p.osc1Sat)); Ramp(mSat2, Clamp01(p.osc2Sat)); Ramp(mSat3, Clamp01(p.osc3Sat));   // D5
+    Ramp(mOsc3ModCents, Clamp01(p.osc3ModFilter) * kOsc3ModMaxCents);   // D4: ramps like the LFO depths
     Ramp(mNoiseLvl, Clamp01(p.noiseLevel) * 0.5);
     Ramp(mPulseW, p.pulseWidth < 0.05 ? 0.05 : (p.pulseWidth > 0.95 ? 0.95 : p.pulseWidth));
     Ramp(mPwmDepth, p.pwmDepth < 0.0 ? 0.0 : (p.pwmDepth > 0.45 ? 0.45 : p.pwmDepth));
@@ -1209,6 +1262,7 @@ private:
     Ramp(mKeyTrackNow, Clamp01(p.keyTrack)); Ramp(mVelCutNow, p.velToCutoffSemi);
     Ramp(mF2Hz, p.filter2Hz < 30.0 ? 30.0 : (p.filter2Hz > 16000.0 ? 16000.0 : p.filter2Hz));
     Ramp(mF2Reso, Clamp01(p.filter2Reso)); Ramp(mF2Follow, Clamp01(p.filter2Follow));
+    Ramp(mTrimAmt, Clamp01(p.resTrimAmt));   // D5/OQ7: the trim amount ramps like the other filter values
     Ramp(mRingMix, Clamp01(p.ringMix));
     Ramp(mRingHz, (p.ringHz < 1.0 ? 1.0 : (p.ringHz > 5000.0 ? 5000.0 : p.ringHz)) * std::exp2(p.ringFineCents / 1200.0));
     if (mDrift <= 0.0 && p.drift > 0.0)
@@ -1298,6 +1352,16 @@ private:
   double mOsc3FineCents = 0.0, mOsc3Ratio = 1.0;
   double mOsc1Lvl = 1.0, mOsc2Lvl = 1.0, mOsc3Lvl = 0.0;
   double mRect1 = 0.0, mRect2 = 0.0, mRect3 = 0.0;   // rectify amount per oscillator (D2), 0 = clean
+  double mSat1 = 0.0, mSat2 = 0.0, mSat3 = 0.0;      // saturation per oscillator (D5), 0 = linear
+  // Osc 3 as modulation source (D4): low mode gates the audio mix only - the modulator keeps running. The modulator is
+  // a dedicated voice read at control rate: tracking on clones the single-voice osc 3 (note, glide, pitch factors,
+  // drift), off runs at a fixed pitch referenced to middle C plus the osc 3 octave/fine. Injection is level-independent
+  // (measured in D4.1); an amount of 0 leaves every path untouched (bit-identical fallback).
+  bool   mOsc3LowMode = false, mOsc3ModTrack = true;
+  double mOsc3ModCents = 0.0;              // modulation depth in cents (osc3ModFilter * kOsc3ModMaxCents)
+  double mModPhase = 0.0, mModInc = 0.0;   // fixed-pitch modulator voice (tracking off)
+  double mPwCur = 0.5;                     // pulse width of the last sample, for the control-rate modulator read
+  static constexpr double kOsc3ModMaxCents = 2400.0;   // full amount = +/- two octaves of cutoff deflection (like LFO 1 depth)
 
   double mDrive = 1.8;
   double mResonance = 0.6;   // Moog ladder resonance (sings 0..1; >~1.2 self-osc)
@@ -1309,6 +1373,7 @@ private:
   std::atomic<double> mLiveResonance{0.6};
   std::atomic<double> mLiveDrive{1.8};
   double mTrimRes = -1.0, mTrimVal = 1.0;   // cache of the resonance input trim (see ProcessStereo / Process)
+  double mTrimAmt = 1.0, mTrimAmtCache = -1.0;   // D5/OQ7: scale of that trim; both are the cache key
   MoogLadder mFilter{48000.0};   // real transistor-ladder VCF (Microtracker, Unlicense)
 
   double mFEnvAmtSemi = 10.0;

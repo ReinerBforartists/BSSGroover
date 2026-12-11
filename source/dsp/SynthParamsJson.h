@@ -71,6 +71,7 @@ inline bool SynthParamsFromJson(const nlohmann::json& j, SynthParams& p)
   p.cutoffHz        = num("cutoffHz", p.cutoffHz);
   p.resonance       = num("resonance", p.resonance);
   p.drive           = num("drive", p.drive);
+  p.resTrimAmt      = num("resTrimAmt", p.resTrimAmt);   // D5/OQ7, Clamp01 at the point of use
   p.fEnvAmtSemi     = num("fEnvAmtSemi", p.fEnvAmtSemi);
   p.fEnvAttackMs    = num("fEnvAttackMs", p.fEnvAttackMs);
   p.fEnvDecayMs     = num("fEnvDecayMs", p.fEnvDecayMs);
@@ -105,6 +106,12 @@ inline bool SynthParamsFromJson(const nlohmann::json& j, SynthParams& p)
   p.osc1Rectify     = num("osc1Rectify", p.osc1Rectify);   // Clamp01 at the point of use
   p.osc2Rectify     = num("osc2Rectify", p.osc2Rectify);
   p.osc3Rectify     = num("osc3Rectify", p.osc3Rectify);
+  p.osc1Sat         = num("osc1Sat", p.osc1Sat);   // D5 saturation, Clamp01 at the point of use
+  p.osc2Sat         = num("osc2Sat", p.osc2Sat);
+  p.osc3Sat         = num("osc3Sat", p.osc3Sat);
+  if (j.contains("osc3LowMode") && j["osc3LowMode"].is_boolean()) p.osc3LowMode = j["osc3LowMode"].get<bool>();
+  p.osc3ModFilter     = num("osc3ModFilter", p.osc3ModFilter);   // Clamp01 at the point of use
+  if (j.contains("osc3ModTrack") && j["osc3ModTrack"].is_boolean()) p.osc3ModTrack = j["osc3ModTrack"].get<bool>();
   p.filter2Mode     = static_cast<int>(num("filter2Mode", p.filter2Mode));
   p.filter2Hz       = num("filter2Hz", p.filter2Hz);
   p.filter2Reso     = num("filter2Reso", p.filter2Reso);

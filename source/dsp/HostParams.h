@@ -151,8 +151,15 @@ inline constexpr HostParam kHostParams[] = {
   { "synOsc1Rect", "Osc 1 Rectify", HostKind::Knob, 0, 100, 1, 0, false },
   { "synOsc2Rect", "Osc 2 Rectify", HostKind::Knob, 0, 100, 1, 0, false },
   { "synOsc3Rectify", "Osc 3 Rectify", HostKind::Knob, 0, 100, 1, 0, false },
+  { "synOsc3LowMode", "Osc 3 Low Mode", HostKind::Switch, 0, 1, 1, 0, false },
+  { "synOsc3ModFilter", "Osc 3 Filter Mod", HostKind::Knob, 0, 100, 1, 0, false },
+  { "synOsc3ModTrack", "Osc 3 Key Track", HostKind::Switch, 0, 1, 1, 1, false },
+  { "synOsc1Sat", "Osc 1 Sat", HostKind::Knob, 0, 100, 1, 0, false },
+  { "synOsc2Sat", "Osc 2 Sat", HostKind::Knob, 0, 100, 1, 0, false },
+  { "synOsc3Sat", "Osc 3 Sat", HostKind::Knob, 0, 100, 1, 0, false },
+  { "synResTrim", "VCF Res Trim", HostKind::Knob, 0, 100, 1, 100, false },
 };
-inline constexpr int kNumHostParams = 127;
+inline constexpr int kNumHostParams = 134;
 inline constexpr int kHostGate = 39;
 
 inline constexpr HostChoice kHostChoices[] = {
@@ -425,6 +432,13 @@ inline void ApplyHostParam(int i, double v, SynthParams& s, FxParams& f)
     case 124: s.osc1Rectify = v / 100.0; break;
     case 125: s.osc2Rectify = v / 100.0; break;
     case 126: s.osc3Rectify = v / 100.0; break;
+    case 127: s.osc3LowMode = v > 0.5; break;
+    case 128: s.osc3ModFilter = v / 100.0; break;
+    case 129: s.osc3ModTrack = v > 0.5; break;
+    case 130: s.osc1Sat = v / 100.0; break;
+    case 131: s.osc2Sat = v / 100.0; break;
+    case 132: s.osc3Sat = v / 100.0; break;
+    case 133: s.resTrimAmt = v / 100.0; break;
     default: break;
   }
 }
@@ -560,6 +574,13 @@ inline double HostParamFrom(int i, const SynthParams& s, const FxParams& f)
     case 124: return s.osc1Rectify * 100.0;
     case 125: return s.osc2Rectify * 100.0;
     case 126: return s.osc3Rectify * 100.0;
+    case 127: return s.osc3LowMode ? 1.0 : 0.0;
+    case 128: return s.osc3ModFilter * 100.0;
+    case 129: return s.osc3ModTrack ? 1.0 : 0.0;
+    case 130: return s.osc1Sat * 100.0;
+    case 131: return s.osc2Sat * 100.0;
+    case 132: return s.osc3Sat * 100.0;
+    case 133: return s.resTrimAmt * 100.0;
     default: return kHostParams[i].def;
   }
 }

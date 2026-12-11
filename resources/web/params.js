@@ -6,7 +6,7 @@
 // =========================================
 // VOICE PARAMETERS: the Engine tab controls of the synth voice (audible in the plugin only).
 
-const SYNTH_KNOBS = ['synCutoff','synReso','synDrive','synFAmt','synFAtt','synFDec','synFSus','synAAtt','synACurve','synDrift','synADec','synASus','synRel','synLfoRate','synLfoDepth','synOsc3Level','synDetune','synPitch',
+const SYNTH_KNOBS = ['synCutoff','synReso','synDrive','synResTrim','synFAmt','synFAtt','synFDec','synFSus','synAAtt','synACurve','synDrift','synADec','synASus','synRel','synLfoRate','synLfoDepth','synOsc3Level','synDetune','synPitch',
   'synUniVoices','synUniDetune','synUniSpread','synPulseW','synPwmDepth','synPwmRate','synNoise','synOsc1Lvl','synOsc2Lvl','synFiltMode','synKeyTrack','synVelCut','synGlide','synSlide','synSync',
   'synL1Shape','synL1Sync','synL1Fade','synL1Pitch','synL1Amp','synL1Pwm','synL2On','synL2Rate','synL2Shape','synL2Sync','synL2Fade','synL2Cut','synL2Pitch','synL2Amp','synL2Pwm','synFRel','synNoiseType','synOsc3Oct','synWtSet','synOsc1Wt','synOsc2Wt','synF2Mode','synF2Hz','synF2Reso','synF2Follow','synF2Par','synL1On','synMono','synLegato','synGate',
   'synL1Trig','synL1Delay','synL1Smooth','synL1Phase','synL1Curve','synL2Trig','synL2Delay','synL2Smooth','synL2Phase','synL2Curve',
@@ -14,7 +14,9 @@ const SYNTH_KNOBS = ['synCutoff','synReso','synDrive','synFAmt','synFAtt','synFD
   'synRingMix','synRingHz','synRingFine','synRingFollow',
   'synOsc3Fine','synOsc3Wt',   // osc 3 fine tuning and wavetable morph; hidden controls until the row is shown
   'synOsc1Fine','synOsc1Oct','synOsc2Fine','synOsc2Oct',   // osc 1/2 fine tuning and octave range (D1)
-  'synOsc1Rect','synOsc2Rect','synOsc3Rectify'];            // rectify per oscillator (D2); osc 3 hidden until its row is shown
+  'synOsc1Rect','synOsc2Rect','synOsc3Rectify',            // rectify per oscillator (D2); osc 3 hidden until its row is shown
+  'synOsc1Sat','synOsc2Sat','synOsc3Sat',                  // saturation per oscillator (D5); osc 3 hidden until its row is shown
+  'synOsc3ModFilter'];                                     // osc 3 audio-rate filter modulation amount (D4); hidden until its row is shown
 
 function _fmtMs(v) { v = +v; return v >= 1000 ? String(+((v / 1000).toFixed(3))) + ' s' : v + ' ms'; }
 
@@ -22,6 +24,7 @@ const SYNTH_FMT = {
   synCutoff:   v => Math.round(v) + ' Hz',
   synReso:     v => (+v / 100).toFixed(2),
   synDrive:    v => (+v / 100).toFixed(2),
+  synResTrim:  v => v + '%',
   synFAmt:     v => '+' + v + ' ST',
   synFAtt:     _fmtMs,
   synFDec:     _fmtMs,
@@ -45,6 +48,10 @@ const SYNTH_FMT = {
   synOsc1Rect: v => v + '%',
   synOsc2Rect: v => v + '%',
   synOsc3Rectify: v => v + '%',
+  synOsc1Sat: v => v + '%',
+  synOsc2Sat: v => v + '%',
+  synOsc3Sat: v => v + '%',
+  synOsc3ModFilter: v => v + '%',
   synOsc1Lvl:  v => v + '%',
   synOsc2Lvl:  v => v + '%',
   synUniVoices: v => String(v),
@@ -116,9 +123,13 @@ function synthPayloadFromUI() {
     osc3Level: g('synOsc3Level') / 100,
     osc3WtPos: g('synOsc3Wt') / 100,
     osc3Uni: document.getElementById('synOsc3Uni').checked,
+    osc3LowMode: document.getElementById('synOsc3LowMode').checked,
+    osc3ModFilter: g('synOsc3ModFilter') / 100,
+    osc3ModTrack: document.getElementById('synOsc3ModTrack').checked,
     cutoffHz: g('synCutoff'),
     resonance: g('synReso') / 100,
     drive: g('synDrive') / 100,
+    resTrimAmt: g('synResTrim') / 100,
     fEnvAmtSemi: g('synFAmt'),
     fEnvAttackMs: g('synFAtt'),
     fEnvDecayMs: g('synFDec'),
@@ -139,6 +150,9 @@ function synthPayloadFromUI() {
     osc1Rectify: g('synOsc1Rect') / 100,
     osc2Rectify: g('synOsc2Rect') / 100,
     osc3Rectify: g('synOsc3Rectify') / 100,
+    osc1Sat: g('synOsc1Sat') / 100,
+    osc2Sat: g('synOsc2Sat') / 100,
+    osc3Sat: g('synOsc3Sat') / 100,
     pitchSemi: g('synPitch'),
     osc1Level: g('synOsc1Lvl') / 100,
     osc2Level: g('synOsc2Lvl') / 100,
@@ -247,7 +261,7 @@ let _hostSeen = null;      // control values the plugin knows
 const _hostEdited = {};    // id -> time of the last change made here
 
 function hostParamIds() {
-  return SYNTH_KNOBS.concat(FX_KNOBS, ['synOsc1', 'synOsc2', 'synOsc3On', 'synOsc3Wave'])
+  return SYNTH_KNOBS.concat(FX_KNOBS, ['synOsc1', 'synOsc2', 'synOsc3On', 'synOsc3Wave', 'synOsc3LowMode', 'synOsc3ModTrack'])
     .filter((id) => id !== 'synL1Curve' && id !== 'synL2Curve');   // the drawn LFO shapes are no single value
 }
 function _hostValue(el) { return el.type === 'checkbox' ? (el.checked ? 1 : 0) : +el.value; }
