@@ -55,6 +55,13 @@ struct SynthParams
   bool   osc3Uni = true;            // unison participation: true = detuned copies like osc 1/2; false = one single voice outside the voice loop
   double osc3WtPos = 0.0;           // kWavetable: morph position across the 5 frames (like osc1WtPos/osc2WtPos)
 
+  // --- Rectify je Oszillator (D2): asymmetrische Soft-Formung vor Level/Mix, 0..1,
+  // 0 = clean = heutiges Verhalten. Kurve kalibriert an den MMVA-Ankern aus D2.1
+  // (tools/d2_2_curve_fit.py); Clamp01 am Verwendungsort wie bei den Levels. ---
+  double osc1Rectify = 0.0;
+  double osc2Rectify = 0.0;
+  double osc3Rectify = 0.0;
+
   // --- Filter: 4-pole ladder lowpass (Moog-style) ---
   double cutoffHz = 950.0;          // base cutoff (bright sequences: raise, pads: lower)
   double resonance = 0.6;           // ladder resonance; self-oscillates above about 1.0

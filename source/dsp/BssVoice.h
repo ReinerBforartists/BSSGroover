@@ -15,6 +15,19 @@
 
 namespace bss {
 
+// D2.2 rectify curve constants (calibrated in tools/d2_2_curve_fit.py against the MMVA anchors of D2.1,
+// see tools/out/rectify_meas/D2_1_ERGEBNIS.md). Family: asymmetric soft clipper; positive side linear in r
+// from identity via the r=0.5 shape to the r=1 shape, negative side from identity at kRectA on.
+inline constexpr double kRectK5p = 0.540903;   // positive knee at r = 0.5 (oscillator units)
+inline constexpr double kRectC5p = 0.05;       // positive ceiling at r = 0.5 (clamped to knee+eps: hard knee)
+inline constexpr double kRectK1p = 0.317691;   // positive knee at r = 1
+inline constexpr double kRectC1p = 0.086966;   // positive ceiling at r = 1 (clamped to knee+eps: hard knee)
+inline constexpr double kRectKm1 = 0.15805;    // negative knee at r = 1
+inline constexpr double kRectD1 = 0.225625;    // negative soft width at r = 1
+inline constexpr double kRectA = 0.199594;     // negative side stays identity below this r
+inline constexpr double kRectQp = 1.380419;    // curvature of the positive schedule in r
+inline constexpr double kRectQn = 0.4;         // curvature of the negative onset in r
+
 // One note voice of the internal synth, a small virtual-analogue engine:
 //
 //   osc 1 + osc 2 + osc 3 + noise > ring modulator > drive > ladder VCF > filter 2 > amp envelope > out
@@ -152,6 +165,9 @@ public:
     mOsc1Lvl = Clamp01(p.osc1Level);
     mOsc2Lvl = Clamp01(p.osc2Level);
     mOsc3Lvl = Clamp01(p.osc3Level);
+    mRect1 = Clamp01(p.osc1Rectify);
+    mRect2 = Clamp01(p.osc2Rectify);
+    mRect3 = Clamp01(p.osc3Rectify);
     mDrive   = p.drive > 0.5 ? p.drive : 0.5;
     mResonance = p.resonance < 0.0 ? 0.0 : (p.resonance > 1.6 ? 1.6 : p.resonance);   // ~0..1 sings; >~1.2 self-osc
     mCutoff  = p.cutoffHz < 30.0 ? 30.0 : (p.cutoffHz > sr * 0.45 ? sr * 0.45 : p.cutoffHz);
@@ -320,21 +336,49 @@ private:
     return (TabRead(tab, ph) - TabRead(tab, p2)) / a;
   }
 
+  // D2.2 rectify curve, calibrated in tools/d2_2_curve_fit.py against the MMVA anchors of D2.1:
+  // asymmetric soft clipper - the positive half-cycle is compressed (darker, negative DC), the
+  // negative side stays sharp until r passes kRectA and is then compressed softly as well.
+  // At r = 0 the curve is the exact identity, so the pass-through stays bit-identical (K1).
+  // The knee/ceiling values are in oscillator units (band-limited saw peaks at ~1).
+  static double RectifyShape(double x, double r)
+  {
+    double kp, cp;
+    if (r <= 0.5) { const double u = r / 0.5; kp = kRectK5p * u + 1.2 * (1.0 - u); cp = kRectC5p * u + 3.0 * (1.0 - u); }
+    else
+    {
+      const double u = std::pow((r - 0.5) / 0.5, kRectQp);
+      kp = kRectK5p + (kRectK1p - kRectK5p) * u;
+      cp = kRectC5p + (kRectC1p - kRectC5p) * u;
+    }
+    if (cp < kp + 1e-3) cp = kp + 1e-3;
+    const double w = std::pow(std::max(0.0, (r - kRectA) / (1.0 - kRectA)), kRectQn);
+    const double km = 1.05 + (kRectKm1 - 1.05) * w;
+    const double cm = -(km + kRectD1 * w);
+    if (x >= kp) return kp + (cp - kp) * std::tanh((x - kp) / (cp - kp));
+    if (x <= -km) return -(km + (km - cm) * std::tanh((-km - x) / (km - cm)));
+    return x;
+  }
+
   // Oscillator reads: wavetable oscillators morph with the PWM modulation (pw - centre width).
+  // Rectify (D2) shapes the raw oscillator output before the level multiplication.
   double Osc1(double ph, double pw) const
   {
-    if (mW1Wt) return WtBank::Get().Read(mWtSet, mWtLvl1, mWt1Pos + (pw - mPulseW) * 2.0, ph);
-    return OscRead(*mTab1, ph, mW1Pulse, pw);
+    const double v = mW1Wt ? WtBank::Get().Read(mWtSet, mWtLvl1, mWt1Pos + (pw - mPulseW) * 2.0, ph)
+                           : OscRead(*mTab1, ph, mW1Pulse, pw);
+    return mRect1 > 0.0 ? RectifyShape(v, mRect1) : v;
   }
   double Osc2(double ph, double pw) const
   {
-    if (mW2Wt) return WtBank::Get().Read(mWtSet, mWtLvl2, mWt2Pos + (pw - mPulseW) * 2.0, ph);
-    return OscRead(*mTab2, ph, mW2Pulse, pw);
+    const double v = mW2Wt ? WtBank::Get().Read(mWtSet, mWtLvl2, mWt2Pos + (pw - mPulseW) * 2.0, ph)
+                           : OscRead(*mTab2, ph, mW2Pulse, pw);
+    return mRect2 > 0.0 ? RectifyShape(v, mRect2) : v;
   }
   double Osc3(double ph, double pw) const
   {
-    if (mW3Wt) return WtBank::Get().Read(mWtSet, mWtLvl3, mWt3Pos + (pw - mPulseW) * 2.0, ph);
-    return OscRead(*mTabOsc3, ph, mW3Pulse, pw);
+    const double v = mW3Wt ? WtBank::Get().Read(mWtSet, mWtLvl3, mWt3Pos + (pw - mPulseW) * 2.0, ph)
+                           : OscRead(*mTabOsc3, ph, mW3Pulse, pw);
+    return mRect3 > 0.0 ? RectifyShape(v, mRect3) : v;
   }
   double mKeyVelMulTmp(int midi, double velocity01, const SynthParams& p) const
   {
@@ -1148,6 +1192,7 @@ private:
     // levels and tone
     Ramp(mOsc1Lvl, Clamp01(p.osc1Level)); Ramp(mOsc2Lvl, Clamp01(p.osc2Level));
     Ramp(mOsc3Lvl, Clamp01(p.osc3Level));
+    Ramp(mRect1, Clamp01(p.osc1Rectify)); Ramp(mRect2, Clamp01(p.osc2Rectify)); Ramp(mRect3, Clamp01(p.osc3Rectify));
     Ramp(mNoiseLvl, Clamp01(p.noiseLevel) * 0.5);
     Ramp(mPulseW, p.pulseWidth < 0.05 ? 0.05 : (p.pulseWidth > 0.95 ? 0.95 : p.pulseWidth));
     Ramp(mPwmDepth, p.pwmDepth < 0.0 ? 0.0 : (p.pwmDepth > 0.45 ? 0.45 : p.pwmDepth));
@@ -1252,6 +1297,7 @@ private:
   int    mOsc3Oct = 0;
   double mOsc3FineCents = 0.0, mOsc3Ratio = 1.0;
   double mOsc1Lvl = 1.0, mOsc2Lvl = 1.0, mOsc3Lvl = 0.0;
+  double mRect1 = 0.0, mRect2 = 0.0, mRect3 = 0.0;   // rectify amount per oscillator (D2), 0 = clean
 
   double mDrive = 1.8;
   double mResonance = 0.6;   // Moog ladder resonance (sings 0..1; >~1.2 self-osc)

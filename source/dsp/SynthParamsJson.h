@@ -102,6 +102,9 @@ inline bool SynthParamsFromJson(const nlohmann::json& j, SynthParams& p)
   p.osc1WtPos       = num("osc1WtPos", p.osc1WtPos);
   p.osc2WtPos       = num("osc2WtPos", p.osc2WtPos);
   p.osc3WtPos       = num("osc3WtPos", p.osc3WtPos);
+  p.osc1Rectify     = num("osc1Rectify", p.osc1Rectify);   // Clamp01 at the point of use
+  p.osc2Rectify     = num("osc2Rectify", p.osc2Rectify);
+  p.osc3Rectify     = num("osc3Rectify", p.osc3Rectify);
   p.filter2Mode     = static_cast<int>(num("filter2Mode", p.filter2Mode));
   p.filter2Hz       = num("filter2Hz", p.filter2Hz);
   p.filter2Reso     = num("filter2Reso", p.filter2Reso);

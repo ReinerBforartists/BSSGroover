@@ -605,12 +605,14 @@
           <div class="ctrl t1"><div class="ctrl-label"><span class="lbl">Pitch</span><span class="val" id="synPitchVal">0 ST</span></div><input type="range" id="synPitch" min="-12" max="12" step="1" value="0"></div>
           <div class="ctrl" data-tooltip="Fine&#10;Fine tuning of oscillator 1 in cents (-50 to +50)."><div class="ctrl-label"><span class="lbl">Fine</span><span class="val" id="synOsc1FineVal">0 ct</span></div><input type="range" id="synOsc1Fine" min="-50" max="50" step="1" value="0"></div>
           <div class="ctrl" data-tooltip="Octave&#10;Octave shift of oscillator 1 (-2 to +2), relative to the note."><div class="ctrl-label"><span class="lbl">Octave</span><span class="val" id="synOsc1OctVal">0</span></div><input type="range" id="synOsc1Oct" min="-2" max="2" step="1" value="0"></div>
+          <div class="ctrl" data-tooltip="Rectify&#10;Asymmetric soft shaping of oscillator 1: the positive half-cycle is compressed, which darkens the sound (0 = clean, 100 = strongly shaped)."><div class="ctrl-label"><span class="lbl">Rectify</span><span class="val" id="synOsc1RectVal">0%</span></div><input type="range" id="synOsc1Rect" min="0" max="100" step="1" value="0"></div>
           <div class="ctrl ev-morph"><div class="ctrl-label"><span class="lbl">Morph</span><span class="val" id="synOsc1WtVal">0%</span></div><input type="range" id="synOsc1Wt" min="0" max="100" step="1" value="0"></div>
           <div class="ctrl"><div class="ctrl-label"><span class="lbl">Level</span><span class="val" id="synOsc1LvlVal">100%</span></div><input type="range" id="synOsc1Lvl" min="0" max="100" step="1" value="100"></div></div>
         <div class="ev-osc tall"><span class="ev-oscname">Osc 2</span><select id="synOsc2" class="ev-sel ev-wave"><option value="0">Sine</option><option value="1" selected>Saw</option><option value="2">Square</option><option value="3">Triangle</option><option value="4">Pulse (PWM)</option><option value="5">Wavetable</option></select>
           <div class="ctrl t1"><div class="ctrl-label"><span class="lbl">Detune</span><span class="val" id="synDetuneVal">+7 ct</span></div><input type="range" id="synDetune" min="-2400" max="2400" step="1" value="7"></div>
           <div class="ctrl" data-tooltip="Fine&#10;Fine tuning of oscillator 2 in cents (-50 to +50)."><div class="ctrl-label"><span class="lbl">Fine</span><span class="val" id="synOsc2FineVal">0 ct</span></div><input type="range" id="synOsc2Fine" min="-50" max="50" step="1" value="0"></div>
           <div class="ctrl" data-tooltip="Octave&#10;Octave shift of oscillator 2 (-2 to +2), relative to the note."><div class="ctrl-label"><span class="lbl">Octave</span><span class="val" id="synOsc2OctVal">0</span></div><input type="range" id="synOsc2Oct" min="-2" max="2" step="1" value="0"></div>
+          <div class="ctrl" data-tooltip="Rectify&#10;Asymmetric soft shaping of oscillator 2: the positive half-cycle is compressed, which darkens the sound (0 = clean, 100 = strongly shaped)."><div class="ctrl-label"><span class="lbl">Rectify</span><span class="val" id="synOsc2RectVal">0%</span></div><input type="range" id="synOsc2Rect" min="0" max="100" step="1" value="0"></div>
           <div class="ctrl ev-morph"><div class="ctrl-label"><span class="lbl">Morph</span><span class="val" id="synOsc2WtVal">0%</span></div><input type="range" id="synOsc2Wt" min="0" max="100" step="1" value="0"></div>
           <div class="ctrl"><div class="ctrl-label"><span class="lbl">Level</span><span class="val" id="synOsc2LvlVal">100%</span></div><input type="range" id="synOsc2Lvl" min="0" max="100" step="1" value="100"></div><label class="ev-switch ev-sync"><input type="checkbox" id="synSync"><span class="ev-switch-ui"></span><span>Sync</span></label></div>
         <div class="ev-osc "><span class="ev-oscname">Pulse</span><span class="ev-selspace"></span>
@@ -626,6 +628,7 @@
         <input type="range" id="synOsc3Level" min="0" max="100" step="1" value="0" hidden>
         <input type="range" id="synOsc3Fine" min="-50" max="50" step="1" value="0" hidden>
         <input type="range" id="synOsc3Wt" min="0" max="100" step="1" value="0" hidden>
+        <input type="range" id="synOsc3Rectify" min="0" max="100" step="1" value="0" hidden>
         <input type="checkbox" id="synOsc3Uni" checked hidden>
       </section>
       <section class="ev-card ev-voice ev-grow" style="--acc:#4CAF50"><h3>Voice</h3>
