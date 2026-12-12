@@ -22,7 +22,9 @@ inline double TailSeconds(double releaseMs, const FxParams& f, double bpm)
   if (f.delayOn && f.delayMix > 0.0)
   {
     const double beats = DelaySyncBeats(f.delaySyncDiv);
-    const double time = std::min(4.0, beats > 0.0 ? beats * 60.0 / std::max(1.0, bpm) : f.delayTimeMs * 0.001);
+    const double one = beats > 0.0 ? beats * 60.0 / std::max(1.0, bpm) : f.delayTimeMs * 0.001;
+    // the Moog delay goes to 12 s per side, the right one twice that
+    const double time = f.delayMoog ? std::min(12.0, one) * (f.delayDouble ? 2.0 : 1.0) : std::min(4.0, one);
     const double fb = std::min(0.95, std::max(0.0, f.delayFeedback));
     t += time * (1.0 + (fb > 0.001 ? floorLog / std::log(fb) : 0.0));
   }

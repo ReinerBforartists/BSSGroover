@@ -23,7 +23,8 @@ struct LfoCurve
 enum LfoTrig { kLfoFree = 0, kLfoRetrig = 1, kLfoEnvelope = 2 };
 
 // Waveforms for the band-limited wavetable oscillators.
-enum Wave { kSine = 0, kSaw = 1, kSquare = 2, kTriangle = 3, kPulse = 4, kWavetable = 5 };   // kPulse = variable pulse width (PWM), built from two saws
+enum Wave { kSine = 0, kSaw = 1, kSquare = 2, kTriangle = 3, kPulse = 4, kWavetable = 5, kPulse35 = 6, kPulse15 = 7 };   // kPulse = variable pulse width (PWM), built from two saws;
+// kPulse35 / kPulse15 = the two fixed pulses of the original: always the same level span as the square, not renormalised
 
 inline constexpr double kPi = 3.14159265358979323846;   // portable pi (M_PI is not guaranteed under MSVC)
 inline constexpr double kHeldNoteDurSec = 3600.0;       // keyboard notes: "held" = one hour of sustain until released
@@ -90,7 +91,11 @@ struct SynthParams
   // Mixer clipper before drive and filter: gain, then a hard clip with separate positive and negative limits, in
   // oscillator level units. A limit of 0 means no clip on that side; gain 1 with both limits 0 = bypassed.
   bool   clipDist = false;          // dist switch: clipGain and the two limits below take effect
-  bool   cutoffLimit = false;       // Moog filter: 24 dB stops at 13.1 kHz, 12 dB is a state variable filter, key track counts from MIDI 12
+  bool   cutoffLimit = false;       // Moog filter: the original's linear filter (both slopes), 24 dB up to 14.08 kHz, its key tracking
+  double moogVol = 5.0;             // master position 0..10 of the original: the Moog Filter takes its resonance level from it
+  bool   rectMoog = false;          // Rectify follows the "osc offset" of the original instead of the soft curve
+  bool   velMoog = false;           // velocity as on the original: loudness fixed, cutoff down by velToCutoffSemi towards 0
+  bool   glideMoog = false;         // glide as on the original: linear in pitch over glideMs, mono only, first note from note 9
   bool   envMoog = false;           // measured envelope shapes and VCA law instead of the classic envelopes
   double clipGain = 1.0;            // 0..5
   double clipHigh = 1.16;           // 0..2; used with clipDist

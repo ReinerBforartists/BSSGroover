@@ -62,9 +62,9 @@ inline bool SynthParamsFromJson(const nlohmann::json& j, SynthParams& p)
     if (j.contains(key) && j[key].is_number_integer()) return j[key].get<int>();
     return fallback;
   };
-  { int w = wave("osc1Wave", static_cast<int>(p.osc1Wave)); if (w >= 0 && w <= 5) p.osc1Wave = static_cast<Wave>(w); }
-  { int w = wave("osc2Wave", static_cast<int>(p.osc2Wave)); if (w >= 0 && w <= 5) p.osc2Wave = static_cast<Wave>(w); }
-  { int w = wave("osc3Wave", static_cast<int>(p.osc3Wave)); if (w >= 0 && w <= 5) p.osc3Wave = static_cast<Wave>(w); }
+  { int w = wave("osc1Wave", static_cast<int>(p.osc1Wave)); if (w >= 0 && w <= 7) p.osc1Wave = static_cast<Wave>(w); }
+  { int w = wave("osc2Wave", static_cast<int>(p.osc2Wave)); if (w >= 0 && w <= 7) p.osc2Wave = static_cast<Wave>(w); }
+  { int w = wave("osc3Wave", static_cast<int>(p.osc3Wave)); if (w >= 0 && w <= 7) p.osc3Wave = static_cast<Wave>(w); }
   if (j.contains("osc3On") && j["osc3On"].is_boolean()) p.osc3On = j["osc3On"].get<bool>();
   if (j.contains("osc3Uni") && j["osc3Uni"].is_boolean()) p.osc3Uni = j["osc3Uni"].get<bool>();
 
@@ -73,10 +73,14 @@ inline bool SynthParamsFromJson(const nlohmann::json& j, SynthParams& p)
   p.drive           = num("drive", p.drive);
   if (j.contains("clipDist") && j["clipDist"].is_boolean()) p.clipDist = j["clipDist"].get<bool>();
   if (j.contains("cutoffLimit") && j["cutoffLimit"].is_boolean()) p.cutoffLimit = j["cutoffLimit"].get<bool>();
+  if (j.contains("rectMoog") && j["rectMoog"].is_boolean()) p.rectMoog = j["rectMoog"].get<bool>();
+  if (j.contains("velMoog") && j["velMoog"].is_boolean()) p.velMoog = j["velMoog"].get<bool>();
+  if (j.contains("glideMoog") && j["glideMoog"].is_boolean()) p.glideMoog = j["glideMoog"].get<bool>();
   if (j.contains("osc1Invert") && j["osc1Invert"].is_boolean()) p.osc1Invert = j["osc1Invert"].get<bool>();
   if (j.contains("osc2Invert") && j["osc2Invert"].is_boolean()) p.osc2Invert = j["osc2Invert"].get<bool>();
   if (j.contains("osc3Invert") && j["osc3Invert"].is_boolean()) p.osc3Invert = j["osc3Invert"].get<bool>();
   if (j.contains("envMoog") && j["envMoog"].is_boolean()) p.envMoog = j["envMoog"].get<bool>();
+  p.moogVol         = num("moogVol", p.moogVol);
   p.clipGain        = num("clipGain", p.clipGain);
   p.clipHigh        = num("clipHigh", p.clipHigh);
   p.clipLow         = num("clipLow", p.clipLow);

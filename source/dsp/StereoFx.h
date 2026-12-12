@@ -31,6 +31,9 @@ inline double DelaySyncBeats(int div)
     case 5: return 1.0 / 3.0;    // 1/8 triplet
     case 6: return 0.25;         // 1/16
     case 7: return 1.5;          // dotted 1/4
+    case 8: return 4.0;          // 1/1
+    case 9: return 0.125;        // 1/32
+    case 10: return 0.0625;      // 1/64
     default: return 0.0;
   }
 }
@@ -116,7 +119,7 @@ public:
   {
     constexpr double kPi4 = 0.78539816339744830962;
     const double c = std::cos(8.0 * kPi4 * mPhase);
-    const double wl = mL.Read((1.6775 + 0.1153 * c) * 0.001 * mSr), wr = mR.Read((8.147 + 0.207 * c) * 0.001 * mSr);
+    const double wl = mL.Read((1.6776 + 0.1172 * c) * 0.001 * mSr), wr = mR.Read((8.1479 + 0.2095 * c) * 0.001 * mSr);
     mL.Write(x + kFeedback * wl); mR.Write(x + kFeedback * wr);
     mPhase += 2.0 / mSr; if (mPhase >= 1.0) mPhase -= 1.0;
     const double dry = std::cos(amount * kPi4), wet = kWet * std::sin(amount * kPi4);
@@ -125,8 +128,8 @@ public:
   }
 
 private:
-  static constexpr double kStart = 0.206;   // position of the sweep at the start, as in the original
-  static constexpr double kFeedback = 0.485, kWet = 0.973;
+  static constexpr double kStart = 0.2067;   // position of the sweep at the start, as in the original
+  static constexpr double kFeedback = 0.499, kWet = 0.997;
   double mSr = 44100.0, mPhase = kStart;
   FracLine mL, mR;
 };
@@ -161,7 +164,7 @@ public:
   }
 
 private:
-  static constexpr double kMaxSec = 5.0;
+  static constexpr double kMaxSec = 12.0;   // 4 beats at 20 BPM; the original has no limit at 5 s
   double mSr = 44100.0, mDl = 24000.0, mDr = 48000.0, mFb = 0.0, mLpK = 1.0, mLpL = 0.0, mLpR = 0.0;
   FracLine mL, mR;
 };
@@ -486,7 +489,8 @@ public:
     double el = cl, er = cr;
     if (delayMix > 0.0 && mP.delayMoog)
     {
-      double wl, wr; mMoogDelay.Process(0.5 * (cl + cr), wl, wr);
+      // as in the original: the delay is fed from before the chorus (its echoes are the same with the chorus on or off)
+      double wl, wr; mMoogDelay.Process(d, wl, wr);
       el = cl + wl * delayMix; er = cr + wr * delayMix;   // the direct signal stays, the mix is the first echo
     }
     else if (delayMix > 0.0)
@@ -554,12 +558,12 @@ private:
     mChorus.SetRate(mP.chorusRateHz); mChorus.SetDepthMs(mP.chorusDepthMs);
     const double beats = DelaySyncBeats(mP.delaySyncDiv);
     mEcho.SetTimeSec(beats > 0.0 ? beats * 60.0 / mBpm : mP.delayTimeMs / 1000.0);
-    mMoogDelay.Set(mP.delayTimeMs / 1000.0, mP.delayDouble, mP.delayFeedback, mP.delayToneHz);
+    mMoogDelay.Set(beats > 0.0 ? beats * 60.0 / mBpm : mP.delayTimeMs / 1000.0, mP.delayDouble, mP.delayFeedback, mP.delayToneHz);
     mEcho.SetFeedback(mP.delayFeedback); mEcho.SetPingPong(mP.delayPingPong); mEcho.SetDamp(mP.delayDamp);
     mDelayMix = Clamped01(mP.delayMix);
     mHall.SetSize(mP.revSize); mHall.SetDamping(mP.revDamp); mHall.SetWidth(mP.revWidth); mHall.SetPreDelayMs(mP.revPreDelayMs);
     mRevMix = Clamped01(mP.revMix);
-    mOutGainTarget = std::pow(10.0, (mP.outGainDb < -12.0 ? -12.0 : (mP.outGainDb > 30.0 ? 30.0 : mP.outGainDb)) / 20.0);
+    mOutGainTarget = std::pow(10.0, (mP.outGainDb < -30.0 ? -30.0 : (mP.outGainDb > 30.0 ? 30.0 : mP.outGainDb)) / 20.0);
     if (!mRunning) mOutGain = mOutGainTarget;
   }
 

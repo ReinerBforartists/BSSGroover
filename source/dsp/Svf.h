@@ -21,6 +21,14 @@ public:
     mK = 2.0 - 1.92 * (reso01 < 0.0 ? 0.0 : (reso01 > 1.0 ? 1.0 : reso01));   // 2 = no resonance ... 0.08 = ringing
     Update();
   }
+  // Damping given directly (2 = no resonance, towards 0 = undamped): the Moog filter's 12 dB position.
+  void SetDamping(double hz, double k)
+  {
+    const double mx = 0.499 * mSr;
+    mHz = hz < 10.0 ? 10.0 : (hz > mx ? mx : hz);
+    mK = k < 0.002 ? 0.002 : (k > 2.0 ? 2.0 : k);
+    Update();
+  }
   // mode: 1 lowpass, 2 bandpass (peak gain 1), 3 highpass, 4 notch
   double Process(double x, int mode)
   {
@@ -43,6 +51,39 @@ private:
     mA1 = 1.0 / (1.0 + g * (g + mK)); mA2 = g * mA1; mA3 = g * mA2;
   }
   double mSr = 44100.0, mHz = 1000.0, mK = 1.5, mA1 = 0.0, mA2 = 0.0, mA3 = 0.0, mIc1 = 0.0, mIc2 = 0.0;
+};
+
+// The Moog filter's 24 dB position: four equal one-pole lowpasses with feedback, linear and without a sample of delay
+// in the loop (TPT form). H(s) = 1 / ((1 + s)^4 + k); k = 4 is undamped. Measured on the original: no saturation.
+class LinearLadder
+{
+public:
+  void SetSampleRate(double sr) { mSr = sr > 0.0 ? sr : 44100.0; }
+  void Reset() { mZ1 = mZ2 = mZ3 = mZ4 = 0.0; }
+  void Set(double hz, double k)
+  {
+    const double mx = 0.45 * mSr;
+    const double f = hz < 10.0 ? 10.0 : (hz > mx ? mx : hz);
+    const double g = std::tan(3.14159265358979323846 * f / mSr);
+    mG = g / (1.0 + g);
+    mK = k;
+    const double g4 = mG * mG * mG * mG;
+    mNorm = 1.0 / (1.0 + mK * g4);
+  }
+  double Process(double x)
+  {
+    const double h = 1.0 - mG;
+    const double state = h * (mG * mG * mG * mZ1 + mG * mG * mZ2 + mG * mZ3 + mZ4);
+    const double out = (mG * mG * mG * mG * x + state) * mNorm;
+    double u = x - mK * out;
+    double v = (u - mZ1) * mG; u = v + mZ1; mZ1 = u + v;
+    v = (u - mZ2) * mG; u = v + mZ2; mZ2 = u + v;
+    v = (u - mZ3) * mG; u = v + mZ3; mZ3 = u + v;
+    v = (u - mZ4) * mG; u = v + mZ4; mZ4 = u + v;
+    return out;
+  }
+private:
+  double mSr = 44100.0, mG = 0.0, mK = 0.0, mNorm = 1.0, mZ1 = 0.0, mZ2 = 0.0, mZ3 = 0.0, mZ4 = 0.0;
 };
 
 } // namespace bss

@@ -174,8 +174,8 @@
     const gate = ad + (ad + r) * 0.3;
     return { gate, T: Math.max(1, (gate + r) * 1.12) };
   }
-  const envRise = (x) => (Math.exp(3.15 * x) - 1) / (Math.exp(3.15) - 1);
-  const envFall = (x) => (Math.exp(-3.15 * x) - Math.exp(-3.15)) / (1 - Math.exp(-3.15));
+  const envRise = (x) => (Math.exp(3.30 * x) - 1) / (Math.exp(3.30) - 1);
+  const envFall = (x) => (Math.exp(-3.30 * x) - Math.exp(-3.30)) / (1 - Math.exp(-3.30));
   const vcaGain = (v) => (Math.exp(3 * v) - 1) / (Math.exp(3) - 1);
   const vcaCv = (g) => Math.log(1 + g * (Math.exp(3) - 1)) / 3;
   function envShape(k, ax) {

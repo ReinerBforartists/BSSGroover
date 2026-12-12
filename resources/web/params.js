@@ -6,7 +6,7 @@
 // =========================================
 // VOICE PARAMETERS: the Engine tab controls of the synth voice (audible in the plugin only).
 
-const SYNTH_KNOBS = ['synClipGain','synClipHigh','synClipLow','synClipDist','synEnvMoog','synCutLimit','synCutoff','synReso','synDrive','synResTrim','synFAmt','synFAtt','synFDec','synFSus','synAAtt','synACurve','synDrift','synADec','synASus','synRel','synLfoRate','synLfoDepth','synOsc3Level','synDetune','synPitch',
+const SYNTH_KNOBS = ['synClipGain','synClipHigh','synClipLow','synClipDist','synEnvMoog','synCutLimit','synMoogVol','synGlideMoog','synVelMoog','synRectMoog','synCutoff','synReso','synDrive','synResTrim','synFAmt','synFAtt','synFDec','synFSus','synAAtt','synACurve','synDrift','synADec','synASus','synRel','synLfoRate','synLfoDepth','synOsc3Level','synDetune','synPitch',
   'synUniVoices','synUniDetune','synUniSpread','synPulseW','synPwmDepth','synPwmRate','synNoise','synOsc1Lvl','synOsc2Lvl','synFiltMode','synKeyTrack','synVelCut','synGlide','synSlide','synSync',
   'synL1Shape','synL1Sync','synL1Fade','synL1Pitch','synL1Amp','synL1Pwm','synL2On','synL2Rate','synL2Shape','synL2Sync','synL2Fade','synL2Cut','synL2Pitch','synL2Amp','synL2Pwm','synFRel','synNoiseType','synOsc3Oct','synWtSet','synOsc1Wt','synOsc2Wt','synF2Mode','synF2Hz','synF2Reso','synF2Follow','synF2Par','synL1On','synMono','synLegato','synGate',
   'synL1Trig','synL1Delay','synL1Smooth','synL1Phase','synL1Curve','synL2Trig','synL2Delay','synL2Smooth','synL2Phase','synL2Curve',
@@ -21,11 +21,12 @@ const SYNTH_KNOBS = ['synClipGain','synClipHigh','synClipLow','synClipDist','syn
 function _fmtMs(v) { v = +v; return v >= 1000 ? String(+((v / 1000).toFixed(3))) + ' s' : v + ' ms'; }
 
 const SYNTH_FMT = {
-  synCutoff:   v => Math.round(v) + ' Hz',
+  synCutoff:   v => (v < 100 ? Math.round(v * 10) / 10 : Math.round(v)) + ' Hz',
   synReso:     v => (+v / 100).toFixed(2),
   synDrive:    v => (+v / 100).toFixed(2),
   synResTrim:  v => v + '%',
   synClipGain: v => v + '%',
+  synMoogVol: v => Number(v).toFixed(2),
   synClipHigh: v => +v === 0 ? 'off' : v + '%',
   synClipLow:  v => +v === 0 ? 'off' : v + '%',
   synFAmt:     v => '+' + v + ' ST',
@@ -135,6 +136,10 @@ function synthPayloadFromUI() {
     clipDist: document.getElementById('synClipDist').checked,
     envMoog: document.getElementById('synEnvMoog').checked,
     cutoffLimit: document.getElementById('synCutLimit').checked,
+    glideMoog: document.getElementById('synGlideMoog').checked,
+    velMoog: document.getElementById('synVelMoog').checked,
+    rectMoog: document.getElementById('synRectMoog').checked,
+    moogVol: g('synMoogVol'),
     clipGain: g('synClipGain') / 100,
     clipHigh: g('synClipHigh') / 100,
     clipLow: g('synClipLow') / 100,
