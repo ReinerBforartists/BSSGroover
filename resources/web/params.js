@@ -6,7 +6,7 @@
 // =========================================
 // VOICE PARAMETERS: the Engine tab controls of the synth voice (audible in the plugin only).
 
-const SYNTH_KNOBS = ['synClipGain','synClipHigh','synClipLow','synClipOn','synClipDist','synEnvMoog','synCutLimit','synCutoff','synReso','synDrive','synResTrim','synFAmt','synFAtt','synFDec','synFSus','synAAtt','synACurve','synDrift','synADec','synASus','synRel','synLfoRate','synLfoDepth','synOsc3Level','synDetune','synPitch',
+const SYNTH_KNOBS = ['synClipGain','synClipHigh','synClipLow','synClipDist','synEnvMoog','synCutLimit','synCutoff','synReso','synDrive','synResTrim','synFAmt','synFAtt','synFDec','synFSus','synAAtt','synACurve','synDrift','synADec','synASus','synRel','synLfoRate','synLfoDepth','synOsc3Level','synDetune','synPitch',
   'synUniVoices','synUniDetune','synUniSpread','synPulseW','synPwmDepth','synPwmRate','synNoise','synOsc1Lvl','synOsc2Lvl','synFiltMode','synKeyTrack','synVelCut','synGlide','synSlide','synSync',
   'synL1Shape','synL1Sync','synL1Fade','synL1Pitch','synL1Amp','synL1Pwm','synL2On','synL2Rate','synL2Shape','synL2Sync','synL2Fade','synL2Cut','synL2Pitch','synL2Amp','synL2Pwm','synFRel','synNoiseType','synOsc3Oct','synWtSet','synOsc1Wt','synOsc2Wt','synF2Mode','synF2Hz','synF2Reso','synF2Follow','synF2Par','synL1On','synMono','synLegato','synGate',
   'synL1Trig','synL1Delay','synL1Smooth','synL1Phase','synL1Curve','synL2Trig','synL2Delay','synL2Smooth','synL2Phase','synL2Curve',
@@ -132,7 +132,6 @@ function synthPayloadFromUI() {
     cutoffHz: g('synCutoff'),
     resonance: g('synReso') / 100,
     drive: g('synDrive') / 100,
-    clipOn: document.getElementById('synClipOn').checked,
     clipDist: document.getElementById('synClipDist').checked,
     envMoog: document.getElementById('synEnvMoog').checked,
     cutoffLimit: document.getElementById('synCutLimit').checked,

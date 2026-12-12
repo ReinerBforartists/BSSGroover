@@ -71,7 +71,6 @@ inline bool SynthParamsFromJson(const nlohmann::json& j, SynthParams& p)
   p.cutoffHz        = num("cutoffHz", p.cutoffHz);
   p.resonance       = num("resonance", p.resonance);
   p.drive           = num("drive", p.drive);
-  if (j.contains("clipOn") && j["clipOn"].is_boolean()) p.clipOn = j["clipOn"].get<bool>();
   if (j.contains("clipDist") && j["clipDist"].is_boolean()) p.clipDist = j["clipDist"].get<bool>();
   if (j.contains("cutoffLimit") && j["cutoffLimit"].is_boolean()) p.cutoffLimit = j["cutoffLimit"].get<bool>();
   if (j.contains("envMoog") && j["envMoog"].is_boolean()) p.envMoog = j["envMoog"].get<bool>();

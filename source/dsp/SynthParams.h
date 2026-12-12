@@ -84,13 +84,12 @@ struct SynthParams
   double drive = 1.8;               // input drive into the ladder's tanh stages (warmth); 1.0 = clean
   // Mixer clipper before drive and filter: gain, then a hard clip with separate positive and negative limits, in
   // oscillator level units. A limit of 0 means no clip on that side; gain 1 with both limits 0 = bypassed.
-  bool   clipOn = false;            // mixer clipper of the original path (fixed limits)
   bool   clipDist = false;          // dist switch: clipGain and the two limits below take effect
-  bool   cutoffLimit = false;       // the filter stops at 13.7 kHz like the original
+  bool   cutoffLimit = false;       // Moog filter: 24 dB stops at 13.1 kHz, 12 dB is a state variable filter, key track counts from MIDI 12
   bool   envMoog = false;           // measured envelope shapes and VCA law instead of the classic envelopes
   double clipGain = 1.0;            // 0..5
-  double clipHigh = 0.44;           // 0..2; used with clipDist
-  double clipLow = 1.05;            // 0..2; used with clipDist
+  double clipHigh = 1.16;           // 0..2; used with clipDist
+  double clipLow = 1.16;             // 0..2; used with clipDist
   double resTrimAmt = 1.0;          // scale of the ladder input trim with rising resonance (D5, OQ7);
                                     // 1 = today's curve, 0 = no trim: more saturation and growl under high
                                     // resonance. Clamp01 at the point of use.

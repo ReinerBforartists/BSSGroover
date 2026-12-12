@@ -38,9 +38,12 @@ inline constexpr double kSatKMax = 3.0;   // full amount = the FX distortion sof
 // The filter envelope uses the value directly (linear in octaves); the amplifier sends it through an exponential
 // VCA law, Vca(v) = (e^(k v) - 1) / (e^k - 1).
 inline constexpr double kEnvShapeA = 3.15;
-inline constexpr double kMoogCutoffMaxHz = 13700.0;
+// Moog filter (switchable), measured: fully open it matches this ladder at 13.1 kHz, and its keyboard control counts
+// from MIDI 12 instead of middle C.
+inline constexpr double kMoogCutoffMaxHz = 13100.0;
+inline constexpr int kMoogTrackPivot = 12;
+inline constexpr double kMoogOsc3Start = 0.0;
 inline constexpr double kOsc3LowHz = 3.4375;   // osc 3 in low mode at octave 0 (440 / 128 Hz)
-inline constexpr double kMixerHigh = 0.44, kMixerLow = 1.05;   // fixed limits of the original mixer (oscillator units)
 inline constexpr double kVcaK = 3.0;
 // The curves are read from tables (built once at load): no exp or log per sample.
 struct EnvTable
@@ -68,7 +71,7 @@ inline double VcaCv(double gain) { return kVcaInv(gain); }
 
 // One note voice of the internal synth, a small virtual-analogue engine:
 //
-//   osc 1 + osc 2 + osc 3 + noise > ring modulator > drive > ladder VCF > filter 2 > amp envelope > out
+//   osc 1 + osc 2 + osc 3 + noise > ring modulator > drive > ladder VCF > filter 2 > amp envelope > (output clip) > out
 //
 // The cutoff follows the filter envelope, the LFOs, the key and the velocity. The oscillators read band-limited
 // wavetables (only harmonics below Nyquist), so bright settings do not alias.
@@ -215,7 +218,7 @@ public:
     mOsc3LowMode = p.osc3LowMode;
     mOsc3ModTrack = p.osc3ModTrack;
     mOsc3ModCents = Clamp01(p.osc3ModFilter) * kOsc3ModMaxCents;
-    mModPhase = 0.0;
+    mModPhase = p.cutoffLimit ? kMoogOsc3Start : 0.0;
     mPwCur = mPulseW;
     UpdateModInc();
     mDrive   = p.drive > 0.5 ? p.drive : 0.5;
@@ -230,6 +233,7 @@ public:
     const double vel = velocity01 < 0.0 ? 0.0 : (velocity01 > 1.0 ? 1.0 : velocity01);
     const double vol = masterVol < 0.0 ? 0.0 : (masterVol > 1.0 ? 1.0 : masterVol);
     mPeak = 0.25 * vel * vol;   // headroom for the polyphonic mix
+    mClipRef = 0.208 * vol;     // one oscillator at full level and full envelope, the unit of the output limits
 
     // --- Envelope breakpoints (sample indices). The note EVENT lasts mDurSamples; the release
     // tail (mRelTailN) plays BEYOND it, so a held pad keeps sounding after note-off. ---
@@ -268,6 +272,7 @@ public:
     mSamplesSinceTrigger = 0;
     mCtlTick = 0;
     mChokeLeft = -1;
+    if (!mPrimed && p.cutoffLimit) mOsc3Phase = kMoogOsc3Start;   // measured: osc 3 starts half a period apart
     mPrimed = true;
     mLfoRunsIdle = p.mono;
     mDetuneCents = p.osc2DetuneCents;
@@ -448,7 +453,7 @@ private:
   double mKeyVelMulTmp(int midi, double velocity01, const SynthParams& p) const
   {
     double m = 1.0;
-    if (p.keyTrack > 0.0) m *= Pow2(ClampTrack(p.keyTrack) * (midi - 60) / 12.0);
+    if (p.keyTrack > 0.0) m *= Pow2(ClampTrack(p.keyTrack) * (midi - TrackPivot(p.cutoffLimit)) / 12.0);
     if (p.velToCutoffSemi != 0.0) m *= Pow2(p.velToCutoffSemi * (velocity01 - 0.79) / 12.0);
     return m;
   }
@@ -549,6 +554,7 @@ private:
     mF2Hz = p.filter2Hz < 30.0 ? 30.0 : (p.filter2Hz > 16000.0 ? 16000.0 : p.filter2Hz);
     mF2Reso = Clamp01(p.filter2Reso); mF2Follow = Clamp01(p.filter2Follow);
     mSvfL.SetSampleRate(sr); mSvfR.SetSampleRate(sr); if (!keepFilter) { mSvfL.Reset(); mSvfR.Reset(); }
+    mMoog12L.SetSampleRate(sr); mMoog12R.SetSampleRate(sr); if (!keepFilter) { mMoog12L.Reset(); mMoog12R.Reset(); }
     mSvfL.Set(mF2Hz * mKeyVelMulTmp(midi, velocity01, p), mF2Reso); mSvfR.Set(mF2Hz * mKeyVelMulTmp(midi, velocity01, p), mF2Reso);
     mPulseW = p.pulseWidth < 0.05 ? 0.05 : (p.pulseWidth > 0.95 ? 0.95 : p.pulseWidth);
     mPwmDepth = p.pwmDepth < 0.0 ? 0.0 : (p.pwmDepth > 0.45 ? 0.45 : p.pwmDepth);
@@ -562,7 +568,7 @@ private:
     mFilter.SetWideMode(mFilterMode == 4);
     mFilterR.SetWideMode(mFilterMode == 4);
     mKeyVelMul = 1.0;
-    if (p.keyTrack > 0.0) mKeyVelMul *= Pow2(ClampTrack(p.keyTrack) * (midi - 60) / 12.0);
+    if (p.keyTrack > 0.0) mKeyVelMul *= Pow2(ClampTrack(p.keyTrack) * (midi - TrackPivot(p.cutoffLimit)) / 12.0);
     if (p.velToCutoffSemi != 0.0) mKeyVelMul *= Pow2(p.velToCutoffSemi * (velocity01 - 0.79) / 12.0);
     // glide
     mGliding = false;
@@ -656,11 +662,13 @@ private:
         const double maxCutoff = MaxCutoff();
         if (cutoff > maxCutoff) cutoff = maxCutoff;
         mCtlCutoff = cutoff;
+        if (mCutLimit && mFilterMode == 1) { mMoog12L.Set(cutoff, mResNow); if (stereo) mMoog12R.Set(cutoff, mResNow); }
         mFilter.SetCutoffHz(cutoff);
         if (stereo) mFilterR.SetCutoffHz(cutoff);
         if (mF2Mode != 0)
         {
           double f2 = mF2Hz * mKeyVelMul;
+          if (mCutLimit && mKeyTrackNow > 0.0) f2 *= std::exp2(mKeyTrackNow * (kMoogTrackPivot - 60) / 12.0);   // filter 2 keeps its pivot
           if (mHasDest && mMod[kDestF2Cut] != 0.0) f2 *= std::exp2(4.0 * mMod[kDestF2Cut]);
           if (mF2Follow > 0.0 && baseCut > 0.0) f2 *= std::pow(cutoff / baseCut, mF2Follow);
           const double q2 = mHasDest ? Clamp01(mF2Reso + mMod[kDestF2Reso]) : mF2Reso;
@@ -673,7 +681,9 @@ private:
       // keyboard. Otherwise tracking on: a clone of the single-voice osc 3; off: fixed pitch.
       if (mOsc3ModCents != 0.0 && mTabOsc3 != nullptr)
       {
-        const double m = Osc3(mModPhase, mPwCur);
+        // the modulator IS osc 3: while the oscillator itself runs, its phase is used, so tone and modulation stay locked
+        const bool locked = mOsc3On && !mOsc3LowMode && mOsc3ModTrack && !(mUni > 1 && mOsc3Uni);
+        const double m = Osc3(locked ? mOsc3Phase : mModPhase, mPwCur);
         const double inc = mOsc3LowMode ? mOsc3Ratio * kOsc3LowHz / mSampleRate
                                         : (mOsc3ModTrack ? mOsc3Inc * mPitchFactor * mDriftMul3 : mModInc);
         mModPhase = Frac(mModPhase + inc);
@@ -682,6 +692,7 @@ private:
         c = c < 30.0 ? 30.0 : (c > maxC ? maxC : c);
         mFilter.SetCutoffHz(c);
         if (stereo) mFilterR.SetCutoffHz(c);
+        if (mCutLimit && mFilterMode == 1) { mMoog12L.Set(c, mResNow); if (stereo) mMoog12R.Set(c, mResNow); }
       }
 
       if (mGliding) StepGlide();
@@ -758,13 +769,6 @@ private:
         xL *= g; xR *= g;
       }
 
-      // --- Mixer clipper (before drive and filter) ---
-      if (mClipGain != 1.0 || mClipHigh > 0.0 || mClipLow > 0.0)
-      {
-        xL = ClipADAA(xL * mClipGain, mClipX1L);
-        xR = stereo ? ClipADAA(xR * mClipGain, mClipX1R) : xL;
-      }
-
       // --- Drive + ladder filter (mode taps for LP12 / BP / HP; wide mode reads the normal output like LP24) ---
       const double cutTarget = mLiveCutoff.load(std::memory_order_relaxed);
       if (mCutNow != cutTarget) { mCutNow += (cutTarget - mCutNow) * kCutK; if (std::fabs(cutTarget - mCutNow) < 0.5) mCutNow = cutTarget; }
@@ -800,12 +804,16 @@ private:
       const double rInv = 1.0 / rTrim;
       double yL = mFilter.ProcessSample(rTrim * drive * xL) * rInv;
       if (mFilterMode == 1 || mFilterMode == 2 || mFilterMode == 3) yL = mFilter.Tap(mFilterMode, drive * xL) * rInv;
+      // Moog filter, 12 dB position: a state variable filter, as in the original (resonance rises evenly at every cutoff)
+      const bool moog12 = mCutLimit && mFilterMode == 1;
+      if (moog12) yL = mMoog12L.Process(drive * xL, 1);
       double yR = yL;
       if (stereo)
       {
         mFilterR.SetResonance(resLive);
         yR = mFilterR.ProcessSample(rTrim * drive * xR) * rInv;
         if (mFilterMode == 1 || mFilterMode == 2 || mFilterMode == 3) yR = mFilterR.Tap(mFilterMode, drive * xR) * rInv;
+        if (moog12) yR = mMoog12R.Process(drive * xR, 1);
       }
       if (mF2Mode != 0)
       {
@@ -819,8 +827,16 @@ private:
       a *= ampMul;
       if (mSwapLeft > 0) a *= StepSwap();
       if (mChokeLeft > 0) a *= (double)--mChokeLeft / (double)mChokeLen;
-      if (R) { *L++ += yL * a; *R++ += yR * a; }
-      else   { *L++ += (stereo ? 0.5 * (yL + yR) : yL) * a; }
+      double oL = yL * a, oR = yR * a;
+      // --- Output stage of the original (switchable): behind filter and amplifier, gain and a hard clip ---
+      if (mClipGain != 1.0 || mClipHigh > 0.0 || mClipLow > 0.0)
+      {
+        const double hi = mClipHigh > 0.0 ? mClipHigh * mClipRef : 1.0e9, lo = mClipLow > 0.0 ? -mClipLow * mClipRef : -1.0e9;
+        oL = ClipADAA(oL * mClipGain, mClipX1L, hi, lo);
+        oR = stereo ? ClipADAA(oR * mClipGain, mClipX1R, hi, lo) : oL;
+      }
+      if (R) { *L++ += oL; *R++ += oR; }
+      else   { *L++ += stereo ? 0.5 * (oL + oR) : oL; }
       ++mSamplesSinceTrigger;
       if (mChokeLeft == 0) mTotalSamples = mSamplesSinceTrigger;   // faded out: the voice is free
     }
@@ -1031,25 +1047,24 @@ public:
     const double p = x * 1024.0; const int i = static_cast<int>(p); const double f = p - i;
     return tab[i] + (tab[i + 1] - tab[i]) * f;
   }
-  // The original filter stops opening near 13.7 kHz (switchable); otherwise the limit of the model itself.
-  double MaxCutoff() const { const double m = mSampleRate * 0.45; return mCutLimit && kMoogCutoffMaxHz < m ? kMoogCutoffMaxHz : m; }
+  static int TrackPivot(bool moog) { return moog ? kMoogTrackPivot : 60; }
+  // Moog filter: the measured upper end; otherwise the limit of the model itself.
+  double MaxCutoff() const { const double m = mSampleRate * 0.45; return mCutLimit && mFilterMode == 0 && kMoogCutoffMaxHz < m ? kMoogCutoffMaxHz : m; }
   static double ClampTrack(double v) { return v < 0.0 ? 0.0 : (v > 2.0 ? 2.0 : v); }
-  // Original switching (measured): the mixer limits its sum even with dist off, with fixed limits; dist on adds the
-  // gain and makes both limits adjustable. Both switches off = no stage at all.
+  // The original limits only with its dist switch on (measured); off means no stage at all.
   static double ClipLimitOf(double v) { return v <= 0.0 ? 0.0 : (v > 2.0 ? 2.0 : v); }
   static double ClipGainOf(const SynthParams& p) { return !p.clipDist ? 1.0 : (p.clipGain < 0.0 ? 0.0 : (p.clipGain > 5.0 ? 5.0 : p.clipGain)); }
-  static double ClipHighOf(const SynthParams& p) { return p.clipDist ? ClipLimitOf(p.clipHigh) : (p.clipOn ? kMixerHigh : 0.0); }
-  static double ClipLowOf(const SynthParams& p) { return p.clipDist ? ClipLimitOf(p.clipLow) : (p.clipOn ? kMixerLow : 0.0); }
+  static double ClipHighOf(const SynthParams& p) { return p.clipDist ? ClipLimitOf(p.clipHigh) : 0.0; }
+  static double ClipLowOf(const SynthParams& p) { return p.clipDist ? ClipLimitOf(p.clipLow) : 0.0; }
 
-  // Hard clip with first-order antiderivative antialiasing: the output is the mean of the clip curve between the
-  // previous and the current input sample.
-  double ClipADAA(double x, double& x1) const
+  // Hard clip with first-order antiderivative antialiasing of the part that is cut off.
+  static double ClipADAA(double x, double& x1, double hi, double lo)
   {
-    const double hi = mClipHigh > 0.0 ? mClipHigh : 1.0e9, lo = mClipLow > 0.0 ? -mClipLow : -1.0e9;
     const auto clip = [hi, lo](double v) { return v > hi ? hi : (v < lo ? lo : v); };
     const auto area = [hi, lo](double v) { return v > hi ? hi * v - 0.5 * hi * hi : (v < lo ? lo * v - 0.5 * lo * lo : 0.5 * v * v); };
     const double d = x - x1;
-    const double y = std::fabs(d) > 1.0e-6 ? (area(x) - area(x1)) / d : clip(0.5 * (x + x1));
+    // Only the clipped part is smoothed: below the limits the signal passes unchanged (no low-pass, no delay).
+    const double y = std::fabs(d) > 1.0e-6 ? x + (area(x) - area(x1)) / d - 0.5 * (x + x1) : clip(x);
     x1 = x;
     return y;
   }
@@ -1320,7 +1335,7 @@ private:
   void Derive()
   {
     mKeyVelMul = mDriftScatter;
-    if (mKeyTrackNow > 0.0) mKeyVelMul *= Pow2(mKeyTrackNow * (mNoteMidi - 60) / 12.0);
+    if (mKeyTrackNow > 0.0) mKeyVelMul *= Pow2(mKeyTrackNow * (mNoteMidi - TrackPivot(mCutLimit)) / 12.0);
     if (mVelCutNow != 0.0) mKeyVelMul *= Pow2(mVelCutNow * (mVelocity - 0.79) / 12.0);
     const double ratio = std::pow(2.0, (double)mOsc2Oct + mOsc2FineCents / 1200.0 + mDetuneCents / 1200.0);
     if (ratio != mOsc2Ratio)
@@ -1486,6 +1501,7 @@ private:
   double mTrimRes = -1.0, mTrimVal = 1.0;   // cache of the resonance input trim (see ProcessStereo / Process)
   bool mOsc3Run = false;
   bool mEnvMoog = false, mCutLimit = false;
+  double mClipRef = 0.208;
   double mCtlCutoff = 950.0, mPitchFactor = 1.0;
   double mClipGain = 1.0, mClipHigh = 0.0, mClipLow = 0.0, mClipX1L = 0.0, mClipX1R = 0.0;   // mixer clipper
   double mTrimAmt = 1.0, mTrimAmtCache = -1.0;   // D5/OQ7: scale of that trim; both are the cache key
@@ -1550,7 +1566,7 @@ private:
   bool   mW1Wt = false, mW2Wt = false, mW3Wt = false, mF2Parallel = false;
   int    mWtSet = 0, mWtLvl1 = 0, mWtLvl2 = 0, mWtLvl3 = 0, mF2Mode = 0;
   double mWt1Pos = 0.0, mWt2Pos = 0.0, mWt3Pos = 0.0, mF2Hz = 1200.0, mF2Reso = 0.3, mF2Follow = 0.0;
-  Svf    mSvfL, mSvfR;
+  Svf    mSvfL, mSvfR, mMoog12L, mMoog12R;
   double mPulseW = 0.5, mPwmDepth = 0.0, mPwmInc = 0.0, mPwmPhase = 0.0;
   double mNoiseLvl = 0.0; unsigned mNoiseState = 0x9E3779B9u;
   int mNoiseType = 0; double mPink[2][7] = {}, mBrown[2] = {}, mCrackle[2] = {};
