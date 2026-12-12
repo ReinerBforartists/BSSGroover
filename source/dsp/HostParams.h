@@ -68,7 +68,7 @@ inline constexpr HostParam kHostParams[] = {
   { "synFDec", "Filter Env Decay", HostKind::Knob, 50, 12000, 50, 2500, true },
   { "synFSus", "Filter Env Sustain", HostKind::Knob, 0, 100, 1, 30, false },
   { "synFRel", "Filter Env Release", HostKind::Knob, 0, 8000, 1, 0, true },
-  { "synFAmt", "Filter Env Amount", HostKind::Knob, 0, 60, 1, 12, false },
+  { "synFAmt", "Filter Env Amount", HostKind::Knob, 0, 120, 1, 12, false },
   { "synL1On", "LFO 1 On", HostKind::Switch, 0, 1, 1, 1, false },
   { "synL1Shape", "LFO 1 Shape", HostKind::Choice, 0, 4, 1, 0, false },
   { "synL1Trig", "LFO 1 Trigger", HostKind::Choice, 0, 2, 1, 0, false },
@@ -131,7 +131,7 @@ inline constexpr HostParam kHostParams[] = {
   { "fxFlFb", "Flanger Feedback", HostKind::Knob, 0, 90, 1, 50, false },
   { "fxDelayOn", "Echo On", HostKind::Switch, 0, 1, 1, 1, false },
   { "fxDelaySync", "Echo Sync", HostKind::Choice, 0, 7, 1, 0, false },
-  { "fxDelayTime", "Echo Time", HostKind::Knob, 10, 3000, 10, 350, true },
+  { "fxDelayTime", "Echo Time", HostKind::Knob, 10, 5000, 1, 350, true },
   { "fxDelayFb", "Echo Feedback", HostKind::Knob, 0, 95, 1, 45, false },
   { "fxDelayMix", "Echo Mix", HostKind::Knob, 0, 100, 1, 25, false },
   { "fxDelayPP", "Echo Ping-Pong", HostKind::Knob, 0, 100, 1, 0, false },
@@ -163,9 +163,16 @@ inline constexpr HostParam kHostParams[] = {
   { "synClipLow", "VCF Clip Minus", HostKind::Knob, 0, 200, 1, 116, false },
   { "synClipDist", "Out Dist", HostKind::Switch, 0, 1, 1, 0, false },
   { "synEnvMoog", "Moog Envelopes", HostKind::Switch, 0, 1, 1, 0, false },
+  { "synOsc1Inv", "Osc 1 Invert", HostKind::Switch, 0, 1, 1, 0, false },
+  { "synOsc2Inv", "Osc 2 Invert", HostKind::Switch, 0, 1, 1, 0, false },
+  { "synOsc3Inv", "Osc 3 Invert", HostKind::Switch, 0, 1, 1, 0, false },
+  { "fxChorusMoog", "Chorus Moog", HostKind::Switch, 0, 1, 1, 0, false },
+  { "fxDelayMoog", "Echo Moog", HostKind::Switch, 0, 1, 1, 0, false },
+  { "fxDelayDouble", "Echo Right Double", HostKind::Switch, 0, 1, 1, 0, false },
+  { "fxDelayTone", "Echo Tone", HostKind::Knob, 200, 20000, 10, 20000, true },
   { "synCutLimit", "VCF Moog Filter", HostKind::Switch, 0, 1, 1, 0, false },
 };
-inline constexpr int kNumHostParams = 140;
+inline constexpr int kNumHostParams = 147;
 inline constexpr int kHostGate = 39;
 
 inline constexpr HostChoice kHostChoices[] = {
@@ -451,7 +458,14 @@ inline void ApplyHostParam(int i, double v, SynthParams& s, FxParams& f)
     case 136: s.clipLow = v / 100.0; break;
     case 137: s.clipDist = v > 0.5; break;
     case 138: s.envMoog = v > 0.5; break;
-    case 139: s.cutoffLimit = v > 0.5; break;
+    case 139: s.osc1Invert = v > 0.5; break;
+    case 140: s.osc2Invert = v > 0.5; break;
+    case 141: s.osc3Invert = v > 0.5; break;
+    case 142: f.chorusMoog = v > 0.5; break;
+    case 143: f.delayMoog = v > 0.5; break;
+    case 144: f.delayDouble = v > 0.5; break;
+    case 145: f.delayToneHz = v; break;
+    case 146: s.cutoffLimit = v > 0.5; break;
     default: break;
   }
 }
@@ -599,7 +613,14 @@ inline double HostParamFrom(int i, const SynthParams& s, const FxParams& f)
     case 136: return s.clipLow * 100.0;
     case 137: return s.clipDist ? 1.0 : 0.0;
     case 138: return s.envMoog ? 1.0 : 0.0;
-    case 139: return s.cutoffLimit ? 1.0 : 0.0;
+    case 139: return s.osc1Invert ? 1.0 : 0.0;
+    case 140: return s.osc2Invert ? 1.0 : 0.0;
+    case 141: return s.osc3Invert ? 1.0 : 0.0;
+    case 142: return f.chorusMoog ? 1.0 : 0.0;
+    case 143: return f.delayMoog ? 1.0 : 0.0;
+    case 144: return f.delayDouble ? 1.0 : 0.0;
+    case 145: return f.delayToneHz;
+    case 146: return s.cutoffLimit ? 1.0 : 0.0;
     default: return kHostParams[i].def;
   }
 }

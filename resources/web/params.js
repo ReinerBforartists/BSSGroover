@@ -14,7 +14,7 @@ const SYNTH_KNOBS = ['synClipGain','synClipHigh','synClipLow','synClipDist','syn
   'synRingMix','synRingHz','synRingFine','synRingFollow',
   'synOsc3Fine','synOsc3Wt',   // osc 3 fine tuning and wavetable morph; hidden controls until the row is shown
   'synOsc1Fine','synOsc1Oct','synOsc2Fine','synOsc2Oct',   // osc 1/2 fine tuning and octave range (D1)
-  'synOsc1Rect','synOsc2Rect','synOsc3Rectify',            // rectify per oscillator (D2); osc 3 hidden until its row is shown
+  'synOsc1Rect','synOsc2Rect','synOsc3Rectify','synOsc1Inv','synOsc2Inv','synOsc3Inv',            // rectify per oscillator (D2); osc 3 hidden until its row is shown
   'synOsc1Sat','synOsc2Sat','synOsc3Sat',                  // saturation per oscillator (D5); osc 3 hidden until its row is shown
   'synOsc3ModFilter'];                                     // osc 3 audio-rate filter modulation amount (D4); hidden until its row is shown
 
@@ -156,6 +156,9 @@ function synthPayloadFromUI() {
     osc1Octave: g('synOsc1Oct'),
     osc2FineCents: g('synOsc2Fine'),
     osc2Octave: g('synOsc2Oct'),
+    osc1Invert: document.getElementById('synOsc1Inv').checked,
+    osc2Invert: document.getElementById('synOsc2Inv').checked,
+    osc3Invert: document.getElementById('synOsc3Inv').checked,
     osc1Rectify: g('synOsc1Rect') / 100,
     osc2Rectify: g('synOsc2Rect') / 100,
     osc3Rectify: g('synOsc3Rectify') / 100,
@@ -347,7 +350,7 @@ if (typeof document !== 'undefined' && document.addEventListener) {
 const FX_KNOBS = ['fxDist','fxDelayTime','fxDelayFb','fxDelayMix','fxRevSize','fxRevDamp','fxRevMix',
   'fxChorusMix','fxChorusRate','fxChorusDepth','fxDelaySync','fxDelayPP','fxDelayDamp','fxRevPre','fxRevWidth',
   'fxDistType','fxPhMix','fxPhRate','fxPhDepth','fxPhFb','fxFlMix','fxFlRate','fxFlDepth','fxFlFb',
-  'fxDistOn','fxChorusOn','fxPhOn','fxFlOn','fxDelayOn','fxRevOn','fxLevel'];
+  'fxDistOn','fxChorusOn','fxChorusMoog','fxDelayMoog','fxDelayDouble','fxDelayTone','fxPhOn','fxFlOn','fxDelayOn','fxRevOn','fxLevel'];
 
 const FX_FMT = {
   fxDist:      v => v + '%',
@@ -363,6 +366,7 @@ const FX_FMT = {
   fxChorusDepth: v => (v / 10).toFixed(1) + ' ms',
   fxDelayPP:   v => v + '%',
   fxDelayDamp: v => v + '%',
+  fxDelayTone: v => Math.round(v) + ' Hz',
   fxRevPre:    v => v + ' ms',
   fxRevWidth:  v => v + '%',
   fxPhMix:     v => v + '%',
@@ -415,6 +419,10 @@ function fxPayloadFromUI() {
     outGainDb:     g('fxLevel'),
     distOn:        on('fxDistOn'),
     chorusOn:      on('fxChorusOn'),
+    chorusMoog:    on('fxChorusMoog'),
+    delayMoog:     on('fxDelayMoog'),
+    delayDouble:   on('fxDelayDouble'),
+    delayToneHz:   g('fxDelayTone'),
     phaserOn:      on('fxPhOn'),
     flangerOn:     on('fxFlOn'),
     delayOn:       on('fxDelayOn'),

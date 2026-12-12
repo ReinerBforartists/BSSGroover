@@ -606,6 +606,7 @@
           <div class="ctrl" data-tooltip="Fine&#10;Fine tuning of oscillator 1 in cents (-50 to +50)."><div class="ctrl-label"><span class="lbl">Fine</span><span class="val" id="synOsc1FineVal">0 ct</span></div><input type="range" id="synOsc1Fine" min="-50" max="50" step="1" value="0"></div>
           <div class="ctrl" data-tooltip="Octave&#10;Octave shift of oscillator 1 (-2 to +2), relative to the note."><div class="ctrl-label"><span class="lbl">Octave</span><span class="val" id="synOsc1OctVal">0</span></div><input type="range" id="synOsc1Oct" min="-2" max="2" step="1" value="0"></div>
           <div class="ctrl" data-tooltip="Rectify&#10;Asymmetric soft shaping of oscillator 1: the positive half-cycle is compressed, which darkens the sound (0 = clean, 100 = strongly shaped)."><div class="ctrl-label"><span class="lbl">Rectify</span><span class="val" id="synOsc1RectVal">0%</span></div><input type="range" id="synOsc1Rect" min="0" max="100" step="1" value="0"></div>
+          <label class="ev-switch" data-tooltip="Invert&#10;Flips the waveform of oscillator 1 (the reverse sawtooth of the original)."><input type="checkbox" id="synOsc1Inv"><span class="ev-switch-ui"></span><span>Inv</span></label>
           <div class="ctrl" data-tooltip="Sat&#10;Soft saturation of oscillator 1 after its level: tanh shaping adds harmonics and warmth (0 = linear, 100 = fully saturated)."><div class="ctrl-label"><span class="lbl">Sat</span><span class="val" id="synOsc1SatVal">0%</span></div><input type="range" id="synOsc1Sat" min="0" max="100" step="1" value="0"></div>
           <div class="ctrl ev-morph"><div class="ctrl-label"><span class="lbl">Morph</span><span class="val" id="synOsc1WtVal">0%</span></div><input type="range" id="synOsc1Wt" min="0" max="100" step="1" value="0"></div>
           <div class="ctrl"><div class="ctrl-label"><span class="lbl">Level</span><span class="val" id="synOsc1LvlVal">100%</span></div><input type="range" id="synOsc1Lvl" min="0" max="100" step="1" value="100"></div></div>
@@ -614,6 +615,7 @@
           <div class="ctrl" data-tooltip="Fine&#10;Fine tuning of oscillator 2 in cents (-50 to +50)."><div class="ctrl-label"><span class="lbl">Fine</span><span class="val" id="synOsc2FineVal">0 ct</span></div><input type="range" id="synOsc2Fine" min="-50" max="50" step="1" value="0"></div>
           <div class="ctrl" data-tooltip="Octave&#10;Octave shift of oscillator 2 (-2 to +2), relative to the note."><div class="ctrl-label"><span class="lbl">Octave</span><span class="val" id="synOsc2OctVal">0</span></div><input type="range" id="synOsc2Oct" min="-2" max="2" step="1" value="0"></div>
           <div class="ctrl" data-tooltip="Rectify&#10;Asymmetric soft shaping of oscillator 2: the positive half-cycle is compressed, which darkens the sound (0 = clean, 100 = strongly shaped)."><div class="ctrl-label"><span class="lbl">Rectify</span><span class="val" id="synOsc2RectVal">0%</span></div><input type="range" id="synOsc2Rect" min="0" max="100" step="1" value="0"></div>
+          <label class="ev-switch" data-tooltip="Invert&#10;Flips the waveform of oscillator 2 (the reverse sawtooth of the original)."><input type="checkbox" id="synOsc2Inv"><span class="ev-switch-ui"></span><span>Inv</span></label>
           <div class="ctrl" data-tooltip="Sat&#10;Soft saturation of oscillator 2 after its level: tanh shaping adds harmonics and warmth (0 = linear, 100 = fully saturated)."><div class="ctrl-label"><span class="lbl">Sat</span><span class="val" id="synOsc2SatVal">0%</span></div><input type="range" id="synOsc2Sat" min="0" max="100" step="1" value="0"></div>
           <div class="ctrl ev-morph"><div class="ctrl-label"><span class="lbl">Morph</span><span class="val" id="synOsc2WtVal">0%</span></div><input type="range" id="synOsc2Wt" min="0" max="100" step="1" value="0"></div>
           <div class="ctrl"><div class="ctrl-label"><span class="lbl">Level</span><span class="val" id="synOsc2LvlVal">100%</span></div><input type="range" id="synOsc2Lvl" min="0" max="100" step="1" value="100"></div><label class="ev-switch ev-sync"><input type="checkbox" id="synSync"><span class="ev-switch-ui"></span><span>Sync</span></label></div>
@@ -632,6 +634,7 @@
         <input type="range" id="synOsc3Fine" min="-50" max="50" step="1" value="0" hidden>
         <input type="range" id="synOsc3Wt" min="0" max="100" step="1" value="0" hidden>
         <input type="range" id="synOsc3Rectify" min="0" max="100" step="1" value="0" hidden>
+        <input type="checkbox" id="synOsc3Inv" hidden>
         <input type="range" id="synOsc3Sat" min="0" max="100" step="1" value="0" hidden>
         <input type="checkbox" id="synOsc3Uni" checked hidden>
         <input type="checkbox" id="synOsc3LowMode" hidden>
@@ -700,7 +703,7 @@
       </section>
     </div>
     <div class="ev-col ev-c3">
-      <section class="ev-card ev-env ev-r1" id="engEnvCard" data-env="amp"><h3>Envelope</h3>
+      <section class="ev-card ev-env ev-r1" id="engEnvCard" data-env="amp"><h3>Envelope <label class="ev-switch ev-lfosw" data-tooltip="Moog Env&#10;Measured envelope shapes of the original for filter and amp."><input type="checkbox" id="synEnvMoog"><span class="ev-switch-ui"></span><span>Moog Env</span></label></h3>
         <div class="ev-tabs" id="engEnvTabs"><button type="button" class="on" data-env="amp">Amp</button><button type="button" data-env="filt">Filter</button></div>
         <div class="ev-disp"><canvas id="engEnv"></canvas></div>
         <div id="engEnvAmp">
@@ -713,14 +716,13 @@
           <div class="ctrl t1"><div class="ctrl-label"><span class="lbl">Gate</span><span class="val" id="synGateVal">90%</span></div><input type="range" id="synGate" min="10" max="100" step="1" value="90"></div>
         </div>
         </div>
-        <label class="ev-switch" data-tooltip="Moog Env&#10;Measured envelope shapes of the original for filter and amp."><input type="checkbox" id="synEnvMoog"><span class="ev-switch-ui"></span><span>Moog Env</span></label>
         <div id="engEnvFilt" hidden>
         <div class="ev-knobs">
           <div class="ctrl t1"><div class="ctrl-label"><span class="lbl">Attack</span><span class="val" id="synFAttVal">350 ms</span></div><input type="range" id="synFAtt" min="1" max="10000" step="1" value="350"></div>
           <div class="ctrl t1"><div class="ctrl-label"><span class="lbl">Decay</span><span class="val" id="synFDecVal">2.5 s</span></div><input type="range" id="synFDec" min="50" max="12000" step="50" value="2500"></div>
           <div class="ctrl t1"><div class="ctrl-label"><span class="lbl">Sustain</span><span class="val" id="synFSusVal">30%</span></div><input type="range" id="synFSus" min="0" max="100" step="1" value="30"></div>
           <div class="ctrl t1"><div class="ctrl-label"><span class="lbl">Release</span><span class="val" id="synFRelVal">0 ms</span></div><input type="range" id="synFRel" min="0" max="8000" step="1" value="0"></div>
-          <div class="ctrl t1"><div class="ctrl-label"><span class="lbl">Amount</span><span class="val" id="synFAmtVal">+12 ST</span></div><input type="range" id="synFAmt" min="0" max="60" step="1" value="12"></div>
+          <div class="ctrl t1"><div class="ctrl-label"><span class="lbl">Amount</span><span class="val" id="synFAmtVal">+12 ST</span></div><input type="range" id="synFAmt" min="0" max="120" step="1" value="12"></div>
         </div>
         </div>
       </section>
@@ -782,7 +784,7 @@
           <div class="ctrl"><div class="ctrl-label"><span class="lbl">Dist</span><span class="val" id="fxDistVal">0%</span></div><input type="range" id="fxDist" min="0" max="100" step="1" value="0"></div>
         </div>
           </div>
-          <div class="ev-grp ev-fxgrp" data-fx="chorus"><div class="ev-fxhead"><span class="ev-grpt">Chorus</span><label class="ev-switch ev-fxsw" data-tooltip="Chorus On/Off&#10;Off bypasses the effect, its settings stay."><input type="checkbox" id="fxChorusOn" checked><span class="ev-switch-ui"></span></label></div>
+          <div class="ev-grp ev-fxgrp" data-fx="chorus"><div class="ev-fxhead"><span class="ev-grpt">Chorus</span><label class="ev-switch ev-fxsw" data-tooltip="Chorus On/Off&#10;Off bypasses the effect, its settings stay."><input type="checkbox" id="fxChorusOn" checked><span class="ev-switch-ui"></span></label><label class="ev-switch" data-tooltip="Moog Chorus&#10;The chorus of the original: one slow voice per side; Mix is its level."><input type="checkbox" id="fxChorusMoog"><span class="ev-switch-ui"></span><span>Moog</span></label></div>
         <div class="ev-knobs">
           <div class="ctrl"><div class="ctrl-label"><span class="lbl">Mix</span><span class="val" id="fxChorusMixVal">0%</span></div><input type="range" id="fxChorusMix" min="0" max="100" step="1" value="0"></div>
           <div class="ctrl"><div class="ctrl-label"><span class="lbl">Rate</span><span class="val" id="fxChorusRateVal">60</span></div><input type="range" id="fxChorusRate" min="1" max="800" step="1" value="60"></div>
@@ -810,11 +812,14 @@
           <div class="ev-grp ev-fxgrp" data-fx="echo"><div class="ev-fxhead"><span class="ev-grpt">Echo</span><label class="ev-switch ev-fxsw" data-tooltip="Echo On/Off&#10;Off bypasses the effect, its settings stay."><input type="checkbox" id="fxDelayOn" checked><span class="ev-switch-ui"></span></label></div>
         <div class="ev-type"><span>Sync</span><select id="fxDelaySync" class="ev-sel" data-tooltip="Echo Sync&#10;Locks the echo time to the tempo (note values). Free = the Time knob."><option value="0" selected>Free</option><option value="1">1/2</option><option value="2">1/4</option><option value="3">1/8 dotted</option><option value="4">1/8</option><option value="5">1/8 triplet</option><option value="6">1/16</option><option value="7">1/4 dotted</option></select></div>
         <div class="ev-knobs">
-          <div class="ctrl t1"><div class="ctrl-label"><span class="lbl">Time</span><span class="val" id="fxDelayTimeVal">350 ms</span></div><input type="range" id="fxDelayTime" min="10" max="3000" step="10" value="350"></div>
+          <div class="ctrl t1"><div class="ctrl-label"><span class="lbl">Time</span><span class="val" id="fxDelayTimeVal">350 ms</span></div><input type="range" id="fxDelayTime" min="10" max="5000" step="1" value="350"></div>
           <div class="ctrl"><div class="ctrl-label"><span class="lbl">Feedback</span><span class="val" id="fxDelayFbVal">45%</span></div><input type="range" id="fxDelayFb" min="0" max="95" step="1" value="45"></div>
           <div class="ctrl"><div class="ctrl-label"><span class="lbl">Mix</span><span class="val" id="fxDelayMixVal">25%</span></div><input type="range" id="fxDelayMix" min="0" max="100" step="1" value="25"></div>
           <div class="ctrl"><div class="ctrl-label"><span class="lbl">Ping-Pong</span><span class="val" id="fxDelayPPVal">0%</span></div><input type="range" id="fxDelayPP" min="0" max="100" step="1" value="0"></div>
           <div class="ctrl"><div class="ctrl-label"><span class="lbl">Damp</span><span class="val" id="fxDelayDampVal">30%</span></div><input type="range" id="fxDelayDamp" min="0" max="100" step="1" value="30"></div>
+          <div class="ctrl" data-tooltip="Echo Tone&#10;Moog delay: low-pass of the echoes."><div class="ctrl-label"><span class="lbl">Tone</span><span class="val" id="fxDelayToneVal">20000 Hz</span></div><input type="range" id="fxDelayTone" min="200" max="20000" step="10" value="20000"></div>
+          <label class="ev-switch" data-tooltip="Moog Delay&#10;The delay of the original: Mix is the first echo, the direct signal stays."><input type="checkbox" id="fxDelayMoog"><span class="ev-switch-ui"></span><span>Moog</span></label>
+          <label class="ev-switch" data-tooltip="Right x2&#10;Moog delay: the right side at twice the time."><input type="checkbox" id="fxDelayDouble"><span class="ev-switch-ui"></span><span>R x2</span></label>
         </div>
           </div>
           <div class="ev-grp ev-fxgrp" data-fx="reverb"><div class="ev-fxhead"><span class="ev-grpt">Reverb</span><label class="ev-switch ev-fxsw" data-tooltip="Reverb On/Off&#10;Off bypasses the effect, its settings stay."><input type="checkbox" id="fxRevOn" checked><span class="ev-switch-ui"></span></label></div>

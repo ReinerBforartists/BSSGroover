@@ -100,6 +100,72 @@ private:
   FracLine mL, mR;
 };
 
+// The chorus of the measured original (switchable): per side a delay line with feedback, swept at 2 Hz, and an
+// equal-power blend with the direct signal. amount 0..1 is the original's level control.
+class MoogChorus
+{
+public:
+  void SetSampleRate(double sr)
+  {
+    mSr = sr > 0.0 ? sr : 44100.0;
+    mL.Resize(static_cast<size_t>(0.02 * mSr));
+    mR.Resize(static_cast<size_t>(0.02 * mSr));
+  }
+  void Clear() { mL.Clear(); mR.Clear(); mPhase = kStart; }
+  void Process(double x, double amount, double& outL, double& outR, double dryL, double dryR)
+  {
+    constexpr double kPi4 = 0.78539816339744830962;
+    const double c = std::cos(8.0 * kPi4 * mPhase);
+    const double wl = mL.Read((1.6775 + 0.1153 * c) * 0.001 * mSr), wr = mR.Read((8.147 + 0.207 * c) * 0.001 * mSr);
+    mL.Write(x + kFeedback * wl); mR.Write(x + kFeedback * wr);
+    mPhase += 2.0 / mSr; if (mPhase >= 1.0) mPhase -= 1.0;
+    const double dry = std::cos(amount * kPi4), wet = kWet * std::sin(amount * kPi4);
+    outL = dryL * dry + wl * wet;
+    outR = dryR * dry + wr * wet;
+  }
+
+private:
+  static constexpr double kStart = 0.206;   // position of the sweep at the start, as in the original
+  static constexpr double kFeedback = 0.485, kWet = 0.973;
+  double mSr = 44100.0, mPhase = kStart;
+  FracLine mL, mR;
+};
+
+// The delay of the measured original (switchable): per side its own line and feedback, the right side at twice the time
+// when asked for, and a 6 dB low-pass on the echoes behind the feedback loop. Both sides are fed with the input.
+class MoogDelay
+{
+public:
+  void SetSampleRate(double sr)
+  {
+    mSr = sr > 0.0 ? sr : 44100.0;
+    mL.Resize(static_cast<size_t>(kMaxSec * mSr));
+    mR.Resize(static_cast<size_t>(2.0 * kMaxSec * mSr));
+    mLpL = mLpR = 0.0;
+  }
+  void Set(double sec, bool rightDouble, double feedback, double toneHz)
+  {
+    const double t = sec < 0.001 ? 0.001 : (sec > kMaxSec ? kMaxSec : sec);
+    mDl = t * mSr; mDr = (rightDouble ? 2.0 : 1.0) * mDl;
+    mFb = feedback < 0.0 ? 0.0 : (feedback > 0.95 ? 0.95 : feedback);
+    const double hz = toneHz < 20.0 ? 20.0 : (toneHz > 0.45 * mSr ? 0.45 * mSr : toneHz);
+    mLpK = 1.0 - std::exp(-2.0 * 3.14159265358979323846 * hz / mSr);
+  }
+  void Clear() { mL.Clear(); mR.Clear(); mLpL = mLpR = 0.0; }
+  void Process(double x, double& wetL, double& wetR)
+  {
+    const double l = mL.Read(mDl), r = mR.Read(mDr);
+    mL.Write(x + mFb * l); mR.Write(x + mFb * r);
+    mLpL += mLpK * (l - mLpL); mLpR += mLpK * (r - mLpR);
+    wetL = mLpL; wetR = mLpR;
+  }
+
+private:
+  static constexpr double kMaxSec = 5.0;
+  double mSr = 44100.0, mDl = 24000.0, mDr = 48000.0, mFb = 0.0, mLpK = 1.0, mLpL = 0.0, mLpR = 0.0;
+  FracLine mL, mR;
+};
+
 // --- Waveshaper with four characters; amount 0 bypasses. Type 0: soft clip tanh(kx)/tanh(k), k = 1..3.
 // 1 tube:       tanh with a bias, asymmetric, even harmonics
 // 2 wavefolder: folds back at +-1 (k = 1..6), metallic overtones
@@ -362,7 +428,7 @@ public:
   void SetSampleRate(double sr)
   {
     mSr = sr;
-    mChorus.SetSampleRate(sr); mEcho.SetSampleRate(sr); mHall.SetSampleRate(sr); mPhaser.SetSampleRate(sr); mFlanger.SetSampleRate(sr);
+    mChorus.SetSampleRate(sr); mMoogChorus.SetSampleRate(sr); mMoogDelay.SetSampleRate(sr); mEcho.SetSampleRate(sr); mHall.SetSampleRate(sr); mPhaser.SetSampleRate(sr); mFlanger.SetSampleRate(sr);
     Apply();
   }
 
@@ -406,7 +472,8 @@ public:
     const double chorusMix = mChorusMix * mGate[kChorus], delayMix = mDelayMix * mGate[kDelay], revMix = mRevMix * mGate[kRev];
     // chorus: dry stays centred, wet is the decorrelated stereo ensemble
     double cl = dL, cr = dR;
-    if (chorusMix > 0.0)
+    if (chorusMix > 0.0 && mP.chorusMoog) mMoogChorus.Process(d, chorusMix, cl, cr, dL, dR);
+    else if (chorusMix > 0.0)
     {
       double wl, wr; mChorus.Process(d, wl, wr);
       cl = dL * (1.0 - 0.5 * chorusMix) + wl * chorusMix;
@@ -417,7 +484,12 @@ public:
     mFlanger.Process(cl, cr, cl, cr);
     // echo (wet adds to the stereo signal)
     double el = cl, er = cr;
-    if (delayMix > 0.0)
+    if (delayMix > 0.0 && mP.delayMoog)
+    {
+      double wl, wr; mMoogDelay.Process(0.5 * (cl + cr), wl, wr);
+      el = cl + wl * delayMix; er = cr + wr * delayMix;   // the direct signal stays, the mix is the first echo
+    }
+    else if (delayMix > 0.0)
     {
       double wl, wr; mEcho.Process(0.5 * (cl + cr), wl, wr);
       el = cl * (1.0 - 0.5 * delayMix) + wl * delayMix;
@@ -459,10 +531,10 @@ private:
   }
   void ClearFx(int i)
   {
-    if (i == kChorus) mChorus.Clear();
+    if (i == kChorus) { mChorus.Clear(); mMoogChorus.Clear(); }
     else if (i == kPhaser) mPhaser.Clear();
     else if (i == kFlanger) mFlanger.Clear();
-    else if (i == kDelay) mEcho.Clear();
+    else if (i == kDelay) { mEcho.Clear(); mMoogDelay.Clear(); }
     else if (i == kRev) mHall.Clear();
   }
 
@@ -482,6 +554,7 @@ private:
     mChorus.SetRate(mP.chorusRateHz); mChorus.SetDepthMs(mP.chorusDepthMs);
     const double beats = DelaySyncBeats(mP.delaySyncDiv);
     mEcho.SetTimeSec(beats > 0.0 ? beats * 60.0 / mBpm : mP.delayTimeMs / 1000.0);
+    mMoogDelay.Set(mP.delayTimeMs / 1000.0, mP.delayDouble, mP.delayFeedback, mP.delayToneHz);
     mEcho.SetFeedback(mP.delayFeedback); mEcho.SetPingPong(mP.delayPingPong); mEcho.SetDamp(mP.delayDamp);
     mDelayMix = Clamped01(mP.delayMix);
     mHall.SetSize(mP.revSize); mHall.SetDamping(mP.revDamp); mHall.SetWidth(mP.revWidth); mHall.SetPreDelayMs(mP.revPreDelayMs);
@@ -499,7 +572,9 @@ private:
   Phaser mPhaser;
   Flanger mFlanger;
   EnsembleChorus mChorus;
+  MoogChorus mMoogChorus;
   PingPongEcho mEcho;
+  MoogDelay mMoogDelay;
   StereoHall mHall;
 };
 

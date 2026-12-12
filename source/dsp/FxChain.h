@@ -21,6 +21,10 @@ struct FxParams
   double chorusMix = 0.0;       // ensemble chorus wet amount, 0..1
   double chorusRateHz = 0.6;    // 0.01..8
   double chorusDepthMs = 3.0;   // 0..12
+  bool   delayMoog = false;     // the delay of the measured original; delayMix is then the level of the first echo
+  bool   delayDouble = false;   // delayMoog: right side at twice the time
+  double delayToneHz = 20000.0; // delayMoog: low-pass of the echoes
+  bool   chorusMoog = false;    // the chorus of the measured original; chorusMix is then its level
   int    delaySyncDiv = 0;      // 0 = free time (delayTimeMs); 1=1/2 2=1/4 3=dotted 1/8 4=1/8 5=1/8T 6=1/16 7=dotted 1/4
   double delayPingPong = 0.0;   // 0 = parallel L/R, 1 = repeats alternate between the channels
   double delayDamp = 0.3;       // 0..1 — darkening of the repeats

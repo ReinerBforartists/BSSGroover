@@ -73,6 +73,9 @@ inline bool SynthParamsFromJson(const nlohmann::json& j, SynthParams& p)
   p.drive           = num("drive", p.drive);
   if (j.contains("clipDist") && j["clipDist"].is_boolean()) p.clipDist = j["clipDist"].get<bool>();
   if (j.contains("cutoffLimit") && j["cutoffLimit"].is_boolean()) p.cutoffLimit = j["cutoffLimit"].get<bool>();
+  if (j.contains("osc1Invert") && j["osc1Invert"].is_boolean()) p.osc1Invert = j["osc1Invert"].get<bool>();
+  if (j.contains("osc2Invert") && j["osc2Invert"].is_boolean()) p.osc2Invert = j["osc2Invert"].get<bool>();
+  if (j.contains("osc3Invert") && j["osc3Invert"].is_boolean()) p.osc3Invert = j["osc3Invert"].get<bool>();
   if (j.contains("envMoog") && j["envMoog"].is_boolean()) p.envMoog = j["envMoog"].get<bool>();
   p.clipGain        = num("clipGain", p.clipGain);
   p.clipHigh        = num("clipHigh", p.clipHigh);

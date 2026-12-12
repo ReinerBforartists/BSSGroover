@@ -58,6 +58,11 @@ struct SynthParams
   // --- Rectify je Oszillator (D2): asymmetrische Soft-Formung vor Level/Mix, 0..1,
   // 0 = clean = heutiges Verhalten. Kurve kalibriert an den MMVA-Ankern aus D2.1
   // (tools/d2_2_curve_fit.py); Clamp01 am Verwendungsort wie bei den Levels. ---
+  // Waveform polarity per oscillator: the original has sawtooths of both directions on its wave control; inverted
+  // waves add and cancel differently with the other oscillators.
+  bool   osc1Invert = false;
+  bool   osc2Invert = false;
+  bool   osc3Invert = false;
   double osc1Rectify = 0.0;
   double osc2Rectify = 0.0;
   double osc3Rectify = 0.0;

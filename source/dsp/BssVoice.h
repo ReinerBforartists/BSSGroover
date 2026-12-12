@@ -42,7 +42,6 @@ inline constexpr double kEnvShapeA = 3.15;
 // from MIDI 12 instead of middle C.
 inline constexpr double kMoogCutoffMaxHz = 13100.0;
 inline constexpr int kMoogTrackPivot = 12;
-inline constexpr double kMoogOsc3Start = 0.0;
 inline constexpr double kOsc3LowHz = 3.4375;   // osc 3 in low mode at octave 0 (440 / 128 Hz)
 inline constexpr double kVcaK = 3.0;
 // The curves are read from tables (built once at load): no exp or log per sample.
@@ -218,7 +217,7 @@ public:
     mOsc3LowMode = p.osc3LowMode;
     mOsc3ModTrack = p.osc3ModTrack;
     mOsc3ModCents = Clamp01(p.osc3ModFilter) * kOsc3ModMaxCents;
-    mModPhase = p.cutoffLimit ? kMoogOsc3Start : 0.0;
+    mModPhase = 0.0;
     mPwCur = mPulseW;
     UpdateModInc();
     mDrive   = p.drive > 0.5 ? p.drive : 0.5;
@@ -244,6 +243,7 @@ public:
     if (ampNow > 0.0) mAttN = std::max(mAttN, MsToSamples(1.0, sr));   // from a sounding level: never a step
     mAttExp = std::pow(4.0, p.aAttackCurve < -1.0 ? -1.0 : (p.aAttackCurve > 1.0 ? 1.0 : p.aAttackCurve));
     mEnvMoog = p.envMoog;
+    mSign1 = p.osc1Invert ? -1.0 : 1.0; mSign2 = p.osc2Invert ? -1.0 : 1.0; mSign3 = p.osc3Invert ? -1.0 : 1.0;
     mCutLimit = p.cutoffLimit;
     mAttStart = ampNow;
     mFStart = fenvNow;
@@ -272,7 +272,6 @@ public:
     mSamplesSinceTrigger = 0;
     mCtlTick = 0;
     mChokeLeft = -1;
-    if (!mPrimed && p.cutoffLimit) mOsc3Phase = kMoogOsc3Start;   // measured: osc 3 starts half a period apart
     mPrimed = true;
     mLfoRunsIdle = p.mono;
     mDetuneCents = p.osc2DetuneCents;
@@ -436,19 +435,22 @@ private:
   {
     const double v = mW1Wt ? WtBank::Get().Read(mWtSet, mWtLvl1, mWt1Pos + (pw - mPulseW) * 2.0, ph)
                            : OscRead(*mTab1, ph, mW1Pulse, pw);
-    return mRect1 > 0.0 ? RectifyShape(v, mRect1) : v;
+    return mSign1 * (mRect1 > 0.0 ? RectifyShape(v, mRect1) : v);
   }
   double Osc2(double ph, double pw) const
   {
     const double v = mW2Wt ? WtBank::Get().Read(mWtSet, mWtLvl2, mWt2Pos + (pw - mPulseW) * 2.0, ph)
                            : OscRead(*mTab2, ph, mW2Pulse, pw);
-    return mRect2 > 0.0 ? RectifyShape(v, mRect2) : v;
+    return mSign2 * (mRect2 > 0.0 ? RectifyShape(v, mRect2) : v);
+  }
+  double Osc3Raw(double ph, double pw) const
+  {
+    return mW3Wt ? WtBank::Get().Read(mWtSet, mWtLvl3, mWt3Pos + (pw - mPulseW) * 2.0, ph) : OscRead(*mTabOsc3, ph, mW3Pulse, pw);
   }
   double Osc3(double ph, double pw) const
   {
-    const double v = mW3Wt ? WtBank::Get().Read(mWtSet, mWtLvl3, mWt3Pos + (pw - mPulseW) * 2.0, ph)
-                           : OscRead(*mTabOsc3, ph, mW3Pulse, pw);
-    return mRect3 > 0.0 ? RectifyShape(v, mRect3) : v;
+    const double v = Osc3Raw(ph, pw);
+    return mSign3 * (mRect3 > 0.0 ? RectifyShape(v, mRect3) : v);
   }
   double mKeyVelMulTmp(int midi, double velocity01, const SynthParams& p) const
   {
@@ -683,7 +685,8 @@ private:
       {
         // the modulator IS osc 3: while the oscillator itself runs, its phase is used, so tone and modulation stay locked
         const bool locked = mOsc3On && !mOsc3LowMode && mOsc3ModTrack && !(mUni > 1 && mOsc3Uni);
-        const double m = Osc3(locked ? mOsc3Phase : mModPhase, mPwCur);
+        // taken in front of the rectify shaping (measured): the wave itself with its polarity
+        const double m = mSign3 * Osc3Raw(locked ? mOsc3Phase : mModPhase, mPwCur);
         const double inc = mOsc3LowMode ? mOsc3Ratio * kOsc3LowHz / mSampleRate
                                         : (mOsc3ModTrack ? mOsc3Inc * mPitchFactor * mDriftMul3 : mModInc);
         mModPhase = Frac(mModPhase + inc);
@@ -1501,6 +1504,7 @@ private:
   double mTrimRes = -1.0, mTrimVal = 1.0;   // cache of the resonance input trim (see ProcessStereo / Process)
   bool mOsc3Run = false;
   bool mEnvMoog = false, mCutLimit = false;
+  double mSign1 = 1.0, mSign2 = 1.0, mSign3 = 1.0;   // waveform polarity per oscillator
   double mClipRef = 0.208;
   double mCtlCutoff = 950.0, mPitchFactor = 1.0;
   double mClipGain = 1.0, mClipHigh = 0.0, mClipLow = 0.0, mClipX1L = 0.0, mClipX1R = 0.0;   // mixer clipper
