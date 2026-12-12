@@ -43,11 +43,11 @@ inline constexpr HostParam kHostParams[] = {
   { "synOsc3Level", "Osc 3 Level", HostKind::Knob, 0, 100, 1, 0, false },
   { "synNoise", "Noise Level", HostKind::Knob, 0, 100, 1, 0, false },
   { "synNoiseType", "Noise Type", HostKind::Choice, 0, 3, 1, 0, false },
-  { "synFiltMode", "VCF Mode", HostKind::Choice, 0, 3, 1, 0, false },
+  { "synFiltMode", "VCF Mode", HostKind::Choice, 0, 4, 1, 0, false },
   { "synCutoff", "VCF Cutoff", HostKind::Knob, 30, 8000, 1, 950, true },
   { "synReso", "VCF Resonance", HostKind::Knob, 0, 160, 5, 60, false },
   { "synDrive", "VCF Drive", HostKind::Knob, 50, 400, 5, 180, false },
-  { "synKeyTrack", "VCF Key Track", HostKind::Knob, 0, 100, 1, 0, false },
+  { "synKeyTrack", "VCF Key Track", HostKind::Knob, 0, 200, 1, 0, false },
   { "synVelCut", "VCF Velocity", HostKind::Knob, 0, 48, 1, 0, false },
   { "synF2Mode", "Filter 2 Mode", HostKind::Choice, 0, 4, 1, 0, false },
   { "synF2Hz", "Filter 2 Cutoff", HostKind::Knob, 30, 16000, 1, 1200, true },
@@ -158,8 +158,15 @@ inline constexpr HostParam kHostParams[] = {
   { "synOsc2Sat", "Osc 2 Sat", HostKind::Knob, 0, 100, 1, 0, false },
   { "synOsc3Sat", "Osc 3 Sat", HostKind::Knob, 0, 100, 1, 0, false },
   { "synResTrim", "VCF Res Trim", HostKind::Knob, 0, 100, 1, 100, false },
+  { "synClipGain", "VCF Clip Gain", HostKind::Knob, 0, 500, 1, 100, false },
+  { "synClipHigh", "VCF Clip Plus", HostKind::Knob, 0, 200, 1, 44, false },
+  { "synClipLow", "VCF Clip Minus", HostKind::Knob, 0, 200, 1, 105, false },
+  { "synClipOn", "Mixer Clip", HostKind::Switch, 0, 1, 1, 0, false },
+  { "synClipDist", "Mixer Dist", HostKind::Switch, 0, 1, 1, 0, false },
+  { "synEnvMoog", "Moog Envelopes", HostKind::Switch, 0, 1, 1, 0, false },
+  { "synCutLimit", "VCF Moog Range", HostKind::Switch, 0, 1, 1, 0, false },
 };
-inline constexpr int kNumHostParams = 134;
+inline constexpr int kNumHostParams = 141;
 inline constexpr int kHostGate = 39;
 
 inline constexpr HostChoice kHostChoices[] = {
@@ -200,6 +207,7 @@ inline constexpr HostChoice kHostChoices[] = {
   { 19, 1, "Lowpass 12 dB" },
   { 19, 2, "Bandpass" },
   { 19, 3, "Highpass" },
+  { 19, 4, "Wide" },
   { 25, 0, "Off" },
   { 25, 1, "Lowpass" },
   { 25, 2, "Bandpass" },
@@ -439,6 +447,13 @@ inline void ApplyHostParam(int i, double v, SynthParams& s, FxParams& f)
     case 131: s.osc2Sat = v / 100.0; break;
     case 132: s.osc3Sat = v / 100.0; break;
     case 133: s.resTrimAmt = v / 100.0; break;
+    case 134: s.clipGain = v / 100.0; break;
+    case 135: s.clipHigh = v / 100.0; break;
+    case 136: s.clipLow = v / 100.0; break;
+    case 137: s.clipOn = v > 0.5; break;
+    case 138: s.clipDist = v > 0.5; break;
+    case 139: s.envMoog = v > 0.5; break;
+    case 140: s.cutoffLimit = v > 0.5; break;
     default: break;
   }
 }
@@ -581,6 +596,13 @@ inline double HostParamFrom(int i, const SynthParams& s, const FxParams& f)
     case 131: return s.osc2Sat * 100.0;
     case 132: return s.osc3Sat * 100.0;
     case 133: return s.resTrimAmt * 100.0;
+    case 134: return s.clipGain * 100.0;
+    case 135: return s.clipHigh * 100.0;
+    case 136: return s.clipLow * 100.0;
+    case 137: return s.clipOn ? 1.0 : 0.0;
+    case 138: return s.clipDist ? 1.0 : 0.0;
+    case 139: return s.envMoog ? 1.0 : 0.0;
+    case 140: return s.cutoffLimit ? 1.0 : 0.0;
     default: return kHostParams[i].def;
   }
 }

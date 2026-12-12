@@ -165,7 +165,7 @@ section('Synthesizer: oscillators, voice, noise', `
 <p><b>Noise</b>: White (hiss), Pink (wind, sea), Brown (rumble), Crackle (vinyl, fire). With a moving filter this makes wind and surf.</p>`);
 
 section('Synthesizer: filters &amp; ring modulator', `
-<p><b>VCF.</b> <b>LP24</b> is the thick ladder lowpass, <b>LP12</b> is more open, <b>BP</b> thin and vocal, <b>HP</b> removes the body.</p>
+<p><b>VCF.</b> <b>LP24</b> is the thick ladder lowpass, <b>LP12</b> is more open, <b>BP</b> thin and vocal, <b>HP</b> removes the body, <b>Wide</b> stretches the transition band for a broader, softer shoulder.</p>
 <p><b>Cutoff</b> is the most expressive knob of the instrument: low is dark, high is bright. <b>Reso</b> emphasises the cutoff frequency; the line starts to "talk", and from about 1.00 the filter whistles by itself. <b>Drive</b> pushes the signal into the filter for warmth and grit.</p>
 <p><b>Key Track</b> opens the filter for higher notes so they do not become dull. <b>Vel &gt; Cut</b> makes loud notes brighter — program accents in the velocity lane and hear them.</p>
 <p><b>Filter 2</b> is a second filter after the VCF, or beside it with <b>Parallel</b> (two resonant peaks, vowel-like sounds). <b>Follow</b> lets it move together with the VCF.</p>

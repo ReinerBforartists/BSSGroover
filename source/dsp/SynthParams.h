@@ -82,6 +82,15 @@ struct SynthParams
   double cutoffHz = 950.0;          // base cutoff (bright sequences: raise, pads: lower)
   double resonance = 0.6;           // ladder resonance; self-oscillates above about 1.0
   double drive = 1.8;               // input drive into the ladder's tanh stages (warmth); 1.0 = clean
+  // Mixer clipper before drive and filter: gain, then a hard clip with separate positive and negative limits, in
+  // oscillator level units. A limit of 0 means no clip on that side; gain 1 with both limits 0 = bypassed.
+  bool   clipOn = false;            // mixer clipper of the original path (fixed limits)
+  bool   clipDist = false;          // dist switch: clipGain and the two limits below take effect
+  bool   cutoffLimit = false;       // the filter stops at 13.7 kHz like the original
+  bool   envMoog = false;           // measured envelope shapes and VCA law instead of the classic envelopes
+  double clipGain = 1.0;            // 0..5
+  double clipHigh = 0.44;           // 0..2; used with clipDist
+  double clipLow = 1.05;            // 0..2; used with clipDist
   double resTrimAmt = 1.0;          // scale of the ladder input trim with rising resonance (D5, OQ7);
                                     // 1 = today's curve, 0 = no trim: more saturation and growl under high
                                     // resonance. Clamp01 at the point of use.
@@ -119,8 +128,8 @@ struct SynthParams
   bool   legato = false;            // mono, MIDI keyboard: a key played while another is down does not restart the envelopes
   double glideMs = 0.0;             // portamento time (0 = off)
   double slideMs = 70.0;            // glide time of notes marked "slide" in the sequence (legato slide)
-  int    filterMode = 0;            // 0 LP24, 1 LP12, 2 BP, 3 HP
-  double keyTrack = 0.0;            // cutoff follows the note, 0..1 (1 = one octave per octave, centred on MIDI 60)
+  int    filterMode = 0;            // 0 LP24, 1 LP12, 2 BP, 3 HP, 4 Wide (stretched-pole ladder)
+  double keyTrack = 0.0;            // cutoff follows the note, 0..2 (1 = one octave per octave, centred on MIDI 60)
   double velToCutoffSemi = 0.0;     // cutoff shift in semitones per unit velocity (relative to vel 0.79)
 
   // --- Modulation. LFO 1: lfoOn / lfoRateHz / lfoCents (cutoff depth) plus further shapes and targets. ---

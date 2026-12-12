@@ -33,6 +33,39 @@ inline constexpr double kRectQn = 0.4;         // curvature of the negative onse
 // continuously as s -> 0, so an amount of 0 stays bit-identical.
 inline constexpr double kSatKMax = 3.0;   // full amount = the FX distortion soft clip at 100 %
 
+// Envelope characteristic of the measured original (tools/out/d6_final): one exponential shape for attack, decay and
+// release, x = time / set time. Rise(x) = (e^(a x) - 1) / (e^a - 1), Fall(x) = (e^(-a x) - e^(-a)) / (1 - e^(-a)).
+// The filter envelope uses the value directly (linear in octaves); the amplifier sends it through an exponential
+// VCA law, Vca(v) = (e^(k v) - 1) / (e^k - 1).
+inline constexpr double kEnvShapeA = 3.15;
+inline constexpr double kMoogCutoffMaxHz = 13700.0;
+inline constexpr double kOsc3LowHz = 3.4375;   // osc 3 in low mode at octave 0 (440 / 128 Hz)
+inline constexpr double kMixerHigh = 0.44, kMixerLow = 1.05;   // fixed limits of the original mixer (oscillator units)
+inline constexpr double kVcaK = 3.0;
+// The curves are read from tables (built once at load): no exp or log per sample.
+struct EnvTable
+{
+  static constexpr int kSize = 4096;
+  double v[kSize + 1];
+  template <typename F> explicit EnvTable(F f) { for (int i = 0; i <= kSize; ++i) v[i] = f((double)i / kSize); }
+  double operator()(double x) const
+  {
+    if (x <= 0.0) return v[0];
+    if (x >= 1.0) return v[kSize];
+    const double p = x * kSize;
+    const int i = (int)p;
+    return v[i] + (v[i + 1] - v[i]) * (p - i);
+  }
+};
+inline const EnvTable kEnvRise([](double x) { return (std::exp(kEnvShapeA * x) - 1.0) / (std::exp(kEnvShapeA) - 1.0); });
+inline const EnvTable kEnvFall([](double x) { return (std::exp(-kEnvShapeA * x) - std::exp(-kEnvShapeA)) / (1.0 - std::exp(-kEnvShapeA)); });
+inline const EnvTable kVca([](double v) { return (std::exp(kVcaK * v) - 1.0) / (std::exp(kVcaK) - 1.0); });
+inline const EnvTable kVcaInv([](double g) { return std::log(1.0 + g * (std::exp(kVcaK) - 1.0)) / kVcaK; });
+inline double EnvRise(double x) { return kEnvRise(x); }
+inline double EnvFall(double x) { return kEnvFall(x); }
+inline double VcaGain(double v) { return kVca(v); }
+inline double VcaCv(double gain) { return kVcaInv(gain); }
+
 // One note voice of the internal synth, a small virtual-analogue engine:
 //
 //   osc 1 + osc 2 + osc 3 + noise > ring modulator > drive > ladder VCF > filter 2 > amp envelope > out
@@ -74,7 +107,7 @@ public:
     {
       mOsc1Inc = mFreq * mOsc1Ratio / mSampleRate;
       mOsc2Inc = mFreq * mOsc2Ratio / mSampleRate;
-      mOsc3Inc = (mOsc3On ? mFreq * mOsc3Ratio : 0.0) / mSampleRate;
+      mOsc3Inc = (mOsc3Run ? mFreq * mOsc3Ratio : 0.0) / mSampleRate;
     }
   }
 
@@ -93,12 +126,12 @@ public:
     const WavetableBank& bank = WavetableBank::Get();
     mTab1 = bank.For(p.osc1Wave, mFreq * mOsc1Ratio, sr);
     mTab2 = bank.For(p.osc2Wave, mFreq * mOsc2Ratio, sr);
-    mTabOsc3 = mOsc3On ? bank.For(p.osc3Wave, mFreq * mOsc3Ratio, sr) : nullptr;
+    mTabOsc3 = mOsc3Run ? bank.For(p.osc3Wave, mFreq * mOsc3Ratio, sr) : nullptr;
     mWtLvl1 = WtBank::LevelFor(mFreq * mOsc1Ratio, sr); mWtLvl2 = WtBank::LevelFor(mFreq * mOsc2Ratio, sr);
-    mWtLvl3 = mOsc3On ? WtBank::LevelFor(mFreq * mOsc3Ratio, sr) : 0;
+    mWtLvl3 = mOsc3Run ? WtBank::LevelFor(mFreq * mOsc3Ratio, sr) : 0;
     mOsc1Inc = std::min(0.49, mFreq * mOsc1Ratio / sr);
     mOsc2Inc = std::min(0.49, (mFreq * mOsc2Ratio) / sr);
-    mOsc3Inc = mOsc3On ? std::min(0.49, (mFreq * mOsc3Ratio) / sr) : 0.0;
+    mOsc3Inc = mOsc3Run ? std::min(0.49, (mFreq * mOsc3Ratio) / sr) : 0.0;
     mPitchSemi = want;
     UpdateModInc();   // the fixed-pitch modulator voice follows the global transpose too
   }
@@ -152,16 +185,17 @@ public:
     mTab1 = bank.For(p.osc1Wave, mFreq * mOsc1Ratio, sr);
     mTab2 = bank.For(p.osc2Wave, mFreq * mOsc2Ratio, sr);
     mOsc3On = p.osc3On;
+    mOsc3Run = p.osc3On || p.osc3ModFilter > 0.0;   // the modulator runs even with the oscillator switched off
     mOsc3Oct = p.osc3Octave < -2 ? -2 : (p.osc3Octave > 2 ? 2 : p.osc3Octave);
     mOsc3FineCents = p.osc3FineCents < -50.0 ? -50.0 : (p.osc3FineCents > 50.0 ? 50.0 : p.osc3FineCents);
     mOsc3Ratio = std::pow(2.0, (double)mOsc3Oct + mOsc3FineCents / 1200.0);
-    mTabOsc3 = mOsc3On ? bank.For(p.osc3Wave, mFreq * mOsc3Ratio, sr) : nullptr;
+    mTabOsc3 = mOsc3Run ? bank.For(p.osc3Wave, mFreq * mOsc3Ratio, sr) : nullptr;
     mWtLvl1 = WtBank::LevelFor(mFreq * mOsc1Ratio, sr); mWtLvl2 = WtBank::LevelFor(mFreq * mOsc2Ratio, sr);
-    mWtLvl3 = mOsc3On ? WtBank::LevelFor(mFreq * mOsc3Ratio, sr) : 0;
+    mWtLvl3 = mOsc3Run ? WtBank::LevelFor(mFreq * mOsc3Ratio, sr) : 0;
 
     mOsc1Inc = std::min(0.49, mFreq * mOsc1Ratio / sr);
     mOsc2Inc = std::min(0.49, (mFreq * mOsc2Ratio) / sr);
-    mOsc3Inc = mOsc3On ? std::min(0.49, (mFreq * mOsc3Ratio) / sr) : 0.0;
+    mOsc3Inc = mOsc3Run ? std::min(0.49, (mFreq * mOsc3Ratio) / sr) : 0.0;
     SetupP2(p, midi, velocity01, sr, glideFromMidi, slide, keepFilter);
     SetupDrift(p.drift, pause, sr);
 
@@ -186,6 +220,8 @@ public:
     UpdateModInc();
     mDrive   = p.drive > 0.5 ? p.drive : 0.5;
     mTrimAmt = Clamp01(p.resTrimAmt);   // D5/OQ7: scale of the ladder input trim; 1 = today's curve
+    mClipGain = ClipGainOf(p); mClipHigh = ClipHighOf(p); mClipLow = ClipLowOf(p);
+    if (!keepFilter) mClipX1L = mClipX1R = 0.0;
     mResonance = p.resonance < 0.0 ? 0.0 : (p.resonance > 1.6 ? 1.6 : p.resonance);   // ~0..1 sings; >~1.2 self-osc
     mCutoff  = p.cutoffHz < 30.0 ? 30.0 : (p.cutoffHz > sr * 0.45 ? sr * 0.45 : p.cutoffHz);
     mFEnvAmtSemi = p.fEnvAmtSemi;
@@ -203,6 +239,8 @@ public:
     mAttN = MsToSamples(p.aAttackMs, sr);
     if (ampNow > 0.0) mAttN = std::max(mAttN, MsToSamples(1.0, sr));   // from a sounding level: never a step
     mAttExp = std::pow(4.0, p.aAttackCurve < -1.0 ? -1.0 : (p.aAttackCurve > 1.0 ? 1.0 : p.aAttackCurve));
+    mEnvMoog = p.envMoog;
+    mCutLimit = p.cutoffLimit;
     mAttStart = ampNow;
     mFStart = fenvNow;
     mRelTailN = MsToSamples(p.aReleaseMs, sr);
@@ -233,7 +271,7 @@ public:
     mPrimed = true;
     mLfoRunsIdle = p.mono;
     mDetuneCents = p.osc2DetuneCents;
-    mKeyTrackNow = Clamp01(p.keyTrack); mVelCutNow = p.velToCutoffSemi;
+    mKeyTrackNow = ClampTrack(p.keyTrack); mVelCutNow = p.velToCutoffSemi;
     mUniDetNow = p.unisonDetuneCents < 0.0 ? 0.0 : p.unisonDetuneCents; mUniSpreadNow = Clamp01(p.unisonSpread);
     mShape = ShapeOf(p);
   }
@@ -254,13 +292,13 @@ public:
     const SynthParams& p = TakeParams();
     const double sr = mSampleRate;
     const double fromLog = mGliding ? mLogCur : std::log2(mFreq);
-    if (p.keyTrack > 0.0) mKeyVelMul *= Pow2(Clamp01(p.keyTrack) * (midi - mBaseMidi) / 12.0);
+    if (p.keyTrack > 0.0) mKeyVelMul *= Pow2(ClampTrack(p.keyTrack) * (midi - mBaseMidi) / 12.0);
     mBaseMidi = mNoteMidi = midi;
     mFreq = 440.0 * std::pow(2.0, (midi - 69 + mPitchSemi) / 12.0);
     const WavetableBank& bank = WavetableBank::Get();
     mTab1 = bank.For(p.osc1Wave, mFreq * mOsc1Ratio, sr);
     mTab2 = bank.For(p.osc2Wave, mFreq * mOsc2Ratio, sr);
-    if (mOsc3On) { mTabOsc3 = bank.For(p.osc3Wave, mFreq * mOsc3Ratio, sr); mWtLvl3 = WtBank::LevelFor(mFreq * mOsc3Ratio, sr); }
+    if (mOsc3Run) { mTabOsc3 = bank.For(p.osc3Wave, mFreq * mOsc3Ratio, sr); mWtLvl3 = WtBank::LevelFor(mFreq * mOsc3Ratio, sr); }
     mWtLvl1 = WtBank::LevelFor(mFreq * mOsc1Ratio, sr); mWtLvl2 = WtBank::LevelFor(mFreq * mOsc2Ratio, sr);
     mLogTgt = std::log2(mFreq);
     mGliding = p.glideMs > 0.0 && glideFromMidi >= 0;
@@ -273,7 +311,7 @@ public:
     {
       mOsc1Inc = std::min(0.49, mFreq * mOsc1Ratio / sr);
       mOsc2Inc = std::min(0.49, (mFreq * mOsc2Ratio) / sr);
-      mOsc3Inc = mOsc3On ? std::min(0.49, (mFreq * mOsc3Ratio) / sr) : 0.0;
+      mOsc3Inc = mOsc3Run ? std::min(0.49, (mFreq * mOsc3Ratio) / sr) : 0.0;
     }
   }
 
@@ -410,7 +448,7 @@ private:
   double mKeyVelMulTmp(int midi, double velocity01, const SynthParams& p) const
   {
     double m = 1.0;
-    if (p.keyTrack > 0.0) m *= Pow2(Clamp01(p.keyTrack) * (midi - 60) / 12.0);
+    if (p.keyTrack > 0.0) m *= Pow2(ClampTrack(p.keyTrack) * (midi - 60) / 12.0);
     if (p.velToCutoffSemi != 0.0) m *= Pow2(p.velToCutoffSemi * (velocity01 - 0.79) / 12.0);
     return m;
   }
@@ -452,7 +490,7 @@ private:
     const double f = std::exp2(mLogCur);
     mOsc1Inc = std::min(0.49, f * mOsc1Ratio / mSampleRate);
     mOsc2Inc = std::min(0.49, (f * mOsc2Ratio) / mSampleRate);
-    mOsc3Inc = mOsc3On ? std::min(0.49, (f * mOsc3Ratio) / mSampleRate) : 0.0;
+    mOsc3Inc = mOsc3Run ? std::min(0.49, (f * mOsc3Ratio) / mSampleRate) : 0.0;
   }
 
   // Moves one LFO n samples ahead while the voice is silent (same rate rule as in Render).
@@ -520,9 +558,11 @@ private:
     // The noise sources (generator and colour filters) run on from note to note.
     if (mNoiseState == 0) mNoiseState = 0x9E3779B9u;
     mSync = p.oscSync;
-    mFilterMode = p.filterMode < 0 ? 0 : (p.filterMode > 3 ? 3 : p.filterMode);
+    mFilterMode = p.filterMode < 0 ? 0 : (p.filterMode > 4 ? 4 : p.filterMode);
+    mFilter.SetWideMode(mFilterMode == 4);
+    mFilterR.SetWideMode(mFilterMode == 4);
     mKeyVelMul = 1.0;
-    if (p.keyTrack > 0.0) mKeyVelMul *= Pow2(Clamp01(p.keyTrack) * (midi - 60) / 12.0);
+    if (p.keyTrack > 0.0) mKeyVelMul *= Pow2(ClampTrack(p.keyTrack) * (midi - 60) / 12.0);
     if (p.velToCutoffSemi != 0.0) mKeyVelMul *= Pow2(p.velToCutoffSemi * (velocity01 - 0.79) / 12.0);
     // glide
     mGliding = false;
@@ -591,6 +631,7 @@ private:
       double pf = 1.0;
       if (mLfo1Pitch != 0.0 || mLfo2Pitch != 0.0) pf = std::exp2((mLfo1Pitch * lfoVal + mLfo2Pitch * l2) / 1200.0);
       if (mBend != 0.0 || mBendTarget != 0.0 || mWheel > 0.0 || mWheelTarget > 0.0) pf *= ControllerPitch();
+      mPitchFactor = pf;
       const double ampMul = 1.0 - mLfo1Amp * (0.5 + 0.5 * lfoVal) - mLfo2Amp * (0.5 + 0.5 * l2);
 
       // --- Effective cutoff: base (LIVE) * key/velocity * env boost * LFO drift. Control rate: recomputed every 8th sample
@@ -609,21 +650,12 @@ private:
         double fenv = FEnvAt(mSamplesSinceTrigger);
         if (mEnvFixLeft > 0) fenv += mFEnvFix * mEnvFixLeft / mEnvFixLen;
         const double baseCut = mCutNow * mKeyVelMul;
-        // Osc 3 as modulation source (D4): the raw osc 3 signal moves the cutoff at audio rate, independent of its
-        // level (measured in D4.1). Tracking on: a clone of the single-voice osc 3 (note, glide, pitch factors and
-        // drift included); off: fixed pitch at middle C plus the osc 3 octave/fine. Read and held like the control
-        // rate itself; the clamps below apply as usual. An amount of 0 leaves every path untouched.
-        double o3mv = 0.0;
-        if (mOsc3ModCents != 0.0 && mOsc3On && mTabOsc3 != nullptr)
-        {
-          o3mv = Osc3(mModPhase, mPwCur);
-          mModPhase = Frac(mModPhase + (mOsc3ModTrack ? mOsc3Inc * pf * mDriftMul3 : mModInc) * 8.0);
-        }
-        double cutoff = baseCut * std::exp2(mFEnvAmtSemi * fenv / 12.0 + (mLfoCents * lfoVal + mLfo2Cut * l2) / 1200.0 + o3mv * mOsc3ModCents / 1200.0);
+        double cutoff = baseCut * std::exp2(mFEnvAmtSemi * fenv / 12.0 + (mLfoCents * lfoVal + mLfo2Cut * l2) / 1200.0);
         if (mPress > 0.0) cutoff *= std::exp2(kPressureOctaves * mPress);
         if (cutoff < 30.0) cutoff = 30.0;
-        const double maxCutoff = mSampleRate * 0.45;
+        const double maxCutoff = MaxCutoff();
         if (cutoff > maxCutoff) cutoff = maxCutoff;
+        mCtlCutoff = cutoff;
         mFilter.SetCutoffHz(cutoff);
         if (stereo) mFilterR.SetCutoffHz(cutoff);
         if (mF2Mode != 0)
@@ -634,6 +666,22 @@ private:
           const double q2 = mHasDest ? Clamp01(mF2Reso + mMod[kDestF2Reso]) : mF2Reso;
           mSvfL.Set(f2, q2); if (stereo) mSvfR.Set(f2, q2);
         }
+      }
+
+      // Osc 3 as modulation source (D4): the raw osc 3 signal moves the cutoff every sample (the original modulates at
+      // audio rate), independent of its level and of its on switch. Low mode: a slow oscillator that does not follow the
+      // keyboard. Otherwise tracking on: a clone of the single-voice osc 3; off: fixed pitch.
+      if (mOsc3ModCents != 0.0 && mTabOsc3 != nullptr)
+      {
+        const double m = Osc3(mModPhase, mPwCur);
+        const double inc = mOsc3LowMode ? mOsc3Ratio * kOsc3LowHz / mSampleRate
+                                        : (mOsc3ModTrack ? mOsc3Inc * mPitchFactor * mDriftMul3 : mModInc);
+        mModPhase = Frac(mModPhase + inc);
+        double c = mCtlCutoff * std::exp2(m * mOsc3ModCents / 1200.0);
+        const double maxC = MaxCutoff();
+        c = c < 30.0 ? 30.0 : (c > maxC ? maxC : c);
+        mFilter.SetCutoffHz(c);
+        if (stereo) mFilterR.SetCutoffHz(c);
       }
 
       if (mGliding) StepGlide();
@@ -710,7 +758,14 @@ private:
         xL *= g; xR *= g;
       }
 
-      // --- Drive + ladder filter (mode taps for LP12 / BP / HP) ---
+      // --- Mixer clipper (before drive and filter) ---
+      if (mClipGain != 1.0 || mClipHigh > 0.0 || mClipLow > 0.0)
+      {
+        xL = ClipADAA(xL * mClipGain, mClipX1L);
+        xR = stereo ? ClipADAA(xR * mClipGain, mClipX1R) : xL;
+      }
+
+      // --- Drive + ladder filter (mode taps for LP12 / BP / HP; wide mode reads the normal output like LP24) ---
       const double cutTarget = mLiveCutoff.load(std::memory_order_relaxed);
       if (mCutNow != cutTarget) { mCutNow += (cutTarget - mCutNow) * kCutK; if (std::fabs(cutTarget - mCutNow) < 0.5) mCutNow = cutTarget; }
       const double resTarget = mLiveResonance.load(std::memory_order_relaxed);
@@ -744,13 +799,13 @@ private:
       const double rTrim = mTrimVal;
       const double rInv = 1.0 / rTrim;
       double yL = mFilter.ProcessSample(rTrim * drive * xL) * rInv;
-      if (mFilterMode != 0) yL = mFilter.Tap(mFilterMode, drive * xL) * rInv;
+      if (mFilterMode == 1 || mFilterMode == 2 || mFilterMode == 3) yL = mFilter.Tap(mFilterMode, drive * xL) * rInv;
       double yR = yL;
       if (stereo)
       {
         mFilterR.SetResonance(resLive);
         yR = mFilterR.ProcessSample(rTrim * drive * xR) * rInv;
-        if (mFilterMode != 0) yR = mFilterR.Tap(mFilterMode, drive * xR) * rInv;
+        if (mFilterMode == 1 || mFilterMode == 2 || mFilterMode == 3) yR = mFilterR.Tap(mFilterMode, drive * xR) * rInv;
       }
       if (mF2Mode != 0)
       {
@@ -918,6 +973,56 @@ public:
   static double TabRead(const std::vector<double>& tab, double phase) { return bss::TabRead(tab, phase); }
 
   // x^1.25 for x in 0..1 (envelope curve), from a 1024-point table with linear interpolation (error below -96 dB).
+
+  // --- Amp envelope over the voice lifetime (event + release tail): the measured envelope shape (rise, fall to the
+  // sustain, fall to zero over the tail) through the VCA law. aAttackCurve warps the attack time (0 = original).
+  // Peak-scaled by velocity/master. n is 0..mTotalSamples-1. ---
+  double AmpHold(int n) const
+  {
+    if (!mEnvMoog)
+    {
+      if (n < mAttN)
+      {
+        const double x = (double)n / (double)std::max(1, mAttN);
+        return mAttStart + (mPeak - mAttStart) * (mAttExp == 1.0 ? x : std::pow(x, mAttExp));   // from silence unless taken over
+      }
+      const double t = (mDecN > 0) ? ((double)(n - mAttN) / (double)mDecN) : 1.0;
+      // Curved decay: level = sustain + (1 - sustain) * (1 - t)^1.25.
+      const double r = t < 1.0 ? (1.0 - t) : 0.0;
+      return mPeak * (mAmpSustain + (1.0 - mAmpSustain) * CurvePow(r));
+    }
+    if (mPeak <= 0.0) return 0.0;
+    if (n < mAttN)
+    {
+      const double x = (double)n / (double)std::max(1, mAttN);
+      const double from = VcaCv(mAttStart / mPeak);   // from silence unless taken over
+      return mPeak * VcaGain(from + (1.0 - from) * EnvRise(mAttExp == 1.0 ? x : std::pow(x, mAttExp)));
+    }
+    const double sus = VcaCv(mAmpSustain);           // the sustain setting stays the amplitude reached
+    const double span = mDecN * (1.0 - sus);          // measured: a segment lasts in proportion to the way it goes
+    const double t = (span > 0.0) ? (n - mAttN) / span : 1.0;
+    return mPeak * VcaGain(sus + (1.0 - sus) * EnvFall(t));
+  }
+
+  double AmpAt(int n) const
+  {
+    if (n < 0 || n >= mTotalSamples) return 0.0;
+    if (n < mDurSamples) return AmpHold(n);
+    if (!mEnvMoog)
+    {
+      // Release tail beyond the note event: curved fade, level = start level * frac^1.25 (CurvePow).
+      const double frac = ((double)(mTotalSamples - 1 - n) / (double)std::max(1, mRelTailN));
+      const double fr = frac > 0.0 ? (frac > 1.0 ? 1.0 : frac) : 0.0;
+      return mRelStartLevel * CurvePow(fr);
+    }
+    // Moog envelopes: the tail falls from the level reached, through the VCA law.
+    if (mPeak <= 0.0) return 0.0;
+    const double from = VcaCv(mRelStartLevel / mPeak);
+    if (from <= 0.0) return 0.0;
+    const double x = (double)(n - mDurSamples + 1) / (std::max(1, mRelTailN) * from);
+    return mPeak * VcaGain(from * EnvFall(x));
+  }
+
   static double CurvePow(double x)
   {
     static const std::vector<double> tab = [] { std::vector<double> t(1025); for (int i = 0; i <= 1024; ++i) t[i] = std::pow(i / 1024.0, 1.25); return t; }();
@@ -926,41 +1031,41 @@ public:
     const double p = x * 1024.0; const int i = static_cast<int>(p); const double f = p - i;
     return tab[i] + (tab[i + 1] - tab[i]) * f;
   }
+  // The original filter stops opening near 13.7 kHz (switchable); otherwise the limit of the model itself.
+  double MaxCutoff() const { const double m = mSampleRate * 0.45; return mCutLimit && kMoogCutoffMaxHz < m ? kMoogCutoffMaxHz : m; }
+  static double ClampTrack(double v) { return v < 0.0 ? 0.0 : (v > 2.0 ? 2.0 : v); }
+  // Original switching (measured): the mixer limits its sum even with dist off, with fixed limits; dist on adds the
+  // gain and makes both limits adjustable. Both switches off = no stage at all.
+  static double ClipLimitOf(double v) { return v <= 0.0 ? 0.0 : (v > 2.0 ? 2.0 : v); }
+  static double ClipGainOf(const SynthParams& p) { return !p.clipDist ? 1.0 : (p.clipGain < 0.0 ? 0.0 : (p.clipGain > 5.0 ? 5.0 : p.clipGain)); }
+  static double ClipHighOf(const SynthParams& p) { return p.clipDist ? ClipLimitOf(p.clipHigh) : (p.clipOn ? kMixerHigh : 0.0); }
+  static double ClipLowOf(const SynthParams& p) { return p.clipDist ? ClipLimitOf(p.clipLow) : (p.clipOn ? kMixerLow : 0.0); }
 
-  // --- Amp envelope over the voice lifetime (event + release tail): attack x^mAttExp (1 = linear), curved decay
-  // to sustain (CurvePow), hold until the note event ends, then a curved fade from the level reached to zero over
-  // the tail. Peak-scaled by velocity/master. n is 0..mTotalSamples-1. ---
-  double AmpHold(int n) const
+  // Hard clip with first-order antiderivative antialiasing: the output is the mean of the clip curve between the
+  // previous and the current input sample.
+  double ClipADAA(double x, double& x1) const
   {
-    if (n < mAttN)
-    {
-      const double x = (double)n / (double)std::max(1, mAttN);
-      return mAttStart + (mPeak - mAttStart) * (mAttExp == 1.0 ? x : std::pow(x, mAttExp));   // from silence unless taken over
-    }
-    const double t = (mDecN > 0) ? ((double)(n - mAttN) / (double)mDecN) : 1.0;
-    // Curved decay: level = sustain + (1 - sustain) * (1 - t)^1.25.
-    const double r = t < 1.0 ? (1.0 - t) : 0.0;
-    return mPeak * (mAmpSustain + (1.0 - mAmpSustain) * CurvePow(r));
-  }
-
-  double AmpAt(int n) const
-  {
-    if (n < 0 || n >= mTotalSamples) return 0.0;
-    if (n < mDurSamples) return AmpHold(n);
-    // Release tail beyond the note event: curved fade, level = start level * frac^1.25 (CurvePow).
-    const double frac = ((double)(mTotalSamples - 1 - n) / (double)std::max(1, mRelTailN));
-    const double fr = frac > 0.0 ? (frac > 1.0 ? 1.0 : frac) : 0.0;
-    return mRelStartLevel * CurvePow(fr);
+    const double hi = mClipHigh > 0.0 ? mClipHigh : 1.0e9, lo = mClipLow > 0.0 ? -mClipLow : -1.0e9;
+    const auto clip = [hi, lo](double v) { return v > hi ? hi : (v < lo ? lo : v); };
+    const auto area = [hi, lo](double v) { return v > hi ? hi * v - 0.5 * hi * hi : (v < lo ? lo * v - 0.5 * lo * lo : 0.5 * v * v); };
+    const double d = x - x1;
+    const double y = std::fabs(d) > 1.0e-6 ? (area(x) - area(x1)) / d : clip(0.5 * (x + x1));
+    x1 = x;
+    return y;
   }
 
   // Attack/decay/sustain part of the filter envelope (held level beyond the decay).
   double FEnvHold(int n) const
   {
     if (n < mFAttN)
-      return mFStart + (1.0 - mFStart) * ((double)n / (double)std::max(1, mFAttN));
+    {
+      const double x = (double)n / (double)std::max(1, mFAttN);
+      return mFStart + (1.0 - mFStart) * (mEnvMoog ? EnvRise(x) : x);
+    }
     const double t = (mFDecN > 0) ? ((double)(n - mFAttN) / (double)mFDecN) : 1.0;
-    const double r = t < 1.0 ? (1.0 - t) : 0.0;   // curved decay, exponent 1.25 (CurvePow)
-    double v = mFSustain + (1.0 - mFSustain) * CurvePow(r);
+    const double r = t < 1.0 ? (1.0 - t) : 0.0;   // classic: curved decay, exponent 1.25 (CurvePow)
+    const double span = mFDecN * (1.0 - mFSustain);
+    double v = mFSustain + (1.0 - mFSustain) * (mEnvMoog ? EnvFall(span > 0.0 ? (n - mFAttN) / span : 1.0) : CurvePow(r));
     return v < 0.0 ? 0.0 : (v > 1.0 ? 1.0 : v);
   }
 
@@ -975,8 +1080,9 @@ public:
     {
       // release: fall from the level at note end to zero over mFRelN samples
       const double endLevel = FEnvHold(mDurSamples - 1);
-      const double f = 1.0 - (double)(n - mDurSamples) / (double)mFRelN;
-      return f > 0.0 ? endLevel * f : 0.0;
+      const double x = (double)(n - mDurSamples) / (double)mFRelN;
+      if (mEnvMoog) return endLevel > 0.0 ? endLevel * EnvFall(x / endLevel) : 0.0;
+      return x < 1.0 ? endLevel * (1.0 - x) : 0.0;
     }
     return FEnvHold(std::min(n, mDurSamples - 1));
   }
@@ -1115,6 +1221,7 @@ private:
     mOsc2Oct = p.osc2Octave < -2 ? -2 : (p.osc2Octave > 2 ? 2 : p.osc2Octave);
     mOsc2Ratio = std::pow(2.0, (double)mOsc2Oct + mOsc2FineCents / 1200.0 + mDetuneCents / 1200.0);
     mOsc3On = p.osc3On;
+    mOsc3Run = p.osc3On || p.osc3ModFilter > 0.0;   // the modulator runs even with the oscillator switched off
     mOsc3Oct = p.osc3Octave < -2 ? -2 : (p.osc3Octave > 2 ? 2 : p.osc3Octave);
     mOsc3Ratio = std::pow(2.0, (double)mOsc3Oct + mOsc3FineCents / 1200.0);
     mOsc3LowMode = p.osc3LowMode;   // D4: applied at the bottom of the swap dip like the other routing switches
@@ -1125,7 +1232,9 @@ private:
     mNoiseType = (p.noiseType >= 0 && p.noiseType <= 3) ? p.noiseType : 0;
     if (p.oscSync && !mSync) AlignForSync();
     mSync = p.oscSync;
-    mFilterMode = p.filterMode < 0 ? 0 : (p.filterMode > 3 ? 3 : p.filterMode);
+    mFilterMode = p.filterMode < 0 ? 0 : (p.filterMode > 4 ? 4 : p.filterMode);
+    mFilter.SetWideMode(mFilterMode == 4);
+    mFilterR.SetWideMode(mFilterMode == 4);
     const int f2 = (p.filter2Mode >= 1 && p.filter2Mode <= 4) ? p.filter2Mode : 0;
     if (mF2Mode == 0 && f2 != 0) { mSvfL.Reset(); mSvfR.Reset(); }
     mF2Mode = f2;
@@ -1170,14 +1279,14 @@ private:
     const WavetableBank& bank = WavetableBank::Get();
     mTab1 = bank.For(static_cast<Wave>(mShape.v[0]), mFreq * mOsc1Ratio, sr);
     mTab2 = bank.For(static_cast<Wave>(mShape.v[1]), mFreq * mOsc2Ratio, sr);
-    mTabOsc3 = mOsc3On ? bank.For(static_cast<Wave>(mShape.v[16]), mFreq * mOsc3Ratio, sr) : nullptr;
+    mTabOsc3 = mOsc3Run ? bank.For(static_cast<Wave>(mShape.v[16]), mFreq * mOsc3Ratio, sr) : nullptr;
     mWtLvl1 = WtBank::LevelFor(mFreq * mOsc1Ratio, sr); mWtLvl2 = WtBank::LevelFor(mFreq * mOsc2Ratio, sr);
-    mWtLvl3 = mOsc3On ? WtBank::LevelFor(mFreq * mOsc3Ratio, sr) : 0;
+    mWtLvl3 = mOsc3Run ? WtBank::LevelFor(mFreq * mOsc3Ratio, sr) : 0;
     if (!mGliding)
     {
       mOsc1Inc = std::min(0.49, mFreq * mOsc1Ratio / sr);
       mOsc2Inc = std::min(0.49, (mFreq * mOsc2Ratio) / sr);
-      mOsc3Inc = mOsc3On ? std::min(0.49, (mFreq * mOsc3Ratio) / sr) : 0.0;
+      mOsc3Inc = mOsc3Run ? std::min(0.49, (mFreq * mOsc3Ratio) / sr) : 0.0;
     }
     UpdateModInc();   // the osc 3 ratio may have changed (fine ramp, live switches)
   }
@@ -1222,7 +1331,7 @@ private:
     const double r1 = std::pow(2.0, (double)mOsc1Oct + mOsc1FineCents / 1200.0);   // osc 1 fine tuning ramps live
     if (r1 != mOsc1Ratio) { mOsc1Ratio = r1; RebuildOscillators(); }
     const double r3 = std::pow(2.0, (double)mOsc3Oct + mOsc3FineCents / 1200.0);   // osc 3 fine tuning ramps live
-    if (mOsc3On && r3 != mOsc3Ratio) { mOsc3Ratio = r3; RebuildOscillators(); }
+    if (mOsc3Run && r3 != mOsc3Ratio) { mOsc3Ratio = r3; RebuildOscillators(); }
     if (mUni > 1)
     {
       for (int u = 0; u < mUni; ++u)
@@ -1259,10 +1368,12 @@ private:
     Ramp(mUniSpreadNow, Clamp01(p.unisonSpread));
     // filters, ring modulator, drift
     Ramp(mFEnvAmtSemi, p.fEnvAmtSemi);
-    Ramp(mKeyTrackNow, Clamp01(p.keyTrack)); Ramp(mVelCutNow, p.velToCutoffSemi);
+    Ramp(mKeyTrackNow, ClampTrack(p.keyTrack)); Ramp(mVelCutNow, p.velToCutoffSemi);
     Ramp(mF2Hz, p.filter2Hz < 30.0 ? 30.0 : (p.filter2Hz > 16000.0 ? 16000.0 : p.filter2Hz));
     Ramp(mF2Reso, Clamp01(p.filter2Reso)); Ramp(mF2Follow, Clamp01(p.filter2Follow));
     Ramp(mTrimAmt, Clamp01(p.resTrimAmt));   // D5/OQ7: the trim amount ramps like the other filter values
+    // mixer clipper and dist are switches: taken over at once, not ramped
+    mClipGain = ClipGainOf(p); mClipHigh = ClipHighOf(p); mClipLow = ClipLowOf(p);
     Ramp(mRingMix, Clamp01(p.ringMix));
     Ramp(mRingHz, (p.ringHz < 1.0 ? 1.0 : (p.ringHz > 5000.0 ? 5000.0 : p.ringHz)) * std::exp2(p.ringFineCents / 1200.0));
     if (mDrift <= 0.0 && p.drift > 0.0)
@@ -1373,6 +1484,10 @@ private:
   std::atomic<double> mLiveResonance{0.6};
   std::atomic<double> mLiveDrive{1.8};
   double mTrimRes = -1.0, mTrimVal = 1.0;   // cache of the resonance input trim (see ProcessStereo / Process)
+  bool mOsc3Run = false;
+  bool mEnvMoog = false, mCutLimit = false;
+  double mCtlCutoff = 950.0, mPitchFactor = 1.0;
+  double mClipGain = 1.0, mClipHigh = 0.0, mClipLow = 0.0, mClipX1L = 0.0, mClipX1R = 0.0;   // mixer clipper
   double mTrimAmt = 1.0, mTrimAmtCache = -1.0;   // D5/OQ7: scale of that trim; both are the cache key
   MoogLadder mFilter{48000.0};   // real transistor-ladder VCF (Microtracker, Unlicense)
 

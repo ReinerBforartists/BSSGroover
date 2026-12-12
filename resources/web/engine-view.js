@@ -65,7 +65,22 @@
 
   // ---- filters: complex responses of the analog prototypes, s = j f / fc ----
   // Ladder taps as in MoogLadder::Tap, all over D = (1+s)^4 + 4k: LP24 1, LP12 (1+s)^2, BP 2s(s+2), HP s^4.
+  // Wide mode (filterMode 4) as in MoogLadder.h: every stage gets its own pre-warp coefficient, so the poles
+  // sit at scale_i * fc instead of on fc; wide never closes below its floor; the resonance feedback is
+  // k = gain * res^pow instead of k = res * 4. The parallel bright path has a measured share of 0, so it
+  // does not appear here. Idealized analog model like the other modes (no pre-warp table, no oversampling).
+  const WIDE_SCALE = [1.2107, 1.2705, 1.5652, 13.9647];
+  const WIDE_FLOOR_HZ = 323;
+  const WIDE_RES_GAIN = 4.73, WIDE_RES_POW = 0.75;
   function ladderC(f, fc, k, mode) {
+    if (mode === 4) {   // wide reads the normal ladder output: H = 1 / D over the staggered poles
+      const x = f / Math.max(fc, WIDE_FLOOR_HZ);
+      let re = 1, im = 0;
+      for (let i = 0; i < 4; i++) { const sx = x / WIDE_SCALE[i]; const r2 = re - im * sx; const i2 = re * sx + im; re = r2; im = i2; }
+      re += WIDE_RES_GAIN * Math.pow(Math.max(k, 0), WIDE_RES_POW);
+      const d = re * re + im * im;
+      return [re / d, -im / d];
+    }
     const x = f / fc;
     let re = 1, im = 0;
     for (let i = 0; i < 4; i++) { const r2 = re - im * x; const i2 = re * x + im; re = r2; im = i2; }
@@ -108,7 +123,8 @@
     if (m2) { curve(g, w, h, alone); g.strokeStyle = 'rgba(160,160,170,.45)'; g.lineWidth = 1.4; g.setLineDash([4, 4]); g.stroke(); g.setLineDash([]); }   // ladder alone
     curve(g, w, h, dbAt); g.strokeStyle = acc; g.lineWidth = 2.4; g.stroke();
     g.lineTo(w, h); g.lineTo(0, h); g.closePath(); g.fillStyle = fillGrad(g, h, acc, 0.5); g.fill();
-    const cx = fToX(fc) * w, cy = dbToY(alone(fc), h);
+    const fcDot = mode === 4 ? Math.max(fc, WIDE_FLOOR_HZ) : fc;   // wide never closes below its floor
+    const cx = fToX(fcDot) * w, cy = dbToY(alone(fcDot), h);
     dashed(g, cx, cy, cx, h); dot(g, cx, cy, acc);
     if (m2) {   // marker for the Filter 2 cutoff on the combined curve
       const x2 = fToX(f2) * w, y2 = dbToY(dbAt(f2), h);
@@ -158,12 +174,26 @@
     const gate = ad + (ad + r) * 0.3;
     return { gate, T: Math.max(1, (gate + r) * 1.12) };
   }
+  const envRise = (x) => (Math.exp(3.15 * x) - 1) / (Math.exp(3.15) - 1);
+  const envFall = (x) => (Math.exp(-3.15 * x) - Math.exp(-3.15)) / (1 - Math.exp(-3.15));
+  const vcaGain = (v) => (Math.exp(3 * v) - 1) / (Math.exp(3) - 1);
+  const vcaCv = (g) => Math.log(1 + g * (Math.exp(3) - 1)) / 3;
   function envShape(k, ax) {
     const v = envVals(k), hold = k === 'filt' && v.R === 0;
     const end = hold ? [ax.T, v.S] : [ax.gate + v.R, 0];
-    const e = k === 'amp' ? Math.pow(4, num('synACurve') / 100) : 1;
-    const rise = Array.from({ length: 24 }, (_, i) => [v.A * i / 24, Math.pow(i / 24, e)]);
-    return { v, pts: [...rise, [v.A, 1], [v.A + v.D, v.S], [ax.gate, v.S], end], nodes: [[v.A, 1], [v.A + v.D, v.S], hold ? [ax.gate, v.S] : end] };
+    const amp = k === 'amp', e = amp ? Math.pow(4, num('synACurve') / 100) : 1;
+    const moog = !!($('synEnvMoog') && $('synEnvMoog').checked);
+    const out = moog && amp ? vcaGain : (x) => x, sus = moog && amp ? vcaCv(v.S) : v.S;
+    const up = moog ? envRise : (x) => x;
+    const down = moog ? envFall : (x) => Math.pow(1 - x, 1.25);
+    const tail = moog ? envFall : (x) => (amp ? Math.pow(1 - x, 1.25) : 1 - x);
+    const steps = Array.from({ length: 24 }, (_, i) => i / 24);
+    const rise = steps.map((x) => [v.A * x, out(up(Math.pow(x, e)))]);
+    const span = moog ? v.D * (1 - sus) : v.D;
+    const decay = steps.map((x) => [v.A + span * x, out(sus + (1 - sus) * down(x))]);
+    const fall = moog ? v.R * sus : v.R;
+    const release = hold ? [] : steps.map((x) => [ax.gate + fall * x, out(sus * tail(x))]);
+    return { v, pts: [...rise, [v.A, 1], ...decay, [v.A + v.D, v.S], [ax.gate, v.S], ...release, end], nodes: [[v.A, 1], [v.A + v.D, v.S], hold ? [ax.gate, v.S] : end] };
   }
   const envX = (t, ax, w) => t / ax.T * (w - 16) + 8;
   const envY = (val, h) => h - 9 - val * (h - 18);
