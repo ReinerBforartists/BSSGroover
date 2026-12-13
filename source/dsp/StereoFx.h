@@ -413,15 +413,28 @@ private:
 class DcBlocker
 {
 public:
-  double Process(double x)
+  double Process(double x) { return Step(x, false); }
+  // Moog mode only (D7 Ausklang): once the input has been exactly zero for kSilenceN samples or more, the stored charge
+  // bleeds off with a fast pole instead of ringing on with the 0.9995 pole (tau = 41.7 ms at 48 kHz). A short release
+  // otherwise leaves a tail of several hundred milliseconds after the voice is already silent (measured in D7: the
+  // original ends in exact digital silence, the plugin rang on for 250-496 ms). The bleed never steps - the output keeps
+  // decaying from its current value, only faster. While any input sounds, Step() computes exactly what it computed before,
+  // so non-Moog renders stay bit-identical.
+  double Process(double x, bool silenceBleed) { return Step(x, silenceBleed); }
+  void Reset() { mX1 = mY1 = 0.0; mZeroRun = 0; }
+private:
+  static constexpr int kSilenceN = 8;      // consecutive exactly-zero input samples before the bleed starts
+  static constexpr double kBleedP = 0.9;   // fast pole while silent: tau ~ 0.2 ms at 48 kHz
+  double Step(double x, bool bleed)
   {
-    const double y = x - mX1 + 0.9995 * mY1;
+    mZeroRun = x == 0.0 ? (mZeroRun < kSilenceN ? mZeroRun + 1 : kSilenceN) : 0;
+    const double p = bleed && mZeroRun >= kSilenceN ? kBleedP : 0.9995;
+    const double y = x - mX1 + p * mY1;
     mX1 = x; mY1 = y;
     return y;
   }
-  void Reset() { mX1 = mY1 = 0.0; }
-private:
   double mX1 = 0.0, mY1 = 0.0;
+  int mZeroRun = 0;
 };
 
 // --- The chain.

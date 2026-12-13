@@ -666,11 +666,12 @@ void Bss::ApplyEffects(int nFrames)
   for (auto& v : mVoices) v.SetTempo(bpm);
 
   if (static_cast<int>(mFxL.size()) < nFrames) { mFxL.resize(nFrames); mFxR.resize(nFrames); }
+  const bool dcBleed = mDcSilenceBleed.load(std::memory_order_relaxed);   // Moog mode only: no DC ring-out after silence
   for (int s = 0; s < nFrames; s++)
   {
     mFx.Process(mMonoBuf[s], mVoiceR[s], mFxL[s], mFxR[s]);
-    mFxL[s] = mDcL.Process(mFxL[s]);
-    mFxR[s] = mDcR.Process(mFxR[s]);
+    mFxL[s] = mDcL.Process(mFxL[s], dcBleed);
+    mFxR[s] = mDcR.Process(mFxR[s], dcBleed);
   }
 }
 
@@ -1103,6 +1104,8 @@ void Bss::SetVoiceParams()
   mMono.store(mSynthParams.mono, std::memory_order_relaxed);
   mLegato.store(mSynthParams.legato, std::memory_order_relaxed);
   mReleaseMs.store(mSynthParams.aReleaseMs, std::memory_order_relaxed);
+  // Moog mode (D7 Ausklang): the DC blocker may bleed its stored charge during exact silence; classic sounds keep ringing.
+  mDcSilenceBleed.store(mSynthParams.envMoog || mSynthParams.cutoffLimit, std::memory_order_relaxed);
 }
 
 void Bss::InitHostParams()
