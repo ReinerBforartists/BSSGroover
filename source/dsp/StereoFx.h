@@ -150,7 +150,7 @@ public:
   {
     const double t = sec < 0.001 ? 0.001 : (sec > kMaxSec ? kMaxSec : sec);
     mDl = t * mSr; mDr = (rightDouble ? 2.0 : 1.0) * mDl;
-    mFb = feedback < 0.0 ? 0.0 : (feedback > 0.95 ? 0.95 : feedback);
+    mFb = feedback < 0.0 ? 0.0 : (feedback > 1.0 ? 1.0 : feedback);   // the Moog delay may run at feedback 1.0; the regular echo stays limited to 0.95
     const double hz = toneHz < 20.0 ? 20.0 : (toneHz > 0.45 * mSr ? 0.45 * mSr : toneHz);
     mLpK = 1.0 - std::exp(-2.0 * 3.14159265358979323846 * hz / mSr);
   }
@@ -296,7 +296,7 @@ public:
     mLpL = mLpR = 0.0;
   }
   void SetTimeSec(double sec) { mTimeSec = sec; mTarget = Clamp(sec * mSr); }
-  void SetFeedback(double g) { mFb = g < 0.0 ? 0.0 : (g > 0.95 ? 0.95 : g); }
+  void SetFeedback(double g) { mFb = g < 0.0 ? 0.0 : (g > 0.95 ? 0.95 : g); }   // regular echo: limited to 0.95; only the Moog delay runs up to 1.0
   void SetPingPong(double p) { mPP = Clamped01(p); }
   void SetDamp(double d) { mDamp = Clamped01(d); }
   void Clear() { mL.Clear(); mR.Clear(); mLpL = mLpR = 0.0; }

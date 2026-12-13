@@ -12,7 +12,7 @@ struct FxParams
 {
   double distAmount = 0.0;      // 0..1 — soft-clip drive; 0 = bypass
   double delayTimeMs = 350.0;   // echo time in ms (StereoFx clamps it)
-  double delayFeedback = 0.45;  // 0..0.95
+  double delayFeedback = 0.45;  // 0..0.95; the Moog delay runs up to 1.0
   double delayMix = 0.25;       // wet amount, 0..1
   double revSize = 0.6;         // 0..1 — comb lengths / decay time
   double revDamp = 0.5;         // 0..1 — high-frequency damping inside the combs

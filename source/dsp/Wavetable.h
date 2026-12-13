@@ -5,7 +5,7 @@
 // Band-limited single-cycle wavetables for the BSS oscillators.
 //
 // A table is the Fourier series of the waveform truncated at Nyquist (maxK harmonics, at most kMaxHarmonics), normalised to peak 1.
-// Building one costs 1024 x maxK sin() calls — far too much for the audio thread — so all tables are built ONCE, in
+// Building one costs kTabN x maxK sin() calls — far too much for the audio thread — so all tables are built ONCE, in
 // WavetableBank (a function-local static, created when the first BssVoice is constructed, i.e. in the plugin constructor),
 // and voices only keep a pointer to the table matching their note. The bank builds each waveform cumulatively
 // (table for maxK = table for maxK-1 plus one harmonic), adding the terms in the same order as BuildWaveTable(),
@@ -18,8 +18,12 @@
 
 namespace bss {
 
-inline constexpr int kTabN = 1024;   // power of two (mask arithmetic in TabRead)
-inline constexpr int kMaxHarmonics = 256;   // saw/square/triangle bank: a low bass (65 Hz) stays bright up to ~16 kHz
+// The cap must never exceed kTabN/2 - 1: harmonic kTabN/2 is identically zero in the table and everything above it
+// would fold back inside the table (aliasing) — hence the static_assert. With kTabN = 2048 the bank covers every note
+// down to f0 ~ sr/2046 (~23 Hz at 48 kHz) with all harmonics up to Nyquist; there is no fixed audio-band ceiling.
+inline constexpr int kTabN = 2048;   // power of two (mask arithmetic in TabRead)
+inline constexpr int kMaxHarmonics = 1023;   // saw/square/triangle bank: harmonics up to Nyquist for f0 >= sr/2046
+static_assert(kMaxHarmonics <= kTabN / 2 - 1, "kMaxHarmonics must stay below kTabN/2 (aliasing inside the table)");
 inline constexpr int kWtMaxHarmonics = 96;  // wavetable sets stay at 96 (their top level)
 
 // Number of harmonics below Nyquist for a fundamental (1..kMaxHarmonics).

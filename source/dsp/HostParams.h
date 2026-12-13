@@ -132,7 +132,7 @@ inline constexpr HostParam kHostParams[] = {
   { "fxDelayOn", "Echo On", HostKind::Switch, 0, 1, 1, 1, false },
   { "fxDelaySync", "Echo Sync", HostKind::Choice, 0, 10, 1, 0, false },
   { "fxDelayTime", "Echo Time", HostKind::Knob, 10, 5000, 1, 350, true },
-  { "fxDelayFb", "Echo Feedback", HostKind::Knob, 0, 95, 0.1, 45, false },
+  { "fxDelayFb", "Echo Feedback", HostKind::Knob, 0, 100, 0.1, 45, false },
   { "fxDelayMix", "Echo Mix", HostKind::Knob, 0, 100, 0.1, 25, false },
   { "fxDelayPP", "Echo Ping-Pong", HostKind::Knob, 0, 100, 1, 0, false },
   { "fxDelayDamp", "Echo Damp", HostKind::Knob, 0, 100, 1, 30, false },
