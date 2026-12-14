@@ -230,6 +230,7 @@ public:
     mOsc2Oct = p.osc2Octave < -2 ? -2 : (p.osc2Octave > 2 ? 2 : p.osc2Octave);
     mOsc2FineCents = p.osc2FineCents < -50.0 ? -50.0 : (p.osc2FineCents > 50.0 ? 50.0 : p.osc2FineCents);
     mOsc2Ratio = std::pow(2.0, (double)mOsc2Oct + mOsc2FineCents / 1200.0 + p.osc2DetuneCents / 1200.0);
+    mOsc1On = p.osc1On; mOsc2On = p.osc2On;   // D3.3: latched per note like the other switches
 
     // Band-limited wavetables for the oscillators (rebuilt per note: frequency-dependent). Osc 3 only when on.
     const WavetableBank& bank = WavetableBank::Get();
@@ -239,7 +240,8 @@ public:
     mOsc3Run = p.osc3On || p.osc3ModFilter > 0.0;   // the modulator runs even with the oscillator switched off
     mOsc3Oct = p.osc3Octave < -2 ? -2 : (p.osc3Octave > 2 ? 2 : p.osc3Octave);
     mOsc3FineCents = p.osc3FineCents < -50.0 ? -50.0 : (p.osc3FineCents > 50.0 ? 50.0 : p.osc3FineCents);
-    mOsc3Ratio = std::pow(2.0, (double)mOsc3Oct + mOsc3FineCents / 1200.0);
+    mOsc3DetuneCents = p.osc3DetuneCents < -2400.0 ? -2400.0 : (p.osc3DetuneCents > 2400.0 ? 2400.0 : p.osc3DetuneCents);
+    mOsc3Ratio = std::pow(2.0, (double)mOsc3Oct + mOsc3FineCents / 1200.0 + mOsc3DetuneCents / 1200.0);
     mTabOsc3 = mOsc3Run ? bank.For(p.osc3Wave, mFreq * mOsc3Ratio, sr) : nullptr;
     mWtLvl1 = WtBank::LevelFor(mFreq * mOsc1Ratio, sr); mWtLvl2 = WtBank::LevelFor(mFreq * mOsc2Ratio, sr);
     mWtLvl3 = mOsc3Run ? WtBank::LevelFor(mFreq * mOsc3Ratio, sr) : 0;
@@ -833,7 +835,10 @@ private:
       if (!stereo)
       {
         // --- Oscillators (without unison) ---
-        double x = SatShape(Osc1(mOsc1Phase, pw) * lv1, mSat1) + SatShape(Osc2(mOsc2Phase, pw) * lv2, mSat2);
+        // D3.3: an oscillator that is switched off leaves the mix; its phase keeps running so that osc sync still
+        // restarts osc 2 at every wrap of osc 1. With both on the expression is the one from before (bit-identical).
+        double x = (mOsc1On ? SatShape(Osc1(mOsc1Phase, pw) * lv1, mSat1) : 0.0)
+                 + (mOsc2On ? SatShape(Osc2(mOsc2Phase, pw) * lv2, mSat2) : 0.0);
         if (mOsc3On && mTabOsc3 != nullptr && !mOsc3LowMode)   // low mode: osc 3 leaves the audio path, it keeps running as modulation source
           x += SatShape(Osc3(mOsc3Phase, pw) * lvOsc3, mSat3);
         if (lvNoise > 0.0) x += NoiseSample(0) * lvNoise;
@@ -852,7 +857,8 @@ private:
         const bool o3loop = mOsc3On && mTabOsc3 != nullptr && mOsc3Uni;
         for (int u = 0; u < mUni; ++u)
         {
-          double o = SatShape(Osc1(mPh1[u], pw) * lv1, mSat1) + SatShape(Osc2(mPh2[u], pw) * lv2, mSat2);
+          double o = (mOsc1On ? SatShape(Osc1(mPh1[u], pw) * lv1, mSat1) : 0.0)   // D3.3: off leaves the mix
+                   + (mOsc2On ? SatShape(Osc2(mPh2[u], pw) * lv2, mSat2) : 0.0);
           if (o3loop && !mOsc3LowMode) o += SatShape(Osc3(mPh3[u], pw) * lvOsc3, mSat3);
           sumL += o * mUniGL[u]; sumR += o * mUniGR[u];
           mPh1[u] += mOsc1Inc * mUniRatio[u] * pf * mDriftMul1;
@@ -1316,8 +1322,8 @@ private:
   // kEnvFixMs, and a change of a switch or selector dips the voice for 2 x kSwapMs. ---
   struct Shape   // the switches and selectors that cannot change without a jump
   {
-    int v[24] = {};
-    bool operator!=(const Shape& o) const { for (int i = 0; i < 24; ++i) if (v[i] != o.v[i]) return true; return false; }
+    int v[26] = {};
+    bool operator!=(const Shape& o) const { for (int i = 0; i < 26; ++i) if (v[i] != o.v[i]) return true; return false; }
   };
   static Shape ShapeOf(const SynthParams& p)
   {
@@ -1326,7 +1332,7 @@ private:
                p.lfo1DestA * 16 + p.lfo1DestB, p.lfo2DestA * 16 + p.lfo2DestB, p.ringFollow,
                static_cast<int>(p.osc3On), static_cast<int>(p.osc3Wave), p.osc3Octave,
                p.osc1Octave, p.osc2Octave, static_cast<int>(p.osc3LowMode), static_cast<int>(p.osc3ModTrack),
-               static_cast<int>(p.rectMoog) } };
+               static_cast<int>(p.rectMoog), static_cast<int>(p.osc1On), static_cast<int>(p.osc2On) } };
   }
 
   void TakeLive()
@@ -1371,7 +1377,8 @@ private:
     mOsc3On = p.osc3On;
     mOsc3Run = p.osc3On || p.osc3ModFilter > 0.0;   // the modulator runs even with the oscillator switched off
     mOsc3Oct = p.osc3Octave < -2 ? -2 : (p.osc3Octave > 2 ? 2 : p.osc3Octave);
-    mOsc3Ratio = std::pow(2.0, (double)mOsc3Oct + mOsc3FineCents / 1200.0);
+    mOsc3Ratio = std::pow(2.0, (double)mOsc3Oct + mOsc3FineCents / 1200.0 + mOsc3DetuneCents / 1200.0);   // fine and detune are the ramped members, as for osc 2
+    mOsc1On = p.osc1On; mOsc2On = p.osc2On;   // D3.3: at the bottom of the swap dip like the other switches
     mOsc3LowMode = p.osc3LowMode;   // D4: applied at the bottom of the swap dip like the other routing switches
     mOsc3ModTrack = p.osc3ModTrack;
     mRectMoog = p.rectMoog;
@@ -1481,7 +1488,7 @@ private:
     }
     const double r1 = std::pow(2.0, (double)mOsc1Oct + mOsc1FineCents / 1200.0);   // osc 1 fine tuning ramps live
     if (r1 != mOsc1Ratio) { mOsc1Ratio = r1; RebuildOscillators(); }
-    const double r3 = std::pow(2.0, (double)mOsc3Oct + mOsc3FineCents / 1200.0);   // osc 3 fine tuning ramps live
+    const double r3 = std::pow(2.0, (double)mOsc3Oct + mOsc3FineCents / 1200.0 + mOsc3DetuneCents / 1200.0);   // osc 3 fine tuning and detune ramp live
     if (mOsc3Run && r3 != mOsc3Ratio) { mOsc3Ratio = r3; RebuildOscillators(); }
     if (mUni > 1)
     {
@@ -1516,6 +1523,7 @@ private:
     Ramp(mOsc1FineCents, p.osc1FineCents < -50.0 ? -50.0 : (p.osc1FineCents > 50.0 ? 50.0 : p.osc1FineCents));
     Ramp(mOsc2FineCents, p.osc2FineCents < -50.0 ? -50.0 : (p.osc2FineCents > 50.0 ? 50.0 : p.osc2FineCents));
     Ramp(mOsc3FineCents, p.osc3FineCents < -50.0 ? -50.0 : (p.osc3FineCents > 50.0 ? 50.0 : p.osc3FineCents));
+    Ramp(mOsc3DetuneCents, p.osc3DetuneCents < -2400.0 ? -2400.0 : (p.osc3DetuneCents > 2400.0 ? 2400.0 : p.osc3DetuneCents));   // D3.3
     Ramp(mUniDetNow, p.unisonDetuneCents < 0.0 ? 0.0 : p.unisonDetuneCents);
     Ramp(mUniSpreadNow, Clamp01(p.unisonSpread));
     // filters, ring modulator, drift
@@ -1614,6 +1622,10 @@ private:
   bool   mOsc3On = false, mOsc3Uni = true;   // osc 3: on/off and unison participation (latched per note like mUni)
   int    mOsc3Oct = 0;
   double mOsc3FineCents = 0.0, mOsc3Ratio = 1.0;
+  double mOsc3DetuneCents = 0.0;        // D3.3: wide detune of osc 3 in cents (+/- two octaves), ramps live like the
+                                        // detune of osc 2; it is part of mOsc3Ratio, so the modulation source moves too
+  bool   mOsc1On = true, mOsc2On = true;   // D3.3: osc 1 / osc 2 leave the mix when off; their phases keep running so
+                                        // that osc sync still restarts osc 2 at every wrap of osc 1
   double mOsc1Lvl = 1.0, mOsc2Lvl = 1.0, mOsc3Lvl = 0.0;
   bool   mRectMoog = false;
   double mMoogVol = 5.0;

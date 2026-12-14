@@ -67,6 +67,9 @@ inline bool SynthParamsFromJson(const nlohmann::json& j, SynthParams& p)
   { int w = wave("osc3Wave", static_cast<int>(p.osc3Wave)); if (w >= 0 && w <= 7) p.osc3Wave = static_cast<Wave>(w); }
   if (j.contains("osc3On") && j["osc3On"].is_boolean()) p.osc3On = j["osc3On"].get<bool>();
   if (j.contains("osc3Uni") && j["osc3Uni"].is_boolean()) p.osc3Uni = j["osc3Uni"].get<bool>();
+  // D3.3: osc 1 / osc 2 on-off switches. A sound saved before they existed has no key and keeps the default (on).
+  if (j.contains("osc1On") && j["osc1On"].is_boolean()) p.osc1On = j["osc1On"].get<bool>();
+  if (j.contains("osc2On") && j["osc2On"].is_boolean()) p.osc2On = j["osc2On"].get<bool>();
 
   p.cutoffHz        = num("cutoffHz", p.cutoffHz);
   p.resonance       = num("resonance", p.resonance);
@@ -112,6 +115,9 @@ inline bool SynthParamsFromJson(const nlohmann::json& j, SynthParams& p)
   { int o = j["osc3Octave"].get<int>(); if (o >= -2 && o <= 2) p.osc3Octave = o; }
   if (j.contains("osc3FineCents") && j["osc3FineCents"].is_number())
   { double f = j["osc3FineCents"].get<double>(); if (f >= -50.0 && f <= 50.0) p.osc3FineCents = f; }
+  // D3.3: wide detune of osc 3 (+/- two octaves, like the detune of osc 2); out-of-range keeps the current value.
+  if (j.contains("osc3DetuneCents") && j["osc3DetuneCents"].is_number())
+  { double d = j["osc3DetuneCents"].get<double>(); if (d >= -2400.0 && d <= 2400.0) p.osc3DetuneCents = d; }
   p.wtSet           = static_cast<int>(num("wtSet", p.wtSet));
   p.osc1WtPos       = num("osc1WtPos", p.osc1WtPos);
   p.osc2WtPos       = num("osc2WtPos", p.osc2WtPos);

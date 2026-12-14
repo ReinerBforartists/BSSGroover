@@ -13,6 +13,7 @@ const SYNTH_KNOBS = ['synClipGain','synClipHigh','synClipLow','synClipDist','syn
   'synL1DestA','synL1AmtA','synL1DestB','synL1AmtB','synL2DestA','synL2AmtA','synL2DestB','synL2AmtB',
   'synRingMix','synRingHz','synRingFine','synRingFollow',
   'synOsc3Fine','synOsc3Wt',   // osc 3 fine tuning and wavetable morph (visible row since D3.2)
+  'synOsc3Detune',             // osc 3 detune in cents, like the detune of osc 2 (D3.3)
   'synOsc1Fine','synOsc1Oct','synOsc2Fine','synOsc2Oct',   // osc 1/2 fine tuning and octave range (D1)
   'synOsc1Rect','synOsc2Rect','synOsc3Rectify','synOsc1Inv','synOsc2Inv','synOsc3Inv',            // rectify per oscillator (D2)
   'synOsc1Sat','synOsc2Sat','synOsc3Sat',                  // saturation per oscillator (D5)
@@ -48,8 +49,10 @@ const SYNTH_FMT = {
   synOsc1Fine: v => (v > 0 ? '+' : '') + v + ' ct',
   synOsc2Fine: v => (v > 0 ? '+' : '') + v + ' ct',
   synOsc3Fine: v => (v > 0 ? '+' : '') + v + ' ct',
+  synOsc3Detune: v => (v > 0 ? '+' : '') + v + ' ct',
   synOsc1Oct:  v => (v > 0 ? '+' : '') + v,
   synOsc2Oct:  v => (v > 0 ? '+' : '') + v,
+  synOsc3Oct:  v => (v > 0 ? '+' : '') + v,   // D3.4: the octave of osc 3 is a knob like the one of osc 1 / osc 2
   synOsc1Rect: v => v + '%',
   synOsc2Rect: v => v + '%',
   synOsc3Rectify: v => v + '%',
@@ -122,10 +125,13 @@ function synthPayloadFromUI() {
   return {
     osc1Wave: sel('synOsc1'),
     osc2Wave: sel('synOsc2'),
+    osc1On: document.getElementById('synOsc1On').checked,   // D3.3: an oscillator that is off leaves the mix
+    osc2On: document.getElementById('synOsc2On').checked,
     osc3On: document.getElementById('synOsc3On').checked,
     osc3Wave: sel('synOsc3Wave'),
     osc3Octave: sel('synOsc3Oct'),
     osc3FineCents: g('synOsc3Fine'),
+    osc3DetuneCents: g('synOsc3Detune'),   // D3.3: wide detune of osc 3, like the one of osc 2
     osc3Level: g('synOsc3Level') / 100,
     osc3WtPos: g('synOsc3Wt') / 100,
     osc3Uni: document.getElementById('synOsc3Uni').checked,
@@ -280,7 +286,7 @@ let _hostSeen = null;      // control values the plugin knows
 const _hostEdited = {};    // id -> time of the last change made here
 
 function hostParamIds() {
-  return SYNTH_KNOBS.concat(FX_KNOBS, ['synOsc1', 'synOsc2', 'synOsc3On', 'synOsc3Wave', 'synOsc3LowMode', 'synOsc3ModTrack'])
+  return SYNTH_KNOBS.concat(FX_KNOBS, ['synOsc1', 'synOsc2', 'synOsc1On', 'synOsc2On', 'synOsc3On', 'synOsc3Wave', 'synOsc3LowMode', 'synOsc3ModTrack'])
     .filter((id) => id !== 'synL1Curve' && id !== 'synL2Curve');   // the drawn LFO shapes are no single value
 }
 function _hostValue(el) { return el.type === 'checkbox' ? (el.checked ? 1 : 0) : +el.value; }

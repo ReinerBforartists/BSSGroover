@@ -17,6 +17,11 @@ const SYNTH_BASE = {
   synOsc3LowMode: 0, synOsc3ModFilter: 0, synOsc3ModTrack: 1,
   // Osc 1/2 octave and fine tuning (D1): 0 = as before; they persist through project files and user sounds like every other value.
   synOsc1Fine: 0, synOsc1Oct: 0, synOsc2Fine: 0, synOsc2Oct: 0,
+  // Osc 1/2 on-off switches (D3.3): on by default, so a sound saved before they existed keeps sounding; off takes the
+  // oscillator out of the mix while its phase runs on (osc sync).
+  synOsc1On: 1, synOsc2On: 1,
+  // Osc 3 detune (D3.3): cents like the detune of osc 2; 0 = as before.
+  synOsc3Detune: 0,
   // Rectify per oscillator (D2): 0 = clean = today's behaviour; all three have a knob in their oscillator row.
   synOsc1Rect: 0, synOsc2Rect: 0, synOsc3Rectify: 0,
   // Saturation per oscillator (D5): 0 = linear = today's behaviour; all three have a knob in their oscillator row.

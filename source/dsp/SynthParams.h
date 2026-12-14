@@ -37,6 +37,8 @@ struct SynthParams
   // --- Oscillators ---
   Wave   osc1Wave = kSaw;           // main voice (bright sequences: kSquare)
   Wave   osc2Wave = kSaw;
+  bool   osc1On = true;             // D3.3: an oscillator can be switched off - then it leaves the mix completely,
+  bool   osc2On = true;             // but its phase keeps running so that osc sync still restarts osc 2 at every wrap
   double osc2DetuneCents = 7.0;     // beating between the two mains (analog width)
   int    osc1Octave = 0;            // -2..+2 octaves relative to the note; like osc 2 and osc 3
   double osc1FineCents = 0.0;       // -50..+50 cents fine tuning of osc 1
@@ -52,6 +54,8 @@ struct SynthParams
   Wave   osc3Wave = kSaw;
   int    osc3Octave = 0;            // -2..+2 octaves relative to the mains
   double osc3FineCents = 0.0;       // -50..+50 cents fine tuning
+  double osc3DetuneCents = 0.0;     // -2400..+2400 cents detuning, like the detune of osc 2 (D3.3); it moves osc 3
+                                    // as well when it only runs as a modulation source
   double osc3Level = 0.0;           // mix level 0..1
   bool   osc3Uni = true;            // unison participation: true = detuned copies like osc 1/2; false = one single voice outside the voice loop
   double osc3WtPos = 0.0;           // kWavetable: morph position across the 5 frames (like osc1WtPos/osc2WtPos)

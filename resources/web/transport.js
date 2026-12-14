@@ -424,8 +424,8 @@ function initEngineKnobs() {
 
   bind(SYNTH_KNOBS, (id) => _updateSynthVal(id), () => pushSynthParams());
   document.getElementById('synGate')?.addEventListener('change', resendSequence);
-  // Oscillator selects and sub on/off are no knobs: just send on change.
-  ['synOsc1', 'synOsc2', 'synOsc3Wave', 'synOsc3On'].forEach(id => document.getElementById(id)?.addEventListener('change', pushSynthParams));
+  // Oscillator selects and the oscillator on/off switches are no knobs: just send on change.
+  ['synOsc1', 'synOsc2', 'synOsc1On', 'synOsc2On', 'synOsc3Wave', 'synOsc3On'].forEach(id => document.getElementById(id)?.addEventListener('change', pushSynthParams));
   window.synthFmt = SYNTH_FMT;   // the knobs format their values with it
   // The interface is the source of truth: send the control state to the engine on load.
   if (embedded()) pushSynthParams();

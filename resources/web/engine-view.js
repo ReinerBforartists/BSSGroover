@@ -266,10 +266,10 @@
     tabs.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('button[data-lfo]'); if (!b) return; card.dataset.lfo = b.dataset.lfo; schedule(); });
   }
 
-  // Wavetable controls (table select, morph knobs) are dimmed while no oscillator plays a wavetable.
+  // Wavetable controls (table select, morph knobs) are dimmed while no oscillator plays a wavetable - osc 3 counts too (D3.3).
   function syncWavetable() {
     const t = $('synWtSet'), card = t && t.closest && t.closest('.ev-oscs');
-    if (card) card.classList.toggle('no-wt', num('synOsc1') !== 5 && num('synOsc2') !== 5);
+    if (card) card.classList.toggle('no-wt', num('synOsc1') !== 5 && num('synOsc2') !== 5 && num('synOsc3Wave') !== 5);
   }
 
   // Pulse row: Width needs a pulse oscillator; PWM and Rate also move the morph position of a wavetable.

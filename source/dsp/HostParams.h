@@ -39,7 +39,7 @@ inline constexpr HostParam kHostParams[] = {
   { "synPwmRate", "PWM Rate", HostKind::Knob, 1, 300, 1, 30, false },
   { "synOsc3On", "Osc 3 On", HostKind::Switch, 0, 1, 1, 0, false },
   { "synOsc3Wave", "Osc 3 Wave", HostKind::Choice, 0, 7, 1, 1, false },
-  { "synOsc3Oct", "Osc 3 Octave", HostKind::Choice, -2, 2, 1, 0, false },
+  { "synOsc3Oct", "Osc 3 Octave", HostKind::Knob, -2, 2, 1, 0, false },
   { "synOsc3Level", "Osc 3 Level", HostKind::Knob, 0, 100, 0.1, 0, false },
   { "synNoise", "Noise Level", HostKind::Knob, 0, 100, 1, 0, false },
   { "synNoiseType", "Noise Type", HostKind::Choice, 0, 3, 1, 0, false },
@@ -151,7 +151,7 @@ inline constexpr HostParam kHostParams[] = {
   { "synOsc1Rect", "Osc 1 Rectify", HostKind::Knob, 0, 100, 0.1, 0, false },
   { "synOsc2Rect", "Osc 2 Rectify", HostKind::Knob, 0, 100, 0.1, 0, false },
   { "synOsc3Rectify", "Osc 3 Rectify", HostKind::Knob, 0, 100, 0.1, 0, false },
-  { "synOsc3LowMode", "Osc 3 Low Mode", HostKind::Switch, 0, 1, 1, 0, false },
+  { "synOsc3LowMode", "Osc 3 Mod Only", HostKind::Switch, 0, 1, 1, 0, false },
   { "synOsc3ModFilter", "Osc 3 Filter Mod", HostKind::Knob, 0, 100, 0.01, 0, false },
   { "synOsc3ModTrack", "Osc 3 Key Track", HostKind::Switch, 0, 1, 1, 1, false },
   { "synOsc1Sat", "Osc 1 Sat", HostKind::Knob, 0, 100, 1, 0, false },
@@ -173,10 +173,13 @@ inline constexpr HostParam kHostParams[] = {
   { "synCutLimit", "VCF Moog Filter", HostKind::Switch, 0, 1, 1, 0, false },
   { "synGlideMoog", "Moog Glide", HostKind::Switch, 0, 1, 1, 0, false },
   { "synVelMoog", "Moog Velocity", HostKind::Switch, 0, 1, 1, 0, false },
-  { "synRectMoog", "Moog Offset", HostKind::Switch, 0, 1, 1, 0, false },
+  { "synRectMoog", "Moog Rectify", HostKind::Switch, 0, 1, 1, 0, false },
   { "synMoogVol", "Moog Vol", HostKind::Knob, 0, 10, 0.01, 5, false },
+  { "synOsc3Detune", "Osc 3 Detune", HostKind::Knob, -2400, 2400, 0.1, 0, false },
+  { "synOsc1On", "Osc 1 On", HostKind::Switch, 0, 1, 1, 1, false },
+  { "synOsc2On", "Osc 2 On", HostKind::Switch, 0, 1, 1, 1, false },
 };
-inline constexpr int kNumHostParams = 151;
+inline constexpr int kNumHostParams = 154;
 inline constexpr int kHostGate = 39;
 
 inline constexpr HostChoice kHostChoices[] = {
@@ -210,11 +213,6 @@ inline constexpr HostChoice kHostChoices[] = {
   { 14, 5, "Wavetable" },
   { 14, 6, "Pulse 35 %" },
   { 14, 7, "Pulse 15 %" },
-  { 15, -2, "-2" },
-  { 15, -1, "-1" },
-  { 15, 0, "0" },
-  { 15, 1, "+1" },
-  { 15, 2, "+2" },
   { 18, 0, "White" },
   { 18, 1, "Pink" },
   { 18, 2, "Brown" },
@@ -483,6 +481,9 @@ inline void ApplyHostParam(int i, double v, SynthParams& s, FxParams& f)
     case 148: s.velMoog = v > 0.5; break;
     case 149: s.rectMoog = v > 0.5; break;
     case 150: s.moogVol = v; break;
+    case 151: s.osc3DetuneCents = v; break;
+    case 152: s.osc1On = v > 0.5; break;
+    case 153: s.osc2On = v > 0.5; break;
     default: break;
   }
 }
@@ -642,6 +643,9 @@ inline double HostParamFrom(int i, const SynthParams& s, const FxParams& f)
     case 148: return s.velMoog ? 1.0 : 0.0;
     case 149: return s.rectMoog ? 1.0 : 0.0;
     case 150: return s.moogVol;
+    case 151: return s.osc3DetuneCents;
+    case 152: return s.osc1On ? 1.0 : 0.0;
+    case 153: return s.osc2On ? 1.0 : 0.0;
     default: return kHostParams[i].def;
   }
 }
