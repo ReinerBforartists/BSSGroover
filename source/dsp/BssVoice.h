@@ -160,6 +160,7 @@ public:
       mOsc1RefInc = mFreq * mOsc1RingRatio / mSampleRate;   // ring follow carrier: octave + fine of osc 1 only (arch. 5.1)
       mOsc2Inc = mFreq * mOsc2Ratio / mSampleRate;
       mOsc3Inc = (mOsc3Run ? mFreq * mOsc3Ratio : 0.0) / mSampleRate;
+      UpdateModInc();
     }
   }
 
@@ -175,18 +176,18 @@ public:
     const double sr = mSampleRate;
     const SynthParams& p = TakeParams();
     mFreq = 440.0 * std::pow(2.0, (mBaseMidi - 69 + want) / 12.0);
+    mPitchSemi = want;
     const WavetableBank& bank = WavetableBank::Get();
-    mTab1 = bank.For(p.osc1Wave, mFreq * mOsc1Ratio, sr);
-    mTab2 = bank.For(p.osc2Wave, mFreq * mOsc2Ratio, sr);
-    mTabOsc3 = mOsc3Run ? bank.For(p.osc3Wave, mFreq * mOsc3Ratio, sr) : nullptr;
-    mWtLvl1 = WtBank::LevelFor(mFreq * mOsc1Ratio, sr); mWtLvl2 = WtBank::LevelFor(mFreq * mOsc2Ratio, sr);
-    mWtLvl3 = mOsc3Run ? WtBank::LevelFor(mFreq * mOsc3Ratio, sr) : 0;
+    mTab1 = bank.For(p.osc1Wave, HzOf(mKbd1) * mOsc1Ratio, sr);
+    mTab2 = bank.For(p.osc2Wave, HzOf(mKbd2) * mOsc2Ratio, sr);
+    mTabOsc3 = mOsc3Run ? bank.For(p.osc3Wave, HzOf(mKbd3) * mOsc3Ratio, sr) : nullptr;
+    mWtLvl1 = WtBank::LevelFor(HzOf(mKbd1) * mOsc1Ratio, sr); mWtLvl2 = WtBank::LevelFor(HzOf(mKbd2) * mOsc2Ratio, sr);
+    mWtLvl3 = mOsc3Run ? WtBank::LevelFor(HzOf(mKbd3) * mOsc3Ratio, sr) : 0;
     mOsc1Inc = std::min(0.49, mFreq * mOsc1Ratio / sr);
     mOsc1RefInc = std::min(0.49, mFreq * mOsc1RingRatio / sr);   // ring follow carrier: octave + fine only (arch. 5.1)
     mOsc2Inc = std::min(0.49, (mFreq * mOsc2Ratio) / sr);
     mOsc3Inc = mOsc3Run ? std::min(0.49, (mFreq * mOsc3Ratio) / sr) : 0.0;
-    mPitchSemi = want;
-    UpdateModInc();   // the fixed-pitch modulator voice follows the global transpose too
+    UpdateModInc();   // the fixed-pitch oscillators follow the global transpose too
   }
 
   // midi: 0-131; velocity01: 0..1; durSec: note length in seconds; masterVol: 0..1 (UI VOL knob).
@@ -237,11 +238,12 @@ public:
     mOsc2FineCents = p.osc2FineCents < -50.0 ? -50.0 : (p.osc2FineCents > 50.0 ? 50.0 : p.osc2FineCents);
     mOsc2Ratio = std::pow(2.0, (double)mOsc2Oct + mOsc2Semi / 12.0 + mOsc2FineCents / 1200.0 + p.osc2DetuneCents / 1200.0);
     mOsc1On = p.osc1On; mOsc2On = p.osc2On;   // D3.3: latched per note like the other switches
+    mKbd1 = p.osc1Kbd; mKbd2 = p.osc2Kbd; mKbd3 = p.osc3Kbd;   // step 4: before the tables are chosen
 
     // Band-limited wavetables for the oscillators (rebuilt per note: frequency-dependent). Osc 3 only when on.
     const WavetableBank& bank = WavetableBank::Get();
-    mTab1 = bank.For(p.osc1Wave, mFreq * mOsc1Ratio, sr);
-    mTab2 = bank.For(p.osc2Wave, mFreq * mOsc2Ratio, sr);
+    mTab1 = bank.For(p.osc1Wave, HzOf(mKbd1) * mOsc1Ratio, sr);
+    mTab2 = bank.For(p.osc2Wave, HzOf(mKbd2) * mOsc2Ratio, sr);
     mOsc3On = p.osc3On;
     mOsc3Run = p.osc3On || p.osc3ModFilter > 0.0;   // the modulator runs even with the oscillator switched off
     mOsc3Oct = p.osc3Octave < -2 ? -2 : (p.osc3Octave > 2 ? 2 : p.osc3Octave);
@@ -249,9 +251,9 @@ public:
     mOsc3FineCents = p.osc3FineCents < -50.0 ? -50.0 : (p.osc3FineCents > 50.0 ? 50.0 : p.osc3FineCents);
     mOsc3DetuneCents = p.osc3DetuneCents < -2400.0 ? -2400.0 : (p.osc3DetuneCents > 2400.0 ? 2400.0 : p.osc3DetuneCents);
     mOsc3Ratio = std::pow(2.0, (double)mOsc3Oct + mOsc3Semi / 12.0 + mOsc3FineCents / 1200.0 + mOsc3DetuneCents / 1200.0);
-    mTabOsc3 = mOsc3Run ? bank.For(p.osc3Wave, mFreq * mOsc3Ratio, sr) : nullptr;
-    mWtLvl1 = WtBank::LevelFor(mFreq * mOsc1Ratio, sr); mWtLvl2 = WtBank::LevelFor(mFreq * mOsc2Ratio, sr);
-    mWtLvl3 = mOsc3Run ? WtBank::LevelFor(mFreq * mOsc3Ratio, sr) : 0;
+    mTabOsc3 = mOsc3Run ? bank.For(p.osc3Wave, HzOf(mKbd3) * mOsc3Ratio, sr) : nullptr;
+    mWtLvl1 = WtBank::LevelFor(HzOf(mKbd1) * mOsc1Ratio, sr); mWtLvl2 = WtBank::LevelFor(HzOf(mKbd2) * mOsc2Ratio, sr);
+    mWtLvl3 = mOsc3Run ? WtBank::LevelFor(HzOf(mKbd3) * mOsc3Ratio, sr) : 0;
 
     mOsc1Inc = std::min(0.49, mFreq * mOsc1Ratio / sr);
     mOsc1RefInc = std::min(0.49, mFreq * mOsc1RingRatio / sr);   // ring follow carrier: octave + fine only (arch. 5.1)
@@ -279,8 +281,13 @@ public:
     mOsc3LowMode = p.osc3LowMode;
     mOsc3ModTrack = p.osc3ModTrack;
     mOsc3ModCents = Clamp01(p.osc3ModFilter) * kOsc3ModMaxCents;
-    mModPhase = 0.0;
-    mPwCur = mOwnPw3 ? mPulseW3 : mPulseW;   // step 2: the osc 3 modulator reads its own width when Own PW is on
+    mOsc1LowMode = p.osc1LowMode; mOsc2LowMode = p.osc2LowMode;
+    mOsc1ModTrack = p.osc1ModTrack; mOsc2ModTrack = p.osc2ModTrack;
+    mOsc1ModCents = Clamp01(p.osc1ModFilter) * kOsc3ModMaxCents;
+    mOsc2ModCents = Clamp01(p.osc2ModFilter) * kOsc3ModMaxCents;
+    mModPhase = mModPhase1 = mModPhase2 = 0.0;
+    mPwCur = mOwnPw3 ? mPulseW3 : mPulseW;   // step 2: a modulator reads its own width when Own PW is on
+    mPwCur1 = mOwnPw1 ? mPulseW1 : mPulseW; mPwCur2 = mOwnPw2 ? mPulseW2 : mPulseW;
     UpdateModInc();
     mDrive   = p.drive > 0.5 ? p.drive : 0.5;
     mTrimAmt = Clamp01(p.resTrimAmt);   // D5/OQ7: scale of the ladder input trim; 1 = today's curve
@@ -362,10 +369,10 @@ public:
     mBaseMidi = mNoteMidi = midi;
     mFreq = 440.0 * std::pow(2.0, (midi - 69 + mPitchSemi) / 12.0);
     const WavetableBank& bank = WavetableBank::Get();
-    mTab1 = bank.For(p.osc1Wave, mFreq * mOsc1Ratio, sr);
-    mTab2 = bank.For(p.osc2Wave, mFreq * mOsc2Ratio, sr);
-    if (mOsc3Run) { mTabOsc3 = bank.For(p.osc3Wave, mFreq * mOsc3Ratio, sr); mWtLvl3 = WtBank::LevelFor(mFreq * mOsc3Ratio, sr); }
-    mWtLvl1 = WtBank::LevelFor(mFreq * mOsc1Ratio, sr); mWtLvl2 = WtBank::LevelFor(mFreq * mOsc2Ratio, sr);
+    mTab1 = bank.For(p.osc1Wave, HzOf(mKbd1) * mOsc1Ratio, sr);
+    mTab2 = bank.For(p.osc2Wave, HzOf(mKbd2) * mOsc2Ratio, sr);
+    if (mOsc3Run) { mTabOsc3 = bank.For(p.osc3Wave, HzOf(mKbd3) * mOsc3Ratio, sr); mWtLvl3 = WtBank::LevelFor(HzOf(mKbd3) * mOsc3Ratio, sr); }
+    mWtLvl1 = WtBank::LevelFor(HzOf(mKbd1) * mOsc1Ratio, sr); mWtLvl2 = WtBank::LevelFor(HzOf(mKbd2) * mOsc2Ratio, sr);
     mLogTgt = std::log2(mFreq);
     mGlideLin = false;
     if (p.glideMoog)
@@ -521,16 +528,24 @@ private:
   // the morph centre of its PWM movement is its own width while "Own PW" is on, the shared one while it is off.
   static int ResolveWtSet(int own, int shared) { return own < 0 ? shared : (own >= kWtSets ? kWtSets - 1 : own); }
 
+  double Osc1Raw(double ph, double pw) const
+  {
+    return mW1Wt ? WtBank::Get().Read(mWtSet1, mWtLvl1, mWt1Pos + (pw - (mOwnPw1 ? mPulseW1 : mPulseW)) * 2.0, ph)
+                           : OscRead(*mTab1, ph, mW1Pulse, pw, mFix1);
+  }
   double Osc1(double ph, double pw) const
   {
-    const double v = mW1Wt ? WtBank::Get().Read(mWtSet1, mWtLvl1, mWt1Pos + (pw - (mOwnPw1 ? mPulseW1 : mPulseW)) * 2.0, ph)
-                           : OscRead(*mTab1, ph, mW1Pulse, pw, mFix1);
+    const double v = Osc1Raw(ph, pw);
     return mRect1 > 0.0 ? Rectified(mSign1 * v, mRect1, mRampAmp1) : mSign1 * v;
+  }
+  double Osc2Raw(double ph, double pw) const
+  {
+    return mW2Wt ? WtBank::Get().Read(mWtSet2, mWtLvl2, mWt2Pos + (pw - (mOwnPw2 ? mPulseW2 : mPulseW)) * 2.0, ph)
+                           : OscRead(*mTab2, ph, mW2Pulse, pw, mFix2);
   }
   double Osc2(double ph, double pw) const
   {
-    const double v = mW2Wt ? WtBank::Get().Read(mWtSet2, mWtLvl2, mWt2Pos + (pw - (mOwnPw2 ? mPulseW2 : mPulseW)) * 2.0, ph)
-                           : OscRead(*mTab2, ph, mW2Pulse, pw, mFix2);
+    const double v = Osc2Raw(ph, pw);
     return mRect2 > 0.0 ? Rectified(mSign2 * v, mRect2, mRampAmp2) : mSign2 * v;
   }
   double Osc3Raw(double ph, double pw) const
@@ -552,6 +567,13 @@ private:
 
   static double Frac(double x) { return x - std::floor(x); }
 
+  // The frequency of an oscillator: with Kbd on the note, else fixed at middle C (global transpose included).
+  double FixedHz() const { return 440.0 * std::pow(2.0, (60 - 69 + mPitchSemi) / 12.0); }
+  double HzOf(bool kbd) const { return kbd ? mFreq : FixedHz(); }
+  double Inc1() const { return mKbd1 ? mOsc1Inc : mFixedInc1; }
+  double Inc2() const { return mKbd2 ? mOsc2Inc : mFixedInc2; }
+  double Inc3() const { return !mOsc3Run ? 0.0 : (mKbd3 ? mOsc3Inc : mFixedInc3); }
+
   // Moves a follower of osc 1 n samples ahead. end1 is where osc 1 gets to (unwrapped): with sync and a wrap on the way the
   // follower restarted at the last one and ran on since then.
   static void AdvanceSlave(double& ph, double inc, double end1, double inc1, bool sync, double n)
@@ -572,10 +594,11 @@ private:
 
   // In unison the single phase of osc 1 has to run when osc 1 is not in unison itself, or when a follower that is synced
   // to it has no copy of osc 1 to follow (the follower or the modulator clone is a single voice).
-  bool Osc3CloneSynced() const { return mSync3 && mOsc3ModCents != 0.0 && mOsc3ModTrack && !mOsc3LowMode && mOsc3Uni; }
+  bool Osc2CloneSynced() const { return mSync && mOsc2ModCents != 0.0 && (mOsc2ModTrack || !mKbd2) && !mOsc2LowMode && mOsc2Uni; }
+  bool Osc3CloneSynced() const { return mSync3 && mOsc3ModCents != 0.0 && (mOsc3ModTrack || !mKbd3) && !mOsc3LowMode && mOsc3Uni; }
   bool SingleMasterRuns() const
   {
-    return !mOsc1Uni || (mSync && !mOsc2Uni) || (mSync3 && !mOsc3Uni) || Osc3CloneSynced();
+    return !mOsc1Uni || (mSync && !mOsc2Uni) || (mSync3 && !mOsc3Uni) || Osc2CloneSynced() || Osc3CloneSynced();
   }
 
   // Free running: all oscillators of the last note n samples ahead (each unison copy at its own detuned increment).
@@ -583,25 +606,26 @@ private:
   {
     const double n = static_cast<double>(samples);
     const bool run3 = mOsc3On || (mSync3 && mOsc3Run);
+    const double i1 = Inc1(), i2 = Inc2(), i3 = Inc3();
     if (mUni <= 1)
     {
-      const double end1 = mOsc1Phase + n * mOsc1Inc;
-      AdvancePair(mOsc1Phase, mOsc2Phase, mOsc1Inc, mOsc2Inc, n);
-      if (run3) AdvanceSlave(mOsc3Phase, mOsc3Inc, end1, mOsc1Inc, mSync3, n);
+      const double end1 = mOsc1Phase + n * i1;
+      AdvancePair(mOsc1Phase, mOsc2Phase, i1, i2, n);
+      if (run3) AdvanceSlave(mOsc3Phase, i3, end1, i1, mSync3, n);
       return;
     }
-    const double one = mOsc1Phase + n * mOsc1Inc;   // the single voice of osc 1
+    const double one = mOsc1Phase + n * i1;   // the single voice of osc 1
     for (int u = 0; u < mUni; ++u)
     {
-      const double inc1 = mOsc1Inc * mUniRatio[u], own = mPh1[u] + n * inc1;
+      const double inc1 = i1 * mUniRatio[u], own = mPh1[u] + n * inc1;
       // a copy follows the copy of osc 1 beside it, or the single voice when osc 1 is not in unison
-      const double end1 = mOsc1Uni ? own : one, incM = mOsc1Uni ? inc1 : mOsc1Inc;
-      if (mOsc2Uni) AdvanceSlave(mPh2[u], mOsc2Inc * mUniRatio[u], end1, incM, mSync, n);
-      if (run3 && mOsc3Uni) AdvanceSlave(mPh3[u], mOsc3Inc * mUniRatio[u], end1, incM, mSync3, n);
+      const double end1 = mOsc1Uni ? own : one, incM = mOsc1Uni ? inc1 : i1;
+      if (mOsc2Uni) AdvanceSlave(mPh2[u], i2 * mUniRatio[u], end1, incM, mSync, n);
+      if (run3 && mOsc3Uni) AdvanceSlave(mPh3[u], i3 * mUniRatio[u], end1, incM, mSync3, n);
       mPh1[u] = Frac(own);
     }
-    if (!mOsc2Uni) AdvanceSlave(mOsc2Phase, mOsc2Inc, one, mOsc1Inc, mSync, n);
-    if (run3 && !mOsc3Uni) AdvanceSlave(mOsc3Phase, mOsc3Inc, one, mOsc1Inc, mSync3, n);
+    if (!mOsc2Uni) AdvanceSlave(mOsc2Phase, i2, one, i1, mSync, n);
+    if (run3 && !mOsc3Uni) AdvanceSlave(mOsc3Phase, i3, one, i1, mSync3, n);
     if (SingleMasterRuns()) mOsc1Phase = Frac(one);
   }
 
@@ -841,19 +865,51 @@ private:
         }
       }
 
-      // Osc 3 as modulation source (D4): the raw osc 3 signal moves the cutoff every sample (the original modulates at
-      // audio rate), independent of its level and of its on switch. Low mode: a slow oscillator that does not follow the
-      // keyboard. Otherwise tracking on: a clone of the single-voice osc 3; off: fixed pitch.
-      if (mOsc3ModCents != 0.0 && mTabOsc3 != nullptr)
+      // Oscillators as modulation sources (D4, step 4): the raw signal of each moves the cutoff every sample (the original
+      // modulates at audio rate), independent of its level and of its on switch; the three deflections add up in cents.
+      // Low mode: a slow oscillator that does not follow the keyboard. Otherwise tracking on (and Kbd on): a clone of the
+      // single-voice oscillator; tracking off: fixed pitch.
+      const bool mod1 = mOsc1ModCents != 0.0, mod2 = mOsc2ModCents != 0.0, mod3 = mOsc3ModCents != 0.0 && mTabOsc3 != nullptr;
+      if (mod1 || mod2 || mod3)
       {
-        // the modulator IS osc 3: while the oscillator itself runs, its phase is used, so tone and modulation stay locked
-        const bool locked = (mOsc3On || mSync3) && !mOsc3LowMode && mOsc3ModTrack && !(mUni > 1 && mOsc3Uni);
-        // taken in front of the rectify shaping (measured): the wave itself with its polarity
-        const double m = mSign3 * Osc3Raw(locked ? mOsc3Phase : mModPhase, mPwCur);
-        const double inc = mOsc3LowMode ? mOsc3Ratio * kOsc3LowHz / mSampleRate
-                                        : (mOsc3ModTrack ? mOsc3Inc * mPitchFactor * mDriftMul3 : mModInc);
-        mModPhase = Frac(mModPhase + inc);
-        double c = mCtlCutoff * std::exp2(m * mOsc3ModCents / 1200.0);
+        double cents = 0.0;
+        if (mod1)
+        {
+          // the modulator IS the oscillator: while that runs as one voice, its phase is used, so tone and modulation stay locked
+          const bool locked = !mOsc1LowMode && (mOsc1ModTrack || !mKbd1) && !(mUni > 1 && mOsc1Uni);
+          // taken in front of the rectify shaping (measured): the wave itself with its polarity
+          const double m = mSign1 * Osc1Raw(locked ? mOsc1Phase : mModPhase1, mPwCur1);
+          const double inc = mOsc1LowMode ? mOsc1Ratio * kOsc3LowHz / mSampleRate
+                           : !mKbd1 ? mFixedInc1 * mDriftMul1
+                           : mOsc1ModTrack ? mOsc1Inc * mPitchFactor * mDriftMul1 : mFixedInc1;
+          mModPhase1 = Frac(mModPhase1 + inc);
+          cents += m * mOsc1ModCents;
+        }
+        if (mod2)
+        {
+          // the modulator IS the oscillator: while that runs as one voice, its phase is used, so tone and modulation stay locked
+          const bool locked = !mOsc2LowMode && (mOsc2ModTrack || !mKbd2) && !(mUni > 1 && mOsc2Uni);
+          // taken in front of the rectify shaping (measured): the wave itself with its polarity
+          const double m = mSign2 * Osc2Raw(locked ? mOsc2Phase : mModPhase2, mPwCur2);
+          const double inc = mOsc2LowMode ? mOsc2Ratio * kOsc3LowHz / mSampleRate
+                           : !mKbd2 ? mFixedInc2 * mDriftMul2 * mPitch2Mul
+                           : mOsc2ModTrack ? mOsc2Inc * mPitchFactor * mDriftMul2 * mPitch2Mul : mFixedInc2;
+          mModPhase2 = Frac(mModPhase2 + inc);
+          cents += m * mOsc2ModCents;
+        }
+        if (mod3)
+        {
+          // the modulator IS the oscillator: while that runs as one voice, its phase is used, so tone and modulation stay locked
+          const bool locked = (mOsc3On || mSync3) && !mOsc3LowMode && (mOsc3ModTrack || !mKbd3) && !(mUni > 1 && mOsc3Uni);
+          // taken in front of the rectify shaping (measured): the wave itself with its polarity
+          const double m = mSign3 * Osc3Raw(locked ? mOsc3Phase : mModPhase, mPwCur);
+          const double inc = mOsc3LowMode ? mOsc3Ratio * kOsc3LowHz / mSampleRate
+                           : !mKbd3 ? mFixedInc3 * mDriftMul3
+                           : mOsc3ModTrack ? mOsc3Inc * mPitchFactor * mDriftMul3 : mFixedInc3;
+          mModPhase = Frac(mModPhase + inc);
+          cents += m * mOsc3ModCents;
+        }
+        double c = mCtlCutoff * std::exp2(cents / 1200.0);
         const double maxC = MaxCutoff();
         c = c < MinCutoff(mCutLimit) ? MinCutoff(mCutLimit) : (c > maxC ? maxC : c);
         mFilter.SetCutoffHz(c);
@@ -906,7 +962,7 @@ private:
           pw3 = pw3 < 0.05 ? 0.05 : (pw3 > 0.95 ? 0.95 : pw3);
         }
       }
-      mPwCur = pw3;   // for the control-rate osc 3 modulator read (D4); step 2: its own width when Own PW is on
+      mPwCur = pw3; mPwCur1 = pw1; mPwCur2 = pw2;   // for the modulator reads (D4); step 2: the own width when Own PW is on
 
       // Levels with the free LFO targets added (unchanged values while no slot is in use). Each source is
       // saturated after its level multiplication (D5/OQ5); SatShape passes through at an amount of 0.
@@ -917,21 +973,23 @@ private:
         lvNoise = 0.5 * Clamp01(2.0 * lvNoise + mMod[kDestNoise]);
       }
       double xL, xR;
+      const double i1 = Inc1(), i2 = Inc2(), i3 = Inc3();
+      const double f1 = mKbd1 ? pf : 1.0, f2 = mKbd2 ? pf : 1.0, f3 = mKbd3 ? pf : 1.0;   // Kbd off: no bend, no vibrato
       if (!stereo)
       {
         // --- Oscillators (without unison) ---
         // D3.3: an oscillator that is switched off leaves the mix; its phase keeps running so that osc sync still
         // restarts osc 2 at every wrap of osc 1. With both on the expression is the one from before (bit-identical).
-        double x = (mOsc1On ? SatShape(Osc1(mOsc1Phase, pw1) * lv1, mSat1) : 0.0)
-                 + (mOsc2On ? SatShape(Osc2(mOsc2Phase, pw2) * lv2, mSat2) : 0.0);
+        double x = (mOsc1On && !mOsc1LowMode ? SatShape(Osc1(mOsc1Phase, pw1) * lv1, mSat1) : 0.0)
+                 + (mOsc2On && !mOsc2LowMode ? SatShape(Osc2(mOsc2Phase, pw2) * lv2, mSat2) : 0.0);
         if (mOsc3On && mTabOsc3 != nullptr && !mOsc3LowMode)   // low mode: osc 3 leaves the audio path, it keeps running as modulation source
           x += SatShape(Osc3(mOsc3Phase, pw3) * lvOsc3, mSat3);
         if (lvNoise > 0.0) x += NoiseSample(0) * lvNoise;
 
-        mOsc1Phase += mOsc1Inc * pf * mDriftMul1;
+        mOsc1Phase += i1 * f1 * mDriftMul1;
         if (mOsc1Phase >= 1.0) { mOsc1Phase -= 1.0; if (mSync) mOsc2Phase = 0.0; if (mSync3) mOsc3Phase = 0.0; }
-        mOsc2Phase += mOsc2Inc * pf * mPitch2Mul * mDriftMul2; if (mOsc2Phase >= 1.0) mOsc2Phase -= 1.0;
-        if ((mOsc3On || mSync3) && mTabOsc3 != nullptr) { mOsc3Phase += mOsc3Inc * pf * mDriftMul3; if (mOsc3Phase >= 1.0) mOsc3Phase -= 1.0; }
+        mOsc2Phase += i2 * f2 * mPitch2Mul * mDriftMul2; if (mOsc2Phase >= 1.0) mOsc2Phase -= 1.0;
+        if ((mOsc3On || mSync3) && mTabOsc3 != nullptr) { mOsc3Phase += i3 * f3 * mDriftMul3; if (mOsc3Phase >= 1.0) mOsc3Phase -= 1.0; }
         xL = xR = x;
       }
       else
@@ -942,24 +1000,24 @@ private:
         // single phase of osc 1.
         const bool o3loop = mOsc3On && mTabOsc3 != nullptr && mOsc3Uni;
         const bool o3one = mTabOsc3 != nullptr && !mOsc3Uni && (mOsc3On || mSync3);
-        const double s1 = (mOsc1On && !mOsc1Uni) ? SatShape(Osc1(mOsc1Phase, pw1) * lv1, mSat1) : 0.0;
-        const double s2 = (mOsc2On && !mOsc2Uni) ? SatShape(Osc2(mOsc2Phase, pw2) * lv2, mSat2) : 0.0;
+        const double s1 = (mOsc1On && !mOsc1Uni && !mOsc1LowMode) ? SatShape(Osc1(mOsc1Phase, pw1) * lv1, mSat1) : 0.0;
+        const double s2 = (mOsc2On && !mOsc2Uni && !mOsc2LowMode) ? SatShape(Osc2(mOsc2Phase, pw2) * lv2, mSat2) : 0.0;
         const double s3 = (o3one && mOsc3On && !mOsc3LowMode) ? SatShape(Osc3(mOsc3Phase, pw3) * lvOsc3, mSat3) : 0.0;
         bool wrap = false;   // the single voice of osc 1 has just started a new cycle
         if (SingleMasterRuns())
         {
-          mOsc1Phase += mOsc1Inc * pf * mDriftMul1;
+          mOsc1Phase += i1 * f1 * mDriftMul1;
           if (mOsc1Phase >= 1.0) { mOsc1Phase -= 1.0; wrap = true; }
         }
         const bool one2 = wrap && mSync && !(mOsc1Uni && mOsc2Uni);
         const bool one3 = wrap && mSync3 && !(mOsc1Uni && mOsc3Uni);
         for (int u = 0; u < mUni; ++u)
         {
-          double o = (mOsc1On && mOsc1Uni ? SatShape(Osc1(mPh1[u], pw1) * lv1, mSat1) : 0.0)   // D3.3: off leaves the mix
-                   + (mOsc2On && mOsc2Uni ? SatShape(Osc2(mPh2[u], pw2) * lv2, mSat2) : 0.0);
+          double o = (mOsc1On && mOsc1Uni && !mOsc1LowMode ? SatShape(Osc1(mPh1[u], pw1) * lv1, mSat1) : 0.0)   // D3.3: off leaves the mix
+                   + (mOsc2On && mOsc2Uni && !mOsc2LowMode ? SatShape(Osc2(mPh2[u], pw2) * lv2, mSat2) : 0.0);
           if (o3loop && !mOsc3LowMode) o += SatShape(Osc3(mPh3[u], pw3) * lvOsc3, mSat3);
           sumL += o * mUniGL[u]; sumR += o * mUniGR[u];
-          mPh1[u] += mOsc1Inc * mUniRatio[u] * pf * mDriftMul1;
+          mPh1[u] += i1 * mUniRatio[u] * f1 * mDriftMul1;
           if (mPh1[u] >= 1.0)
           {
             mPh1[u] -= 1.0;
@@ -968,8 +1026,8 @@ private:
           }
           if (one2 && mOsc2Uni) mPh2[u] = 0.0;
           if (one3 && mOsc3Uni) mPh3[u] = 0.0;
-          mPh2[u] += mOsc2Inc * mUniRatio[u] * pf * mPitch2Mul * mDriftMul2; if (mPh2[u] >= 1.0) mPh2[u] -= 1.0;
-          if (o3loop) { mPh3[u] += mOsc3Inc * mUniRatio[u] * pf * mDriftMul3; if (mPh3[u] >= 1.0) mPh3[u] -= 1.0; }
+          mPh2[u] += i2 * mUniRatio[u] * f2 * mPitch2Mul * mDriftMul2; if (mPh2[u] >= 1.0) mPh2[u] -= 1.0;
+          if (o3loop) { mPh3[u] += i3 * mUniRatio[u] * f3 * mDriftMul3; if (mPh3[u] >= 1.0) mPh3[u] -= 1.0; }
         }
         xL = sumL * mUniNorm; xR = sumR * mUniNorm;
         if (!mOsc1Uni) { xL += s1; xR += s1; }
@@ -977,16 +1035,16 @@ private:
         {
           xL += s2; xR += s2;
           if (one2) mOsc2Phase = 0.0;
-          mOsc2Phase += mOsc2Inc * pf * mPitch2Mul * mDriftMul2; if (mOsc2Phase >= 1.0) mOsc2Phase -= 1.0;
+          mOsc2Phase += i2 * f2 * mPitch2Mul * mDriftMul2; if (mOsc2Phase >= 1.0) mOsc2Phase -= 1.0;
         }
         if (o3one)
         {
           xL += s3; xR += s3;
           if (one3) mOsc3Phase = 0.0;
-          mOsc3Phase += mOsc3Inc * pf * mDriftMul3; if (mOsc3Phase >= 1.0) mOsc3Phase -= 1.0;
+          mOsc3Phase += i3 * f3 * mDriftMul3; if (mOsc3Phase >= 1.0) mOsc3Phase -= 1.0;
         }
         // the modulator clone of a unison note restarts with the single voice of osc 1 as well
-        if (wrap && Osc3CloneSynced()) mModPhase = Frac(mOsc3Inc * pf * mDriftMul3);
+        if (wrap && Osc3CloneSynced()) mModPhase = Frac(i3 * f3 * mDriftMul3);
         if (lvNoise > 0.0) { xL += NoiseSample(0) * lvNoise; xR += NoiseSample(1) * lvNoise; }
       }
 
@@ -1444,8 +1502,8 @@ private:
   // kEnvFixMs, and a change of a switch or selector dips the voice for 2 x kSwapMs. ---
   struct Shape   // the switches and selectors that cannot change without a jump
   {
-    int v[35] = {};
-    bool operator!=(const Shape& o) const { for (int i = 0; i < 35; ++i) if (v[i] != o.v[i]) return true; return false; }
+    int v[42] = {};
+    bool operator!=(const Shape& o) const { for (int i = 0; i < 42; ++i) if (v[i] != o.v[i]) return true; return false; }
   };
   static Shape ShapeOf(const SynthParams& p)
   {
@@ -1458,7 +1516,9 @@ private:
                p.osc1Semi, p.osc2Semi, p.osc3Semi,   // tuning step 1: the pitch of each oscillator is a selector like its octave
                p.osc1WtSet, p.osc2WtSet, p.osc3WtSet,   // step 2: the table selection of each oscillator is a selector like wtSet
                static_cast<int>(p.osc1OwnPw), static_cast<int>(p.osc2OwnPw), static_cast<int>(p.osc3OwnPw),
-               static_cast<int>(p.osc3Sync) } };   // step 2: "Own PW" routes width/PWM/rate
+               static_cast<int>(p.osc3Sync),
+               static_cast<int>(p.osc1LowMode), static_cast<int>(p.osc2LowMode), static_cast<int>(p.osc1ModTrack), static_cast<int>(p.osc2ModTrack),
+               static_cast<int>(p.osc1Kbd), static_cast<int>(p.osc2Kbd), static_cast<int>(p.osc3Kbd) } };   // step 2: "Own PW" routes width/PWM/rate
   }
 
   void TakeLive()
@@ -1510,6 +1570,8 @@ private:
     mOsc1On = p.osc1On; mOsc2On = p.osc2On;   // D3.3: at the bottom of the swap dip like the other switches
     mOsc3LowMode = p.osc3LowMode;   // D4: applied at the bottom of the swap dip like the other routing switches
     mOsc3ModTrack = p.osc3ModTrack;
+    mOsc1LowMode = p.osc1LowMode; mOsc2LowMode = p.osc2LowMode; mOsc1ModTrack = p.osc1ModTrack; mOsc2ModTrack = p.osc2ModTrack;
+    mKbd1 = p.osc1Kbd; mKbd2 = p.osc2Kbd; mKbd3 = p.osc3Kbd;   // the tables follow in RebuildOscillators
     mRectMoog = p.rectMoog;
     mRampAmp1 = RampAmp(p.osc1Wave); mRampAmp2 = RampAmp(p.osc2Wave); mRampAmp3 = RampAmp(p.osc3Wave);
     mW1Pulse = (p.osc1Wave == kPulse); mW2Pulse = (p.osc2Wave == kPulse); mW3Pulse = (p.osc3Wave == kPulse);
@@ -1540,11 +1602,11 @@ private:
   }
 
   // Puts a follower where it would be had it been synced since osc 1 last wrapped, so switching sync on brings no extra step.
-  void AlignForSync() { AlignFollower(mOsc2Inc, mOsc2Uni, mOsc2Phase, mPh2); }
-  void AlignForSync3() { AlignFollower(mOsc3Inc, mOsc3Uni, mOsc3Phase, mPh3); }
+  void AlignForSync() { AlignFollower(Inc2(), mOsc2Uni, mOsc2Phase, mPh2); }
+  void AlignForSync3() { AlignFollower(Inc3(), mOsc3Uni, mOsc3Phase, mPh3); }
   void AlignFollower(double inc, bool uni, double& single, double* copies)
   {
-    const double r = mOsc1Inc > 0.0 ? inc / mOsc1Inc : 1.0;
+    const double r = Inc1() > 0.0 ? inc / Inc1() : 1.0;
     single = Frac(mOsc1Phase * r);
     const bool fromSingle = mUni > 1 && uni && !mOsc1Uni;
     for (int u = 0; u < 7; ++u) copies[u] = Frac(fromSingle ? mOsc1Phase * r * mUniRatio[u] : mPh1[u] * r);
@@ -1558,12 +1620,14 @@ private:
     if (!mHasDest) { for (double& m : mMod) m = 0.0; mPitch2Mul = 1.0; }
   }
 
-  // Increment of the fixed-pitch modulator voice (osc 3 filter mod with keyboard tracking off): middle C (MIDI 60,
-  // global transpose included) times the osc 3 ratio. With tracking on the modulator clone runs on mOsc3Inc instead.
+  // Increments at the fixed pitch (middle C, global transpose included, times the ratio of the oscillator): for an
+  // oscillator with Kbd off and for a modulator with its tracking off.
   void UpdateModInc()
   {
-    const double f = 440.0 * std::pow(2.0, (60 - 69 + mPitchSemi) / 12.0) * mOsc3Ratio;
-    mModInc = std::min(0.49, f / mSampleRate);
+    const double f = FixedHz();
+    mFixedInc1 = std::min(0.49, f * mOsc1Ratio / mSampleRate);
+    mFixedInc2 = std::min(0.49, f * mOsc2Ratio / mSampleRate);
+    mFixedInc3 = std::min(0.49, f * mOsc3Ratio / mSampleRate);
   }
 
   // Tables and increments of the sounding pitch (phases are kept).
@@ -1572,11 +1636,11 @@ private:
     const double sr = mSampleRate;
     mOsc1RingRatio = std::pow(2.0, (double)mOsc1Oct + mOsc1FineCents / 1200.0);   // ring follow carrier: octave + fine only (arch. 5.1)
     const WavetableBank& bank = WavetableBank::Get();
-    mTab1 = bank.For(static_cast<Wave>(mShape.v[0]), mFreq * mOsc1Ratio, sr);
-    mTab2 = bank.For(static_cast<Wave>(mShape.v[1]), mFreq * mOsc2Ratio, sr);
-    mTabOsc3 = mOsc3Run ? bank.For(static_cast<Wave>(mShape.v[16]), mFreq * mOsc3Ratio, sr) : nullptr;
-    mWtLvl1 = WtBank::LevelFor(mFreq * mOsc1Ratio, sr); mWtLvl2 = WtBank::LevelFor(mFreq * mOsc2Ratio, sr);
-    mWtLvl3 = mOsc3Run ? WtBank::LevelFor(mFreq * mOsc3Ratio, sr) : 0;
+    mTab1 = bank.For(static_cast<Wave>(mShape.v[0]), HzOf(mKbd1) * mOsc1Ratio, sr);
+    mTab2 = bank.For(static_cast<Wave>(mShape.v[1]), HzOf(mKbd2) * mOsc2Ratio, sr);
+    mTabOsc3 = mOsc3Run ? bank.For(static_cast<Wave>(mShape.v[16]), HzOf(mKbd3) * mOsc3Ratio, sr) : nullptr;
+    mWtLvl1 = WtBank::LevelFor(HzOf(mKbd1) * mOsc1Ratio, sr); mWtLvl2 = WtBank::LevelFor(HzOf(mKbd2) * mOsc2Ratio, sr);
+    mWtLvl3 = mOsc3Run ? WtBank::LevelFor(HzOf(mKbd3) * mOsc3Ratio, sr) : 0;
     if (!mGliding)
     {
       mOsc1Inc = std::min(0.49, mFreq * mOsc1Ratio / sr);
@@ -1655,6 +1719,7 @@ private:
     Ramp(mRect1, Clamp01(p.osc1Rectify)); Ramp(mRect2, Clamp01(p.osc2Rectify)); Ramp(mRect3, Clamp01(p.osc3Rectify));
     Ramp(mSat1, Clamp01(p.osc1Sat)); Ramp(mSat2, Clamp01(p.osc2Sat)); Ramp(mSat3, Clamp01(p.osc3Sat));   // D5
     Ramp(mOsc3ModCents, Clamp01(p.osc3ModFilter) * kOsc3ModMaxCents);   // D4: ramps like the LFO depths
+    Ramp(mOsc1ModCents, Clamp01(p.osc1ModFilter) * kOsc3ModMaxCents); Ramp(mOsc2ModCents, Clamp01(p.osc2ModFilter) * kOsc3ModMaxCents);
     Ramp(mNoiseLvl, Clamp01(p.noiseLevel) * 0.5);
     Ramp(mPulseW, p.pulseWidth < 0.05 ? 0.05 : (p.pulseWidth > 0.95 ? 0.95 : p.pulseWidth));
     Ramp(mPwmDepth, p.pwmDepth < 0.0 ? 0.0 : (p.pwmDepth > 0.45 ? 0.45 : p.pwmDepth));
@@ -1797,7 +1862,12 @@ private:
   // (measured in D4.1); an amount of 0 leaves every path untouched (bit-identical fallback).
   bool   mOsc3LowMode = false, mOsc3ModTrack = true;
   double mOsc3ModCents = 0.0;              // modulation depth in cents (osc3ModFilter * kOsc3ModMaxCents)
-  double mModPhase = 0.0, mModInc = 0.0;   // fixed-pitch modulator voice (tracking off)
+  double mModPhase = 0.0;                  // own phase of the osc 3 modulator
+  // step 4: the same for osc 1 and 2, the Kbd switches and the increments at the fixed pitch
+  bool   mOsc1LowMode = false, mOsc2LowMode = false, mOsc1ModTrack = true, mOsc2ModTrack = true;
+  bool   mKbd1 = true, mKbd2 = true, mKbd3 = true;
+  double mOsc1ModCents = 0.0, mOsc2ModCents = 0.0, mModPhase1 = 0.0, mModPhase2 = 0.0, mPwCur1 = 0.5, mPwCur2 = 0.5;
+  double mFixedInc1 = 0.0, mFixedInc2 = 0.0, mFixedInc3 = 0.0;
   double mPwCur = 0.5;                     // pulse width of the last sample, for the control-rate modulator read
   static constexpr double kOsc3ModMaxCents = 2400.0;   // full amount = +/- two octaves of cutoff deflection (like LFO 1 depth)
 

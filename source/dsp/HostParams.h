@@ -198,8 +198,17 @@ inline constexpr HostParam kHostParams[] = {
   { "synOsc3PwmDepth", "Osc 3 PWM Depth", HostKind::Knob, 0, 45, 1, 0, false },
   { "synOsc3PwmRate", "Osc 3 PWM Rate", HostKind::Knob, 1, 300, 1, 30, false },
   { "synOsc3Sync", "Osc 3 Sync", HostKind::Switch, 0, 1, 1, 0, false },
+  { "synOsc1LowMode", "Osc 1 Low Mode", HostKind::Switch, 0, 1, 1, 0, false },
+  { "synOsc1ModFilter", "Osc 1 Filter Mod", HostKind::Knob, 0, 100, 0.01, 0, false },
+  { "synOsc1ModTrack", "Osc 1 Key Track", HostKind::Switch, 0, 1, 1, 1, false },
+  { "synOsc2LowMode", "Osc 2 Low Mode", HostKind::Switch, 0, 1, 1, 0, false },
+  { "synOsc2ModFilter", "Osc 2 Filter Mod", HostKind::Knob, 0, 100, 0.01, 0, false },
+  { "synOsc2ModTrack", "Osc 2 Key Track", HostKind::Switch, 0, 1, 1, 1, false },
+  { "synOsc1Kbd", "Osc 1 Kbd", HostKind::Switch, 0, 1, 1, 1, false },
+  { "synOsc2Kbd", "Osc 2 Kbd", HostKind::Switch, 0, 1, 1, 1, false },
+  { "synOsc3Kbd", "Osc 3 Kbd", HostKind::Switch, 0, 1, 1, 1, false },
 };
-inline constexpr int kNumHostParams = 174;
+inline constexpr int kNumHostParams = 183;
 inline constexpr int kHostGate = 39;
 
 inline constexpr HostChoice kHostChoices[] = {
@@ -545,6 +554,15 @@ inline void ApplyHostParam(int i, double v, SynthParams& s, FxParams& f)
     case 171: s.osc3PwmDepth = v / 100.0; break;
     case 172: s.osc3PwmRateHz = v / 100.0; break;
     case 173: s.osc3Sync = v > 0.5; break;
+    case 174: s.osc1LowMode = v > 0.5; break;
+    case 175: s.osc1ModFilter = v / 100.0; break;
+    case 176: s.osc1ModTrack = v > 0.5; break;
+    case 177: s.osc2LowMode = v > 0.5; break;
+    case 178: s.osc2ModFilter = v / 100.0; break;
+    case 179: s.osc2ModTrack = v > 0.5; break;
+    case 180: s.osc1Kbd = v > 0.5; break;
+    case 181: s.osc2Kbd = v > 0.5; break;
+    case 182: s.osc3Kbd = v > 0.5; break;
     default: break;
   }
 }
@@ -727,6 +745,15 @@ inline double HostParamFrom(int i, const SynthParams& s, const FxParams& f)
     case 171: return s.osc3PwmDepth * 100.0;
     case 172: return s.osc3PwmRateHz * 100.0;
     case 173: return s.osc3Sync ? 1.0 : 0.0;
+    case 174: return s.osc1LowMode ? 1.0 : 0.0;
+    case 175: return s.osc1ModFilter * 100.0;
+    case 176: return s.osc1ModTrack ? 1.0 : 0.0;
+    case 177: return s.osc2LowMode ? 1.0 : 0.0;
+    case 178: return s.osc2ModFilter * 100.0;
+    case 179: return s.osc2ModTrack ? 1.0 : 0.0;
+    case 180: return s.osc1Kbd ? 1.0 : 0.0;
+    case 181: return s.osc2Kbd ? 1.0 : 0.0;
+    case 182: return s.osc3Kbd ? 1.0 : 0.0;
     default: return kHostParams[i].def;
   }
 }

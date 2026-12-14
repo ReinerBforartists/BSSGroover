@@ -292,6 +292,14 @@
     });
   }
 
+  // Mod Key Track says nothing about an oscillator that does not follow the keyboard anyway.
+  function syncKbd() {
+    [1, 2, 3].forEach((n) => {
+      const el = $('synOsc' + n + 'ModTrack'), box = el && el.closest('.ev-switch');
+      if (box) box.classList.toggle('own-off', !on('synOsc' + n + 'Kbd'));
+    });
+  }
+
   // Pulse row: Width needs a pulse oscillator; PWM and Rate also move the morph position of a wavetable.
   function syncPulse() {
     const w = $('synPulseW'), row = w && w.closest && w.closest('.ev-osc');
@@ -325,7 +333,7 @@
     scheduled = false;
     const sec = $('synthSection');
     if (!sec || sec.hidden) return;
-    syncWavetable(); syncPulse(); syncOwnPw(); syncLfoUi(); syncFxSwitches();
+    syncWavetable(); syncPulse(); syncOwnPw(); syncKbd(); syncLfoUi(); syncFxSwitches();
     drawVcf(); drawF2(); drawEnv(); if (window.lfoEditorDraw) window.lfoEditorDraw();
   }
   function schedule() { if (scheduled) return; scheduled = true; requestAnimationFrame(drawAll); }

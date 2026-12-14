@@ -15,6 +15,8 @@ const SYNTH_BASE = {
   // Osc 3 as modulation source (D4): off / 0 = feature silent. Key track defaults on - the measured MMVA source
   // follows the note exactly (D4.1); off = fixed pitch at middle C plus the osc 3 octave/fine.
   synOsc3LowMode: 0, synOsc3ModFilter: 0, synOsc3ModTrack: 1,
+  synOsc1LowMode: 0, synOsc1ModFilter: 0, synOsc1ModTrack: 1, synOsc2LowMode: 0, synOsc2ModFilter: 0, synOsc2ModTrack: 1,
+  synOsc1Kbd: 1, synOsc2Kbd: 1, synOsc3Kbd: 1,
   // Osc 1/2 octave and fine tuning (D1): 0 = as before; they persist through project files and user sounds like every other value.
   synOsc1Fine: 0, synOsc1Oct: 0, synOsc2Fine: 0, synOsc2Oct: 0,
   // Osc 1/2 on-off switches (D3.3): on by default, so a sound saved before they existed keeps sounding; off takes the

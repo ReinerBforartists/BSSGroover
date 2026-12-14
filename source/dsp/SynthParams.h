@@ -65,6 +65,15 @@ struct SynthParams
   bool   osc1Uni = true;            // unison participation of osc 1 and 2, like osc3Uni
   bool   osc2Uni = true;
   bool   osc3Sync = false;          // osc 3 hard-synced to osc 1, like oscSync for osc 2
+  bool   osc1LowMode = false;       // osc 1 / 2 as modulation sources, like the three osc 3 keys below
+  bool   osc2LowMode = false;
+  double osc1ModFilter = 0.0;
+  double osc2ModFilter = 0.0;
+  bool   osc1ModTrack = true;
+  bool   osc2ModTrack = true;
+  bool   osc1Kbd = true;            // false = the oscillator runs at a fixed pitch (middle C + transpose + its own tuning)
+  bool   osc2Kbd = true;
+  bool   osc3Kbd = true;
   double osc3WtPos = 0.0;           // kWavetable: morph position across the 5 frames (like osc1WtPos/osc2WtPos)
 
   // --- Rectify je Oszillator (D2): asymmetrische Soft-Formung vor Level/Mix, 0..1,

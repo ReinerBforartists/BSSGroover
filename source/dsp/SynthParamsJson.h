@@ -70,6 +70,16 @@ inline bool SynthParamsFromJson(const nlohmann::json& j, SynthParams& p)
   if (j.contains("osc2Uni") && j["osc2Uni"].is_boolean()) p.osc2Uni = j["osc2Uni"].get<bool>();
   if (j.contains("osc3Uni") && j["osc3Uni"].is_boolean()) p.osc3Uni = j["osc3Uni"].get<bool>();
   if (j.contains("osc3Sync") && j["osc3Sync"].is_boolean()) p.osc3Sync = j["osc3Sync"].get<bool>();
+  if (j.contains("osc1LowMode") && j["osc1LowMode"].is_boolean()) p.osc1LowMode = j["osc1LowMode"].get<bool>();
+  if (j.contains("osc2LowMode") && j["osc2LowMode"].is_boolean()) p.osc2LowMode = j["osc2LowMode"].get<bool>();
+  if (j.contains("osc1ModTrack") && j["osc1ModTrack"].is_boolean()) p.osc1ModTrack = j["osc1ModTrack"].get<bool>();
+  if (j.contains("osc2ModTrack") && j["osc2ModTrack"].is_boolean()) p.osc2ModTrack = j["osc2ModTrack"].get<bool>();
+  if (j.contains("osc1Kbd") && j["osc1Kbd"].is_boolean()) p.osc1Kbd = j["osc1Kbd"].get<bool>();
+  if (j.contains("osc2Kbd") && j["osc2Kbd"].is_boolean()) p.osc2Kbd = j["osc2Kbd"].get<bool>();
+  if (j.contains("osc3Kbd") && j["osc3Kbd"].is_boolean()) p.osc3Kbd = j["osc3Kbd"].get<bool>();
+  if (j.contains("osc1ModFilter") && j["osc1ModFilter"].is_number()) p.osc1ModFilter = j["osc1ModFilter"].get<double>();   // Clamp01 at the point of use
+  if (j.contains("osc2ModFilter") && j["osc2ModFilter"].is_number()) p.osc2ModFilter = j["osc2ModFilter"].get<double>();
+
   // D3.3: osc 1 / osc 2 on-off switches. A sound saved before they existed has no key and keeps the default (on).
   if (j.contains("osc1On") && j["osc1On"].is_boolean()) p.osc1On = j["osc1On"].get<bool>();
   if (j.contains("osc2On") && j["osc2On"].is_boolean()) p.osc2On = j["osc2On"].get<bool>();
