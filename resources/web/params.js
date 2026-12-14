@@ -17,7 +17,9 @@ const SYNTH_KNOBS = ['synClipGain','synClipHigh','synClipLow','synClipDist','syn
   'synOsc1Fine','synOsc1Oct','synOsc2Fine','synOsc2Oct',   // osc 1/2 fine tuning and octave range (D1)
   'synOsc1Rect','synOsc2Rect','synOsc3Rectify','synOsc1Inv','synOsc2Inv','synOsc3Inv',            // rectify per oscillator (D2)
   'synOsc1Sat','synOsc2Sat','synOsc3Sat',                  // saturation per oscillator (D5)
-  'synOsc3ModFilter'];                                     // osc 3 audio-rate filter modulation amount (D4)
+  'synOsc3ModFilter',                                      // osc 3 audio-rate filter modulation amount (D4)
+  'synOsc1Pitch','synOsc2Pitch','synOsc3Pitch',            // tuning step 1: pitch in whole semitones per oscillator, live like the octave
+  'synOsc1Detune'];                                        // tuning step 1: detuning of osc 1 in cents, like the one of osc 2
 
 function _fmtMs(v) { v = +v; return v >= 1000 ? String(+((v / 1000).toFixed(3))) + ' s' : v + ' ms'; }
 
@@ -50,6 +52,10 @@ const SYNTH_FMT = {
   synOsc2Fine: v => (v > 0 ? '+' : '') + v + ' ct',
   synOsc3Fine: v => (v > 0 ? '+' : '') + v + ' ct',
   synOsc3Detune: v => (v > 0 ? '+' : '') + v + ' ct',
+  synOsc1Pitch: v => (v > 0 ? '+' : '') + v + ' ST',   // tuning step 1: like the global Transpose
+  synOsc2Pitch: v => (v > 0 ? '+' : '') + v + ' ST',
+  synOsc3Pitch: v => (v > 0 ? '+' : '') + v + ' ST',
+  synOsc1Detune: v => (v > 0 ? '+' : '') + v + ' ct',   // tuning step 1: like the detune of osc 2 / osc 3
   synOsc1Oct:  v => (v > 0 ? '+' : '') + v,
   synOsc2Oct:  v => (v > 0 ? '+' : '') + v,
   synOsc3Oct:  v => (v > 0 ? '+' : '') + v,   // D3.4: the octave of osc 3 is a knob like the one of osc 1 / osc 2
@@ -169,6 +175,10 @@ function synthPayloadFromUI() {
     osc1Octave: g('synOsc1Oct'),
     osc2FineCents: g('synOsc2Fine'),
     osc2Octave: g('synOsc2Oct'),
+    osc1Semi: g('synOsc1Pitch'),      // tuning step 1: pitch in whole semitones per oscillator (-12..+12)
+    osc2Semi: g('synOsc2Pitch'),
+    osc3Semi: g('synOsc3Pitch'),
+    osc1DetuneCents: g('synOsc1Detune'),   // tuning step 1: detuning of osc 1 in cents, like the one of osc 2
     osc1Invert: document.getElementById('synOsc1Inv').checked,
     osc2Invert: document.getElementById('synOsc2Inv').checked,
     osc3Invert: document.getElementById('synOsc3Inv').checked,

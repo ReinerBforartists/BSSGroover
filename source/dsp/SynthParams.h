@@ -41,10 +41,13 @@ struct SynthParams
   bool   osc2On = true;             // but its phase keeps running so that osc sync still restarts osc 2 at every wrap
   double osc2DetuneCents = 7.0;     // beating between the two mains (analog width)
   int    osc1Octave = 0;            // -2..+2 octaves relative to the note; like osc 2 and osc 3
+  int    osc1Semi = 0;              // tuning step 1: pitch of osc 1 in whole semitones (-12..+12), a selector like its octave
   double osc1FineCents = 0.0;       // -50..+50 cents fine tuning of osc 1
+  double osc1DetuneCents = 0.0;     // tuning step 1: detuning of osc 1 in cents (-2400..+2400), like the one of osc 2
   int    osc2Octave = 0;            // -2..+2 octaves relative to the note, on top of the detune above
+  int    osc2Semi = 0;              // tuning step 1: pitch of osc 2 in whole semitones (-12..+12)
   double osc2FineCents = 0.0;       // -50..+50 cents fine tuning of osc 2
-  int    pitchSemi = 0;             // global transpose in semitones (-12..+12); live — retunes running voices too
+  int    pitchSemi = 0;             // global transpose in semitones (-12..+12); live — retunes running voices too (UI: Transpose)
   double osc1Level = 1.0;           // mix weights, 0..1
   double osc2Level = 1.0;
   // --- Oscillator 3: a full third oscillator like osc 1/2 (waveforms 0..5 incl. pulse and wavetable). Default off,
@@ -53,6 +56,7 @@ struct SynthParams
   bool   osc3On = false;
   Wave   osc3Wave = kSaw;
   int    osc3Octave = 0;            // -2..+2 octaves relative to the mains
+  int    osc3Semi = 0;              // tuning step 1: pitch of osc 3 in whole semitones (-12..+12); it moves the modulation source too
   double osc3FineCents = 0.0;       // -50..+50 cents fine tuning
   double osc3DetuneCents = 0.0;     // -2400..+2400 cents detuning, like the detune of osc 2 (D3.3); it moves osc 3
                                     // as well when it only runs as a modulation source

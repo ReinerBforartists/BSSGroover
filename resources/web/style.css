@@ -1282,6 +1282,12 @@ input:disabled, select:disabled, textarea:disabled { opacity:1; color:#D4D4D4; }
 #synthPanel .ev-oscs.no-wt .ev-morph, .ev-oscs.no-wt .ev-table { opacity:.4; }
 /* Pulse row: Width alone, or the whole row, dimmed while it has no effect */
 #synthPanel .ev-osc.no-pulse .ctrl:has(#synPulseW), #synthPanel .ev-osc.no-pwm .ctrl, #synthPanel .ev-osc.no-pwm .ev-oscname { opacity:.4; }
+/* Tuning step 1: the global Transpose knob sits in the head of the Oscillators card - horizontal and compact like
+   the transport volume knob, small enough for the 15 px heading. */
+#synthPanel .ev-oscs > h3 > .tr-head { flex-direction:row; align-items:center; width:auto; height:15px; gap:5px; margin:0; }
+#synthPanel .ev-oscs > h3 > .tr-head > .lbl { font-size:11px; letter-spacing:.02em; text-transform:none; color:#D0D5DB; white-space:nowrap; }
+#synthPanel .ev-oscs > h3 > .tr-head > .val { width:auto; min-width:34px; height:13px; line-height:13px; font-size:11px; color:var(--text); text-align:left; }
+#synthPanel .ev-oscs > h3 > .tr-head .ev-knob { --ks:16px; }
 
 /* voice, noise */
 .ev-voicerow { display:flex; flex-direction:column; gap:6px; flex:1; }

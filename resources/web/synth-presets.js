@@ -22,6 +22,9 @@ const SYNTH_BASE = {
   synOsc1On: 1, synOsc2On: 1,
   // Osc 3 detune (D3.3): cents like the detune of osc 2; 0 = as before.
   synOsc3Detune: 0,
+  // Tuning step 1 (ARCHITEKTUR_OSZILLATOREN): pitch in whole semitones per oscillator and the detune of osc 1;
+  // 0 = as before. They persist through project files and user sounds like every other value.
+  synOsc1Pitch: 0, synOsc2Pitch: 0, synOsc3Pitch: 0, synOsc1Detune: 0,
   // Rectify per oscillator (D2): 0 = clean = today's behaviour; all three have a knob in their oscillator row.
   synOsc1Rect: 0, synOsc2Rect: 0, synOsc3Rectify: 0,
   // Saturation per oscillator (D5): 0 = linear = today's behaviour; all three have a knob in their oscillator row.

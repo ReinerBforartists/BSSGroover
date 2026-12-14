@@ -157,6 +157,7 @@ public:
     if (mSamplesSinceTrigger >= 0)
     {
       mOsc1Inc = mFreq * mOsc1Ratio / mSampleRate;
+      mOsc1RefInc = mFreq * mOsc1RingRatio / mSampleRate;   // ring follow carrier: octave + fine of osc 1 only (arch. 5.1)
       mOsc2Inc = mFreq * mOsc2Ratio / mSampleRate;
       mOsc3Inc = (mOsc3Run ? mFreq * mOsc3Ratio : 0.0) / mSampleRate;
     }
@@ -181,6 +182,7 @@ public:
     mWtLvl1 = WtBank::LevelFor(mFreq * mOsc1Ratio, sr); mWtLvl2 = WtBank::LevelFor(mFreq * mOsc2Ratio, sr);
     mWtLvl3 = mOsc3Run ? WtBank::LevelFor(mFreq * mOsc3Ratio, sr) : 0;
     mOsc1Inc = std::min(0.49, mFreq * mOsc1Ratio / sr);
+    mOsc1RefInc = std::min(0.49, mFreq * mOsc1RingRatio / sr);   // ring follow carrier: octave + fine only (arch. 5.1)
     mOsc2Inc = std::min(0.49, (mFreq * mOsc2Ratio) / sr);
     mOsc3Inc = mOsc3Run ? std::min(0.49, (mFreq * mOsc3Ratio) / sr) : 0.0;
     mPitchSemi = want;
@@ -223,13 +225,17 @@ public:
     mPitchSemi = p.pitchSemi;
     mDesiredPitchSemi.store(p.pitchSemi, std::memory_order_relaxed);   // no redundant rebuild after this trigger
     mFreq = 440.0 * std::pow(2.0, (midi - 69 + p.pitchSemi) / 12.0);
-    // Octave and fine of osc 1/2 are multiplicative ratio factors on the oscillator frequency; osc 3 works the same.
+    // Tuning step 1: octave and pitch are multiplicative ratio factors on the oscillator frequency; osc 2/3 work the same.
     mOsc1Oct = p.osc1Octave < -2 ? -2 : (p.osc1Octave > 2 ? 2 : p.osc1Octave);
+    mOsc1Semi = p.osc1Semi < -12 ? -12 : (p.osc1Semi > 12 ? 12 : p.osc1Semi);
     mOsc1FineCents = p.osc1FineCents < -50.0 ? -50.0 : (p.osc1FineCents > 50.0 ? 50.0 : p.osc1FineCents);
-    mOsc1Ratio = std::pow(2.0, (double)mOsc1Oct + mOsc1FineCents / 1200.0);
+    mOsc1DetuneCents = p.osc1DetuneCents < -2400.0 ? -2400.0 : (p.osc1DetuneCents > 2400.0 ? 2400.0 : p.osc1DetuneCents);
+    mOsc1RingRatio = std::pow(2.0, (double)mOsc1Oct + mOsc1FineCents / 1200.0);   // ring follow carrier: octave + fine only (arch. 5.1)
+    mOsc1Ratio = std::pow(2.0, (double)mOsc1Oct + mOsc1Semi / 12.0 + mOsc1FineCents / 1200.0 + mOsc1DetuneCents / 1200.0);
     mOsc2Oct = p.osc2Octave < -2 ? -2 : (p.osc2Octave > 2 ? 2 : p.osc2Octave);
+    mOsc2Semi = p.osc2Semi < -12 ? -12 : (p.osc2Semi > 12 ? 12 : p.osc2Semi);
     mOsc2FineCents = p.osc2FineCents < -50.0 ? -50.0 : (p.osc2FineCents > 50.0 ? 50.0 : p.osc2FineCents);
-    mOsc2Ratio = std::pow(2.0, (double)mOsc2Oct + mOsc2FineCents / 1200.0 + p.osc2DetuneCents / 1200.0);
+    mOsc2Ratio = std::pow(2.0, (double)mOsc2Oct + mOsc2Semi / 12.0 + mOsc2FineCents / 1200.0 + p.osc2DetuneCents / 1200.0);
     mOsc1On = p.osc1On; mOsc2On = p.osc2On;   // D3.3: latched per note like the other switches
 
     // Band-limited wavetables for the oscillators (rebuilt per note: frequency-dependent). Osc 3 only when on.
@@ -239,14 +245,16 @@ public:
     mOsc3On = p.osc3On;
     mOsc3Run = p.osc3On || p.osc3ModFilter > 0.0;   // the modulator runs even with the oscillator switched off
     mOsc3Oct = p.osc3Octave < -2 ? -2 : (p.osc3Octave > 2 ? 2 : p.osc3Octave);
+    mOsc3Semi = p.osc3Semi < -12 ? -12 : (p.osc3Semi > 12 ? 12 : p.osc3Semi);
     mOsc3FineCents = p.osc3FineCents < -50.0 ? -50.0 : (p.osc3FineCents > 50.0 ? 50.0 : p.osc3FineCents);
     mOsc3DetuneCents = p.osc3DetuneCents < -2400.0 ? -2400.0 : (p.osc3DetuneCents > 2400.0 ? 2400.0 : p.osc3DetuneCents);
-    mOsc3Ratio = std::pow(2.0, (double)mOsc3Oct + mOsc3FineCents / 1200.0 + mOsc3DetuneCents / 1200.0);
+    mOsc3Ratio = std::pow(2.0, (double)mOsc3Oct + mOsc3Semi / 12.0 + mOsc3FineCents / 1200.0 + mOsc3DetuneCents / 1200.0);
     mTabOsc3 = mOsc3Run ? bank.For(p.osc3Wave, mFreq * mOsc3Ratio, sr) : nullptr;
     mWtLvl1 = WtBank::LevelFor(mFreq * mOsc1Ratio, sr); mWtLvl2 = WtBank::LevelFor(mFreq * mOsc2Ratio, sr);
     mWtLvl3 = mOsc3Run ? WtBank::LevelFor(mFreq * mOsc3Ratio, sr) : 0;
 
     mOsc1Inc = std::min(0.49, mFreq * mOsc1Ratio / sr);
+    mOsc1RefInc = std::min(0.49, mFreq * mOsc1RingRatio / sr);   // ring follow carrier: octave + fine only (arch. 5.1)
     mOsc2Inc = std::min(0.49, (mFreq * mOsc2Ratio) / sr);
     mOsc3Inc = mOsc3Run ? std::min(0.49, (mFreq * mOsc3Ratio) / sr) : 0.0;
     SetupP2(p, midi, velocity01, sr, glideFromMidi, slide, keepFilter);
@@ -374,6 +382,7 @@ public:
     else
     {
       mOsc1Inc = std::min(0.49, mFreq * mOsc1Ratio / sr);
+      mOsc1RefInc = std::min(0.49, mFreq * mOsc1RingRatio / sr);   // ring follow carrier: octave + fine only (arch. 5.1)
       mOsc2Inc = std::min(0.49, (mFreq * mOsc2Ratio) / sr);
       mOsc3Inc = mOsc3Run ? std::min(0.49, (mFreq * mOsc3Ratio) / sr) : 0.0;
     }
@@ -588,6 +597,7 @@ private:
     }
     const double f = std::exp2(mLogCur);
     mOsc1Inc = std::min(0.49, f * mOsc1Ratio / mSampleRate);
+    mOsc1RefInc = std::min(0.49, f * mOsc1RingRatio / mSampleRate);   // the ring follow carrier glides with octave + fine only (arch. 5.1)
     mOsc2Inc = std::min(0.49, (f * mOsc2Ratio) / mSampleRate);
     mOsc3Inc = mOsc3Run ? std::min(0.49, (f * mOsc3Ratio) / mSampleRate) : 0.0;
   }
@@ -875,12 +885,13 @@ private:
         if (lvNoise > 0.0) { xL += NoiseSample(0) * lvNoise; xR += NoiseSample(1) * lvNoise; }
       }
 
-      // --- Ring modulator (before the filters). Follow: mRingHz is the carrier at middle C and tracks the note, glide included. ---
+      // --- Ring modulator (before the filters). Follow: mRingHz is the carrier at middle C and tracks the note, glide included -
+      // and octave + fine of osc 1 only: its pitch and detune do not move the carrier (arch. 5.1). ---
       double ringMix = mRingMix;
       if (mHasDest) ringMix = Clamp01(ringMix + mMod[kDestRingMix]);
       if (ringMix > 0.0)
       {
-        double inc = mRingFollow ? mOsc1Inc * (mRingHz / 261.6255653) : mRingHz / mSampleRate;
+        double inc = mRingFollow ? mOsc1RefInc * (mRingHz / 261.6255653) : mRingHz / mSampleRate;
         if (mHasDest && mMod[kDestRingHz] != 0.0) inc *= std::exp2(4.0 * mMod[kDestRingHz]);
         mRingPhase += std::min(0.49, inc * pf);
         if (mRingPhase >= 1.0) mRingPhase -= 1.0;
@@ -1322,8 +1333,8 @@ private:
   // kEnvFixMs, and a change of a switch or selector dips the voice for 2 x kSwapMs. ---
   struct Shape   // the switches and selectors that cannot change without a jump
   {
-    int v[26] = {};
-    bool operator!=(const Shape& o) const { for (int i = 0; i < 26; ++i) if (v[i] != o.v[i]) return true; return false; }
+    int v[28] = {};
+    bool operator!=(const Shape& o) const { for (int i = 0; i < 28; ++i) if (v[i] != o.v[i]) return true; return false; }
   };
   static Shape ShapeOf(const SynthParams& p)
   {
@@ -1332,7 +1343,8 @@ private:
                p.lfo1DestA * 16 + p.lfo1DestB, p.lfo2DestA * 16 + p.lfo2DestB, p.ringFollow,
                static_cast<int>(p.osc3On), static_cast<int>(p.osc3Wave), p.osc3Octave,
                p.osc1Octave, p.osc2Octave, static_cast<int>(p.osc3LowMode), static_cast<int>(p.osc3ModTrack),
-               static_cast<int>(p.rectMoog), static_cast<int>(p.osc1On), static_cast<int>(p.osc2On) } };
+               static_cast<int>(p.rectMoog), static_cast<int>(p.osc1On), static_cast<int>(p.osc2On),
+               p.osc1Semi, p.osc2Semi, p.osc3Semi } };   // tuning step 1: the pitch of each oscillator is a selector like its octave
   }
 
   void TakeLive()
@@ -1371,13 +1383,16 @@ private:
   {
     mShape = ShapeOf(p);
     mOsc1Oct = p.osc1Octave < -2 ? -2 : (p.osc1Octave > 2 ? 2 : p.osc1Octave);
-    mOsc1Ratio = std::pow(2.0, (double)mOsc1Oct + mOsc1FineCents / 1200.0);
+    mOsc1Semi = p.osc1Semi < -12 ? -12 : (p.osc1Semi > 12 ? 12 : p.osc1Semi);   // tuning step 1: at the bottom of the dip like the octave
+    mOsc1Ratio = std::pow(2.0, (double)mOsc1Oct + mOsc1Semi / 12.0 + mOsc1FineCents / 1200.0 + mOsc1DetuneCents / 1200.0);
     mOsc2Oct = p.osc2Octave < -2 ? -2 : (p.osc2Octave > 2 ? 2 : p.osc2Octave);
-    mOsc2Ratio = std::pow(2.0, (double)mOsc2Oct + mOsc2FineCents / 1200.0 + mDetuneCents / 1200.0);
+    mOsc2Semi = p.osc2Semi < -12 ? -12 : (p.osc2Semi > 12 ? 12 : p.osc2Semi);
+    mOsc2Ratio = std::pow(2.0, (double)mOsc2Oct + mOsc2Semi / 12.0 + mOsc2FineCents / 1200.0 + mDetuneCents / 1200.0);
     mOsc3On = p.osc3On;
     mOsc3Run = p.osc3On || p.osc3ModFilter > 0.0;   // the modulator runs even with the oscillator switched off
     mOsc3Oct = p.osc3Octave < -2 ? -2 : (p.osc3Octave > 2 ? 2 : p.osc3Octave);
-    mOsc3Ratio = std::pow(2.0, (double)mOsc3Oct + mOsc3FineCents / 1200.0 + mOsc3DetuneCents / 1200.0);   // fine and detune are the ramped members, as for osc 2
+    mOsc3Semi = p.osc3Semi < -12 ? -12 : (p.osc3Semi > 12 ? 12 : p.osc3Semi);
+    mOsc3Ratio = std::pow(2.0, (double)mOsc3Oct + mOsc3Semi / 12.0 + mOsc3FineCents / 1200.0 + mOsc3DetuneCents / 1200.0);   // fine and detune are the ramped members, as for osc 2
     mOsc1On = p.osc1On; mOsc2On = p.osc2On;   // D3.3: at the bottom of the swap dip like the other switches
     mOsc3LowMode = p.osc3LowMode;   // D4: applied at the bottom of the swap dip like the other routing switches
     mOsc3ModTrack = p.osc3ModTrack;
@@ -1434,6 +1449,7 @@ private:
   void RebuildOscillators()
   {
     const double sr = mSampleRate;
+    mOsc1RingRatio = std::pow(2.0, (double)mOsc1Oct + mOsc1FineCents / 1200.0);   // ring follow carrier: octave + fine only (arch. 5.1)
     const WavetableBank& bank = WavetableBank::Get();
     mTab1 = bank.For(static_cast<Wave>(mShape.v[0]), mFreq * mOsc1Ratio, sr);
     mTab2 = bank.For(static_cast<Wave>(mShape.v[1]), mFreq * mOsc2Ratio, sr);
@@ -1443,6 +1459,7 @@ private:
     if (!mGliding)
     {
       mOsc1Inc = std::min(0.49, mFreq * mOsc1Ratio / sr);
+      mOsc1RefInc = std::min(0.49, mFreq * mOsc1RingRatio / sr);   // ring follow carrier: octave + fine only (arch. 5.1)
       mOsc2Inc = std::min(0.49, (mFreq * mOsc2Ratio) / sr);
       mOsc3Inc = mOsc3Run ? std::min(0.49, (mFreq * mOsc3Ratio) / sr) : 0.0;
     }
@@ -1480,15 +1497,15 @@ private:
     mKeyVelMul = mDriftScatter;
     mKeyVelMul *= KeyMul(mKeyTrackNow, mNoteMidi, mCutLimit);
     if (mVelCutNow != 0.0) mKeyVelMul *= VelMul(mVelCutNow, mVelocity, mVelMoog);
-    const double ratio = std::pow(2.0, (double)mOsc2Oct + mOsc2FineCents / 1200.0 + mDetuneCents / 1200.0);
+    const double ratio = std::pow(2.0, (double)mOsc2Oct + mOsc2Semi / 12.0 + mOsc2FineCents / 1200.0 + mDetuneCents / 1200.0);
     if (ratio != mOsc2Ratio)
     {
       mOsc2Ratio = ratio;
       RebuildOscillators();
     }
-    const double r1 = std::pow(2.0, (double)mOsc1Oct + mOsc1FineCents / 1200.0);   // osc 1 fine tuning ramps live
+    const double r1 = std::pow(2.0, (double)mOsc1Oct + mOsc1Semi / 12.0 + mOsc1FineCents / 1200.0 + mOsc1DetuneCents / 1200.0);   // osc 1 fine tuning and detune ramp live
     if (r1 != mOsc1Ratio) { mOsc1Ratio = r1; RebuildOscillators(); }
-    const double r3 = std::pow(2.0, (double)mOsc3Oct + mOsc3FineCents / 1200.0 + mOsc3DetuneCents / 1200.0);   // osc 3 fine tuning and detune ramp live
+    const double r3 = std::pow(2.0, (double)mOsc3Oct + mOsc3Semi / 12.0 + mOsc3FineCents / 1200.0 + mOsc3DetuneCents / 1200.0);   // osc 3 fine tuning and detune ramp live
     if (mOsc3Run && r3 != mOsc3Ratio) { mOsc3Ratio = r3; RebuildOscillators(); }
     if (mUni > 1)
     {
@@ -1520,6 +1537,7 @@ private:
     mPwmInc = std::min(0.49, std::max(0.0, p.pwmRateHz) / sr);
     Ramp(mWt1Pos, Clamp01(p.osc1WtPos)); Ramp(mWt2Pos, Clamp01(p.osc2WtPos)); Ramp(mWt3Pos, Clamp01(p.osc3WtPos));
     Ramp(mDetuneCents, p.osc2DetuneCents);
+    Ramp(mOsc1DetuneCents, p.osc1DetuneCents < -2400.0 ? -2400.0 : (p.osc1DetuneCents > 2400.0 ? 2400.0 : p.osc1DetuneCents));   // tuning step 1: ramps live like the one of osc 2
     Ramp(mOsc1FineCents, p.osc1FineCents < -50.0 ? -50.0 : (p.osc1FineCents > 50.0 ? 50.0 : p.osc1FineCents));
     Ramp(mOsc2FineCents, p.osc2FineCents < -50.0 ? -50.0 : (p.osc2FineCents > 50.0 ? 50.0 : p.osc2FineCents));
     Ramp(mOsc3FineCents, p.osc3FineCents < -50.0 ? -50.0 : (p.osc3FineCents > 50.0 ? 50.0 : p.osc3FineCents));
@@ -1611,16 +1629,22 @@ private:
   int    mBaseMidi = 69;                 // base note of the current voice (Trigger sets it); pitch offset applied on top
   int    mPitchSemi = 0;                 // last-applied transpose (audio-thread owned)
   std::atomic<int> mDesiredPitchSemi{0}; // UI thread publishes via SetParams(); audio thread applies in Process()
-  double mOsc1Ratio = 1.0;   // octave + fine of osc 1 as a multiplicative factor on the note frequency
+  double mOsc1Ratio = 1.0;   // tuning step 1: octave + pitch + fine + detune of osc 1 as one multiplicative factor on the note frequency
   int    mOsc1Oct = 0;
+  int    mOsc1Semi = 0;      // tuning step 1: pitch of osc 1 in whole semitones (-12..+12); a selector like its octave (swap dip)
   double mOsc1FineCents = 0.0;
-  double mOsc2Ratio = 1.0;   // octave + fine + detune of osc 2 as one multiplicative factor
+  double mOsc1DetuneCents = 0.0;   // tuning step 1: wide detuning of osc 1 in cents, ramps live like the one of osc 2
+  double mOsc1RingRatio = 1.0;     // octave + fine of osc 1 only: the ring follow carrier ignores pitch and detune (arch. 5.1)
+  double mOsc1RefInc = 0.0;        // increment of mOsc1RingRatio on mFreq, kept beside mOsc1Inc wherever it is computed
+  double mOsc2Ratio = 1.0;   // octave + pitch + fine + detune of osc 2 as one multiplicative factor
   int    mOsc2Oct = 0;
+  int    mOsc2Semi = 0;      // tuning step 1: pitch of osc 2 in whole semitones (-12..+12)
   double mOsc2FineCents = 0.0;
   double mOsc1Inc = 0.0, mOsc2Inc = 0.0, mOsc3Inc = 0.0;
   double mOsc1Phase = 0.0, mOsc2Phase = 0.0, mOsc3Phase = 0.0;
   bool   mOsc3On = false, mOsc3Uni = true;   // osc 3: on/off and unison participation (latched per note like mUni)
   int    mOsc3Oct = 0;
+  int    mOsc3Semi = 0;      // tuning step 1: pitch of osc 3 in whole semitones (-12..+12); it moves the modulation source too
   double mOsc3FineCents = 0.0, mOsc3Ratio = 1.0;
   double mOsc3DetuneCents = 0.0;        // D3.3: wide detune of osc 3 in cents (+/- two octaves), ramps live like the
                                         // detune of osc 2; it is part of mOsc3Ratio, so the modulation source moves too

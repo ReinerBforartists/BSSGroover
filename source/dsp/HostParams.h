@@ -26,7 +26,7 @@ struct HostChoice { int param; int value; const char* text; };
 inline constexpr HostParam kHostParams[] = {
   { "synOsc1", "Osc 1 Wave", HostKind::Choice, 0, 7, 1, 1, false },
   { "synOsc2", "Osc 2 Wave", HostKind::Choice, 0, 7, 1, 1, false },
-  { "synPitch", "Pitch", HostKind::Knob, -12, 12, 1, 0, false },
+  { "synPitch", "Transpose", HostKind::Knob, -12, 12, 1, 0, false },
   { "synOsc1Lvl", "Osc 1 Level", HostKind::Knob, 0, 100, 0.1, 100, false },
   { "synOsc2Lvl", "Osc 2 Level", HostKind::Knob, 0, 100, 0.1, 100, false },
   { "synDetune", "Osc 2 Detune", HostKind::Knob, -2400, 2400, 0.1, 7, false },
@@ -151,7 +151,7 @@ inline constexpr HostParam kHostParams[] = {
   { "synOsc1Rect", "Osc 1 Rectify", HostKind::Knob, 0, 100, 0.1, 0, false },
   { "synOsc2Rect", "Osc 2 Rectify", HostKind::Knob, 0, 100, 0.1, 0, false },
   { "synOsc3Rectify", "Osc 3 Rectify", HostKind::Knob, 0, 100, 0.1, 0, false },
-  { "synOsc3LowMode", "Osc 3 Mod Only", HostKind::Switch, 0, 1, 1, 0, false },
+  { "synOsc3LowMode", "Osc 3 Low Mode", HostKind::Switch, 0, 1, 1, 0, false },
   { "synOsc3ModFilter", "Osc 3 Filter Mod", HostKind::Knob, 0, 100, 0.01, 0, false },
   { "synOsc3ModTrack", "Osc 3 Key Track", HostKind::Switch, 0, 1, 1, 1, false },
   { "synOsc1Sat", "Osc 1 Sat", HostKind::Knob, 0, 100, 1, 0, false },
@@ -178,8 +178,12 @@ inline constexpr HostParam kHostParams[] = {
   { "synOsc3Detune", "Osc 3 Detune", HostKind::Knob, -2400, 2400, 0.1, 0, false },
   { "synOsc1On", "Osc 1 On", HostKind::Switch, 0, 1, 1, 1, false },
   { "synOsc2On", "Osc 2 On", HostKind::Switch, 0, 1, 1, 1, false },
+  { "synOsc1Pitch", "Osc 1 Pitch", HostKind::Knob, -12, 12, 1, 0, false },
+  { "synOsc2Pitch", "Osc 2 Pitch", HostKind::Knob, -12, 12, 1, 0, false },
+  { "synOsc3Pitch", "Osc 3 Pitch", HostKind::Knob, -12, 12, 1, 0, false },
+  { "synOsc1Detune", "Osc 1 Detune", HostKind::Knob, -2400, 2400, 0.1, 0, false },
 };
-inline constexpr int kNumHostParams = 154;
+inline constexpr int kNumHostParams = 158;
 inline constexpr int kHostGate = 39;
 
 inline constexpr HostChoice kHostChoices[] = {
@@ -484,6 +488,10 @@ inline void ApplyHostParam(int i, double v, SynthParams& s, FxParams& f)
     case 151: s.osc3DetuneCents = v; break;
     case 152: s.osc1On = v > 0.5; break;
     case 153: s.osc2On = v > 0.5; break;
+    case 154: s.osc1Semi = static_cast<int>(v); break;
+    case 155: s.osc2Semi = static_cast<int>(v); break;
+    case 156: s.osc3Semi = static_cast<int>(v); break;
+    case 157: s.osc1DetuneCents = v; break;
     default: break;
   }
 }
@@ -646,6 +654,10 @@ inline double HostParamFrom(int i, const SynthParams& s, const FxParams& f)
     case 151: return s.osc3DetuneCents;
     case 152: return s.osc1On ? 1.0 : 0.0;
     case 153: return s.osc2On ? 1.0 : 0.0;
+    case 154: return static_cast<double>(s.osc1Semi);
+    case 155: return static_cast<double>(s.osc2Semi);
+    case 156: return static_cast<double>(s.osc3Semi);
+    case 157: return s.osc1DetuneCents;
     default: return kHostParams[i].def;
   }
 }

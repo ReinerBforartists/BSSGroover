@@ -118,6 +118,16 @@ inline bool SynthParamsFromJson(const nlohmann::json& j, SynthParams& p)
   // D3.3: wide detune of osc 3 (+/- two octaves, like the detune of osc 2); out-of-range keeps the current value.
   if (j.contains("osc3DetuneCents") && j["osc3DetuneCents"].is_number())
   { double d = j["osc3DetuneCents"].get<double>(); if (d >= -2400.0 && d <= 2400.0) p.osc3DetuneCents = d; }
+  // Tuning step 1: pitch in whole semitones per oscillator (-12..+12, like the octaves) and the detune of osc 1
+  // (+/- two octaves, like the one of osc 2); out-of-range keeps the current value.
+  if (j.contains("osc1Semi") && j["osc1Semi"].is_number_integer())
+  { int s = j["osc1Semi"].get<int>(); if (s >= -12 && s <= 12) p.osc1Semi = s; }
+  if (j.contains("osc2Semi") && j["osc2Semi"].is_number_integer())
+  { int s = j["osc2Semi"].get<int>(); if (s >= -12 && s <= 12) p.osc2Semi = s; }
+  if (j.contains("osc3Semi") && j["osc3Semi"].is_number_integer())
+  { int s = j["osc3Semi"].get<int>(); if (s >= -12 && s <= 12) p.osc3Semi = s; }
+  if (j.contains("osc1DetuneCents") && j["osc1DetuneCents"].is_number())
+  { double d = j["osc1DetuneCents"].get<double>(); if (d >= -2400.0 && d <= 2400.0) p.osc1DetuneCents = d; }
   p.wtSet           = static_cast<int>(num("wtSet", p.wtSet));
   p.osc1WtPos       = num("osc1WtPos", p.osc1WtPos);
   p.osc2WtPos       = num("osc2WtPos", p.osc2WtPos);

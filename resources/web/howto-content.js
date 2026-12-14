@@ -149,13 +149,13 @@ section('Evolution', `
 section('Synthesizer: how it works', `
 <p>The Engine tab is a subtractive synthesizer: oscillators make a bright raw tone, filters take away, envelopes and LFOs make it move. One sound plays the whole project.</p>
 <p><b>The path of a note:</b><br>Oscillator 1 + Oscillator 2 + Oscillator 3 + Noise → Ring Modulator → Drive → VCF → Filter 2 → amplitude envelope<br>then for all voices together: Distortion → Chorus → Phaser → Flanger → Echo → Reverb → Level → Volume.</p>
-<p><b>When do you hear a change?</b> Pitch, Cutoff, Reso, Drive and the effects act at once. Everything else is taken over by the next note — keep the sequence running while you turn.</p>
+<p><b>When do you hear a change?</b> Transpose, Cutoff, Reso, Drive and the effects act at once. Everything else is taken over by the next note — keep the sequence running while you turn.</p>
 <p><b>Use the pictures.</b> Drag the filter curves to set cutoff and resonance, drag the points of the envelope, draw the LFO curves.</p>
 <p><b>While it sounds.</b> The controls act on notes that are already sounding. From the next note on: both Attack times and the attack Curve, Gate, Unison Voices, Glide, Slide and Mono.</p>`);
 
 section('Synthesizer: oscillators, voice, noise', `
 <p><b>Waveforms</b> per oscillator: <b>Saw</b> is bright and full, the classic sequencer wave. <b>Square</b> is hollow and woody. <b>Triangle</b> and <b>Sine</b> are soft, for flutes and sub tones. <b>Pulse</b> has a variable width. <b>Wavetable</b> reads from the chosen <b>Table</b> (Monster, Drift, Vocal, Bells, Organ, FM); <b>Morph</b> moves through its five frames.</p>
-<p><b>Pitch</b> transposes the whole voice in semitones. <b>Detune</b> sets oscillator 2 against oscillator 1 in cents: 5–10 ct give a slow, wide beating, 700 a fifth, 1200 an octave. <b>Level</b> balances the two.</p>
+<p><b>Transpose</b> transposes the whole voice in semitones; every oscillator adds its own <b>Pitch</b> in semitones on top of its <b>Octave</b>. <b>Detune</b> sets an oscillator against the note in cents: 5–10 ct give a slow, wide beating, 700 a fifth, 1200 an octave. <b>Level</b> balances the two.</p>
 <p><b>Sync</b> restarts oscillator 2 with every cycle of oscillator 1. Set Detune high and move it: the tearing sync sound.</p>
 <p><b>Width, PWM, Rate</b> shape the pulse wave. Moving the width gives a rich, string-like shimmer; on wavetables the same movement travels through the frames.</p>
 <p><b>Unison.</b> <b>Voices</b> stacks up to seven detuned copies, <b>Detune</b> sets their spread in pitch, <b>Spread</b> in stereo. Wide pads and big leads.</p>
