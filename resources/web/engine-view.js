@@ -267,9 +267,29 @@
   }
 
   // Wavetable controls (table select, morph knobs) are dimmed while no oscillator plays a wavetable - osc 3 counts too (D3.3).
+  // Step 2: each oscillator's own table select is dimmed on top of that while its wave is not the wavetable.
   function syncWavetable() {
     const t = $('synWtSet'), card = t && t.closest && t.closest('.ev-oscs');
     if (card) card.classList.toggle('no-wt', num('synOsc1') !== 5 && num('synOsc2') !== 5 && num('synOsc3Wave') !== 5);
+    [['synOsc1', 'synOsc1WtSet'], ['synOsc2', 'synOsc2WtSet'], ['synOsc3Wave', 'synOsc3WtSet']].forEach((p) => {
+      const el = $(p[1]); if (el) el.classList.toggle('own-wt-off', num(p[0]) !== 5);
+    });
+  }
+
+  // Step 2: the own Width/PWM/Rate of a row are dimmed while its Own PW is off, or while its wave cannot use them -
+  // Width only for the pulse wave, PWM and Rate also for the wavetable morph, like in the shared Pulse Shared row.
+  function syncOwnPw() {
+    [['synOsc1', 'synOsc1OwnPw', ['synOsc1Width', 'synOsc1PwmDepth', 'synOsc1PwmRate']],
+     ['synOsc2', 'synOsc2OwnPw', ['synOsc2Width', 'synOsc2PwmDepth', 'synOsc2PwmRate']],
+     ['synOsc3Wave', 'synOsc3OwnPw', ['synOsc3Width', 'synOsc3PwmDepth', 'synOsc3PwmRate']]].forEach((row) => {
+      const ownOn = on(row[1]), wave = num(row[0]);
+      row[2].forEach((id) => {
+        const el = $(id), box = el && el.closest('.ctrl');
+        if (!box) return;
+        const uses = id.endsWith('Width') ? wave === 4 : (wave === 4 || wave === 5);
+        box.classList.toggle('own-off', !ownOn || !uses);
+      });
+    });
   }
 
   // Pulse row: Width needs a pulse oscillator; PWM and Rate also move the morph position of a wavetable.
@@ -305,7 +325,7 @@
     scheduled = false;
     const sec = $('synthSection');
     if (!sec || sec.hidden) return;
-    syncWavetable(); syncPulse(); syncLfoUi(); syncFxSwitches();
+    syncWavetable(); syncPulse(); syncOwnPw(); syncLfoUi(); syncFxSwitches();
     drawVcf(); drawF2(); drawEnv(); if (window.lfoEditorDraw) window.lfoEditorDraw();
   }
   function schedule() { if (scheduled) return; scheduled = true; requestAnimationFrame(drawAll); }

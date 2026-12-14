@@ -153,6 +153,26 @@ inline bool SynthParamsFromJson(const nlohmann::json& j, SynthParams& p)
   p.pulseWidth        = num("pulseWidth", p.pulseWidth);
   p.pwmDepth          = num("pwmDepth", p.pwmDepth);
   p.pwmRateHz         = num("pwmRateHz", p.pwmRateHz);
+  // Step 2 (ARCHITEKTUR_OSZILLATOREN 5.2): table selection per oscillator (-1 Shared, else 0..5 like wtSet), the "Own PW"
+  // switches and their own width/PWM/rate; out of range or wrong type keeps the current value, like the octaves.
+  if (j.contains("osc1WtSet") && j["osc1WtSet"].is_number_integer())
+  { int s = j["osc1WtSet"].get<int>(); if (s >= -1 && s <= 5) p.osc1WtSet = s; }
+  if (j.contains("osc2WtSet") && j["osc2WtSet"].is_number_integer())
+  { int s = j["osc2WtSet"].get<int>(); if (s >= -1 && s <= 5) p.osc2WtSet = s; }
+  if (j.contains("osc3WtSet") && j["osc3WtSet"].is_number_integer())
+  { int s = j["osc3WtSet"].get<int>(); if (s >= -1 && s <= 5) p.osc3WtSet = s; }
+  if (j.contains("osc1OwnPw") && j["osc1OwnPw"].is_boolean()) p.osc1OwnPw = j["osc1OwnPw"].get<bool>();
+  if (j.contains("osc2OwnPw") && j["osc2OwnPw"].is_boolean()) p.osc2OwnPw = j["osc2OwnPw"].get<bool>();
+  if (j.contains("osc3OwnPw") && j["osc3OwnPw"].is_boolean()) p.osc3OwnPw = j["osc3OwnPw"].get<bool>();
+  p.osc1PulseWidth    = num("osc1PulseWidth", p.osc1PulseWidth);   // clamped at the point of use like pulseWidth
+  p.osc1PwmDepth      = num("osc1PwmDepth", p.osc1PwmDepth);
+  p.osc1PwmRateHz     = num("osc1PwmRateHz", p.osc1PwmRateHz);
+  p.osc2PulseWidth    = num("osc2PulseWidth", p.osc2PulseWidth);
+  p.osc2PwmDepth      = num("osc2PwmDepth", p.osc2PwmDepth);
+  p.osc2PwmRateHz     = num("osc2PwmRateHz", p.osc2PwmRateHz);
+  p.osc3PulseWidth    = num("osc3PulseWidth", p.osc3PulseWidth);
+  p.osc3PwmDepth      = num("osc3PwmDepth", p.osc3PwmDepth);
+  p.osc3PwmRateHz     = num("osc3PwmRateHz", p.osc3PwmRateHz);
   p.noiseLevel        = num("noiseLevel", p.noiseLevel);
   p.noiseType         = static_cast<int>(num("noiseType", p.noiseType));
   p.unisonVoices      = static_cast<int>(num("unisonVoices", p.unisonVoices));

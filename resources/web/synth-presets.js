@@ -25,6 +25,13 @@ const SYNTH_BASE = {
   // Tuning step 1 (ARCHITEKTUR_OSZILLATOREN): pitch in whole semitones per oscillator and the detune of osc 1;
   // 0 = as before. They persist through project files and user sounds like every other value.
   synOsc1Pitch: 0, synOsc2Pitch: 0, synOsc3Pitch: 0, synOsc1Detune: 0,
+  // Step 2 (ARCHITEKTUR_OSZILLATOREN 5.2): table selection per oscillator (-1 = Shared) and "Own PW" with its own
+  // width/PWM/rate; the defaults are as before (shared values, Own PW off). They persist like every other value.
+  synOsc1WtSet: -1, synOsc2WtSet: -1, synOsc3WtSet: -1,
+  synOsc1OwnPw: 0, synOsc2OwnPw: 0, synOsc3OwnPw: 0,
+  synOsc1Width: 50, synOsc1PwmDepth: 0, synOsc1PwmRate: 30,
+  synOsc2Width: 50, synOsc2PwmDepth: 0, synOsc2PwmRate: 30,
+  synOsc3Width: 50, synOsc3PwmDepth: 0, synOsc3PwmRate: 30,
   // Rectify per oscillator (D2): 0 = clean = today's behaviour; all three have a knob in their oscillator row.
   synOsc1Rect: 0, synOsc2Rect: 0, synOsc3Rectify: 0,
   // Saturation per oscillator (D5): 0 = linear = today's behaviour; all three have a knob in their oscillator row.

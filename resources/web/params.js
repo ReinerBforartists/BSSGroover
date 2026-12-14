@@ -19,7 +19,12 @@ const SYNTH_KNOBS = ['synClipGain','synClipHigh','synClipLow','synClipDist','syn
   'synOsc1Sat','synOsc2Sat','synOsc3Sat',                  // saturation per oscillator (D5)
   'synOsc3ModFilter',                                      // osc 3 audio-rate filter modulation amount (D4)
   'synOsc1Pitch','synOsc2Pitch','synOsc3Pitch',            // tuning step 1: pitch in whole semitones per oscillator, live like the octave
-  'synOsc1Detune'];                                        // tuning step 1: detuning of osc 1 in cents, like the one of osc 2
+  'synOsc1Detune',                                         // tuning step 1: detuning of osc 1 in cents, like the one of osc 2
+  'synOsc1WtSet','synOsc2WtSet','synOsc3WtSet',            // step 2 (ARCHITEKTUR_OSZILLATOREN 5.2): table selection per oscillator, -1 = Shared
+  'synOsc1OwnPw','synOsc2OwnPw','synOsc3OwnPw',            // step 2: "Own PW" switch per oscillator
+  'synOsc1Width','synOsc1PwmDepth','synOsc1PwmRate',       // step 2: own width/PWM/rate, only while Own PW is on
+  'synOsc2Width','synOsc2PwmDepth','synOsc2PwmRate',
+  'synOsc3Width','synOsc3PwmDepth','synOsc3PwmRate'];
 
 function _fmtMs(v) { v = +v; return v >= 1000 ? String(+((v / 1000).toFixed(3))) + ' s' : v + ' ms'; }
 
@@ -56,6 +61,15 @@ const SYNTH_FMT = {
   synOsc2Pitch: v => (v > 0 ? '+' : '') + v + ' ST',
   synOsc3Pitch: v => (v > 0 ? '+' : '') + v + ' ST',
   synOsc1Detune: v => (v > 0 ? '+' : '') + v + ' ct',   // tuning step 1: like the detune of osc 2 / osc 3
+  synOsc1Width: v => v + '%',   // step 2: own width/PWM/rate, formatted like the shared ones in the Pulse Shared row
+  synOsc1PwmDepth: v => v + '%',
+  synOsc1PwmRate: v => (+v / 100).toFixed(2) + ' Hz',
+  synOsc2Width: v => v + '%',
+  synOsc2PwmDepth: v => v + '%',
+  synOsc2PwmRate: v => (+v / 100).toFixed(2) + ' Hz',
+  synOsc3Width: v => v + '%',
+  synOsc3PwmDepth: v => v + '%',
+  synOsc3PwmRate: v => (+v / 100).toFixed(2) + ' Hz',
   synOsc1Oct:  v => (v > 0 ? '+' : '') + v,
   synOsc2Oct:  v => (v > 0 ? '+' : '') + v,
   synOsc3Oct:  v => (v > 0 ? '+' : '') + v,   // D3.4: the octave of osc 3 is a knob like the one of osc 1 / osc 2
@@ -197,6 +211,21 @@ function synthPayloadFromUI() {
     pulseWidth: g('synPulseW') / 100,
     pwmDepth: g('synPwmDepth') / 100,
     pwmRateHz: g('synPwmRate') / 100,
+    osc1WtSet: sel('synOsc1WtSet'),   // step 2 (ARCHITEKTUR_OSZILLATOREN 5.2): table selection per oscillator, -1 = Shared
+    osc2WtSet: sel('synOsc2WtSet'),
+    osc3WtSet: sel('synOsc3WtSet'),
+    osc1OwnPw: document.getElementById('synOsc1OwnPw').checked,   // "Own PW": on = own width/PWM/rate behind the switch
+    osc2OwnPw: document.getElementById('synOsc2OwnPw').checked,
+    osc3OwnPw: document.getElementById('synOsc3OwnPw').checked,
+    osc1PulseWidth: g('synOsc1Width') / 100,
+    osc1PwmDepth: g('synOsc1PwmDepth') / 100,
+    osc1PwmRateHz: g('synOsc1PwmRate') / 100,
+    osc2PulseWidth: g('synOsc2Width') / 100,
+    osc2PwmDepth: g('synOsc2PwmDepth') / 100,
+    osc2PwmRateHz: g('synOsc2PwmRate') / 100,
+    osc3PulseWidth: g('synOsc3Width') / 100,
+    osc3PwmDepth: g('synOsc3PwmDepth') / 100,
+    osc3PwmRateHz: g('synOsc3PwmRate') / 100,
     noiseLevel: g('synNoise') / 100,
     noiseType: sel('synNoiseType'),
     wtSet: sel('synWtSet'),

@@ -280,7 +280,7 @@ public:
     mOsc3ModTrack = p.osc3ModTrack;
     mOsc3ModCents = Clamp01(p.osc3ModFilter) * kOsc3ModMaxCents;
     mModPhase = 0.0;
-    mPwCur = mPulseW;
+    mPwCur = mOwnPw3 ? mPulseW3 : mPulseW;   // step 2: the osc 3 modulator reads its own width when Own PW is on
     UpdateModInc();
     mDrive   = p.drive > 0.5 ? p.drive : 0.5;
     mTrimAmt = Clamp01(p.resTrimAmt);   // D5/OQ7: scale of the ladder input trim; 1 = today's curve
@@ -517,21 +517,25 @@ private:
   // Oscillator reads: wavetable oscillators morph with the PWM modulation (pw - centre width).
   // Rectify (D2) shapes the raw oscillator output before the level multiplication; the saturation (D5)
   // is applied after the level at the mix sites below.
+  // Step 2 (5.2): the table an oscillator reads is its own selection or, when it is "Shared", the shared one;
+  // the morph centre of its PWM movement is its own width while "Own PW" is on, the shared one while it is off.
+  static int ResolveWtSet(int own, int shared) { return own < 0 ? shared : (own >= kWtSets ? kWtSets - 1 : own); }
+
   double Osc1(double ph, double pw) const
   {
-    const double v = mW1Wt ? WtBank::Get().Read(mWtSet, mWtLvl1, mWt1Pos + (pw - mPulseW) * 2.0, ph)
+    const double v = mW1Wt ? WtBank::Get().Read(mWtSet1, mWtLvl1, mWt1Pos + (pw - (mOwnPw1 ? mPulseW1 : mPulseW)) * 2.0, ph)
                            : OscRead(*mTab1, ph, mW1Pulse, pw, mFix1);
     return mRect1 > 0.0 ? Rectified(mSign1 * v, mRect1, mRampAmp1) : mSign1 * v;
   }
   double Osc2(double ph, double pw) const
   {
-    const double v = mW2Wt ? WtBank::Get().Read(mWtSet, mWtLvl2, mWt2Pos + (pw - mPulseW) * 2.0, ph)
+    const double v = mW2Wt ? WtBank::Get().Read(mWtSet2, mWtLvl2, mWt2Pos + (pw - (mOwnPw2 ? mPulseW2 : mPulseW)) * 2.0, ph)
                            : OscRead(*mTab2, ph, mW2Pulse, pw, mFix2);
     return mRect2 > 0.0 ? Rectified(mSign2 * v, mRect2, mRampAmp2) : mSign2 * v;
   }
   double Osc3Raw(double ph, double pw) const
   {
-    return mW3Wt ? WtBank::Get().Read(mWtSet, mWtLvl3, mWt3Pos + (pw - mPulseW) * 2.0, ph) : OscRead(*mTabOsc3, ph, mW3Pulse, pw, mFix3);
+    return mW3Wt ? WtBank::Get().Read(mWtSet3, mWtLvl3, mWt3Pos + (pw - (mOwnPw3 ? mPulseW3 : mPulseW)) * 2.0, ph) : OscRead(*mTabOsc3, ph, mW3Pulse, pw, mFix3);
   }
   double Osc3(double ph, double pw) const
   {
@@ -656,6 +660,7 @@ private:
     mFix1 = FixedPulse(p.osc1Wave); mFix2 = FixedPulse(p.osc2Wave); mFix3 = FixedPulse(p.osc3Wave);
     mW1Wt = (p.osc1Wave == kWavetable); mW2Wt = (p.osc2Wave == kWavetable); mW3Wt = (p.osc3Wave == kWavetable);
     mWtSet = p.wtSet < 0 ? 0 : (p.wtSet >= kWtSets ? kWtSets - 1 : p.wtSet);
+    mWtSet1 = ResolveWtSet(p.osc1WtSet, mWtSet); mWtSet2 = ResolveWtSet(p.osc2WtSet, mWtSet); mWtSet3 = ResolveWtSet(p.osc3WtSet, mWtSet);   // step 2: own table or shared
     mWt1Pos = Clamp01(p.osc1WtPos); mWt2Pos = Clamp01(p.osc2WtPos); mWt3Pos = Clamp01(p.osc3WtPos);
     mF2Mode = (p.filter2Mode >= 1 && p.filter2Mode <= 4) ? p.filter2Mode : 0;
     mF2Parallel = p.filter2Parallel;
@@ -668,6 +673,17 @@ private:
     mPulseW = p.pulseWidth < 0.05 ? 0.05 : (p.pulseWidth > 0.95 ? 0.95 : p.pulseWidth);
     mPwmDepth = p.pwmDepth < 0.0 ? 0.0 : (p.pwmDepth > 0.45 ? 0.45 : p.pwmDepth);
     mPwmInc = std::min(0.49, std::max(0.0, p.pwmRateHz) / sr);
+    // Step 2 (ARCHITEKTUR_OSZILLATOREN 5.2): "Own PW" and the own width/PWM/rate, latched per note like the other switches.
+    mOwnPw1 = p.osc1OwnPw; mOwnPw2 = p.osc2OwnPw; mOwnPw3 = p.osc3OwnPw;
+    mPulseW1 = p.osc1PulseWidth < 0.05 ? 0.05 : (p.osc1PulseWidth > 0.95 ? 0.95 : p.osc1PulseWidth);
+    mPwmDepth1 = p.osc1PwmDepth < 0.0 ? 0.0 : (p.osc1PwmDepth > 0.45 ? 0.45 : p.osc1PwmDepth);
+    mPwmInc1 = std::min(0.49, std::max(0.0, p.osc1PwmRateHz) / sr);
+    mPulseW2 = p.osc2PulseWidth < 0.05 ? 0.05 : (p.osc2PulseWidth > 0.95 ? 0.95 : p.osc2PulseWidth);
+    mPwmDepth2 = p.osc2PwmDepth < 0.0 ? 0.0 : (p.osc2PwmDepth > 0.45 ? 0.45 : p.osc2PwmDepth);
+    mPwmInc2 = std::min(0.49, std::max(0.0, p.osc2PwmRateHz) / sr);
+    mPulseW3 = p.osc3PulseWidth < 0.05 ? 0.05 : (p.osc3PulseWidth > 0.95 ? 0.95 : p.osc3PulseWidth);
+    mPwmDepth3 = p.osc3PwmDepth < 0.0 ? 0.0 : (p.osc3PwmDepth > 0.45 ? 0.45 : p.osc3PwmDepth);
+    mPwmInc3 = std::min(0.49, std::max(0.0, p.osc3PwmRateHz) / sr);
     mNoiseLvl = Clamp01(p.noiseLevel) * 0.5;
     mNoiseType = (p.noiseType >= 0 && p.noiseType <= 3) ? p.noiseType : 0;
     // The noise sources (generator and colour filters) run on from note to note.
@@ -831,7 +847,40 @@ private:
         pw = mPulseW + mPwmDepth * std::sin(2.0 * kPi * mPwmPhase) + mLfo1Pwm * lfoVal + mLfo2Pwm * l2;
         pw = pw < 0.05 ? 0.05 : (pw > 0.95 ? 0.95 : pw);
       }
-      mPwCur = pw;   // for the control-rate osc 3 modulator read (D4)
+      // Step 2 (ARCHITEKTUR_OSZILLATOREN 5.2): an oscillator with "Own PW" runs on its own centre width, depth and rate -
+      // on its own PWM clock; the LFO PWM depths stay shared and move all three. Off = the shared pw above.
+      double pw1 = pw, pw2 = pw, pw3 = pw;
+      if (mOwnPw1)
+      {
+        pw1 = mPulseW1;
+        if ((mW1Pulse || mW1Wt) && (mPwmDepth1 > 0.0 || mLfo1Pwm != 0.0 || mLfo2Pwm != 0.0))
+        {
+          mPwmPhase1 += mPwmInc1; if (mPwmPhase1 >= 1.0) mPwmPhase1 -= 1.0;
+          pw1 = mPulseW1 + mPwmDepth1 * std::sin(2.0 * kPi * mPwmPhase1) + mLfo1Pwm * lfoVal + mLfo2Pwm * l2;
+          pw1 = pw1 < 0.05 ? 0.05 : (pw1 > 0.95 ? 0.95 : pw1);
+        }
+      }
+      if (mOwnPw2)
+      {
+        pw2 = mPulseW2;
+        if ((mW2Pulse || mW2Wt) && (mPwmDepth2 > 0.0 || mLfo1Pwm != 0.0 || mLfo2Pwm != 0.0))
+        {
+          mPwmPhase2 += mPwmInc2; if (mPwmPhase2 >= 1.0) mPwmPhase2 -= 1.0;
+          pw2 = mPulseW2 + mPwmDepth2 * std::sin(2.0 * kPi * mPwmPhase2) + mLfo1Pwm * lfoVal + mLfo2Pwm * l2;
+          pw2 = pw2 < 0.05 ? 0.05 : (pw2 > 0.95 ? 0.95 : pw2);
+        }
+      }
+      if (mOwnPw3)
+      {
+        pw3 = mPulseW3;
+        if ((mW3Pulse || mW3Wt) && (mPwmDepth3 > 0.0 || mLfo1Pwm != 0.0 || mLfo2Pwm != 0.0))
+        {
+          mPwmPhase3 += mPwmInc3; if (mPwmPhase3 >= 1.0) mPwmPhase3 -= 1.0;
+          pw3 = mPulseW3 + mPwmDepth3 * std::sin(2.0 * kPi * mPwmPhase3) + mLfo1Pwm * lfoVal + mLfo2Pwm * l2;
+          pw3 = pw3 < 0.05 ? 0.05 : (pw3 > 0.95 ? 0.95 : pw3);
+        }
+      }
+      mPwCur = pw3;   // for the control-rate osc 3 modulator read (D4); step 2: its own width when Own PW is on
 
       // Levels with the free LFO targets added (unchanged values while no slot is in use). Each source is
       // saturated after its level multiplication (D5/OQ5); SatShape passes through at an amount of 0.
@@ -847,10 +896,10 @@ private:
         // --- Oscillators (without unison) ---
         // D3.3: an oscillator that is switched off leaves the mix; its phase keeps running so that osc sync still
         // restarts osc 2 at every wrap of osc 1. With both on the expression is the one from before (bit-identical).
-        double x = (mOsc1On ? SatShape(Osc1(mOsc1Phase, pw) * lv1, mSat1) : 0.0)
-                 + (mOsc2On ? SatShape(Osc2(mOsc2Phase, pw) * lv2, mSat2) : 0.0);
+        double x = (mOsc1On ? SatShape(Osc1(mOsc1Phase, pw1) * lv1, mSat1) : 0.0)
+                 + (mOsc2On ? SatShape(Osc2(mOsc2Phase, pw2) * lv2, mSat2) : 0.0);
         if (mOsc3On && mTabOsc3 != nullptr && !mOsc3LowMode)   // low mode: osc 3 leaves the audio path, it keeps running as modulation source
-          x += SatShape(Osc3(mOsc3Phase, pw) * lvOsc3, mSat3);
+          x += SatShape(Osc3(mOsc3Phase, pw3) * lvOsc3, mSat3);
         if (lvNoise > 0.0) x += NoiseSample(0) * lvNoise;
 
         mOsc1Phase += mOsc1Inc * pf * mDriftMul1;
@@ -867,9 +916,9 @@ private:
         const bool o3loop = mOsc3On && mTabOsc3 != nullptr && mOsc3Uni;
         for (int u = 0; u < mUni; ++u)
         {
-          double o = (mOsc1On ? SatShape(Osc1(mPh1[u], pw) * lv1, mSat1) : 0.0)   // D3.3: off leaves the mix
-                   + (mOsc2On ? SatShape(Osc2(mPh2[u], pw) * lv2, mSat2) : 0.0);
-          if (o3loop && !mOsc3LowMode) o += SatShape(Osc3(mPh3[u], pw) * lvOsc3, mSat3);
+          double o = (mOsc1On ? SatShape(Osc1(mPh1[u], pw1) * lv1, mSat1) : 0.0)   // D3.3: off leaves the mix
+                   + (mOsc2On ? SatShape(Osc2(mPh2[u], pw2) * lv2, mSat2) : 0.0);
+          if (o3loop && !mOsc3LowMode) o += SatShape(Osc3(mPh3[u], pw3) * lvOsc3, mSat3);
           sumL += o * mUniGL[u]; sumR += o * mUniGR[u];
           mPh1[u] += mOsc1Inc * mUniRatio[u] * pf * mDriftMul1;
           if (mPh1[u] >= 1.0) { mPh1[u] -= 1.0; if (mSync) mPh2[u] = 0.0; }
@@ -879,7 +928,7 @@ private:
         xL = sumL * mUniNorm; xR = sumR * mUniNorm;
         if (mOsc3On && mTabOsc3 != nullptr && !mOsc3Uni)
         {
-          if (!mOsc3LowMode) { const double o3 = SatShape(Osc3(mOsc3Phase, pw) * lvOsc3, mSat3); xL += o3; xR += o3; }
+          if (!mOsc3LowMode) { const double o3 = SatShape(Osc3(mOsc3Phase, pw3) * lvOsc3, mSat3); xL += o3; xR += o3; }
           mOsc3Phase += mOsc3Inc * pf * mDriftMul3; if (mOsc3Phase >= 1.0) mOsc3Phase -= 1.0;
         }
         if (lvNoise > 0.0) { xL += NoiseSample(0) * lvNoise; xR += NoiseSample(1) * lvNoise; }
@@ -1098,6 +1147,12 @@ public:
   double LiveCutoffHz() const { return mLiveCutoff.load(std::memory_order_relaxed); }
   double LiveResonance() const { return mLiveResonance.load(std::memory_order_relaxed); }
   double LiveDrive() const { return mLiveDrive.load(std::memory_order_relaxed); }
+
+  // Ramp diagnostics for the test harness (tools/cpp/new_dsp_test.cpp): slots still in use and how many targets the
+  // last ApplyLive needed a slot for versus how many it got one - kMaxRamps must hold all of them at once.
+  int RampSlotsInUse() const { return mRampCount; }
+  int RampsNeededLast() const { return mRampNeeded; }
+  int RampsAcceptedLast() const { return mRampAccepted; }
 
   // Effective cutoff in Hz at note sample n (test support).
   double CutoffAt(int n) const
@@ -1333,8 +1388,8 @@ private:
   // kEnvFixMs, and a change of a switch or selector dips the voice for 2 x kSwapMs. ---
   struct Shape   // the switches and selectors that cannot change without a jump
   {
-    int v[28] = {};
-    bool operator!=(const Shape& o) const { for (int i = 0; i < 28; ++i) if (v[i] != o.v[i]) return true; return false; }
+    int v[34] = {};
+    bool operator!=(const Shape& o) const { for (int i = 0; i < 34; ++i) if (v[i] != o.v[i]) return true; return false; }
   };
   static Shape ShapeOf(const SynthParams& p)
   {
@@ -1344,7 +1399,9 @@ private:
                static_cast<int>(p.osc3On), static_cast<int>(p.osc3Wave), p.osc3Octave,
                p.osc1Octave, p.osc2Octave, static_cast<int>(p.osc3LowMode), static_cast<int>(p.osc3ModTrack),
                static_cast<int>(p.rectMoog), static_cast<int>(p.osc1On), static_cast<int>(p.osc2On),
-               p.osc1Semi, p.osc2Semi, p.osc3Semi } };   // tuning step 1: the pitch of each oscillator is a selector like its octave
+               p.osc1Semi, p.osc2Semi, p.osc3Semi,   // tuning step 1: the pitch of each oscillator is a selector like its octave
+               p.osc1WtSet, p.osc2WtSet, p.osc3WtSet,   // step 2: the table selection of each oscillator is a selector like wtSet
+               static_cast<int>(p.osc1OwnPw), static_cast<int>(p.osc2OwnPw), static_cast<int>(p.osc3OwnPw) } };   // step 2: "Own PW" routes width/PWM/rate
   }
 
   void TakeLive()
@@ -1402,6 +1459,8 @@ private:
     mFix1 = FixedPulse(p.osc1Wave); mFix2 = FixedPulse(p.osc2Wave); mFix3 = FixedPulse(p.osc3Wave);
     mW1Wt = (p.osc1Wave == kWavetable); mW2Wt = (p.osc2Wave == kWavetable); mW3Wt = (p.osc3Wave == kWavetable);
     mWtSet = p.wtSet < 0 ? 0 : (p.wtSet >= kWtSets ? kWtSets - 1 : p.wtSet);
+    mWtSet1 = ResolveWtSet(p.osc1WtSet, mWtSet); mWtSet2 = ResolveWtSet(p.osc2WtSet, mWtSet); mWtSet3 = ResolveWtSet(p.osc3WtSet, mWtSet);   // step 2: own table or shared
+    mOwnPw1 = p.osc1OwnPw; mOwnPw2 = p.osc2OwnPw; mOwnPw3 = p.osc3OwnPw;   // step 2: at the bottom of the swap dip like the other switches
     mNoiseType = (p.noiseType >= 0 && p.noiseType <= 3) ? p.noiseType : 0;
     if (p.oscSync && !mSync) AlignForSync();
     mSync = p.oscSync;
@@ -1472,8 +1531,10 @@ private:
     while (i < mRampCount && mRamps[i].value != &value) ++i;
     if (i == mRampCount)
     {
-      if (value == target || mRampCount >= kMaxRamps) return;
-      ++mRampCount;
+      if (value == target) return;   // already there: no slot needed
+      ++mRampNeeded;
+      if (mRampCount >= kMaxRamps) return;   // dropped for lack of a slot: the test in new_dsp_test.cpp checks this never happens
+      ++mRampCount; ++mRampAccepted;
     }
     mRamps[i] = { &value, target };
   }
@@ -1524,6 +1585,7 @@ private:
   void ApplyLive(const SynthParams& p)
   {
     const double sr = mSampleRate;
+    mRampNeeded = 0; mRampAccepted = 0;   // step 2 diagnostics: what this call needed versus what it got
     // levels and tone
     Ramp(mOsc1Lvl, Clamp01(p.osc1Level)); Ramp(mOsc2Lvl, Clamp01(p.osc2Level));
     Ramp(mOsc3Lvl, Clamp01(p.osc3Level));
@@ -1535,6 +1597,16 @@ private:
     Ramp(mPulseW, p.pulseWidth < 0.05 ? 0.05 : (p.pulseWidth > 0.95 ? 0.95 : p.pulseWidth));
     Ramp(mPwmDepth, p.pwmDepth < 0.0 ? 0.0 : (p.pwmDepth > 0.45 ? 0.45 : p.pwmDepth));
     mPwmInc = std::min(0.49, std::max(0.0, p.pwmRateHz) / sr);
+    // Step 2: the own width and depth ramp like the shared ones; the own rate is taken over like the shared one.
+    Ramp(mPulseW1, p.osc1PulseWidth < 0.05 ? 0.05 : (p.osc1PulseWidth > 0.95 ? 0.95 : p.osc1PulseWidth));
+    Ramp(mPwmDepth1, p.osc1PwmDepth < 0.0 ? 0.0 : (p.osc1PwmDepth > 0.45 ? 0.45 : p.osc1PwmDepth));
+    mPwmInc1 = std::min(0.49, std::max(0.0, p.osc1PwmRateHz) / sr);
+    Ramp(mPulseW2, p.osc2PulseWidth < 0.05 ? 0.05 : (p.osc2PulseWidth > 0.95 ? 0.95 : p.osc2PulseWidth));
+    Ramp(mPwmDepth2, p.osc2PwmDepth < 0.0 ? 0.0 : (p.osc2PwmDepth > 0.45 ? 0.45 : p.osc2PwmDepth));
+    mPwmInc2 = std::min(0.49, std::max(0.0, p.osc2PwmRateHz) / sr);
+    Ramp(mPulseW3, p.osc3PulseWidth < 0.05 ? 0.05 : (p.osc3PulseWidth > 0.95 ? 0.95 : p.osc3PulseWidth));
+    Ramp(mPwmDepth3, p.osc3PwmDepth < 0.0 ? 0.0 : (p.osc3PwmDepth > 0.45 ? 0.45 : p.osc3PwmDepth));
+    mPwmInc3 = std::min(0.49, std::max(0.0, p.osc3PwmRateHz) / sr);
     Ramp(mWt1Pos, Clamp01(p.osc1WtPos)); Ramp(mWt2Pos, Clamp01(p.osc2WtPos)); Ramp(mWt3Pos, Clamp01(p.osc3WtPos));
     Ramp(mDetuneCents, p.osc2DetuneCents);
     Ramp(mOsc1DetuneCents, p.osc1DetuneCents < -2400.0 ? -2400.0 : (p.osc1DetuneCents > 2400.0 ? 2400.0 : p.osc1DetuneCents));   // tuning step 1: ramps live like the one of osc 2
@@ -1703,10 +1775,13 @@ private:
   static constexpr double kRampK = 0.0045;   // per sample, about 5 ms
   static constexpr double kCutK = 0.03;     // cutoff: under 1 ms, so a filter sweep follows closely
   double mCutNow = 950.0, mResNow = 0.6, mDriveNow = 1.8;   // the live values, approached smoothly
-  static constexpr int kMaxRamps = 40;
+  // Must hold every ramp target of ApplyLive at once (49 since step 2), so that changing all parameters together on a
+  // sounding note never drops a target; tools/cpp/new_dsp_test.cpp checks this.
+  static constexpr int kMaxRamps = 64;
   struct Ramp1 { double* value = nullptr; double target = 0.0; };
   Ramp1 mRamps[kMaxRamps];
   int mRampCount = 0;
+  int mRampNeeded = 0, mRampAccepted = 0;   // step 2 diagnostics of the last ApplyLive (see RampsNeededLast/RampsAcceptedLast)
   std::atomic<unsigned> mVersion{0};               // counts SetParams() calls
   unsigned mTakenVersion = 0, mSeenVersion = 0;    // audio thread: of mAudioParams / of the sounding note
   Shape mShape;
@@ -1750,6 +1825,14 @@ private:
   LinearLadder mMoog24L, mMoog24R;
   double mMoog12Out = kMoog12Gain, mMoog24Out = kMoog12Gain;
   double mPulseW = 0.5, mPwmDepth = 0.0, mPwmInc = 0.0, mPwmPhase = 0.0;
+  // Step 2 (ARCHITEKTUR_OSZILLATOREN 5.2): per-oscillator table selection (resolved: own table or the shared one) and
+  // "Own PW" with its own width, depth, rate and PWM clock; off = the shared members above.
+  int    mWtSet1 = 0, mWtSet2 = 0, mWtSet3 = 0;
+  bool   mOwnPw1 = false, mOwnPw2 = false, mOwnPw3 = false;
+  double mPulseW1 = 0.5, mPulseW2 = 0.5, mPulseW3 = 0.5;
+  double mPwmDepth1 = 0.0, mPwmDepth2 = 0.0, mPwmDepth3 = 0.0;
+  double mPwmInc1 = 0.0, mPwmInc2 = 0.0, mPwmInc3 = 0.0;
+  double mPwmPhase1 = 0.0, mPwmPhase2 = 0.0, mPwmPhase3 = 0.0;
   double mNoiseLvl = 0.0; unsigned mNoiseState = 0x9E3779B9u;
   int mNoiseType = 0; double mPink[2][7] = {}, mBrown[2] = {}, mCrackle[2] = {};
   int    mFilterMode = 0;

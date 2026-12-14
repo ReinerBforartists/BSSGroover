@@ -135,6 +135,25 @@ struct SynthParams
   double pulseWidth = 0.5;          // kPulse: centre width 0.05..0.95
   double pwmDepth = 0.0;            // kPulse: width modulation depth 0..0.45
   double pwmRateHz = 0.3;           // kPulse: PWM LFO rate
+  // --- Step 2 (ARCHITEKTUR_OSZILLATOREN 5.2): table and pulse per oscillator. The four values above stay the shared
+  // ones; "Own PW" on makes one oscillator run on its own width, PWM depth and rate below (its own PWM clock), off it
+  // runs on the shared ones. A table selection of -1 is "Shared" and follows wtSet, 0..5 picks a table of its own.
+  // The PWM depths of the LFOs stay shared and move all three oscillators. ---
+  int    osc1WtSet = -1;            // wavetable selection of osc 1: -1 Shared (follows wtSet), else 0..5 like wtSet
+  int    osc2WtSet = -1;
+  int    osc3WtSet = -1;
+  bool   osc1OwnPw = false;         // "Own PW": on = this oscillator takes width/PWM/rate from its own fields below
+  bool   osc2OwnPw = false;
+  bool   osc3OwnPw = false;
+  double osc1PulseWidth = 0.5;      // own centre width 0.05..0.95, clamped at the point of use like pulseWidth
+  double osc1PwmDepth = 0.0;        // own PWM depth 0..0.45, clamped like pwmDepth
+  double osc1PwmRateHz = 0.3;       // own PWM rate in Hz, clamped like pwmRateHz
+  double osc2PulseWidth = 0.5;
+  double osc2PwmDepth = 0.0;
+  double osc2PwmRateHz = 0.3;
+  double osc3PulseWidth = 0.5;
+  double osc3PwmDepth = 0.0;
+  double osc3PwmRateHz = 0.3;
   double noiseLevel = 0.0;          // noise before the filter, 0..1
   int    noiseType = 0;             // 0 white, 1 pink, 2 brown, 3 crackle (sparse clicks, vinyl / fire)
   int    unisonVoices = 1;          // 1..7 detuned copies of both oscillators (stereo-spread)

@@ -31,7 +31,7 @@ inline constexpr HostParam kHostParams[] = {
   { "synOsc2Lvl", "Osc 2 Level", HostKind::Knob, 0, 100, 0.1, 100, false },
   { "synDetune", "Osc 2 Detune", HostKind::Knob, -2400, 2400, 0.1, 7, false },
   { "synSync", "Osc Sync", HostKind::Switch, 0, 1, 1, 0, false },
-  { "synWtSet", "Wavetable", HostKind::Choice, 0, 5, 1, 0, false },
+  { "synWtSet", "Table Shared", HostKind::Choice, 0, 5, 1, 0, false },
   { "synOsc1Wt", "Osc 1 Morph", HostKind::Knob, 0, 100, 1, 0, false },
   { "synOsc2Wt", "Osc 2 Morph", HostKind::Knob, 0, 100, 1, 0, false },
   { "synPulseW", "Pulse Width", HostKind::Knob, 5, 95, 1, 50, false },
@@ -182,8 +182,23 @@ inline constexpr HostParam kHostParams[] = {
   { "synOsc2Pitch", "Osc 2 Pitch", HostKind::Knob, -12, 12, 1, 0, false },
   { "synOsc3Pitch", "Osc 3 Pitch", HostKind::Knob, -12, 12, 1, 0, false },
   { "synOsc1Detune", "Osc 1 Detune", HostKind::Knob, -2400, 2400, 0.1, 0, false },
+  { "synOsc1WtSet", "Osc 1 Table", HostKind::Choice, -1, 5, 1, -1, false },
+  { "synOsc2WtSet", "Osc 2 Table", HostKind::Choice, -1, 5, 1, -1, false },
+  { "synOsc3WtSet", "Osc 3 Table", HostKind::Choice, -1, 5, 1, -1, false },
+  { "synOsc1OwnPw", "Osc 1 Own PW", HostKind::Switch, 0, 1, 1, 0, false },
+  { "synOsc2OwnPw", "Osc 2 Own PW", HostKind::Switch, 0, 1, 1, 0, false },
+  { "synOsc3OwnPw", "Osc 3 Own PW", HostKind::Switch, 0, 1, 1, 0, false },
+  { "synOsc1Width", "Osc 1 Width", HostKind::Knob, 5, 95, 1, 50, false },
+  { "synOsc1PwmDepth", "Osc 1 PWM Depth", HostKind::Knob, 0, 45, 1, 0, false },
+  { "synOsc1PwmRate", "Osc 1 PWM Rate", HostKind::Knob, 1, 300, 1, 30, false },
+  { "synOsc2Width", "Osc 2 Width", HostKind::Knob, 5, 95, 1, 50, false },
+  { "synOsc2PwmDepth", "Osc 2 PWM Depth", HostKind::Knob, 0, 45, 1, 0, false },
+  { "synOsc2PwmRate", "Osc 2 PWM Rate", HostKind::Knob, 1, 300, 1, 30, false },
+  { "synOsc3Width", "Osc 3 Width", HostKind::Knob, 5, 95, 1, 50, false },
+  { "synOsc3PwmDepth", "Osc 3 PWM Depth", HostKind::Knob, 0, 45, 1, 0, false },
+  { "synOsc3PwmRate", "Osc 3 PWM Rate", HostKind::Knob, 1, 300, 1, 30, false },
 };
-inline constexpr int kNumHostParams = 158;
+inline constexpr int kNumHostParams = 173;
 inline constexpr int kHostGate = 39;
 
 inline constexpr HostChoice kHostChoices[] = {
@@ -326,6 +341,27 @@ inline constexpr HostChoice kHostChoices[] = {
   { 106, 8, "1/1" },
   { 106, 9, "1/32" },
   { 106, 10, "1/64" },
+  { 158, -1, "Shared" },
+  { 158, 0, "Monster" },
+  { 158, 1, "Drift" },
+  { 158, 2, "Vocal" },
+  { 158, 3, "Bells" },
+  { 158, 4, "Organ" },
+  { 158, 5, "FM" },
+  { 159, -1, "Shared" },
+  { 159, 0, "Monster" },
+  { 159, 1, "Drift" },
+  { 159, 2, "Vocal" },
+  { 159, 3, "Bells" },
+  { 159, 4, "Organ" },
+  { 159, 5, "FM" },
+  { 160, -1, "Shared" },
+  { 160, 0, "Monster" },
+  { 160, 1, "Drift" },
+  { 160, 2, "Vocal" },
+  { 160, 3, "Bells" },
+  { 160, 4, "Organ" },
+  { 160, 5, "FM" },
 };
 
 inline bool IsFxHostParam(int i) { return kHostParams[i].id[0] == 'f'; }
@@ -492,6 +528,21 @@ inline void ApplyHostParam(int i, double v, SynthParams& s, FxParams& f)
     case 155: s.osc2Semi = static_cast<int>(v); break;
     case 156: s.osc3Semi = static_cast<int>(v); break;
     case 157: s.osc1DetuneCents = v; break;
+    case 158: s.osc1WtSet = static_cast<int>(v); break;
+    case 159: s.osc2WtSet = static_cast<int>(v); break;
+    case 160: s.osc3WtSet = static_cast<int>(v); break;
+    case 161: s.osc1OwnPw = v > 0.5; break;
+    case 162: s.osc2OwnPw = v > 0.5; break;
+    case 163: s.osc3OwnPw = v > 0.5; break;
+    case 164: s.osc1PulseWidth = v / 100.0; break;
+    case 165: s.osc1PwmDepth = v / 100.0; break;
+    case 166: s.osc1PwmRateHz = v / 100.0; break;
+    case 167: s.osc2PulseWidth = v / 100.0; break;
+    case 168: s.osc2PwmDepth = v / 100.0; break;
+    case 169: s.osc2PwmRateHz = v / 100.0; break;
+    case 170: s.osc3PulseWidth = v / 100.0; break;
+    case 171: s.osc3PwmDepth = v / 100.0; break;
+    case 172: s.osc3PwmRateHz = v / 100.0; break;
     default: break;
   }
 }
@@ -658,6 +709,21 @@ inline double HostParamFrom(int i, const SynthParams& s, const FxParams& f)
     case 155: return static_cast<double>(s.osc2Semi);
     case 156: return static_cast<double>(s.osc3Semi);
     case 157: return s.osc1DetuneCents;
+    case 158: return static_cast<double>(s.osc1WtSet);
+    case 159: return static_cast<double>(s.osc2WtSet);
+    case 160: return static_cast<double>(s.osc3WtSet);
+    case 161: return s.osc1OwnPw ? 1.0 : 0.0;
+    case 162: return s.osc2OwnPw ? 1.0 : 0.0;
+    case 163: return s.osc3OwnPw ? 1.0 : 0.0;
+    case 164: return s.osc1PulseWidth * 100.0;
+    case 165: return s.osc1PwmDepth * 100.0;
+    case 166: return s.osc1PwmRateHz * 100.0;
+    case 167: return s.osc2PulseWidth * 100.0;
+    case 168: return s.osc2PwmDepth * 100.0;
+    case 169: return s.osc2PwmRateHz * 100.0;
+    case 170: return s.osc3PulseWidth * 100.0;
+    case 171: return s.osc3PwmDepth * 100.0;
+    case 172: return s.osc3PwmRateHz * 100.0;
     default: return kHostParams[i].def;
   }
 }
