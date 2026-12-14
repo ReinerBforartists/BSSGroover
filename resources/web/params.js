@@ -12,11 +12,11 @@ const SYNTH_KNOBS = ['synClipGain','synClipHigh','synClipLow','synClipDist','syn
   'synL1Trig','synL1Delay','synL1Smooth','synL1Phase','synL1Curve','synL2Trig','synL2Delay','synL2Smooth','synL2Phase','synL2Curve',
   'synL1DestA','synL1AmtA','synL1DestB','synL1AmtB','synL2DestA','synL2AmtA','synL2DestB','synL2AmtB',
   'synRingMix','synRingHz','synRingFine','synRingFollow',
-  'synOsc3Fine','synOsc3Wt',   // osc 3 fine tuning and wavetable morph; hidden controls until the row is shown
+  'synOsc3Fine','synOsc3Wt',   // osc 3 fine tuning and wavetable morph (visible row since D3.2)
   'synOsc1Fine','synOsc1Oct','synOsc2Fine','synOsc2Oct',   // osc 1/2 fine tuning and octave range (D1)
-  'synOsc1Rect','synOsc2Rect','synOsc3Rectify','synOsc1Inv','synOsc2Inv','synOsc3Inv',            // rectify per oscillator (D2); osc 3 hidden until its row is shown
-  'synOsc1Sat','synOsc2Sat','synOsc3Sat',                  // saturation per oscillator (D5); osc 3 hidden until its row is shown
-  'synOsc3ModFilter'];                                     // osc 3 audio-rate filter modulation amount (D4); hidden until its row is shown
+  'synOsc1Rect','synOsc2Rect','synOsc3Rectify','synOsc1Inv','synOsc2Inv','synOsc3Inv',            // rectify per oscillator (D2)
+  'synOsc1Sat','synOsc2Sat','synOsc3Sat',                  // saturation per oscillator (D5)
+  'synOsc3ModFilter'];                                     // osc 3 audio-rate filter modulation amount (D4)
 
 function _fmtMs(v) { v = +v; return v >= 1000 ? String(+((v / 1000).toFixed(3))) + ' s' : v + ' ms'; }
 
@@ -47,6 +47,7 @@ const SYNTH_FMT = {
   synPitch:    v => (v > 0 ? '+' : '') + v + ' ST',
   synOsc1Fine: v => (v > 0 ? '+' : '') + v + ' ct',
   synOsc2Fine: v => (v > 0 ? '+' : '') + v + ' ct',
+  synOsc3Fine: v => (v > 0 ? '+' : '') + v + ' ct',
   synOsc1Oct:  v => (v > 0 ? '+' : '') + v,
   synOsc2Oct:  v => (v > 0 ? '+' : '') + v,
   synOsc1Rect: v => v + '%',
@@ -95,6 +96,7 @@ const SYNTH_FMT = {
   synL2Phase:  v => v + '\u00b0',
   synOsc1Wt:   v => v + '%',
   synOsc2Wt:   v => v + '%',
+  synOsc3Wt:   v => v + '%',
   synF2Hz:     v => Math.round(v) + ' Hz',
   synF2Reso:   v => (+v / 100).toFixed(2),
   synF2Follow: v => v + '%'
