@@ -300,6 +300,53 @@
     });
   }
 
+  // Controls that do nothing in the current setting are dimmed (they stay operable).
+  function syncIdle() {
+    const dim = (ids, idle) => ids.forEach((id) => {
+      const el = $(id), box = el && el.closest('.ctrl, .ev-switch');
+      if (box) box.classList.toggle('idle', idle);
+      else if (el) el.classList.toggle('idle', idle);
+    });
+    const dests = ['synL1DestA', 'synL1DestB', 'synL2DestA', 'synL2DestB'].map(num);
+    dim(['synF2Hz', 'synF2Reso', 'synF2Follow', 'synF2Par'], num('synF2Mode') === 0);
+    dim(['synRingHz', 'synRingFine', 'synRingFollow'], num('synRingMix') === 0 && !dests.includes(10));
+    dim(['synUniDetune', 'synUniSpread', 'synOsc1Uni', 'synOsc2Uni', 'synOsc3Uni'], num('synUniVoices') < 2);
+    // a synced LFO or echo takes its time from the tempo
+    dim(['synLfoRate'], num('synL1Sync') !== 0);
+    dim(['synL2Rate'], num('synL2Sync') !== 0);
+    const waves = [num('synOsc1'), num('synOsc2'), num('synOsc3Wave')];
+    dim(['synL1Pwm', 'synL2Pwm'], !waves.includes(4) && !waves.includes(5));
+    dim(['synClipGain', 'synClipHigh', 'synClipLow'], !on('synClipDist'));
+    dim(['synMoogVol'], !on('synCutLimit') || num('synReso') < 75);   // the original's level law only acts at high resonance
+    dim(['synResTrim'], on('synCutLimit'));
+    dim(['synNoiseType'], num('synNoise') === 0);
+    dim(['synRectMoog'], num('synOsc1Rect') === 0 && num('synOsc2Rect') === 0 && num('synOsc3Rectify') === 0);
+    const rows = [['synOsc1', 'synOsc1OwnPw'], ['synOsc2', 'synOsc2OwnPw'], ['synOsc3Wave', 'synOsc3OwnPw']];
+    rows.forEach((r) => dim([r[1]], num(r[0]) !== 4 && num(r[0]) !== 5));
+    // the shared pulse knobs are idle once every oscillator that could use them has its own
+    const shared = rows.filter((r) => !on(r[1])).map((r) => num(r[0]));
+    dim(['synPulseW'], !shared.includes(4));
+    dim(['synPwmDepth', 'synPwmRate'], !shared.includes(4) && !shared.includes(5));
+    [1, 2, 3].forEach((n) => dim(['synOsc' + n + 'ModTrack'], !on('synOsc' + n + 'Kbd') || (num('synOsc' + n + 'ModFilter') === 0 && num('synOsc' + n + 'ModPitch') === 0)));
+    dim(['synLegato'], !on('synMono'));
+    dim(['synGlideMoog'], num('synGlide') === 0);
+    dim(['synModPitchWheel'], num('synOsc1ModPitch') === 0 && num('synOsc2ModPitch') === 0 && num('synOsc3ModPitch') === 0);
+    // effects: at a mix of zero the switch and the rest of the group do nothing
+    dim(['fxDistType', 'fxDistOn'], num('fxDist') === 0);
+    [['fxChorusOn', 'fxChorusMix'], ['fxPhOn', 'fxPhMix'], ['fxFlOn', 'fxFlMix'], ['fxDelayOn', 'fxDelayMix'], ['fxRevOn', 'fxRevMix']].forEach((p) => dim([p[0]], on(p[0]) && num(p[1]) === 0));
+    const chorus = num('fxChorusMix') === 0, moogChorus = on('fxChorusMoog');
+    dim(['fxChorusMoog'], chorus);
+    dim(['fxChorusRate', 'fxChorusDepth'], chorus || moogChorus);   // the Moog chorus has its own fixed sweep
+    dim(['fxPhRate', 'fxPhDepth', 'fxPhFb'], num('fxPhMix') === 0);
+    dim(['fxFlRate', 'fxFlDepth', 'fxFlFb'], num('fxFlMix') === 0);
+    const echo = num('fxDelayMix') === 0, moogEcho = on('fxDelayMoog');
+    dim(['fxDelayFb', 'fxDelaySync', 'fxDelayMoog'], echo);
+    dim(['fxDelayTime'], echo || num('fxDelaySync') !== 0);
+    dim(['fxDelayPP', 'fxDelayDamp'], echo || moogEcho);
+    dim(['fxDelayDouble', 'fxDelayTone'], echo || !moogEcho);
+    dim(['fxRevSize', 'fxRevDamp', 'fxRevPre', 'fxRevWidth'], num('fxRevMix') === 0);
+  }
+
   // Pulse row: Width needs a pulse oscillator; PWM and Rate also move the morph position of a wavetable.
   function syncPulse() {
     const w = $('synPulseW'), row = w && w.closest && w.closest('.ev-osc');
@@ -333,7 +380,7 @@
     scheduled = false;
     const sec = $('synthSection');
     if (!sec || sec.hidden) return;
-    syncWavetable(); syncPulse(); syncOwnPw(); syncKbd(); syncLfoUi(); syncFxSwitches();
+    syncWavetable(); syncPulse(); syncOwnPw(); syncKbd(); syncIdle(); syncLfoUi(); syncFxSwitches();
     drawVcf(); drawF2(); drawEnv(); if (window.lfoEditorDraw) window.lfoEditorDraw();
   }
   function schedule() { if (scheduled) return; scheduled = true; requestAnimationFrame(drawAll); }
