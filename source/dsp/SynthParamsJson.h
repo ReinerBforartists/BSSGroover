@@ -66,7 +66,10 @@ inline bool SynthParamsFromJson(const nlohmann::json& j, SynthParams& p)
   { int w = wave("osc2Wave", static_cast<int>(p.osc2Wave)); if (w >= 0 && w <= 7) p.osc2Wave = static_cast<Wave>(w); }
   { int w = wave("osc3Wave", static_cast<int>(p.osc3Wave)); if (w >= 0 && w <= 7) p.osc3Wave = static_cast<Wave>(w); }
   if (j.contains("osc3On") && j["osc3On"].is_boolean()) p.osc3On = j["osc3On"].get<bool>();
+  if (j.contains("osc1Uni") && j["osc1Uni"].is_boolean()) p.osc1Uni = j["osc1Uni"].get<bool>();
+  if (j.contains("osc2Uni") && j["osc2Uni"].is_boolean()) p.osc2Uni = j["osc2Uni"].get<bool>();
   if (j.contains("osc3Uni") && j["osc3Uni"].is_boolean()) p.osc3Uni = j["osc3Uni"].get<bool>();
+  if (j.contains("osc3Sync") && j["osc3Sync"].is_boolean()) p.osc3Sync = j["osc3Sync"].get<bool>();
   // D3.3: osc 1 / osc 2 on-off switches. A sound saved before they existed has no key and keeps the default (on).
   if (j.contains("osc1On") && j["osc1On"].is_boolean()) p.osc1On = j["osc1On"].get<bool>();
   if (j.contains("osc2On") && j["osc2On"].is_boolean()) p.osc2On = j["osc2On"].get<bool>();

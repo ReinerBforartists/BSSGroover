@@ -62,6 +62,9 @@ struct SynthParams
                                     // as well when it only runs as a modulation source
   double osc3Level = 0.0;           // mix level 0..1
   bool   osc3Uni = true;            // unison participation: true = detuned copies like osc 1/2; false = one single voice outside the voice loop
+  bool   osc1Uni = true;            // unison participation of osc 1 and 2, like osc3Uni
+  bool   osc2Uni = true;
+  bool   osc3Sync = false;          // osc 3 hard-synced to osc 1, like oscSync for osc 2
   double osc3WtPos = 0.0;           // kWavetable: morph position across the 5 frames (like osc1WtPos/osc2WtPos)
 
   // --- Rectify je Oszillator (D2): asymmetrische Soft-Formung vor Level/Mix, 0..1,

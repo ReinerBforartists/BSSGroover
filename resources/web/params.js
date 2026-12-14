@@ -7,7 +7,7 @@
 // VOICE PARAMETERS: the Engine tab controls of the synth voice (audible in the plugin only).
 
 const SYNTH_KNOBS = ['synClipGain','synClipHigh','synClipLow','synClipDist','synEnvMoog','synCutLimit','synMoogVol','synGlideMoog','synVelMoog','synRectMoog','synCutoff','synReso','synDrive','synResTrim','synFAmt','synFAtt','synFDec','synFSus','synAAtt','synACurve','synDrift','synADec','synASus','synRel','synLfoRate','synLfoDepth','synOsc3Level','synDetune','synPitch',
-  'synUniVoices','synUniDetune','synUniSpread','synPulseW','synPwmDepth','synPwmRate','synNoise','synOsc1Lvl','synOsc2Lvl','synFiltMode','synKeyTrack','synVelCut','synGlide','synSlide','synSync',
+  'synUniVoices','synUniDetune','synUniSpread','synPulseW','synPwmDepth','synPwmRate','synNoise','synOsc1Lvl','synOsc2Lvl','synFiltMode','synKeyTrack','synVelCut','synGlide','synSlide','synSync','synOsc3Sync','synOsc1Uni','synOsc2Uni',
   'synL1Shape','synL1Sync','synL1Fade','synL1Pitch','synL1Amp','synL1Pwm','synL2On','synL2Rate','synL2Shape','synL2Sync','synL2Fade','synL2Cut','synL2Pitch','synL2Amp','synL2Pwm','synFRel','synNoiseType','synOsc3Oct','synWtSet','synOsc1Wt','synOsc2Wt','synF2Mode','synF2Hz','synF2Reso','synF2Follow','synF2Par','synL1On','synMono','synLegato','synGate',
   'synL1Trig','synL1Delay','synL1Smooth','synL1Phase','synL1Curve','synL2Trig','synL2Delay','synL2Smooth','synL2Phase','synL2Curve',
   'synL1DestA','synL1AmtA','synL1DestB','synL1AmtB','synL2DestA','synL2AmtA','synL2DestB','synL2AmtB',
@@ -154,6 +154,8 @@ function synthPayloadFromUI() {
     osc3DetuneCents: g('synOsc3Detune'),   // D3.3: wide detune of osc 3, like the one of osc 2
     osc3Level: g('synOsc3Level') / 100,
     osc3WtPos: g('synOsc3Wt') / 100,
+    osc1Uni: document.getElementById('synOsc1Uni').checked,
+    osc2Uni: document.getElementById('synOsc2Uni').checked,
     osc3Uni: document.getElementById('synOsc3Uni').checked,
     osc3LowMode: document.getElementById('synOsc3LowMode').checked,
     osc3ModFilter: g('synOsc3ModFilter') / 100,
@@ -242,6 +244,7 @@ function synthPayloadFromUI() {
     glideMs: g('synGlide'),
     slideMs: g('synSlide') || 70,
     oscSync: document.getElementById('synSync').checked,
+    osc3Sync: document.getElementById('synOsc3Sync').checked,
     mono: document.getElementById('synMono').checked,
     legato: document.getElementById('synLegato').checked,
     lfo1Shape: sel('synL1Shape'),

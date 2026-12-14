@@ -197,8 +197,9 @@ inline constexpr HostParam kHostParams[] = {
   { "synOsc3Width", "Osc 3 Width", HostKind::Knob, 5, 95, 1, 50, false },
   { "synOsc3PwmDepth", "Osc 3 PWM Depth", HostKind::Knob, 0, 45, 1, 0, false },
   { "synOsc3PwmRate", "Osc 3 PWM Rate", HostKind::Knob, 1, 300, 1, 30, false },
+  { "synOsc3Sync", "Osc 3 Sync", HostKind::Switch, 0, 1, 1, 0, false },
 };
-inline constexpr int kNumHostParams = 173;
+inline constexpr int kNumHostParams = 174;
 inline constexpr int kHostGate = 39;
 
 inline constexpr HostChoice kHostChoices[] = {
@@ -543,6 +544,7 @@ inline void ApplyHostParam(int i, double v, SynthParams& s, FxParams& f)
     case 170: s.osc3PulseWidth = v / 100.0; break;
     case 171: s.osc3PwmDepth = v / 100.0; break;
     case 172: s.osc3PwmRateHz = v / 100.0; break;
+    case 173: s.osc3Sync = v > 0.5; break;
     default: break;
   }
 }
@@ -724,6 +726,7 @@ inline double HostParamFrom(int i, const SynthParams& s, const FxParams& f)
     case 170: return s.osc3PulseWidth * 100.0;
     case 171: return s.osc3PwmDepth * 100.0;
     case 172: return s.osc3PwmRateHz * 100.0;
+    case 173: return s.osc3Sync ? 1.0 : 0.0;
     default: return kHostParams[i].def;
   }
 }

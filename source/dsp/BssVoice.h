@@ -552,31 +552,57 @@ private:
 
   static double Frac(double x) { return x - std::floor(x); }
 
-  // Moves one oscillator pair n samples ahead at its own increments, with the same hard-sync rule as the render loop.
+  // Moves a follower of osc 1 n samples ahead. end1 is where osc 1 gets to (unwrapped): with sync and a wrap on the way the
+  // follower restarted at the last one and ran on since then.
+  static void AdvanceSlave(double& ph, double inc, double end1, double inc1, bool sync, double n)
+  {
+    if (sync && end1 >= 1.0 && inc1 > 0.0)
+      ph = Frac((std::floor(Frac(end1) / inc1) + 1.0) * inc);
+    else
+      ph = Frac(ph + n * inc);
+  }
+
+  // Osc 1 and osc 2 of one voice n samples ahead, with the same hard-sync rule as the render loop.
   void AdvancePair(double& ph1, double& ph2, double inc1, double inc2, double n) const
   {
     const double end1 = ph1 + n * inc1;
-    const double new1 = Frac(end1);
-    if (mSync && end1 >= 1.0 && inc1 > 0.0)
-      ph2 = Frac((std::floor(new1 / inc1) + 1.0) * inc2);   // restarted at osc1's last wrap, running since then
-    else
-      ph2 = Frac(ph2 + n * inc2);
-    ph1 = new1;
+    AdvanceSlave(ph2, inc2, end1, inc1, mSync, n);
+    ph1 = Frac(end1);
+  }
+
+  // In unison the single phase of osc 1 has to run when osc 1 is not in unison itself, or when a follower that is synced
+  // to it has no copy of osc 1 to follow (the follower or the modulator clone is a single voice).
+  bool Osc3CloneSynced() const { return mSync3 && mOsc3ModCents != 0.0 && mOsc3ModTrack && !mOsc3LowMode && mOsc3Uni; }
+  bool SingleMasterRuns() const
+  {
+    return !mOsc1Uni || (mSync && !mOsc2Uni) || (mSync3 && !mOsc3Uni) || Osc3CloneSynced();
   }
 
   // Free running: all oscillators of the last note n samples ahead (each unison copy at its own detuned increment).
   void AdvancePhases(long long samples)
   {
     const double n = static_cast<double>(samples);
-    if (mUni > 1)
-      for (int u = 0; u < mUni; ++u) AdvancePair(mPh1[u], mPh2[u], mOsc1Inc * mUniRatio[u], mOsc2Inc * mUniRatio[u], n);
-    else
-      AdvancePair(mOsc1Phase, mOsc2Phase, mOsc1Inc, mOsc2Inc, n);
-    if (mOsc3On)
+    const bool run3 = mOsc3On || (mSync3 && mOsc3Run);
+    if (mUni <= 1)
     {
-      if (mUni > 1 && mOsc3Uni) for (int u = 0; u < mUni; ++u) mPh3[u] = Frac(mPh3[u] + n * mOsc3Inc * mUniRatio[u]);
-      else mOsc3Phase = Frac(mOsc3Phase + n * mOsc3Inc);
+      const double end1 = mOsc1Phase + n * mOsc1Inc;
+      AdvancePair(mOsc1Phase, mOsc2Phase, mOsc1Inc, mOsc2Inc, n);
+      if (run3) AdvanceSlave(mOsc3Phase, mOsc3Inc, end1, mOsc1Inc, mSync3, n);
+      return;
     }
+    const double one = mOsc1Phase + n * mOsc1Inc;   // the single voice of osc 1
+    for (int u = 0; u < mUni; ++u)
+    {
+      const double inc1 = mOsc1Inc * mUniRatio[u], own = mPh1[u] + n * inc1;
+      // a copy follows the copy of osc 1 beside it, or the single voice when osc 1 is not in unison
+      const double end1 = mOsc1Uni ? own : one, incM = mOsc1Uni ? inc1 : mOsc1Inc;
+      if (mOsc2Uni) AdvanceSlave(mPh2[u], mOsc2Inc * mUniRatio[u], end1, incM, mSync, n);
+      if (run3 && mOsc3Uni) AdvanceSlave(mPh3[u], mOsc3Inc * mUniRatio[u], end1, incM, mSync3, n);
+      mPh1[u] = Frac(own);
+    }
+    if (!mOsc2Uni) AdvanceSlave(mOsc2Phase, mOsc2Inc, one, mOsc1Inc, mSync, n);
+    if (run3 && !mOsc3Uni) AdvanceSlave(mOsc3Phase, mOsc3Inc, one, mOsc1Inc, mSync3, n);
+    if (SingleMasterRuns()) mOsc1Phase = Frac(one);
   }
 
   // One sample of the glide: exponential approach in the log-frequency domain.
@@ -639,7 +665,7 @@ private:
   // keepFilter: the filters run on (see Trigger).
   void SetupP2(const SynthParams& p, int midi, double velocity01, double sr, int glideFromMidi, bool slide, bool keepFilter)
   {
-    mOsc3Uni = p.osc3Uni;   // latched per note like mUni: the unison layout of osc 3 does not change mid-note
+    mOsc1Uni = p.osc1Uni; mOsc2Uni = p.osc2Uni; mOsc3Uni = p.osc3Uni;   // latched per note like mUni: the unison layout does not change mid-note
     mUni = p.unisonVoices < 1 ? 1 : (p.unisonVoices > 7 ? 7 : p.unisonVoices);
     const double det = p.unisonDetuneCents < 0.0 ? 0.0 : p.unisonDetuneCents;
     const double spread = Clamp01(p.unisonSpread);
@@ -688,7 +714,7 @@ private:
     mNoiseType = (p.noiseType >= 0 && p.noiseType <= 3) ? p.noiseType : 0;
     // The noise sources (generator and colour filters) run on from note to note.
     if (mNoiseState == 0) mNoiseState = 0x9E3779B9u;
-    mSync = p.oscSync;
+    mSync = p.oscSync; mSync3 = p.osc3Sync;
     mFilterMode = p.filterMode < 0 ? 0 : (p.filterMode > 4 ? 4 : p.filterMode);
     mFilter.SetWideMode(mFilterMode == 4);
     mFilterR.SetWideMode(mFilterMode == 4);
@@ -821,7 +847,7 @@ private:
       if (mOsc3ModCents != 0.0 && mTabOsc3 != nullptr)
       {
         // the modulator IS osc 3: while the oscillator itself runs, its phase is used, so tone and modulation stay locked
-        const bool locked = mOsc3On && !mOsc3LowMode && mOsc3ModTrack && !(mUni > 1 && mOsc3Uni);
+        const bool locked = (mOsc3On || mSync3) && !mOsc3LowMode && mOsc3ModTrack && !(mUni > 1 && mOsc3Uni);
         // taken in front of the rectify shaping (measured): the wave itself with its polarity
         const double m = mSign3 * Osc3Raw(locked ? mOsc3Phase : mModPhase, mPwCur);
         const double inc = mOsc3LowMode ? mOsc3Ratio * kOsc3LowHz / mSampleRate
@@ -903,34 +929,64 @@ private:
         if (lvNoise > 0.0) x += NoiseSample(0) * lvNoise;
 
         mOsc1Phase += mOsc1Inc * pf * mDriftMul1;
-        if (mOsc1Phase >= 1.0) { mOsc1Phase -= 1.0; if (mSync) mOsc2Phase = 0.0; }
+        if (mOsc1Phase >= 1.0) { mOsc1Phase -= 1.0; if (mSync) mOsc2Phase = 0.0; if (mSync3) mOsc3Phase = 0.0; }
         mOsc2Phase += mOsc2Inc * pf * mPitch2Mul * mDriftMul2; if (mOsc2Phase >= 1.0) mOsc2Phase -= 1.0;
-        if (mOsc3On && mTabOsc3 != nullptr) { mOsc3Phase += mOsc3Inc * pf * mDriftMul3; if (mOsc3Phase >= 1.0) mOsc3Phase -= 1.0; }
+        if ((mOsc3On || mSync3) && mTabOsc3 != nullptr) { mOsc3Phase += mOsc3Inc * pf * mDriftMul3; if (mOsc3Phase >= 1.0) mOsc3Phase -= 1.0; }
         xL = xR = x;
       }
       else
       {
         double sumL = 0.0, sumR = 0.0;
-        // Osc 3 in unison: per-voice detuned copies inside the loop when osc3Uni (like osc 1/2); otherwise one single
-        // voice outside the loop (no detune, no pan, no mUniNorm).
+        // Each oscillator is either in unison (detuned copies inside the loop) or one single voice outside it (no detune,
+        // no pan, no mUniNorm). Sync runs copy by copy when osc 1 and the follower are both in unison, else from the
+        // single phase of osc 1.
         const bool o3loop = mOsc3On && mTabOsc3 != nullptr && mOsc3Uni;
+        const bool o3one = mTabOsc3 != nullptr && !mOsc3Uni && (mOsc3On || mSync3);
+        const double s1 = (mOsc1On && !mOsc1Uni) ? SatShape(Osc1(mOsc1Phase, pw1) * lv1, mSat1) : 0.0;
+        const double s2 = (mOsc2On && !mOsc2Uni) ? SatShape(Osc2(mOsc2Phase, pw2) * lv2, mSat2) : 0.0;
+        const double s3 = (o3one && mOsc3On && !mOsc3LowMode) ? SatShape(Osc3(mOsc3Phase, pw3) * lvOsc3, mSat3) : 0.0;
+        bool wrap = false;   // the single voice of osc 1 has just started a new cycle
+        if (SingleMasterRuns())
+        {
+          mOsc1Phase += mOsc1Inc * pf * mDriftMul1;
+          if (mOsc1Phase >= 1.0) { mOsc1Phase -= 1.0; wrap = true; }
+        }
+        const bool one2 = wrap && mSync && !(mOsc1Uni && mOsc2Uni);
+        const bool one3 = wrap && mSync3 && !(mOsc1Uni && mOsc3Uni);
         for (int u = 0; u < mUni; ++u)
         {
-          double o = (mOsc1On ? SatShape(Osc1(mPh1[u], pw1) * lv1, mSat1) : 0.0)   // D3.3: off leaves the mix
-                   + (mOsc2On ? SatShape(Osc2(mPh2[u], pw2) * lv2, mSat2) : 0.0);
+          double o = (mOsc1On && mOsc1Uni ? SatShape(Osc1(mPh1[u], pw1) * lv1, mSat1) : 0.0)   // D3.3: off leaves the mix
+                   + (mOsc2On && mOsc2Uni ? SatShape(Osc2(mPh2[u], pw2) * lv2, mSat2) : 0.0);
           if (o3loop && !mOsc3LowMode) o += SatShape(Osc3(mPh3[u], pw3) * lvOsc3, mSat3);
           sumL += o * mUniGL[u]; sumR += o * mUniGR[u];
           mPh1[u] += mOsc1Inc * mUniRatio[u] * pf * mDriftMul1;
-          if (mPh1[u] >= 1.0) { mPh1[u] -= 1.0; if (mSync) mPh2[u] = 0.0; }
+          if (mPh1[u] >= 1.0)
+          {
+            mPh1[u] -= 1.0;
+            if (mSync && mOsc1Uni && mOsc2Uni) mPh2[u] = 0.0;
+            if (mSync3 && mOsc1Uni && mOsc3Uni) mPh3[u] = 0.0;
+          }
+          if (one2 && mOsc2Uni) mPh2[u] = 0.0;
+          if (one3 && mOsc3Uni) mPh3[u] = 0.0;
           mPh2[u] += mOsc2Inc * mUniRatio[u] * pf * mPitch2Mul * mDriftMul2; if (mPh2[u] >= 1.0) mPh2[u] -= 1.0;
           if (o3loop) { mPh3[u] += mOsc3Inc * mUniRatio[u] * pf * mDriftMul3; if (mPh3[u] >= 1.0) mPh3[u] -= 1.0; }
         }
         xL = sumL * mUniNorm; xR = sumR * mUniNorm;
-        if (mOsc3On && mTabOsc3 != nullptr && !mOsc3Uni)
+        if (!mOsc1Uni) { xL += s1; xR += s1; }
+        if (!mOsc2Uni)
         {
-          if (!mOsc3LowMode) { const double o3 = SatShape(Osc3(mOsc3Phase, pw3) * lvOsc3, mSat3); xL += o3; xR += o3; }
+          xL += s2; xR += s2;
+          if (one2) mOsc2Phase = 0.0;
+          mOsc2Phase += mOsc2Inc * pf * mPitch2Mul * mDriftMul2; if (mOsc2Phase >= 1.0) mOsc2Phase -= 1.0;
+        }
+        if (o3one)
+        {
+          xL += s3; xR += s3;
+          if (one3) mOsc3Phase = 0.0;
           mOsc3Phase += mOsc3Inc * pf * mDriftMul3; if (mOsc3Phase >= 1.0) mOsc3Phase -= 1.0;
         }
+        // the modulator clone of a unison note restarts with the single voice of osc 1 as well
+        if (wrap && Osc3CloneSynced()) mModPhase = Frac(mOsc3Inc * pf * mDriftMul3);
         if (lvNoise > 0.0) { xL += NoiseSample(0) * lvNoise; xR += NoiseSample(1) * lvNoise; }
       }
 
@@ -1388,8 +1444,8 @@ private:
   // kEnvFixMs, and a change of a switch or selector dips the voice for 2 x kSwapMs. ---
   struct Shape   // the switches and selectors that cannot change without a jump
   {
-    int v[34] = {};
-    bool operator!=(const Shape& o) const { for (int i = 0; i < 34; ++i) if (v[i] != o.v[i]) return true; return false; }
+    int v[35] = {};
+    bool operator!=(const Shape& o) const { for (int i = 0; i < 35; ++i) if (v[i] != o.v[i]) return true; return false; }
   };
   static Shape ShapeOf(const SynthParams& p)
   {
@@ -1401,7 +1457,8 @@ private:
                static_cast<int>(p.rectMoog), static_cast<int>(p.osc1On), static_cast<int>(p.osc2On),
                p.osc1Semi, p.osc2Semi, p.osc3Semi,   // tuning step 1: the pitch of each oscillator is a selector like its octave
                p.osc1WtSet, p.osc2WtSet, p.osc3WtSet,   // step 2: the table selection of each oscillator is a selector like wtSet
-               static_cast<int>(p.osc1OwnPw), static_cast<int>(p.osc2OwnPw), static_cast<int>(p.osc3OwnPw) } };   // step 2: "Own PW" routes width/PWM/rate
+               static_cast<int>(p.osc1OwnPw), static_cast<int>(p.osc2OwnPw), static_cast<int>(p.osc3OwnPw),
+               static_cast<int>(p.osc3Sync) } };   // step 2: "Own PW" routes width/PWM/rate
   }
 
   void TakeLive()
@@ -1464,6 +1521,8 @@ private:
     mNoiseType = (p.noiseType >= 0 && p.noiseType <= 3) ? p.noiseType : 0;
     if (p.oscSync && !mSync) AlignForSync();
     mSync = p.oscSync;
+    if (p.osc3Sync && !mSync3) AlignForSync3();
+    mSync3 = p.osc3Sync;
     mFilterMode = p.filterMode < 0 ? 0 : (p.filterMode > 4 ? 4 : p.filterMode);
     mFilter.SetWideMode(mFilterMode == 4);
     mFilterR.SetWideMode(mFilterMode == 4);
@@ -1480,12 +1539,15 @@ private:
     mCtlTick = 0;   // cutoff and targets are set before the next sample
   }
 
-  // Puts osc 2 where it would be had it been synced since osc 1 last wrapped, so switching sync on brings no extra step.
-  void AlignForSync()
+  // Puts a follower where it would be had it been synced since osc 1 last wrapped, so switching sync on brings no extra step.
+  void AlignForSync() { AlignFollower(mOsc2Inc, mOsc2Uni, mOsc2Phase, mPh2); }
+  void AlignForSync3() { AlignFollower(mOsc3Inc, mOsc3Uni, mOsc3Phase, mPh3); }
+  void AlignFollower(double inc, bool uni, double& single, double* copies)
   {
-    const double r = mOsc1Inc > 0.0 ? mOsc2Inc / mOsc1Inc : 1.0;
-    mOsc2Phase = Frac(mOsc1Phase * r);
-    for (int u = 0; u < 7; ++u) mPh2[u] = Frac(mPh1[u] * r);
+    const double r = mOsc1Inc > 0.0 ? inc / mOsc1Inc : 1.0;
+    single = Frac(mOsc1Phase * r);
+    const bool fromSingle = mUni > 1 && uni && !mOsc1Uni;
+    for (int u = 0; u < 7; ++u) copies[u] = Frac(fromSingle ? mOsc1Phase * r * mUniRatio[u] : mPh1[u] * r);
   }
 
   void SetupSlots(const SynthParams& p)
@@ -1714,6 +1776,7 @@ private:
   double mOsc2FineCents = 0.0;
   double mOsc1Inc = 0.0, mOsc2Inc = 0.0, mOsc3Inc = 0.0;
   double mOsc1Phase = 0.0, mOsc2Phase = 0.0, mOsc3Phase = 0.0;
+  bool   mOsc1Uni = true, mOsc2Uni = true, mSync3 = false;   // step 3: unison participation of osc 1/2, sync of osc 3
   bool   mOsc3On = false, mOsc3Uni = true;   // osc 3: on/off and unison participation (latched per note like mUni)
   int    mOsc3Oct = 0;
   int    mOsc3Semi = 0;      // tuning step 1: pitch of osc 3 in whole semitones (-12..+12); it moves the modulation source too
