@@ -790,7 +790,7 @@ private:
     SetSlot(0, p.lfo1DestA, p.lfo1AmtA); SetSlot(1, p.lfo1DestB, p.lfo1AmtB);
     SetSlot(2, p.lfo2DestA, p.lfo2AmtA); SetSlot(3, p.lfo2DestB, p.lfo2AmtB);
     for (double& m : mMod) m = 0.0;
-    mPitch2Mul = 1.0;
+    mPitch1Mul = mPitch2Mul = mPitch3Mul = 1.0;
     // --- LFO editor ---
     SetupLfoMod(mMod1, p.lfo1Trig, p.lfo1DelayMs, p.lfo1Smooth, p.lfo1Phase, p.lfo1Curve, sr, keepFilter, mLfoPhase, mLfo1Sh);
     SetupLfoMod(mMod2, p.lfo2Trig, p.lfo2DelayMs, p.lfo2Smooth, p.lfo2Phase, p.lfo2Curve, sr, keepFilter, mLfo2Phase, mLfo2Sh);
@@ -838,7 +838,9 @@ private:
         {
           for (double& m : mMod) m = 0.0;
           for (int s = 0; s < 4; ++s) mMod[mSlotDest[s]] += mSlotAmt[s] * (s < 2 ? lfoVal : l2);
+          mPitch1Mul = mMod[kDestPitch1] != 0.0 ? std::exp2(mMod[kDestPitch1]) : 1.0;
           mPitch2Mul = mMod[kDestPitch2] != 0.0 ? std::exp2(mMod[kDestPitch2]) : 1.0;
+          mPitch3Mul = mMod[kDestPitch3] != 0.0 ? std::exp2(mMod[kDestPitch3]) : 1.0;
         }
         double fenv = FEnvAt(mSamplesSinceTrigger);
         if (mEnvFixLeft > 0) fenv += mFEnvFix * mEnvFixLeft / mEnvFixLen;
@@ -880,8 +882,8 @@ private:
           // taken in front of the rectify shaping (measured): the wave itself with its polarity
           const double m = mSign1 * Osc1Raw(locked ? mOsc1Phase : mModPhase1, mPwCur1);
           const double inc = mOsc1LowMode ? mOsc1Ratio * kOsc3LowHz / mSampleRate
-                           : !mKbd1 ? mFixedInc1 * mDriftMul1
-                           : mOsc1ModTrack ? mOsc1Inc * mPitchFactor * mDriftMul1 : mFixedInc1;
+                           : !mKbd1 ? mFixedInc1 * mDriftMul1 * mPitch1Mul
+                           : mOsc1ModTrack ? mOsc1Inc * mPitchFactor * mDriftMul1 * mPitch1Mul : mFixedInc1;
           mModPhase1 = Frac(mModPhase1 + inc);
           cents += m * mOsc1ModCents;
         }
@@ -904,8 +906,8 @@ private:
           // taken in front of the rectify shaping (measured): the wave itself with its polarity
           const double m = mSign3 * Osc3Raw(locked ? mOsc3Phase : mModPhase, mPwCur);
           const double inc = mOsc3LowMode ? mOsc3Ratio * kOsc3LowHz / mSampleRate
-                           : !mKbd3 ? mFixedInc3 * mDriftMul3
-                           : mOsc3ModTrack ? mOsc3Inc * mPitchFactor * mDriftMul3 : mFixedInc3;
+                           : !mKbd3 ? mFixedInc3 * mDriftMul3 * mPitch3Mul
+                           : mOsc3ModTrack ? mOsc3Inc * mPitchFactor * mDriftMul3 * mPitch3Mul : mFixedInc3;
           mModPhase = Frac(mModPhase + inc);
           cents += m * mOsc3ModCents;
         }
@@ -986,10 +988,10 @@ private:
           x += SatShape(Osc3(mOsc3Phase, pw3) * lvOsc3, mSat3);
         if (lvNoise > 0.0) x += NoiseSample(0) * lvNoise;
 
-        mOsc1Phase += i1 * f1 * mDriftMul1;
+        mOsc1Phase += i1 * f1 * mPitch1Mul * mDriftMul1;
         if (mOsc1Phase >= 1.0) { mOsc1Phase -= 1.0; if (mSync) mOsc2Phase = 0.0; if (mSync3) mOsc3Phase = 0.0; }
         mOsc2Phase += i2 * f2 * mPitch2Mul * mDriftMul2; if (mOsc2Phase >= 1.0) mOsc2Phase -= 1.0;
-        if ((mOsc3On || mSync3) && mTabOsc3 != nullptr) { mOsc3Phase += i3 * f3 * mDriftMul3; if (mOsc3Phase >= 1.0) mOsc3Phase -= 1.0; }
+        if ((mOsc3On || mSync3) && mTabOsc3 != nullptr) { mOsc3Phase += i3 * f3 * mPitch3Mul * mDriftMul3; if (mOsc3Phase >= 1.0) mOsc3Phase -= 1.0; }
         xL = xR = x;
       }
       else
@@ -1006,7 +1008,7 @@ private:
         bool wrap = false;   // the single voice of osc 1 has just started a new cycle
         if (SingleMasterRuns())
         {
-          mOsc1Phase += i1 * f1 * mDriftMul1;
+          mOsc1Phase += i1 * f1 * mPitch1Mul * mDriftMul1;
           if (mOsc1Phase >= 1.0) { mOsc1Phase -= 1.0; wrap = true; }
         }
         const bool one2 = wrap && mSync && !(mOsc1Uni && mOsc2Uni);
@@ -1017,7 +1019,7 @@ private:
                    + (mOsc2On && mOsc2Uni && !mOsc2LowMode ? SatShape(Osc2(mPh2[u], pw2) * lv2, mSat2) : 0.0);
           if (o3loop && !mOsc3LowMode) o += SatShape(Osc3(mPh3[u], pw3) * lvOsc3, mSat3);
           sumL += o * mUniGL[u]; sumR += o * mUniGR[u];
-          mPh1[u] += i1 * mUniRatio[u] * f1 * mDriftMul1;
+          mPh1[u] += i1 * mUniRatio[u] * f1 * mPitch1Mul * mDriftMul1;
           if (mPh1[u] >= 1.0)
           {
             mPh1[u] -= 1.0;
@@ -1027,7 +1029,7 @@ private:
           if (one2 && mOsc2Uni) mPh2[u] = 0.0;
           if (one3 && mOsc3Uni) mPh3[u] = 0.0;
           mPh2[u] += i2 * mUniRatio[u] * f2 * mPitch2Mul * mDriftMul2; if (mPh2[u] >= 1.0) mPh2[u] -= 1.0;
-          if (o3loop) { mPh3[u] += i3 * mUniRatio[u] * f3 * mDriftMul3; if (mPh3[u] >= 1.0) mPh3[u] -= 1.0; }
+          if (o3loop) { mPh3[u] += i3 * mUniRatio[u] * f3 * mPitch3Mul * mDriftMul3; if (mPh3[u] >= 1.0) mPh3[u] -= 1.0; }
         }
         xL = sumL * mUniNorm; xR = sumR * mUniNorm;
         if (!mOsc1Uni) { xL += s1; xR += s1; }
@@ -1041,10 +1043,10 @@ private:
         {
           xL += s3; xR += s3;
           if (one3) mOsc3Phase = 0.0;
-          mOsc3Phase += i3 * f3 * mDriftMul3; if (mOsc3Phase >= 1.0) mOsc3Phase -= 1.0;
+          mOsc3Phase += i3 * f3 * mPitch3Mul * mDriftMul3; if (mOsc3Phase >= 1.0) mOsc3Phase -= 1.0;
         }
         // the modulator clone of a unison note restarts with the single voice of osc 1 as well
-        if (wrap && Osc3CloneSynced()) mModPhase = Frac(i3 * f3 * mDriftMul3);
+        if (wrap && Osc3CloneSynced()) mModPhase = Frac(i3 * f3 * mPitch3Mul * mDriftMul3);
         if (lvNoise > 0.0) { xL += NoiseSample(0) * lvNoise; xR += NoiseSample(1) * lvNoise; }
       }
 
@@ -1617,7 +1619,7 @@ private:
     mHasDest = false;
     SetSlot(0, p.lfo1DestA, p.lfo1AmtA); SetSlot(1, p.lfo1DestB, p.lfo1AmtB);
     SetSlot(2, p.lfo2DestA, p.lfo2AmtA); SetSlot(3, p.lfo2DestB, p.lfo2AmtB);
-    if (!mHasDest) { for (double& m : mMod) m = 0.0; mPitch2Mul = 1.0; }
+    if (!mHasDest) { for (double& m : mMod) m = 0.0; mPitch1Mul = mPitch2Mul = mPitch3Mul = 1.0; }
   }
 
   // Increments at the fixed pitch (middle C, global transpose included, times the ratio of the oscillator): for an
@@ -1981,7 +1983,7 @@ private:
   bool   mRingFollow = true;
   bool   mHasDest = false;
   int    mSlotDest[4] = {};
-  double mSlotAmt[4] = {}, mMod[kDestCount] = {}, mPitch2Mul = 1.0;
+  double mSlotAmt[4] = {}, mMod[kDestCount] = {}, mPitch1Mul = 1.0, mPitch2Mul = 1.0, mPitch3Mul = 1.0;
   std::atomic<double> mLiveBpm{120.0};
   bool   mLfoOn = true, mLfo2On = false;
   int    mLfo1Shape = 0, mLfo2Shape = 0, mLfo1FadeN = 0, mLfo2FadeN = 0, mFRelN = 0;

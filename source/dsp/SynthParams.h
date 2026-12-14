@@ -7,9 +7,9 @@
 namespace bss {
 
 // Free targets of the two LFO slots. Full amount: resonance +/-0.8, filter 2 cutoff +/-4 octaves, drive +/-2 octaves,
-// levels, filter 2 resonance and ring mix +/-1 of their range, osc 2 pitch +/-12 semitones, ring carrier +/-4 octaves.
+// levels, filter 2 resonance and ring mix +/-1 of their range, oscillator pitch +/-12 semitones, ring carrier +/-4 octaves.
 // Slot 8 used to be the sub oscillator; it is now osc 3 (same slot, saved target values keep pointing at it).
-enum LfoDest { kDestOff = 0, kDestReso, kDestF2Cut, kDestF2Reso, kDestDrive, kDestOsc1, kDestOsc2, kDestNoise, kDestOsc3, kDestPitch2, kDestRingMix, kDestRingHz, kDestCount };
+enum LfoDest { kDestOff = 0, kDestReso, kDestF2Cut, kDestF2Reso, kDestDrive, kDestOsc1, kDestOsc2, kDestNoise, kDestOsc3, kDestPitch2, kDestRingMix, kDestRingHz, kDestPitch1, kDestPitch3, kDestCount };
 
 // A drawn LFO cycle, sampled from the editor's points (see SynthParamsJson.h). on = false: the LFO uses its built-in shape.
 inline constexpr int kLfoTabN = 1024;

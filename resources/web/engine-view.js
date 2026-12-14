@@ -304,7 +304,7 @@
   function syncPulse() {
     const w = $('synPulseW'), row = w && w.closest && w.closest('.ev-osc');
     if (!row) return;
-    const waves = [num('synOsc1'), num('synOsc2')];
+    const waves = [num('synOsc1'), num('synOsc2'), num('synOsc3Wave')];
     row.classList.toggle('no-pulse', !waves.includes(4));
     row.classList.toggle('no-pwm', !waves.includes(4) && !waves.includes(5));
   }
