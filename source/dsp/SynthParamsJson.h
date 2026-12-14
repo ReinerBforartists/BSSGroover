@@ -70,6 +70,10 @@ inline bool SynthParamsFromJson(const nlohmann::json& j, SynthParams& p)
   if (j.contains("osc2Uni") && j["osc2Uni"].is_boolean()) p.osc2Uni = j["osc2Uni"].get<bool>();
   if (j.contains("osc3Uni") && j["osc3Uni"].is_boolean()) p.osc3Uni = j["osc3Uni"].get<bool>();
   if (j.contains("osc3Sync") && j["osc3Sync"].is_boolean()) p.osc3Sync = j["osc3Sync"].get<bool>();
+  if (j.contains("osc1ModPitch") && j["osc1ModPitch"].is_number()) p.osc1ModPitch = j["osc1ModPitch"].get<double>();
+  if (j.contains("osc2ModPitch") && j["osc2ModPitch"].is_number()) p.osc2ModPitch = j["osc2ModPitch"].get<double>();
+  if (j.contains("osc3ModPitch") && j["osc3ModPitch"].is_number()) p.osc3ModPitch = j["osc3ModPitch"].get<double>();
+  if (j.contains("modPitchWheel") && j["modPitchWheel"].is_boolean()) p.modPitchWheel = j["modPitchWheel"].get<bool>();
   if (j.contains("osc1LowMode") && j["osc1LowMode"].is_boolean()) p.osc1LowMode = j["osc1LowMode"].get<bool>();
   if (j.contains("osc2LowMode") && j["osc2LowMode"].is_boolean()) p.osc2LowMode = j["osc2LowMode"].get<bool>();
   if (j.contains("osc1ModTrack") && j["osc1ModTrack"].is_boolean()) p.osc1ModTrack = j["osc1ModTrack"].get<bool>();

@@ -74,6 +74,10 @@ struct SynthParams
   bool   osc1Kbd = true;            // false = the oscillator runs at a fixed pitch (middle C + transpose + its own tuning)
   bool   osc2Kbd = true;
   bool   osc3Kbd = true;
+  double osc1ModPitch = 0.0;        // pitch modulation by this oscillator 0..1 (curve: 1 = +/-6000 cents), moves the other two
+  double osc2ModPitch = 0.0;
+  double osc3ModPitch = 0.0;
+  bool   modPitchWheel = false;     // on: the depth follows the mod wheel, as on the original
   double osc3WtPos = 0.0;           // kWavetable: morph position across the 5 frames (like osc1WtPos/osc2WtPos)
 
   // --- Rectify je Oszillator (D2): asymmetrische Soft-Formung vor Level/Mix, 0..1,

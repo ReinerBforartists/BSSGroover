@@ -207,8 +207,12 @@ inline constexpr HostParam kHostParams[] = {
   { "synOsc1Kbd", "Osc 1 Kbd", HostKind::Switch, 0, 1, 1, 1, false },
   { "synOsc2Kbd", "Osc 2 Kbd", HostKind::Switch, 0, 1, 1, 1, false },
   { "synOsc3Kbd", "Osc 3 Kbd", HostKind::Switch, 0, 1, 1, 1, false },
+  { "synOsc1ModPitch", "Osc 1 Pitch Mod", HostKind::Knob, 0, 100, 0.01, 0, false },
+  { "synOsc2ModPitch", "Osc 2 Pitch Mod", HostKind::Knob, 0, 100, 0.01, 0, false },
+  { "synOsc3ModPitch", "Osc 3 Pitch Mod", HostKind::Knob, 0, 100, 0.01, 0, false },
+  { "synModPitchWheel", "Mod by Wheel", HostKind::Switch, 0, 1, 1, 0, false },
 };
-inline constexpr int kNumHostParams = 183;
+inline constexpr int kNumHostParams = 187;
 inline constexpr int kHostGate = 39;
 
 inline constexpr HostChoice kHostChoices[] = {
@@ -571,6 +575,10 @@ inline void ApplyHostParam(int i, double v, SynthParams& s, FxParams& f)
     case 180: s.osc1Kbd = v > 0.5; break;
     case 181: s.osc2Kbd = v > 0.5; break;
     case 182: s.osc3Kbd = v > 0.5; break;
+    case 183: s.osc1ModPitch = v / 100.0; break;
+    case 184: s.osc2ModPitch = v / 100.0; break;
+    case 185: s.osc3ModPitch = v / 100.0; break;
+    case 186: s.modPitchWheel = v > 0.5; break;
     default: break;
   }
 }
@@ -762,6 +770,10 @@ inline double HostParamFrom(int i, const SynthParams& s, const FxParams& f)
     case 180: return s.osc1Kbd ? 1.0 : 0.0;
     case 181: return s.osc2Kbd ? 1.0 : 0.0;
     case 182: return s.osc3Kbd ? 1.0 : 0.0;
+    case 183: return s.osc1ModPitch * 100.0;
+    case 184: return s.osc2ModPitch * 100.0;
+    case 185: return s.osc3ModPitch * 100.0;
+    case 186: return s.modPitchWheel ? 1.0 : 0.0;
     default: return kHostParams[i].def;
   }
 }
