@@ -5,6 +5,7 @@
 
 // Defaults of all Engine controls; they have to match index.html.
 const SYNTH_BASE = {
+  synOsc3Special: 0, synGateOn: 0, synGateRate: 2, synGate1: 1, synGate2: 1, synGate3: 1, synGate4: 1, synGate5: 1, synGate6: 1, synGate7: 1, synGate8: 1, synGate9: 1, synGate10: 1, synGate11: 1, synGate12: 1, synGate13: 1, synGate14: 1, synGate15: 1, synGate16: 1,
   synRingMix: 0, synRingHz: 220, synRingFine: 0, synRingFollow: 1,
   synL1DestA: 0, synL1AmtA: 0, synL1DestB: 0, synL1AmtB: 0, synL2DestA: 0, synL2AmtA: 0, synL2DestB: 0, synL2AmtB: 0,
   synL1Trig: 0, synL1Delay: 0, synL1Smooth: 0, synL1Phase: 0, synL1Curve: '', synL2Trig: 0, synL2Delay: 0, synL2Smooth: 0, synL2Phase: 0, synL2Curve: '',

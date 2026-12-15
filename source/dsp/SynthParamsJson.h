@@ -196,6 +196,25 @@ inline bool SynthParamsFromJson(const nlohmann::json& j, SynthParams& p)
   p.unisonDetuneCents = num("unisonDetuneCents", p.unisonDetuneCents);
   p.unisonSpread      = num("unisonSpread", p.unisonSpread);
   if (j.contains("oscSync") && j["oscSync"].is_boolean()) p.oscSync = j["oscSync"].get<bool>();
+  if (j.contains("osc3Special") && j["osc3Special"].is_number_integer()) { int w = j["osc3Special"].get<int>(); if (w >= 0 && w <= 3) p.osc3Special = w; }
+  if (j.contains("gateOn") && j["gateOn"].is_boolean()) p.gateOn = j["gateOn"].get<bool>();
+  if (j.contains("gateStep1") && j["gateStep1"].is_boolean()) p.gateStep1 = j["gateStep1"].get<bool>();
+  if (j.contains("gateStep2") && j["gateStep2"].is_boolean()) p.gateStep2 = j["gateStep2"].get<bool>();
+  if (j.contains("gateStep3") && j["gateStep3"].is_boolean()) p.gateStep3 = j["gateStep3"].get<bool>();
+  if (j.contains("gateStep4") && j["gateStep4"].is_boolean()) p.gateStep4 = j["gateStep4"].get<bool>();
+  if (j.contains("gateStep5") && j["gateStep5"].is_boolean()) p.gateStep5 = j["gateStep5"].get<bool>();
+  if (j.contains("gateStep6") && j["gateStep6"].is_boolean()) p.gateStep6 = j["gateStep6"].get<bool>();
+  if (j.contains("gateStep7") && j["gateStep7"].is_boolean()) p.gateStep7 = j["gateStep7"].get<bool>();
+  if (j.contains("gateStep8") && j["gateStep8"].is_boolean()) p.gateStep8 = j["gateStep8"].get<bool>();
+  if (j.contains("gateStep9") && j["gateStep9"].is_boolean()) p.gateStep9 = j["gateStep9"].get<bool>();
+  if (j.contains("gateStep10") && j["gateStep10"].is_boolean()) p.gateStep10 = j["gateStep10"].get<bool>();
+  if (j.contains("gateStep11") && j["gateStep11"].is_boolean()) p.gateStep11 = j["gateStep11"].get<bool>();
+  if (j.contains("gateStep12") && j["gateStep12"].is_boolean()) p.gateStep12 = j["gateStep12"].get<bool>();
+  if (j.contains("gateStep13") && j["gateStep13"].is_boolean()) p.gateStep13 = j["gateStep13"].get<bool>();
+  if (j.contains("gateStep14") && j["gateStep14"].is_boolean()) p.gateStep14 = j["gateStep14"].get<bool>();
+  if (j.contains("gateStep15") && j["gateStep15"].is_boolean()) p.gateStep15 = j["gateStep15"].get<bool>();
+  if (j.contains("gateStep16") && j["gateStep16"].is_boolean()) p.gateStep16 = j["gateStep16"].get<bool>();
+  if (j.contains("gateRate") && j["gateRate"].is_number_integer()) { int g = j["gateRate"].get<int>(); if (g >= 0 && g <= 3) p.gateRate = g; }
   if (j.contains("mono") && j["mono"].is_boolean()) p.mono = j["mono"].get<bool>();
   if (j.contains("legato") && j["legato"].is_boolean()) p.legato = j["legato"].get<bool>();
   p.glideMs           = num("glideMs", p.glideMs);

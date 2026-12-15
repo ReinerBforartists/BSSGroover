@@ -210,6 +210,10 @@ private:
   void TriggerPreviews();
   void CollectDueNotes(int nFrames);
   void RenderVoices(int nFrames);
+  double mGateBeatPos = 0.0;        // gate clock position (beats) of the audio segment being set up (audio thread only)
+  double mGateNoteBeat = -1.0;      // clock position of the latest note-on, -1 = none (audio thread only)
+  double mGateFreeBeat = 0.0;       // gate clock without a running DAW transport (audio thread only)
+  bool   mGatePrevPlaying = false;  // internal playback was running in the previous block
   void PublishPlayPosition();
   void ApplyEffects(int nFrames);
   void WriteOutput(sample** outputs, int nFrames, int nChans);

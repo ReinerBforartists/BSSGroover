@@ -124,6 +124,27 @@ inline double VcaCv(double gain) { return kVcaInv(gain); }
 // The cutoff follows the filter envelope, the LFOs, the key and the velocity. The oscillators read band-limited
 // wavetables (only harmonics below Nyquist), so bright settings do not alias.
 
+// An oscillator that plays a noise wave (white or pink): one new value per sample, used by the audio path and by the modulator alike.
+// Levels are calibrated against the original's noise waves: the same output RMS at the same level setting (tools/mmva_fm_probe.py).
+struct OscNoise
+{
+  bool on = false, pink = false; unsigned st; double now = 0.0, b[7] = {};
+  static constexpr double kWhiteGain = 0.854, kPinkGain = 1.312;
+  explicit OscNoise(unsigned seed) : st(seed) {}
+  void Set(Wave w) { on = (w == kNoiseWhite || w == kNoisePink); pink = (w == kNoisePink); }
+  void Step()
+  {
+    st ^= st << 13; st ^= st >> 17; st ^= st << 5;
+    const double w = static_cast<double>(st) / 2147483648.0 - 1.0;
+    if (!pink) { now = kWhiteGain * w; return; }
+    b[0] = 0.99886 * b[0] + w * 0.0555179; b[1] = 0.99332 * b[1] + w * 0.0750759; b[2] = 0.96900 * b[2] + w * 0.1538520;   // Paul Kellet, -3 dB/oct
+    b[3] = 0.86650 * b[3] + w * 0.3104856; b[4] = 0.55000 * b[4] + w * 0.5329522; b[5] = -0.7616 * b[5] - w * 0.0168980;
+    const double out = (b[0] + b[1] + b[2] + b[3] + b[4] + b[5] + b[6] + w * 0.5362) * 0.22;
+    b[6] = w * 0.115926;
+    now = kPinkGain * out;
+  }
+};
+
 class BssVoice
 {
 public:
@@ -131,6 +152,10 @@ public:
 
   // Tempo for the tempo-synced LFOs (audio thread, once per block).
   void SetTempo(double bpm) { mLiveBpm.store(bpm > 0.0 ? bpm : 120.0, std::memory_order_relaxed); }
+  // Position of the gate clock in beats at the start of the block (host PPQ, or the internal clock); audio thread, once per block.
+  void SetGateBeat(double beat) { mGateBeat = beat; }
+  // Clock position (beats) of the latest note-on of the instrument: the gate pattern starts with the grid step that contains it (measured on the original: every note-on restarts the 16-step pattern on the step grid, all voices follow the latest one). < 0: none yet, the pattern is anchored at the clock's zero.
+  void SetGateNoteBeat(double beat) { mGateNoteBeat = beat; }
 
   // Replaces the voice parameters (UI thread). A sounding note takes them over in Process() (ApplyLive); cutoff,
   // resonance and drive additionally have lock-free live values. Unison voice count, glide times and the amp and filter
@@ -180,7 +205,7 @@ public:
     const WavetableBank& bank = WavetableBank::Get();
     mTab1 = bank.For(p.osc1Wave, HzOf(mKbd1) * mOsc1Ratio, sr);
     mTab2 = bank.For(p.osc2Wave, HzOf(mKbd2) * mOsc2Ratio, sr);
-    mTabOsc3 = mOsc3Run ? bank.For(p.osc3Wave, HzOf(mKbd3) * mOsc3Ratio, sr) : nullptr;
+    mTabOsc3 = mOsc3Run ? bank.For(p.Osc3Wave(), HzOf(mKbd3) * mOsc3Ratio, sr) : nullptr;
     mWtLvl1 = WtBank::LevelFor(HzOf(mKbd1) * mOsc1Ratio, sr); mWtLvl2 = WtBank::LevelFor(HzOf(mKbd2) * mOsc2Ratio, sr);
     mWtLvl3 = mOsc3Run ? WtBank::LevelFor(HzOf(mKbd3) * mOsc3Ratio, sr) : 0;
     mOsc1Inc = std::min(0.49, mFreq * mOsc1Ratio / sr);
@@ -251,7 +276,7 @@ public:
     mOsc3FineCents = p.osc3FineCents < -50.0 ? -50.0 : (p.osc3FineCents > 50.0 ? 50.0 : p.osc3FineCents);
     mOsc3DetuneCents = p.osc3DetuneCents < -2400.0 ? -2400.0 : (p.osc3DetuneCents > 2400.0 ? 2400.0 : p.osc3DetuneCents);
     mOsc3Ratio = std::pow(2.0, (double)mOsc3Oct + mOsc3Semi / 12.0 + mOsc3FineCents / 1200.0 + mOsc3DetuneCents / 1200.0);
-    mTabOsc3 = mOsc3Run ? bank.For(p.osc3Wave, HzOf(mKbd3) * mOsc3Ratio, sr) : nullptr;
+    mTabOsc3 = mOsc3Run ? bank.For(p.Osc3Wave(), HzOf(mKbd3) * mOsc3Ratio, sr) : nullptr;
     mWtLvl1 = WtBank::LevelFor(HzOf(mKbd1) * mOsc1Ratio, sr); mWtLvl2 = WtBank::LevelFor(HzOf(mKbd2) * mOsc2Ratio, sr);
     mWtLvl3 = mOsc3Run ? WtBank::LevelFor(HzOf(mKbd3) * mOsc3Ratio, sr) : 0;
 
@@ -272,7 +297,7 @@ public:
     mRect2 = Clamp01(p.osc2Rectify);
     mRect3 = Clamp01(p.osc3Rectify);
     mRectMoog = p.rectMoog;
-    mRampAmp1 = RampAmp(p.osc1Wave); mRampAmp2 = RampAmp(p.osc2Wave); mRampAmp3 = RampAmp(p.osc3Wave);
+    mRampAmp1 = RampAmp(p.osc1Wave); mRampAmp2 = RampAmp(p.osc2Wave); mRampAmp3 = RampAmp(p.Osc3Wave());
     mMoogVol = std::min(10.0, std::max(0.0, p.moogVol));
     mSat1 = Clamp01(p.osc1Sat);   // D5: saturation per oscillator, 0 = linear
     mSat2 = Clamp01(p.osc2Sat);
@@ -323,6 +348,7 @@ public:
     mTotalSamples = mDurSamples + mRelTailN;
     mDecN = MsToSamples(p.aDecayMs, sr);
     mAmpSustain = Clamp01(p.aSustain);
+    SetupGate(p, ampNow);
     // Attack and decay keep their set times. A note that ends earlier releases from the level reached by then.
     mRelStartLevel = AmpHold(mDurSamples);
 
@@ -373,7 +399,7 @@ public:
     const WavetableBank& bank = WavetableBank::Get();
     mTab1 = bank.For(p.osc1Wave, HzOf(mKbd1) * mOsc1Ratio, sr);
     mTab2 = bank.For(p.osc2Wave, HzOf(mKbd2) * mOsc2Ratio, sr);
-    if (mOsc3Run) { mTabOsc3 = bank.For(p.osc3Wave, HzOf(mKbd3) * mOsc3Ratio, sr); mWtLvl3 = WtBank::LevelFor(HzOf(mKbd3) * mOsc3Ratio, sr); }
+    if (mOsc3Run) { mTabOsc3 = bank.For(p.Osc3Wave(), HzOf(mKbd3) * mOsc3Ratio, sr); mWtLvl3 = WtBank::LevelFor(HzOf(mKbd3) * mOsc3Ratio, sr); }
     mWtLvl1 = WtBank::LevelFor(HzOf(mKbd1) * mOsc1Ratio, sr); mWtLvl2 = WtBank::LevelFor(HzOf(mKbd2) * mOsc2Ratio, sr);
     mLogTgt = std::log2(mFreq);
     mGlideLin = false;
@@ -466,7 +492,7 @@ private:
   static double Pow2(double x) { return std::exp2(x); }
 
   // Fixed pulses of the original: two saws apart by 1 - duty, without renormalising. 0 = not a fixed pulse.
-  static double FixedPulse(Wave w) { return w == kPulse35 ? 0.65 : (w == kPulse15 ? 0.85 : 0.0); }
+  static double FixedPulse(Wave w) { return w == kPulse35 ? 0.65 : (w == kPulse15 ? 0.85 : (w == kPulse25 ? 0.75 : 0.0)); }
   double OscRead(const std::vector<double>& tab, double ph, bool pulse, double w, double fixed) const
   {
     if (fixed > 0.0)
@@ -552,6 +578,7 @@ private:
   }
   double Osc3Raw(double ph, double pw) const
   {
+    if (mNz3.on) return mNz3.now;   // noise waves: the value of this sample, shared by the audio path and the modulator
     return mW3Wt ? WtBank::Get().Read(mWtSet3, mWtLvl3, mWt3Pos + (pw - (mOwnPw3 ? mPulseW3 : mPulseW)) * 2.0, ph) : OscRead(*mTabOsc3, ph, mW3Pulse, pw, mFix3);
   }
   double Osc3(double ph, double pw) const
@@ -718,9 +745,11 @@ private:
     // A unison copy starts at a random phase the first time it is used, then runs free: coherent starts add up to a click-like
     // onset peak (+6..10 dB) that then collapses within ~30 ms as the detuned voices drift apart.
     if (mUni > 1) for (; mUniSeeded < mUni; ++mUniSeeded) { mPh1[mUniSeeded] = 0.5 + 0.5 * NextNoise(); mPh2[mUniSeeded] = 0.5 + 0.5 * NextNoise(); if (mOsc3On && mOsc3Uni) mPh3[mUniSeeded] = 0.5 + 0.5 * NextNoise(); }
-    mW1Pulse = (p.osc1Wave == kPulse); mW2Pulse = (p.osc2Wave == kPulse); mW3Pulse = (p.osc3Wave == kPulse);
-    mFix1 = FixedPulse(p.osc1Wave); mFix2 = FixedPulse(p.osc2Wave); mFix3 = FixedPulse(p.osc3Wave);
-    mW1Wt = (p.osc1Wave == kWavetable); mW2Wt = (p.osc2Wave == kWavetable); mW3Wt = (p.osc3Wave == kWavetable);
+    mW1Pulse = (p.osc1Wave == kPulse); mW2Pulse = (p.osc2Wave == kPulse); mW3Pulse = (p.Osc3Wave() == kPulse);
+    mFix1 = FixedPulse(p.osc1Wave); mFix2 = FixedPulse(p.osc2Wave); mFix3 = FixedPulse(p.Osc3Wave());
+    mW1Wt = (p.osc1Wave == kWavetable); mW2Wt = (p.osc2Wave == kWavetable); mW3Wt = (p.Osc3Wave() == kWavetable);
+    mNz3.Set(p.Osc3Wave());
+    mGateOn = p.gateOn; mGateSteps = p.GateMask(); mGateRate = p.gateRate < 0 ? 0 : (p.gateRate > 3 ? 3 : p.gateRate);
     mWtSet = p.wtSet < 0 ? 0 : (p.wtSet >= kWtSets ? kWtSets - 1 : p.wtSet);
     mWtSet1 = ResolveWtSet(p.osc1WtSet, mWtSet); mWtSet2 = ResolveWtSet(p.osc2WtSet, mWtSet); mWtSet3 = ResolveWtSet(p.osc3WtSet, mWtSet);   // step 2: own table or shared
     mWt1Pos = Clamp01(p.osc1WtPos); mWt2Pos = Clamp01(p.osc2WtPos); mWt3Pos = Clamp01(p.osc3WtPos);
@@ -883,6 +912,7 @@ private:
       // modulates at audio rate), independent of its level and of its on switch; the three deflections add up in cents.
       // Low mode: a slow oscillator that does not follow the keyboard. Otherwise tracking on (and Kbd on): a clone of the
       // single-voice oscillator; tracking off: fixed pitch.
+      if (mNz3.on) mNz3.Step();
       const bool mod1 = mOsc1ModCents != 0.0 || mPm1 != 0.0, mod2 = mOsc2ModCents != 0.0 || mPm2 != 0.0;
       const bool mod3 = (mOsc3ModCents != 0.0 || mPm3 != 0.0) && mTabOsc3 != nullptr;
       double m1 = 0.0, m2 = 0.0, m3 = 0.0;   // the raw modulator signals of this sample
@@ -1147,7 +1177,7 @@ private:
       }
 
       // --- Amp envelope ---
-      double a = AmpAt(mSamplesSinceTrigger);
+      double a = mGateOn ? GateAmp() : AmpAt(mSamplesSinceTrigger);
       if (mEnvFixLeft > 0) a += mAmpFix * (double)mEnvFixLeft-- / mEnvFixLen;
       a *= ampMul;
       if (mSwapLeft > 0) a *= StepSwap();
@@ -1324,14 +1354,15 @@ public:
   // --- Amp envelope over the voice lifetime (event + release tail): the measured envelope shape (rise, fall to the
   // sustain, fall to zero over the tail) through the VCA law. aAttackCurve warps the attack time (0 = original).
   // Peak-scaled by velocity/master. n is 0..mTotalSamples-1. ---
-  double AmpHold(int n) const
+  double AmpHold(int n) const { return AmpHoldFrom(n, mAttStart); }
+  double AmpHoldFrom(int n, double attStart) const
   {
     if (!mEnvMoog)
     {
       if (n < mAttN)
       {
         const double x = (double)n / (double)std::max(1, mAttN);
-        return mAttStart + (mPeak - mAttStart) * (mAttExp == 1.0 ? x : std::pow(x, mAttExp));   // from silence unless taken over
+        return attStart + (mPeak - attStart) * (mAttExp == 1.0 ? x : std::pow(x, mAttExp));   // from silence unless taken over
       }
       const double t = (mDecN > 0) ? ((double)(n - mAttN) / (double)mDecN) : 1.0;
       // Curved decay: level = sustain + (1 - sustain) * (1 - t)^1.25.
@@ -1342,7 +1373,7 @@ public:
     if (n < mAttN)
     {
       const double x = (double)n / (double)std::max(1, mAttN);
-      const double from = VcaCv(mAttStart / mPeak);   // from silence unless taken over
+      const double from = VcaCv(attStart / mPeak);   // from silence unless taken over
       return mPeak * VcaGain(from + (1.0 - from) * EnvRise(mAttExp == 1.0 ? x : std::pow(x, mAttExp)));
     }
     const double sus = VcaCv(mAmpSustain);           // the sustain setting stays the amplitude reached
@@ -1368,6 +1399,55 @@ public:
     if (from <= 0.0) return 0.0;
     const double x = (double)(n - mDurSamples + 1) / (std::max(1, mRelTailN) * from);
     return mPeak * VcaGain(from * EnvFall(x));
+  }
+
+  // Release tail from a given level, k samples after the gate closed (same laws as the tail of AmpAt).
+  double AmpTailFrom(double relStart, int k) const
+  {
+    if (!mEnvMoog)
+    {
+      const double frac = (double)(mRelTailN - 1 - k) / (double)std::max(1, mRelTailN);
+      const double fr = frac > 0.0 ? (frac > 1.0 ? 1.0 : frac) : 0.0;
+      return relStart * CurvePow(fr);
+    }
+    if (mPeak <= 0.0) return 0.0;
+    const double from = VcaCv(relStart / mPeak);
+    if (from <= 0.0) return 0.0;
+    const double x = (double)(k + 1) / (std::max(1, mRelTailN) * from);
+    return mPeak * VcaGain(from * EnvFall(x));
+  }
+
+  void SetupGate(const SynthParams& p, double ampNow)
+  {
+    mGateOn = p.gateOn; mGateSteps = p.GateMask(); mGateRate = p.gateRate < 0 ? 0 : (p.gateRate > 3 ? 3 : p.gateRate);
+    mGOpen = false; mGN = 0; mGRelN = 0; mGLevel = ampNow; mGAttStart = ampNow; mGRelStart = ampNow;
+  }
+
+  // Amp envelope of the gate mode, one sample. The gate is open while the note is held and the current step of the 16-step pattern is
+  // active, for min(S, S / 2 + 39.4 ms) after the step starts (S = step length; the original's pulses measure min(S - 5.2 ms, S / 2 + 33.9 ms) wide at 50 %).
+  // Every opening restarts attack/decay from the level the envelope has (soft retrigger, measured); closing starts the release from there.
+  double GateAmp()
+  {
+    const double bpm = mLiveBpm.load(std::memory_order_relaxed);
+    const double stepBeats = mGateRate == 0 ? 0.5 : (mGateRate == 1 ? 2.0 / 3.0 : (mGateRate == 2 ? 0.25 : 0.125));
+    const double beat = mGateBeat; mGateBeat += bpm / (60.0 * mSampleRate);
+    bool open = false;
+    if (mSamplesSinceTrigger < mDurSamples && beat >= 0.0)
+    {
+      const double st = std::floor(beat / stepBeats);
+      const double origin = mGateNoteBeat >= 0.0 ? std::floor(mGateNoteBeat / stepBeats) : 0.0;
+      if ((mGateSteps >> static_cast<int>(static_cast<long long>(st - origin) & 15)) & 1)
+      {
+        const double sSec = stepBeats * 60.0 / bpm;
+        const double tIn = (beat - st * stepBeats) * 60.0 / bpm;
+        open = tIn < std::min(sSec - kGateGapSec, 0.5 * sSec + kGateHoldSec);
+      }
+    }
+    if (open && !mGOpen) { mGAttStart = mGLevel; mGN = 0; }
+    if (!open && mGOpen) { mGRelStart = mGLevel; mGRelN = 0; }
+    mGOpen = open;
+    mGLevel = open ? AmpHoldFrom(mGN++, mGAttStart) : AmpTailFrom(mGRelStart, mGRelN++);
+    return mGLevel;
   }
 
   static double CurvePow(double x)
@@ -1539,7 +1619,7 @@ private:
     return { { p.osc1Wave, p.osc2Wave, p.wtSet, p.noiseType, p.oscSync, p.filterMode,
                p.filter2Mode, p.filter2Parallel, p.lfoOn, p.lfo2On, p.lfo1Shape, p.lfo2Shape,
                p.lfo1DestA * 16 + p.lfo1DestB, p.lfo2DestA * 16 + p.lfo2DestB, p.ringFollow,
-               static_cast<int>(p.osc3On), static_cast<int>(p.osc3Wave), p.osc3Octave,
+               static_cast<int>(p.osc3On), static_cast<int>(p.Osc3Wave()), p.osc3Octave,
                p.osc1Octave, p.osc2Octave, static_cast<int>(p.osc3LowMode), static_cast<int>(p.osc3ModTrack),
                static_cast<int>(p.rectMoog), static_cast<int>(p.osc1On), static_cast<int>(p.osc2On),
                p.osc1Semi, p.osc2Semi, p.osc3Semi,   // tuning step 1: the pitch of each oscillator is a selector like its octave
@@ -1604,10 +1684,12 @@ private:
     mKbd1 = p.osc1Kbd; mKbd2 = p.osc2Kbd; mKbd3 = p.osc3Kbd;   // the tables follow in RebuildOscillators
     mModPitchWheel = p.modPitchWheel;
     mRectMoog = p.rectMoog;
-    mRampAmp1 = RampAmp(p.osc1Wave); mRampAmp2 = RampAmp(p.osc2Wave); mRampAmp3 = RampAmp(p.osc3Wave);
-    mW1Pulse = (p.osc1Wave == kPulse); mW2Pulse = (p.osc2Wave == kPulse); mW3Pulse = (p.osc3Wave == kPulse);
-    mFix1 = FixedPulse(p.osc1Wave); mFix2 = FixedPulse(p.osc2Wave); mFix3 = FixedPulse(p.osc3Wave);
-    mW1Wt = (p.osc1Wave == kWavetable); mW2Wt = (p.osc2Wave == kWavetable); mW3Wt = (p.osc3Wave == kWavetable);
+    mRampAmp1 = RampAmp(p.osc1Wave); mRampAmp2 = RampAmp(p.osc2Wave); mRampAmp3 = RampAmp(p.Osc3Wave());
+    mW1Pulse = (p.osc1Wave == kPulse); mW2Pulse = (p.osc2Wave == kPulse); mW3Pulse = (p.Osc3Wave() == kPulse);
+    mFix1 = FixedPulse(p.osc1Wave); mFix2 = FixedPulse(p.osc2Wave); mFix3 = FixedPulse(p.Osc3Wave());
+    mW1Wt = (p.osc1Wave == kWavetable); mW2Wt = (p.osc2Wave == kWavetable); mW3Wt = (p.Osc3Wave() == kWavetable);
+    mNz3.Set(p.Osc3Wave());
+    mGateOn = p.gateOn; mGateSteps = p.GateMask(); mGateRate = p.gateRate < 0 ? 0 : (p.gateRate > 3 ? 3 : p.gateRate);
     mWtSet = p.wtSet < 0 ? 0 : (p.wtSet >= kWtSets ? kWtSets - 1 : p.wtSet);
     mWtSet1 = ResolveWtSet(p.osc1WtSet, mWtSet); mWtSet2 = ResolveWtSet(p.osc2WtSet, mWtSet); mWtSet3 = ResolveWtSet(p.osc3WtSet, mWtSet);   // step 2: own table or shared
     mOwnPw1 = p.osc1OwnPw; mOwnPw2 = p.osc2OwnPw; mOwnPw3 = p.osc3OwnPw;   // step 2: at the bottom of the swap dip like the other switches
@@ -2002,6 +2084,7 @@ private:
   double mPwmInc1 = 0.0, mPwmInc2 = 0.0, mPwmInc3 = 0.0;
   double mPwmPhase1 = 0.0, mPwmPhase2 = 0.0, mPwmPhase3 = 0.0;
   double mNoiseLvl = 0.0; unsigned mNoiseState = 0x9E3779B9u;
+  OscNoise mNz3{0x1B873593u};   // noise waves of oscillator 3 (its wave knob in the original: sine, saw, triangle, 25 % pulse, white, pink noise)
   int mNoiseType = 0; double mPink[2][7] = {}, mBrown[2] = {}, mCrackle[2] = {};
   int    mFilterMode = 0;
   double mKeyVelMul = 1.0;
@@ -2018,6 +2101,10 @@ private:
   int    mSlotDest[4] = {};
   double mSlotAmt[4] = {}, mMod[kDestCount] = {}, mPitch1Mul = 1.0, mPitch2Mul = 1.0, mPitch3Mul = 1.0;
   std::atomic<double> mLiveBpm{120.0};
+  // Gate steps (see SynthParams): clock position in beats, pattern, rate, and the state of the gate envelope
+  bool mGateOn = false, mGOpen = false; int mGateSteps = 0xFFFF, mGateRate = 2, mGN = 0, mGRelN = 0;
+  double mGateBeat = 0.0, mGateNoteBeat = -1.0, mGLevel = 0.0, mGAttStart = 0.0, mGRelStart = 0.0;
+  static constexpr double kGateGapSec = 0.0, kGateHoldSec = 0.0394;   // measured on the original (tools/mmva_gate_probe.py): 50 % width min(S - 5.2 ms, S/2 + 33.9 ms); the edges of this voice's envelope take ~5.5 ms off the width, so the gate itself is that much longer
   bool   mLfoOn = true, mLfo2On = false;
   int    mLfo1Shape = 0, mLfo2Shape = 0, mLfo1FadeN = 0, mLfo2FadeN = 0, mFRelN = 0;
   double mLfo1Beats = 0.0, mLfo2Beats = 0.0, mLfo2Inc = 0.0, mLfo2Phase = 0.0, mLfo1Sh = 0.0, mLfo2Sh = 0.0;

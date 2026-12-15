@@ -6,7 +6,7 @@
 // =========================================
 // VOICE PARAMETERS: the Engine tab controls of the synth voice (audible in the plugin only).
 
-const SYNTH_KNOBS = ['synClipGain','synClipHigh','synClipLow','synClipDist','synEnvMoog','synCutLimit','synMoogVol','synGlideMoog','synVelMoog','synRectMoog','synCutoff','synReso','synDrive','synResTrim','synFAmt','synFAtt','synFDec','synFSus','synAAtt','synACurve','synDrift','synADec','synASus','synRel','synLfoRate','synLfoDepth','synOsc3Level','synDetune','synPitch',
+const SYNTH_KNOBS = ['synGateOn','synGate1','synGate2','synGate3','synGate4','synGate5','synGate6','synGate7','synGate8','synGate9','synGate10','synGate11','synGate12','synGate13','synGate14','synGate15','synGate16','synClipGain','synClipHigh','synClipLow','synClipDist','synEnvMoog','synCutLimit','synMoogVol','synGlideMoog','synVelMoog','synRectMoog','synCutoff','synReso','synDrive','synResTrim','synFAmt','synFAtt','synFDec','synFSus','synAAtt','synACurve','synDrift','synADec','synASus','synRel','synLfoRate','synLfoDepth','synOsc3Level','synDetune','synPitch',
   'synUniVoices','synUniDetune','synUniSpread','synPulseW','synPwmDepth','synPwmRate','synNoise','synOsc1Lvl','synOsc2Lvl','synFiltMode','synKeyTrack','synVelCut','synGlide','synSlide','synSync','synOsc3Sync','synOsc1ModPitch','synOsc2ModPitch','synOsc3ModPitch','synModPitchWheel','synOsc1ModFilter','synOsc1ModTrack','synOsc1LowMode','synOsc2ModFilter','synOsc2ModTrack','synOsc2LowMode','synOsc1Kbd','synOsc2Kbd','synOsc3Kbd','synOsc1Uni','synOsc2Uni',
   'synL1Shape','synL1Sync','synL1Fade','synL1Pitch','synL1Amp','synL1Pwm','synL2On','synL2Rate','synL2Shape','synL2Sync','synL2Fade','synL2Cut','synL2Pitch','synL2Amp','synL2Pwm','synFRel','synNoiseType','synOsc3Oct','synWtSet','synOsc1Wt','synOsc2Wt','synF2Mode','synF2Hz','synF2Reso','synF2Follow','synF2Par','synL1On','synMono','synLegato','synGate',
   'synL1Trig','synL1Delay','synL1Smooth','synL1Phase','synL1Curve','synL2Trig','synL2Delay','synL2Smooth','synL2Phase','synL2Curve',
@@ -154,6 +154,7 @@ function synthPayloadFromUI() {
     osc2On: document.getElementById('synOsc2On').checked,
     osc3On: document.getElementById('synOsc3On').checked,
     osc3Wave: sel('synOsc3Wave'),
+    osc3Special: sel('synOsc3Special'),
     osc3Octave: sel('synOsc3Oct'),
     osc3FineCents: g('synOsc3Fine'),
     osc3DetuneCents: g('synOsc3Detune'),   // D3.3: wide detune of osc 3, like the one of osc 2
@@ -258,6 +259,24 @@ function synthPayloadFromUI() {
     glideMs: g('synGlide'),
     slideMs: g('synSlide') || 70,
     oscSync: document.getElementById('synSync').checked,
+    gateOn: document.getElementById('synGateOn').checked,   // step gate (see SynthParams): rate and the 16 steps
+    gateRate: sel('synGateRate'),
+    gateStep1: document.getElementById('synGate1').checked,
+    gateStep2: document.getElementById('synGate2').checked,
+    gateStep3: document.getElementById('synGate3').checked,
+    gateStep4: document.getElementById('synGate4').checked,
+    gateStep5: document.getElementById('synGate5').checked,
+    gateStep6: document.getElementById('synGate6').checked,
+    gateStep7: document.getElementById('synGate7').checked,
+    gateStep8: document.getElementById('synGate8').checked,
+    gateStep9: document.getElementById('synGate9').checked,
+    gateStep10: document.getElementById('synGate10').checked,
+    gateStep11: document.getElementById('synGate11').checked,
+    gateStep12: document.getElementById('synGate12').checked,
+    gateStep13: document.getElementById('synGate13').checked,
+    gateStep14: document.getElementById('synGate14').checked,
+    gateStep15: document.getElementById('synGate15').checked,
+    gateStep16: document.getElementById('synGate16').checked,
     osc1ModPitch: g('synOsc1ModPitch') / 100,
     osc2ModPitch: g('synOsc2ModPitch') / 100,
     osc3ModPitch: g('synOsc3ModPitch') / 100,
@@ -346,7 +365,7 @@ let _hostSeen = null;      // control values the plugin knows
 const _hostEdited = {};    // id -> time of the last change made here
 
 function hostParamIds() {
-  return SYNTH_KNOBS.concat(FX_KNOBS, ['synOsc1', 'synOsc2', 'synOsc1On', 'synOsc2On', 'synOsc3On', 'synOsc3Wave', 'synOsc3LowMode', 'synOsc3ModTrack'])
+  return SYNTH_KNOBS.concat(FX_KNOBS, ['synOsc1', 'synOsc2', 'synOsc1On', 'synOsc2On', 'synOsc3On', 'synOsc3Wave', 'synOsc3LowMode', 'synOsc3ModTrack', 'synGateRate', 'synOsc3Special'])
     .filter((id) => id !== 'synL1Curve' && id !== 'synL2Curve');   // the drawn LFO shapes are no single value
 }
 function _hostValue(el) { return el.type === 'checkbox' ? (el.checked ? 1 : 0) : +el.value; }

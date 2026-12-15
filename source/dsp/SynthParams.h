@@ -23,7 +23,8 @@ struct LfoCurve
 enum LfoTrig { kLfoFree = 0, kLfoRetrig = 1, kLfoEnvelope = 2 };
 
 // Waveforms for the band-limited wavetable oscillators.
-enum Wave { kSine = 0, kSaw = 1, kSquare = 2, kTriangle = 3, kPulse = 4, kWavetable = 5, kPulse35 = 6, kPulse15 = 7 };   // kPulse = variable pulse width (PWM), built from two saws;
+enum Wave { kSine = 0, kSaw = 1, kSquare = 2, kTriangle = 3, kPulse = 4, kWavetable = 5, kPulse35 = 6, kPulse15 = 7, kNoiseWhite = 8, kNoisePink = 9, kPulse25 = 10 };   // 8..10 are never selected directly: oscillator 3 reaches them through osc3Special   // kPulse = variable pulse width (PWM), built from two saws;
+// kNoiseWhite / kNoisePink / kPulse25: only the original's osc 3 has a 25 % pulse and two noise waves (measured: white and -3 dB/oct); osc 1 and 2 have none (osc3Special)
 // kPulse35 / kPulse15 = the two fixed pulses of the original: always the same level span as the square, not renormalised
 
 inline constexpr double kPi = 3.14159265358979323846;   // portable pi (M_PI is not guaranteed under MSVC)
@@ -55,6 +56,8 @@ struct SynthParams
   // by SynthParamsFromJson (legacy tolerance) and by the page. ---
   bool   osc3On = false;
   Wave   osc3Wave = kSaw;
+  int    osc3Special = 0;           // 0 = osc3Wave, 1 = 25 % pulse, 2 = white noise, 3 = pink noise (waves of the original's osc 3 that osc 1/2 do not have)
+  Wave Osc3Wave() const { return osc3Special == 1 ? kPulse25 : (osc3Special == 2 ? kNoiseWhite : (osc3Special == 3 ? kNoisePink : osc3Wave)); }
   int    osc3Octave = 0;            // -2..+2 octaves relative to the mains
   int    osc3Semi = 0;              // tuning step 1: pitch of osc 3 in whole semitones (-12..+12); it moves the modulation source too
   double osc3FineCents = 0.0;       // -50..+50 cents fine tuning
@@ -176,6 +179,32 @@ struct SynthParams
   double unisonDetuneCents = 12.0;  // outermost voices +/- this many cents
   double unisonSpread = 0.8;        // stereo spread of the unison voices 0..1
   bool   oscSync = false;           // osc2 hard-synced to osc1
+  // Gate steps of the original (measured, tools/MMVA_ORIGINALVERHALTEN.md): 16 steps on the tempo grid; every active step opens the amp envelope
+  // (soft retrigger from the level it has), the filter envelope keeps running with the held note. gateRate: 0 = 1/8, 1 = 1/4T, 2 = 1/16, 3 = 1/32.
+  bool   gateOn = false;
+  int    gateRate = 2;
+  bool   gateStep1 = true;
+  bool   gateStep2 = true;
+  bool   gateStep3 = true;
+  bool   gateStep4 = true;
+  bool   gateStep5 = true;
+  bool   gateStep6 = true;
+  bool   gateStep7 = true;
+  bool   gateStep8 = true;
+  bool   gateStep9 = true;
+  bool   gateStep10 = true;
+  bool   gateStep11 = true;
+  bool   gateStep12 = true;
+  bool   gateStep13 = true;
+  bool   gateStep14 = true;
+  bool   gateStep15 = true;
+  bool   gateStep16 = true;
+  int GateMask() const
+  {
+    const bool st[16] = { gateStep1, gateStep2, gateStep3, gateStep4, gateStep5, gateStep6, gateStep7, gateStep8, gateStep9, gateStep10, gateStep11, gateStep12, gateStep13, gateStep14, gateStep15, gateStep16 };
+    int m = 0; for (int i = 0; i < 16; ++i) if (st[i]) m |= 1 << i;
+    return m;
+  }
   bool   mono = true;            // one voice: every new note fades out the sounding one (handled by the voice allocation)
   bool   legato = false;            // mono, MIDI keyboard: a key played while another is down does not restart the envelopes
   double glideMs = 0.0;             // portamento time (0 = off)

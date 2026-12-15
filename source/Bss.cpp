@@ -472,7 +472,10 @@ void Bss::HandleMidi(const IMidiMsg& msg)
       if (msg.mData2 == 0)   // note-on with velocity 0 is a note-off by MIDI convention
         mKeyboard.NoteOff(msg.mData1, mono, legato, mLastMidi);
       else   // master volume is applied behind the effects, not per voice
+      {
+        mGateNoteBeat = mGateBeatPos;
         mKeyboard.NoteOn(msg.mData1, msg.mData2 / 127.0, mono, legato, mLastMidi);
+      }
       break;
 
     case IMidiMsg::kNoteOff:
@@ -590,15 +593,35 @@ void Bss::RenderVoices(int nFrames)
   if (static_cast<int>(mVoiceR.size()) < nFrames) mVoiceR.resize(nFrames);
   std::fill(mVoiceR.begin(), mVoiceR.begin() + nFrames, 0.0);
 
+  // Gate clock (gate steps of the synth voice): the host's PPQ position while the DAW transport runs, else a counter that restarts with the
+  // internal playback and otherwise just runs, so the gate also works for notes played live. Every voice is set to the exact position of the
+  // segment it renders next (sample accurate, also for notes that start inside the block).
+  const bool gateHost = mHostArmed.load(std::memory_order_relaxed) && GetTransportIsRunning();
+  double gateBpm = gateHost ? GetTempo() : mFreeBpm.load(std::memory_order_relaxed);
+  if (!(gateBpm > 0.0)) gateBpm = 120.0;
+  const double gateBps = gateBpm / (60.0 * GetSampleRate());
+  double gateBeat0;
+  if (gateHost) gateBeat0 = GetPPQPos();
+  else
+  {
+    const bool playing = mFreeScheduler.IsPlaying();
+    if (playing && !mGatePrevPlaying) { mGateFreeBeat = 0.0; mGateNoteBeat = -1.0; }
+    mGatePrevPlaying = playing;
+    gateBeat0 = mGateFreeBeat;
+    mGateFreeBeat += nFrames * gateBps;
+  }
+
   int pos = 0;
   size_t evIdx = 0;
   const auto midi = [this](const IMidiMsg& msg) { HandleMidi(msg); };
   while (pos < nFrames)
   {
+    mGateBeatPos = gateBeat0 + pos * gateBps;
     mMidiQueue.TakeUntil(pos, midi);
     for (; evIdx < mDue.size() && mDue[evIdx].sampleOffset == pos; ++evIdx)
     {
       const bss::DueEvent& ev = mDue[evIdx];
+      mGateNoteBeat = mGateBeatPos;
       const double gate = mGate.load(std::memory_order_relaxed) / std::max(1.0, mSeqGate.load(std::memory_order_relaxed));
       mVoices[SequencerVoice()].Trigger(ev.midi, ev.vel / 127.0, ev.durSec * gate, 1.0, mLastMidi, ev.slide);
       mLastMidi = ev.midi;
@@ -609,7 +632,11 @@ void Bss::RenderVoices(int nFrames)
 
     if (nextOffset > pos)
       for (auto& v : mVoices)
+      {
+        v.SetGateBeat(gateBeat0 + pos * gateBps);
+        v.SetGateNoteBeat(mGateNoteBeat);
         v.ProcessStereo(mMonoBuf.data() + pos, mVoiceR.data() + pos, nextOffset - pos);
+      }
 
     pos = nextOffset;
   }

@@ -1526,3 +1526,9 @@ input[type="checkbox"] { accent-color:var(--green); }   /* like the switches */
 .tr-pattern #presetSelect { width:200px; min-width:0; height:22px; padding:0 4px; font-family:Arial; font-size:12px; line-height:normal; color:var(--text); background:var(--well); border:1px solid var(--border); border-radius:3px; }
 /* fixed width: the step value changes with Sync and must not resize the field */
 .transport .tr-bpm input#bpm { box-sizing:border-box; flex:0 0 72px; width:72px; min-width:72px; max-width:72px; }
+
+/* Step gate row in the amp envelope card: switch, rate, 16 step toggles */
+.ev-gaterow { display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; margin-top:6px; }
+.ev-gsteps { display:flex; flex-wrap:wrap; gap:2px; }
+.ev-gstep { display:flex; flex-direction:column; align-items:center; gap:1px; font-size:9px; line-height:1; color:var(--ev-dim, #8F98A8); cursor:pointer; }
+.ev-gstep input { margin:0; width:12px; height:12px; accent-color:#4FB3A9; cursor:pointer; }

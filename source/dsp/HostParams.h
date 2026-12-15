@@ -211,8 +211,27 @@ inline constexpr HostParam kHostParams[] = {
   { "synOsc2ModPitch", "Osc 2 Pitch Mod", HostKind::Knob, 0, 100, 0.01, 0, false },
   { "synOsc3ModPitch", "Osc 3 Pitch Mod", HostKind::Knob, 0, 100, 0.01, 0, false },
   { "synModPitchWheel", "Mod by Wheel", HostKind::Switch, 0, 1, 1, 0, false },
+  { "synGateOn", "Step Gate On", HostKind::Switch, 0, 1, 1, 0, false },
+  { "synGateRate", "Step Gate Rate", HostKind::Choice, 0, 3, 1, 2, false },
+  { "synGate1", "Step Gate 1", HostKind::Switch, 0, 1, 1, 1, false },
+  { "synGate2", "Step Gate 2", HostKind::Switch, 0, 1, 1, 1, false },
+  { "synGate3", "Step Gate 3", HostKind::Switch, 0, 1, 1, 1, false },
+  { "synGate4", "Step Gate 4", HostKind::Switch, 0, 1, 1, 1, false },
+  { "synGate5", "Step Gate 5", HostKind::Switch, 0, 1, 1, 1, false },
+  { "synGate6", "Step Gate 6", HostKind::Switch, 0, 1, 1, 1, false },
+  { "synGate7", "Step Gate 7", HostKind::Switch, 0, 1, 1, 1, false },
+  { "synGate8", "Step Gate 8", HostKind::Switch, 0, 1, 1, 1, false },
+  { "synGate9", "Step Gate 9", HostKind::Switch, 0, 1, 1, 1, false },
+  { "synGate10", "Step Gate 10", HostKind::Switch, 0, 1, 1, 1, false },
+  { "synGate11", "Step Gate 11", HostKind::Switch, 0, 1, 1, 1, false },
+  { "synGate12", "Step Gate 12", HostKind::Switch, 0, 1, 1, 1, false },
+  { "synGate13", "Step Gate 13", HostKind::Switch, 0, 1, 1, 1, false },
+  { "synGate14", "Step Gate 14", HostKind::Switch, 0, 1, 1, 1, false },
+  { "synGate15", "Step Gate 15", HostKind::Switch, 0, 1, 1, 1, false },
+  { "synGate16", "Step Gate 16", HostKind::Switch, 0, 1, 1, 1, false },
+  { "synOsc3Special", "Osc 3 Special Wave", HostKind::Choice, 0, 3, 1, 0, false },
 };
-inline constexpr int kNumHostParams = 187;
+inline constexpr int kNumHostParams = 206;
 inline constexpr int kHostGate = 39;
 
 inline constexpr HostChoice kHostChoices[] = {
@@ -384,6 +403,14 @@ inline constexpr HostChoice kHostChoices[] = {
   { 160, 3, "Bells" },
   { 160, 4, "Organ" },
   { 160, 5, "FM" },
+  { 188, 0, "1/8" },
+  { 188, 1, "1/4T" },
+  { 188, 2, "1/16" },
+  { 188, 3, "1/32" },
+  { 205, 0, "Off" },
+  { 205, 1, "Pulse 25 %" },
+  { 205, 2, "Noise (white)" },
+  { 205, 3, "Noise (pink)" },
 };
 
 inline bool IsFxHostParam(int i) { return kHostParams[i].id[0] == 'f'; }
@@ -579,6 +606,25 @@ inline void ApplyHostParam(int i, double v, SynthParams& s, FxParams& f)
     case 184: s.osc2ModPitch = v / 100.0; break;
     case 185: s.osc3ModPitch = v / 100.0; break;
     case 186: s.modPitchWheel = v > 0.5; break;
+    case 187: s.gateOn = v > 0.5; break;
+    case 188: s.gateRate = v; break;
+    case 189: s.gateStep1 = v > 0.5; break;
+    case 190: s.gateStep2 = v > 0.5; break;
+    case 191: s.gateStep3 = v > 0.5; break;
+    case 192: s.gateStep4 = v > 0.5; break;
+    case 193: s.gateStep5 = v > 0.5; break;
+    case 194: s.gateStep6 = v > 0.5; break;
+    case 195: s.gateStep7 = v > 0.5; break;
+    case 196: s.gateStep8 = v > 0.5; break;
+    case 197: s.gateStep9 = v > 0.5; break;
+    case 198: s.gateStep10 = v > 0.5; break;
+    case 199: s.gateStep11 = v > 0.5; break;
+    case 200: s.gateStep12 = v > 0.5; break;
+    case 201: s.gateStep13 = v > 0.5; break;
+    case 202: s.gateStep14 = v > 0.5; break;
+    case 203: s.gateStep15 = v > 0.5; break;
+    case 204: s.gateStep16 = v > 0.5; break;
+    case 205: s.osc3Special = static_cast<int>(v); break;
     default: break;
   }
 }
@@ -774,6 +820,25 @@ inline double HostParamFrom(int i, const SynthParams& s, const FxParams& f)
     case 184: return s.osc2ModPitch * 100.0;
     case 185: return s.osc3ModPitch * 100.0;
     case 186: return s.modPitchWheel ? 1.0 : 0.0;
+    case 187: return s.gateOn ? 1.0 : 0.0;
+    case 188: return s.gateRate;
+    case 189: return s.gateStep1 ? 1.0 : 0.0;
+    case 190: return s.gateStep2 ? 1.0 : 0.0;
+    case 191: return s.gateStep3 ? 1.0 : 0.0;
+    case 192: return s.gateStep4 ? 1.0 : 0.0;
+    case 193: return s.gateStep5 ? 1.0 : 0.0;
+    case 194: return s.gateStep6 ? 1.0 : 0.0;
+    case 195: return s.gateStep7 ? 1.0 : 0.0;
+    case 196: return s.gateStep8 ? 1.0 : 0.0;
+    case 197: return s.gateStep9 ? 1.0 : 0.0;
+    case 198: return s.gateStep10 ? 1.0 : 0.0;
+    case 199: return s.gateStep11 ? 1.0 : 0.0;
+    case 200: return s.gateStep12 ? 1.0 : 0.0;
+    case 201: return s.gateStep13 ? 1.0 : 0.0;
+    case 202: return s.gateStep14 ? 1.0 : 0.0;
+    case 203: return s.gateStep15 ? 1.0 : 0.0;
+    case 204: return s.gateStep16 ? 1.0 : 0.0;
+    case 205: return static_cast<double>(s.osc3Special);
     default: return kHostParams[i].def;
   }
 }
