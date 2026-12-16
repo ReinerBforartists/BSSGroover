@@ -248,13 +248,15 @@ inline bool SynthParamsFromJson(const nlohmann::json& j, SynthParams& p)
   p.lfo2Smooth        = num("lfo2Smooth", p.lfo2Smooth);
   p.lfo1Phase         = num("lfo1Phase", p.lfo1Phase);
   p.lfo2Phase         = num("lfo2Phase", p.lfo2Phase);
-  p.lfo1DestA         = static_cast<int>(num("lfo1DestA", p.lfo1DestA));
+  // LFO targets: integer with a range check (0..kDestCount-1; A3 appended kDestAmpDecay/kDestFltDecay);
+  // out-of-range keeps the current value, like the octaves. Old values 0..13 keep their meaning.
+  if (j.contains("lfo1DestA") && j["lfo1DestA"].is_number_integer()) { int d = j["lfo1DestA"].get<int>(); if (d >= kDestOff && d < kDestCount) p.lfo1DestA = d; }
   p.lfo1AmtA          = num("lfo1AmtA", p.lfo1AmtA);
-  p.lfo1DestB         = static_cast<int>(num("lfo1DestB", p.lfo1DestB));
+  if (j.contains("lfo1DestB") && j["lfo1DestB"].is_number_integer()) { int d = j["lfo1DestB"].get<int>(); if (d >= kDestOff && d < kDestCount) p.lfo1DestB = d; }
   p.lfo1AmtB          = num("lfo1AmtB", p.lfo1AmtB);
-  p.lfo2DestA         = static_cast<int>(num("lfo2DestA", p.lfo2DestA));
+  if (j.contains("lfo2DestA") && j["lfo2DestA"].is_number_integer()) { int d = j["lfo2DestA"].get<int>(); if (d >= kDestOff && d < kDestCount) p.lfo2DestA = d; }
   p.lfo2AmtA          = num("lfo2AmtA", p.lfo2AmtA);
-  p.lfo2DestB         = static_cast<int>(num("lfo2DestB", p.lfo2DestB));
+  if (j.contains("lfo2DestB") && j["lfo2DestB"].is_number_integer()) { int d = j["lfo2DestB"].get<int>(); if (d >= kDestOff && d < kDestCount) p.lfo2DestB = d; }
   p.lfo2AmtB          = num("lfo2AmtB", p.lfo2AmtB);
   p.ringMix           = num("ringMix", p.ringMix);
   p.ringHz            = num("ringHz", p.ringHz);

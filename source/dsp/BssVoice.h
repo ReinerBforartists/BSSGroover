@@ -73,6 +73,14 @@ inline constexpr int kMoogGlideStartNote = 9;
 inline constexpr double kMoogGlideTailSec = 0.0073;
 inline constexpr double kOsc3LowHz = 3.4375;   // osc 3 in low mode at octave 0 (440 / 128 Hz)
 inline constexpr double kVcaK = 3.0;
+// --- A3: LFO -> decay time targets (kDestAmpDecay / kDestFltDecay). Model of the measured original
+// (tools/MMVA_ORIGINALVERHALTEN.md section 16.7): ln S = K_g * f * vca(L/10) * shape(wave) + W(wave) * vca(L/10),
+// S = time stretch of the decay stage (the fall runs with constant speed S; measured phase-independent, no wobble).
+// BSS mapping: amount 0..1 = level L/10 of the original knob; f = tempo-synced or free LFO frequency in Hz;
+// K_g group by cycle length (original rate index >= 5 = cycles <= 4 beats -> fast group, Pin 4 gate / phase reset).
+// The rate-0 waveform factor (x1.12) of the original is not mapped: no BSS setting identifies "rate 0" yet (part B).
+inline constexpr double kDecayKgSlow = 3.48;    // K_g [s] for cycles >= 8 beats and free-running LFOs
+inline constexpr double kDecayKgFast = 0.183;   // K_g [s] for cycles <= 4 beats (original rate index 5-9)
 // The curves are read from tables (built once at load): no exp or log per sample.
 struct EnvTable
 {
@@ -288,6 +296,7 @@ public:
     SetupDrift(p.drift, pause, sr);
 
     mLfoInc = p.lfoOn ? std::min(0.49, p.lfoRateHz / sr) : 0.0;
+    UpdateDecayScales();   // A3: decay time dilation of this note from the LFO targets - after the free LFO rate is in place
     // LFO phase keeps running across triggers so pads do not reset their drift.
 
     mOsc1Lvl = Clamp01(p.osc1Level);
@@ -842,6 +851,7 @@ private:
     if (!IsActive()) { RunIdle(nFrames); return; }
     ApplyPendingRetune();   // live pitch: the audio thread applies any pending retune (no race with UI writes)
     if (mVersion.load(std::memory_order_acquire) != mSeenVersion) TakeLive();
+    UpdateDecayScales();   // A3: once per block - covers tempo changes and parameter edits of a sounding note
     const bool stereo = mUni > 1;
     while (nFrames > 0 && mSamplesSinceTrigger < mTotalSamples)
     {
@@ -1266,6 +1276,56 @@ private:
     mHasDest = mHasDest || used;
   }
 
+  // --- A3: LFO -> decay time (kDestAmpDecay / kDestFltDecay), model of tools/MMVA_ORIGINALVERHALTEN.md section 16.7 ---
+  // Waveform terms per BSS LFO shape, mapped to the waves measured on the original:
+  // shapeF multiplies the frequency term K_g*f*v, w is the rate-independent waveform term (ln units per vca(1) = 1).
+  // Original: sine/triangle carry the frequency term only (triangle = max-slope ratio 4/(2*pi) of sine),
+  // saw up/saw down/square carry the waveform term only. BSS shapes: 0 sine, 1 triangle, 2 saw (rising), 3 square, 4 S&H.
+  // "Saw down" (+4.52) has no BSS shape; S&H was not measured on the original (it has noise waves instead) -> no effect.
+  static void DecayWaveTerms(int shape, double& shapeF, double& w)
+  {
+    switch (shape)
+    {
+      case 1: shapeF = 4.0 / (2.0 * kPi); w = 0.0; break;        // triangle
+      case 2: shapeF = 0.0; w = -4.52; break;                    // saw rising ("Saege auf"): the fall speeds up
+      case 3: shapeF = 0.0; w = 4.63; break;                     // square ("Rechteck"): the fall stalls
+      default: shapeF = shape == 0 ? 1.0 : 0.0; w = 0.0; break;  // sine; S&H and anything else: unmeasured -> no effect
+    }
+  }
+
+  // ln of the time dilation one slot contributes (section 16.7). f from the tempo-sync division or the free rate;
+  // v = vca(amount): the measured law is linear in vca(L/10) with L/10 = amount, so amount 1 = original knob 10.
+  double SlotDecayLnS(int s)
+  {
+    const int shape = s < 2 ? mLfo1Shape : mLfo2Shape;
+    const double beats = s < 2 ? mLfo1Beats : mLfo2Beats;
+    const double rateHz = (s < 2 ? mLfoInc : mLfo2Inc) * mSampleRate;   // the free-running LFO frequency
+    const double f = beats > 0.0 ? mLiveBpm.load(std::memory_order_relaxed) / (60.0 * beats) : rateHz;
+    double shapeF, w;
+    DecayWaveTerms(shape, shapeF, w);
+    // K_g group: original rate index >= 5 (cycles <= 4 beats, Pin 4 = gate -> phase reset at note start) -> fast group.
+    const double kg = (beats > 0.0 && beats <= 4.0) ? kDecayKgFast : kDecayKgSlow;
+    const double v = (std::exp(kVcaK * mSlotAmt[s]) - 1.0) / (std::exp(kVcaK) - 1.0);   // vca(amount), exact
+    return kg * f * v * shapeF + w * v;
+  }
+
+  // Recomputes the decay time dilations from the slots that target kDestAmpDecay / kDestFltDecay. S is constant over
+  // a fall (measured), so it is taken from the settings, not from the instantaneous LFO value; several slots on the
+  // same target add up in ln S. Called once per block (Render) and at every Trigger; while no slot uses a decay
+  // target both factors stay exactly 1.0 and every envelope keeps its former arithmetic (bit-identical).
+  void UpdateDecayScales()
+  {
+    mDecAct = false; mFDecAct = false;
+    double lnA = 0.0, lnF = 0.0;
+    for (int s = 0; s < 4; ++s)
+    {
+      if (mSlotDest[s] == kDestAmpDecay) { mDecAct = true; lnA += SlotDecayLnS(s); }
+      else if (mSlotDest[s] == kDestFltDecay) { mFDecAct = true; lnF += SlotDecayLnS(s); }
+    }
+    mDecS = mDecAct ? std::exp(lnA) : 1.0;
+    mFDecS = mFDecAct ? std::exp(lnF) : 1.0;
+  }
+
   static double LfoShape(int shape, double ph, double sh)
   {
     switch (shape)
@@ -1327,6 +1387,11 @@ public:
   int RampsNeededLast() const { return mRampNeeded; }
   int RampsAcceptedLast() const { return mRampAccepted; }
 
+  // Test support (A3): current time dilation of the amp / filter decay stage from the LFO targets
+  // kDestAmpDecay / kDestFltDecay (model, tools/MMVA_ORIGINALVERHALTEN.md section 16.7). 1.0 = inactive.
+  double AmpDecayScale() const { return mDecS; }
+  double FltDecayScale() const { return mFDecS; }
+
   // Effective cutoff in Hz at note sample n (test support).
   double CutoffAt(int n) const
   {
@@ -1364,7 +1429,9 @@ public:
         const double x = (double)n / (double)std::max(1, mAttN);
         return attStart + (mPeak - attStart) * (mAttExp == 1.0 ? x : std::pow(x, mAttExp));   // from silence unless taken over
       }
-      const double t = (mDecN > 0) ? ((double)(n - mAttN) / (double)mDecN) : 1.0;
+      // A3: the decay stage runs on a time axis stretched by mDecS (progress variable): t is the base-curve position,
+      // it advances with 1 / (mDecS * mDecN) per sample. mDecS == 1 keeps the arithmetic of before exactly.
+      const double t = (mDecN > 0) ? ((double)(n - mAttN) / ((double)mDecN * mDecS)) : 1.0;
       // Curved decay: level = sustain + (1 - sustain) * (1 - t)^1.25.
       const double r = t < 1.0 ? (1.0 - t) : 0.0;
       return mPeak * (mAmpSustain + (1.0 - mAmpSustain) * CurvePow(r));
@@ -1377,7 +1444,7 @@ public:
       return mPeak * VcaGain(from + (1.0 - from) * EnvRise(mAttExp == 1.0 ? x : std::pow(x, mAttExp)));
     }
     const double sus = VcaCv(mAmpSustain);           // the sustain setting stays the amplitude reached
-    const double span = mDecN * (1.0 - sus);          // measured: a segment lasts in proportion to the way it goes
+    const double span = mDecN * (1.0 - sus) * mDecS;   // measured: a segment lasts in proportion to the way it goes; A3: * mDecS stretches the decay stage
     const double t = (span > 0.0) ? (n - mAttN) / span : 1.0;
     return mPeak * VcaGain(sus + (1.0 - sus) * EnvFall(t));
   }
@@ -1504,9 +1571,10 @@ public:
       const double x = (double)n / (double)std::max(1, mFAttN);
       return mFStart + (1.0 - mFStart) * (mEnvMoog ? EnvRise(x) : x);
     }
-    const double t = (mFDecN > 0) ? ((double)(n - mFAttN) / (double)mFDecN) : 1.0;
+    // A3: as in the amp envelope, the decay stage runs on a time axis stretched by mFDecS (progress variable).
+    const double t = (mFDecN > 0) ? ((double)(n - mFAttN) / ((double)mFDecN * mFDecS)) : 1.0;
     const double r = t < 1.0 ? (1.0 - t) : 0.0;   // classic: curved decay, exponent 1.25 (CurvePow)
-    const double span = mFDecN * (1.0 - mFSustain);
+    const double span = mFDecN * (1.0 - mFSustain) * mFDecS;
     double v = mFSustain + (1.0 - mFSustain) * (mEnvMoog ? EnvFall(span > 0.0 ? (n - mFAttN) / span : 1.0) : CurvePow(r));
     return v < 0.0 ? 0.0 : (v > 1.0 ? 1.0 : v);
   }
@@ -2107,6 +2175,10 @@ private:
   static constexpr double kGateGapSec = 0.0, kGateHoldSec = 0.0394;   // measured on the original (tools/mmva_gate_probe.py): 50 % width min(S - 5.2 ms, S/2 + 33.9 ms); the edges of this voice's envelope take ~5.5 ms off the width, so the gate itself is that much longer
   bool   mLfoOn = true, mLfo2On = false;
   int    mLfo1Shape = 0, mLfo2Shape = 0, mLfo1FadeN = 0, mLfo2FadeN = 0, mFRelN = 0;
+  // A3: time dilation of the decay stages from the LFO targets kDestAmpDecay / kDestFltDecay (section 16.7 model).
+  // Recomputed once per block in Render() and at every Trigger(); 1.0 while no slot uses a decay target.
+  double mDecS = 1.0, mFDecS = 1.0;
+  bool   mDecAct = false, mFDecAct = false;
   double mLfo1Beats = 0.0, mLfo2Beats = 0.0, mLfo2Inc = 0.0, mLfo2Phase = 0.0, mLfo1Sh = 0.0, mLfo2Sh = 0.0;
   double mLfo1Pitch = 0.0, mLfo1Amp = 0.0, mLfo1Pwm = 0.0, mLfo2Cut = 0.0, mLfo2Pitch = 0.0, mLfo2Amp = 0.0, mLfo2Pwm = 0.0;
 
