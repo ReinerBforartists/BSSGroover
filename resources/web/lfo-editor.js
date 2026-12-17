@@ -17,11 +17,11 @@
   const SH_PREVIEW = [0.3, -0.6, 0.8, 0.1, -0.9, 0.55, -0.2, -0.45];
   const SYNC_BEATS = [0, 16, 8, 4, 2, 1, 0.5, 0.25];
 
-  const history = { 1: { undo: [], redo: [], seen: '' }, 2: { undo: [], redo: [], seen: '' } };
+  const history = { 1: { undo: [], redo: [], seen: '' }, 2: { undo: [], redo: [], seen: '' }, 3: { undo: [], redo: [], seen: '' } };
   let hover = null, drag = null, work = null;
   // Draw mode: the curve editor is a mode of the shape buttons instead of a second system. Outside it the canvas
   // shows the active shape as a preview and ignores pointer edits; the Draw button toggles it per LFO.
-  const drawOn = { 1: false, 2: false };
+  const drawOn = { 1: false, 2: false, 3: false };
   window.lfoDrawMode = (n) => !!drawOn[+n];
   window.lfoSetDrawMode = (n, v) => { drawOn[+n] = !!v; hover = null; draw(); };
 
@@ -101,10 +101,10 @@
     const ext = (+($('synL' + n + 'BeatsExt') || {}).value || 0) / 3;   // B2: raw value = beats x 3; > 0 wins over the Sync list
     const beats = ext > 0 ? ext : SYNC_BEATS[div];
     if (beats) { const bpm = +(($('bpm') || {}).value) || 120; return beats * 60 / bpm; }
-    return 100 / (+$(n === 1 ? 'synLfoRate' : 'synL2Rate').value || 1);
+    return 100 / (+$({ 1: 'synLfoRate', 2: 'synL2Rate', 3: 'synL3Rate' }[n]).value || 1);
   }
   function markShape() {
-    [1, 2].forEach((n) => {
+    [1, 2, 3].forEach((n) => {
       const sel = $('synL' + n + 'Shape'), edited = !!stored(n);
       Array.prototype.forEach.call(sel.options || [], (o, i) => {
         if (o.dataset.name === undefined) o.dataset.name = o.textContent;
@@ -113,9 +113,11 @@
       });
     });
   }
-  // The other LFO as a pale dashed reference (one cycle, in its own colour) while it is switched on.
+  // The other LFOs as pale dashed references (one cycle each, in the colour of their tab) while they are switched on.
+  const REF_RGB = { 1: '217,83,79', 2: '229,115,168', 3: '232,131,58' };
   function drawOther(g, r, m) {
-    if (!$('synL' + m + 'On').checked) return;
+    const onEl = $('synL' + m + 'On');
+    if (!onEl || !onEl.checked) return;
     g.beginPath();
     if (shape(m) === 4) SH_PREVIEW.forEach((v, i) => { g.lineTo(px(r, i / 8), py(r, v)); g.lineTo(px(r, (i + 1) / 8), py(r, v)); });
     else {
@@ -125,14 +127,14 @@
         g.lineTo(px(r, x), py(r, !drawn && shape(m) === 0 ? Math.sin(2 * Math.PI * x) : valueAt(pts, x)));
       }
     }
-    g.strokeStyle = m === 1 ? 'rgba(217,83,79,.55)' : 'rgba(229,115,168,.55)';
+    g.strokeStyle = 'rgba(' + (REF_RGB[m] || REF_RGB[1]) + ',.55)';
     g.lineWidth = 1.3; g.setLineDash([4, 4]); g.stroke(); g.setLineDash([]);
   }
   function draw() {
     const cv = $('engLfo');
     if (!cv || !cv.getContext || !$('synL1Curve')) return;
     // A preset or a loaded project replaced the curve: its undo history does not belong to it.
-    [1, 2].forEach((n) => { const h = history[n]; if (h.seen !== stored(n)) { h.undo.length = h.redo.length = 0; h.seen = stored(n); } });
+    [1, 2, 3].forEach((n) => { const h = history[n]; if (h.seen !== stored(n)) { h.undo.length = h.redo.length = 0; h.seen = stored(n); } });
     markShape();
     const r = cv.getBoundingClientRect();
     if (!r.width) return;
@@ -142,7 +144,7 @@
     const n = lfo(), gr = grid(), acc = getComputedStyle(card()).getPropertyValue('--acc').trim() || '#D9534F';
     for (let i = 0; i <= gr.x; i++) line(g, px(r, i / gr.x), PAD, px(r, i / gr.x), r.height - PAD, 0.13);
     for (let i = 0; i <= gr.y; i++) { const y = py(r, i / gr.y * 2 - 1); line(g, PAD, y, r.width - PAD, y, i * 2 === gr.y ? 0.38 : 0.13); }
-    drawOther(g, r, n === 1 ? 2 : 1);
+    [1, 2, 3].forEach((m) => { if (m !== n) drawOther(g, r, m); });
     if (isSH()) {
       g.strokeStyle = acc; g.globalAlpha = 0.5; g.lineWidth = 2; g.beginPath();
       SH_PREVIEW.forEach((v, i) => { g.lineTo(px(r, i / 8), py(r, v)); g.lineTo(px(r, (i + 1) / 8), py(r, v)); });
@@ -298,7 +300,7 @@
     if (!cv || !cv.addEventListener || !$('synL1Curve')) return;
     initEditing(cv);
     // Choosing a shape loads its start curve (undo brings the drawn one back).
-    [1, 2].forEach((n) => $('synL' + n + 'Shape').addEventListener('change', () => {
+    [1, 2, 3].forEach((n) => $('synL' + n + 'Shape').addEventListener('change', () => {
       if (['2', '3', '4'].includes($('synL' + n + 'Shape').value)) smoothHardShape(n);
       commit(n, '');
     }));

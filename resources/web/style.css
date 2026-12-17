@@ -1316,15 +1316,19 @@ input:disabled, select:disabled, textarea:disabled { opacity:1; color:#D4D4D4; }
 #engEnvAmp .ev-knobs, #engEnvFilt .ev-knobs { column-gap:6px; }
 .ev-lfo[data-lfo="1"] { --acc:#D9534F; --rgb:217,83,79; }
 .ev-lfo[data-lfo="2"] { --acc:#E573A8; --rgb:229,115,168; }
+.ev-lfo[data-lfo="3"] { --acc:#E8833A; --rgb:232,131,58; }
 .ev-lfotabs button[data-lfo="1"] { --rgb:217,83,79; }
 .ev-lfotabs button[data-lfo="2"] { --rgb:229,115,168; }
+.ev-lfotabs button[data-lfo="3"] { --rgb:232,131,58; }
 .ev-lfotabs button.off { opacity:.45; }
 .ev-lfotabs svg { width:22px; height:10px; }
 .ev-tabs svg path, .ev-waves svg path { fill:none; stroke:currentColor; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; }
 
 /* LFO */
 .ev-lfo > h3 .ev-lfosw { margin-left:auto; }
-.ev-lfo[data-lfo="1"] .ev-lfosw2, .ev-lfo[data-lfo="2"] .ev-lfosw1 { display:none; }
+.ev-lfo[data-lfo="1"] .ev-lfosw2, .ev-lfo[data-lfo="1"] .ev-lfosw3,
+.ev-lfo[data-lfo="2"] .ev-lfosw1, .ev-lfo[data-lfo="2"] .ev-lfosw3,
+.ev-lfo[data-lfo="3"] .ev-lfosw1, .ev-lfo[data-lfo="3"] .ev-lfosw2 { display:none; }
 .ev-lfobody { display:flex; flex-direction:column; flex:1; min-height:0; gap:4px; }
 .ev-lfo.off .ev-lfobody { opacity:.42; pointer-events:none; }
 .ctrl .lm-dest { width:48px; height:13px; padding:0; border:0; border-bottom:1px solid var(--border); border-radius:0; background:var(--panel); color:#D0D5DB; font-size:11px; line-height:12px; text-align:center; text-align-last:center; appearance:none; -webkit-appearance:none; cursor:pointer; }
