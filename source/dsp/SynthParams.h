@@ -24,7 +24,9 @@ namespace bss {
 // PW: shared pulse width target - added to the width deviation at the same point as the fixed LFO PWM depths, so it
 // moves every pulse and wavetable oscillator (own-PW oscillators included); amount 1.0 = +/-0.45 width like the
 // maximum of pwmDepth, clamped to 0.05..0.95 like before, zero is an exact no-op.
-// WtPos: appended last; the parameter path accepts it (JSON and host automation), but no target applies it yet.
+// WtPos: shared wavetable position target - added to the morph position of every oscillator reading a wavetable,
+// beside the PWM side effect that moves the position too; amount 1.0 = +/-1.0 of the position range (clamped to
+// 0..1 in the read), oscillators with another wave ignore it, zero is an exact no-op.
 enum LfoDest { kDestOff = 0, kDestReso, kDestF2Cut, kDestF2Reso, kDestDrive, kDestOsc1, kDestOsc2, kDestNoise, kDestOsc3, kDestPitch2, kDestRingMix, kDestRingHz, kDestPitch1, kDestPitch3, kDestAmpDecay, kDestFltDecay, kDestCutoff, kDestAmp, kDestVibrato, kDestPw, kDestWtPos, kDestCount };
 
 // A drawn LFO cycle, sampled from the editor's points (see SynthParamsJson.h). on = false: the LFO uses its built-in shape.

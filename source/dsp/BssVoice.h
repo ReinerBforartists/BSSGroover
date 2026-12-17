@@ -568,7 +568,8 @@ private:
     return std::tanh(k * x) / std::tanh(k);
   }
 
-  // Oscillator reads: wavetable oscillators morph with the PWM modulation (pw - centre width).
+  // Oscillator reads: wavetable oscillators morph with the PWM modulation (pw - centre width); the WtPos slot target
+  // adds its offset to the same read position, before the 0..1 clamp in Read. Oscillators with another wave ignore it.
   // Rectify (D2) shapes the raw oscillator output before the level multiplication; the saturation (D5)
   // is applied after the level at the mix sites below.
   // Step 2 (5.2): the table an oscillator reads is its own selection or, when it is "Shared", the shared one;
@@ -577,7 +578,7 @@ private:
 
   double Osc1Raw(double ph, double pw) const
   {
-    return mW1Wt ? WtBank::Get().Read(mWtSet1, mWtLvl1, mWt1Pos + (pw - (mOwnPw1 ? mPulseW1 : mPulseW)) * 2.0, ph)
+    return mW1Wt ? WtBank::Get().Read(mWtSet1, mWtLvl1, mWt1Pos + (pw - (mOwnPw1 ? mPulseW1 : mPulseW)) * 2.0 + kSlotWtPos * mMod[kDestWtPos], ph)
                            : OscRead(*mTab1, ph, mW1Pulse, pw, mFix1);
   }
   double Osc1(double ph, double pw) const
@@ -587,7 +588,7 @@ private:
   }
   double Osc2Raw(double ph, double pw) const
   {
-    return mW2Wt ? WtBank::Get().Read(mWtSet2, mWtLvl2, mWt2Pos + (pw - (mOwnPw2 ? mPulseW2 : mPulseW)) * 2.0, ph)
+    return mW2Wt ? WtBank::Get().Read(mWtSet2, mWtLvl2, mWt2Pos + (pw - (mOwnPw2 ? mPulseW2 : mPulseW)) * 2.0 + kSlotWtPos * mMod[kDestWtPos], ph)
                            : OscRead(*mTab2, ph, mW2Pulse, pw, mFix2);
   }
   double Osc2(double ph, double pw) const
@@ -598,7 +599,7 @@ private:
   double Osc3Raw(double ph, double pw) const
   {
     if (mNz3.on) return mNz3.now;   // noise waves: the value of this sample, shared by the audio path and the modulator
-    return mW3Wt ? WtBank::Get().Read(mWtSet3, mWtLvl3, mWt3Pos + (pw - (mOwnPw3 ? mPulseW3 : mPulseW)) * 2.0, ph) : OscRead(*mTabOsc3, ph, mW3Pulse, pw, mFix3);
+    return mW3Wt ? WtBank::Get().Read(mWtSet3, mWtLvl3, mWt3Pos + (pw - (mOwnPw3 ? mPulseW3 : mPulseW)) * 2.0 + kSlotWtPos * mMod[kDestWtPos], ph) : OscRead(*mTabOsc3, ph, mW3Pulse, pw, mFix3);
   }
   double Osc3(double ph, double pw) const
   {
@@ -1440,6 +1441,11 @@ public:
   // depths and the PW slot target, clamped to 0.05..0.95 like before. Own-PW oscillators run their own copy of the law.
   double PwShared() const { return mPwShared; }
 
+  // Wavetable position offset of the slot target this sample (test support): amount times the LFO value, added to the
+  // morph position of every oscillator reading a wavetable before the 0..1 clamp in Read, beside the PWM side effect.
+  // 0.0 when no slot selects WtPos.
+  double WtPosOffset() const { return kSlotWtPos * mMod[kDestWtPos]; }
+
   // Pure helpers, also used by the tests.
   static double Clamp01(double v) { return v < 0.0 ? 0.0 : (v > 1.0 ? 1.0 : v); }
   static int MsToSamples(double ms, double sr)
@@ -2130,6 +2136,7 @@ private:
   static constexpr double kSlotCutoffCents = 4800.0;              // slot target Cutoff: amount 1.0 = +/-4 octaves, like the filter 2 cutoff
   static constexpr double kSlotVibratoCents = 1200.0;             // slot target Vibrato: amount 1.0 = +/-1 octave of raw cents, no pitch x5 factor
   static constexpr double kSlotPwWidth = 0.45;                    // slot target PW: amount 1.0 = +/-0.45 width, like the maximum of the fixed PWM depth
+  static constexpr double kSlotWtPos = 1.0;                       // slot target WtPos: amount 1.0 = +/-1.0 of the morph position range, clamped to 0..1 in the read
   static constexpr double kControlSmooth8 = 0.036;                // per control step (8 samples), about 5 ms
   double mBend = 0.0, mBendTarget = 0.0, mWheel = 0.0, mWheelTarget = 0.0, mPress = 0.0, mPressTarget = 0.0, mVibPhase = 0.0;
   static constexpr double kSwapMs = 5.0, kEnvFixMs = 15.0;
