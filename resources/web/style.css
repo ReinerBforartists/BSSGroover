@@ -1313,7 +1313,10 @@ input:disabled, select:disabled, textarea:disabled { opacity:1; color:#D4D4D4; }
 .ev-tabs button.on { color:#fff; background:rgba(var(--rgb),.45); border-color:rgba(var(--rgb),.8); }
 .ev-env[data-env="amp"] { --acc:#9B59B6; --rgb:155,89,182; }
 .ev-env[data-env="filt"] { --acc:#26A69A; --rgb:38,166,154; }
-#engEnvAmp .ev-knobs, #engEnvFilt .ev-knobs { column-gap:6px; }
+.ev-env[data-env="env3"] { --acc:#42A5F5; --rgb:66,165,245; }
+#engEnvAmp .ev-knobs, #engEnvFilt .ev-knobs, #engEnv3 .ev-knobs { column-gap:6px; }
+/* "Invert" belongs to Env 3 alone - like the On switches of the LFO card it shows only with its own tab. */
+.ev-env:not([data-env="env3"]) .ev-env3sw { display:none; }
 .ev-lfo[data-lfo="1"] { --acc:#D9534F; --rgb:217,83,79; }
 .ev-lfo[data-lfo="2"] { --acc:#E573A8; --rgb:229,115,168; }
 .ev-lfo[data-lfo="3"] { --acc:#E8833A; --rgb:232,131,58; }

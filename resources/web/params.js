@@ -132,6 +132,12 @@ const SYNTH_FMT = {
   synL4Phase:  v => v + '\u00b0',
   synL4AmtA:   v => v + '%',
   synL4AmtB:   v => v + '%',
+  synE3Att:    _fmtMs,
+  synE3Dec:    _fmtMs,
+  synE3Sus:    v => v + '%',
+  synE3Rel:    v => (+v === 0 ? 'hold' : _fmtMs(v)),   // release 0 holds the level, like the filter envelope
+  synE3AmtA:   v => v + '%',
+  synE3AmtB:   v => v + '%',
   synRingMix:  v => (+v === 0 ? 'off' : v + '%'),
   synRingHz:   v => v + ' Hz',
   synRingFine: v => (v > 0 ? '+' : '') + v + ' ct',

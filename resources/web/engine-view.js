@@ -161,16 +161,21 @@
     }, () => commit(['synF2Hz', 'synF2Reso']));
   }
 
-  // ---- Envelopes: one graph. The active one has drag nodes, the other runs along dashed on the SAME time axis and with the same
-  // note end. Filter release 0 = "hold": the filter curve stays on its sustain level after the note end. ----
-  const ENV_IDS = { amp: { A: 'synAAtt', D: 'synADec', S: 'synASus', R: 'synRel' }, filt: { A: 'synFAtt', D: 'synFDec', S: 'synFSus', R: 'synFRel' } };
-  const ENV_RGB = { amp: '155,89,182', filt: '38,166,154' };
+  // ---- Envelopes: one graph. The active one has drag nodes, the others run along dashed on the SAME time axis and with the same
+  // note end. Filter and Env 3 release 0 = "hold": their curve stays on its sustain level after the note end. Env 3 is a free
+  // ADSR that modulates through its two slots, so it only counts as a reference while one of them is above zero. ----
+  const ENV_IDS = { amp: { A: 'synAAtt', D: 'synADec', S: 'synASus', R: 'synRel' }, filt: { A: 'synFAtt', D: 'synFDec', S: 'synFSus', R: 'synFRel' }, env3: { A: 'synE3Att', D: 'synE3Dec', S: 'synE3Sus', R: 'synE3Rel' } };
+  const ENV_RGB = { amp: '155,89,182', filt: '38,166,154', env3: '66,165,245' };
   let envDrag = null;                    // { node, gate, T }: the time axis is frozen while a node is dragged
   const curEnv = () => { const c = $('engEnvCard'); return (c && c.dataset && c.dataset.env) || 'amp'; };
   function envVals(k) { const i = ENV_IDS[k]; return { A: num(i.A), D: num(i.D), S: num(i.S) / 100, R: num(i.R) }; }
+  /** Env 3 does something only while one of its two amounts is above zero (it has no switch of its own). */
+  function env3Active() { return num('synE3AmtA') > 0 || num('synE3AmtB') > 0; }
   function envAxis() {
     if (envDrag) return envDrag;
-    const a = envVals('amp'), f = envVals('filt'), ad = Math.max(a.A + a.D, f.A + f.D), r = Math.max(a.R, f.R);
+    const a = envVals('amp'), f = envVals('filt');
+    let ad = Math.max(a.A + a.D, f.A + f.D), r = Math.max(a.R, f.R);
+    if (curEnv() === 'env3' || env3Active()) { const e = envVals('env3'); ad = Math.max(ad, e.A + e.D); r = Math.max(r, e.R); }
     const gate = ad + (ad + r) * 0.3;
     return { gate, T: Math.max(1, (gate + r) * 1.12) };
   }
@@ -179,7 +184,7 @@
   const vcaGain = (v) => (Math.exp(3 * v) - 1) / (Math.exp(3) - 1);
   const vcaCv = (g) => Math.log(1 + g * (Math.exp(3) - 1)) / 3;
   function envShape(k, ax) {
-    const v = envVals(k), hold = k === 'filt' && v.R === 0;
+    const v = envVals(k), hold = (k === 'filt' || k === 'env3') && v.R === 0;
     const end = hold ? [ax.T, v.S] : [ax.gate + v.R, 0];
     const amp = k === 'amp', e = amp ? Math.pow(4, num('synACurve') / 100) : 1;
     const moog = !!($('synEnvMoog') && $('synEnvMoog').checked);
@@ -193,16 +198,26 @@
     const decay = steps.map((x) => [v.A + span * x, out(sus + (1 - sus) * down(x))]);
     const fall = moog ? v.R * sus : v.R;
     const release = hold ? [] : steps.map((x) => [ax.gate + fall * x, out(sus * tail(x))]);
-    return { v, pts: [...rise, [v.A, 1], ...decay, [v.A + v.D, v.S], [ax.gate, v.S], ...release, end], nodes: [[v.A, 1], [v.A + v.D, v.S], hold ? [ax.gate, v.S] : end] };
+    const pts = [...rise, [v.A, 1], ...decay, [v.A + v.D, v.S], [ax.gate, v.S], ...release, end];
+    const nodes = [[v.A, 1], [v.A + v.D, v.S], hold ? [ax.gate, v.S] : end];
+    // "Invert" mirrors the whole curve of Env 3 (1 - v), the release included - the graph shows what comes out.
+    if (k === 'env3' && on('synE3Inv')) {
+      const mir = (p) => [p[0], 1 - p[1]];
+      return { v, pts: pts.map(mir), nodes: nodes.map(mir) };
+    }
+    return { v, pts, nodes };
   }
   const envX = (t, ax, w) => t / ax.T * (w - 16) + 8;
   const envY = (val, h) => h - 9 - val * (h - 18);
   function drawEnv() {
     const s = setup('engEnv'); if (!s) return;
     const { g, w, h, acc } = s;
-    const k = curEnv(), other = k === 'amp' ? 'filt' : 'amp', ax = envAxis();
+    const k = curEnv(), ax = envAxis();
     const path = (pts) => { g.beginPath(); pts.forEach(([t, v], i) => { if (i) g.lineTo(envX(t, ax, w), envY(v, h)); else g.moveTo(envX(t, ax, w), envY(v, h)); }); };
-    path(envShape(other, ax).pts); g.strokeStyle = 'rgba(' + ENV_RGB[other] + ',.55)'; g.lineWidth = 1.3; g.setLineDash([4, 4]); g.stroke(); g.setLineDash([]);
+    Object.keys(ENV_IDS).forEach((o) => {
+      if (o === k || (o === 'env3' && !env3Active())) return;
+      path(envShape(o, ax).pts); g.strokeStyle = 'rgba(' + ENV_RGB[o] + ',.55)'; g.lineWidth = 1.3; g.setLineDash([4, 4]); g.stroke(); g.setLineDash([]);
+    });
     const act = envShape(k, ax), last = act.pts[act.pts.length - 1];
     path(act.pts); g.strokeStyle = acc; g.lineWidth = 2.2; g.stroke();
     g.lineTo(envX(last[0], ax, w), envY(0, h)); g.lineTo(envX(0, ax, w), envY(0, h)); g.closePath(); g.fillStyle = fillGrad(g, h, acc, 0.45); g.fill();
@@ -220,8 +235,9 @@
       if (!envDrag) return;
       const k = curEnv(), ids = ENV_IDS[k], v = envVals(k);
       const t = Math.max(0, Math.min(1, (p.x - 8) / (p.w - 16))) * envDrag.T;
+      const inv = k === 'env3' && on('synE3Inv');   // the graph shows the mirrored curve, so the drag reads it back mirrored
       if (envDrag.node === 0) setSlider(ids.A, t);
-      else if (envDrag.node === 1) { setSlider(ids.D, t - v.A); setSlider(ids.S, Math.max(0, Math.min(1, (p.h - 9 - p.y) / (p.h - 18))) * 100); }
+      else if (envDrag.node === 1) { setSlider(ids.D, t - v.A); const lvl = Math.max(0, Math.min(1, (p.h - 9 - p.y) / (p.h - 18))); setSlider(ids.S, (inv ? 1 - lvl : lvl) * 100); }
       else setSlider(ids.R, Math.max(0, t - envDrag.gate));
     }, () => { const ids = ENV_IDS[curEnv()]; envDrag = null; commit([ids.A, ids.D, ids.S, ids.R]); });
   }
@@ -231,9 +247,8 @@
       const b = e.target.closest && e.target.closest('button[data-env]'); if (!b) return;
       card.dataset.env = b.dataset.env;
       [...tabs.children].forEach((x) => x.classList.toggle('on', x === b));
-      const amp = $('engEnvAmp'), filt = $('engEnvFilt');
-      if (amp) amp.hidden = b.dataset.env !== 'amp';
-      if (filt) filt.hidden = b.dataset.env !== 'filt';
+      const bodies = { amp: $('engEnvAmp'), filt: $('engEnvFilt'), env3: $('engEnv3') };
+      Object.keys(bodies).forEach((key) => { if (bodies[key]) bodies[key].hidden = key !== b.dataset.env; });
       schedule();
     });
   }
@@ -442,7 +457,7 @@
       if (box) box.classList.toggle('idle', idle);
       else if (el) el.classList.toggle('idle', idle);
     });
-    const dests = ['synL1DestA', 'synL1DestB', 'synL2DestA', 'synL2DestB', 'synL3DestA', 'synL3DestB', 'synL4DestA', 'synL4DestB'].map(num);
+    const dests = ['synL1DestA', 'synL1DestB', 'synL2DestA', 'synL2DestB', 'synL3DestA', 'synL3DestB', 'synL4DestA', 'synL4DestB', 'synE3DestA', 'synE3DestB'].map(num);
     dim(['synF2Hz', 'synF2Reso', 'synF2Follow', 'synF2Par'], num('synF2Mode') === 0);
     dim(['synRingHz', 'synRingFine', 'synRingFollow'], num('synRingMix') === 0 && !dests.includes(10));
     dim(['synPitchRange5'], !dests.some((d) => d === 9 || d === 12 || d === 13));   // C2: nothing to scale while no pitch target is selected
