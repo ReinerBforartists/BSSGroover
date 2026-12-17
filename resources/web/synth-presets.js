@@ -54,6 +54,8 @@ const SYNTH_BASE = {
   fxChorusRate: 60, fxChorusDepth: 30, fxDelaySync: 0, fxDelayPP: 0, fxDelayDamp: 30, fxRevPre: 0, fxRevWidth: 100,
   // Tape echo wow & flutter: depth in ms of the delay-time deviation, rate in Hz; depth 0 = off, old sounds keep this default.
   fxDelayWowDepth: 0, fxDelayWowRate: 50, fxDelayFlutterDepth: 0, fxDelayFlutterRate: 700,
+  // Tape echo saturation: soft tanh on every pass through the echo loop; 0 = off, old sounds keep this default.
+  fxDelaySat: 0,
   fxDistType: 0, fxPhMix: 0, fxPhRate: 30, fxPhDepth: 60, fxPhFb: 40, fxFlMix: 0, fxFlRate: 20, fxFlDepth: 20, fxFlFb: 50,
   fxDistOn: 1, fxChorusOn: 1, fxChorusMoog: 0, fxDelayMoog: 0, fxDelayDouble: 0, fxDelayTone: 20000, fxPhOn: 1, fxFlOn: 1, fxDelayOn: 1, fxRevOn: 1, fxLevel: 0
 };

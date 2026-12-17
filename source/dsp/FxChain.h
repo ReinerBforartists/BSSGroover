@@ -46,6 +46,8 @@ struct FxParams
   double delayWowRateHz = 0.5;       // 0.1..2 Hz
   double delayFlutterDepthMs = 0.0;  // 0..1 — smaller depth, faster band
   double delayFlutterRateHz = 7.0;   // 2..15 Hz
+  // --- Tape echo saturation: tanh stage on the delay-line read of both echo variants, one pass per loop round trip ---
+  double delaySaturate = 0.0;        // 0..1 — saturation of the repeats; 0 = off (exact identity)
   // --- On/off per effect: off bypasses with a short fade, the settings stay ---
   bool distOn = true;
   bool chorusOn = true;

@@ -237,8 +237,9 @@ inline constexpr HostParam kHostParams[] = {
   { "fxDelayWowRate", "Echo Wow Rate", HostKind::Knob, 10, 200, 1, 50, false },
   { "fxDelayFlutterDepth", "Echo Flutter Depth", HostKind::Knob, 0, 100, 1, 0, false },
   { "fxDelayFlutterRate", "Echo Flutter Rate", HostKind::Knob, 200, 1500, 1, 700, false },
+  { "fxDelaySat", "Echo Saturation", HostKind::Knob, 0, 100, 1, 0, false },
 };
-inline constexpr int kNumHostParams = 213;
+inline constexpr int kNumHostParams = 214;
 inline constexpr int kHostGate = 39;
 
 inline constexpr HostChoice kHostChoices[] = {
@@ -677,6 +678,7 @@ inline void ApplyHostParam(int i, double v, SynthParams& s, FxParams& f)
     case 210: f.delayWowRateHz = v / 100.0; break;
     case 211: f.delayFlutterDepthMs = v / 100.0; break;
     case 212: f.delayFlutterRateHz = v / 100.0; break;
+    case 213: f.delaySaturate = v / 100.0; break;
     default: break;
   }
 }
@@ -898,6 +900,7 @@ inline double HostParamFrom(int i, const SynthParams& s, const FxParams& f)
     case 210: return f.delayWowRateHz * 100.0;
     case 211: return f.delayFlutterDepthMs * 100.0;
     case 212: return f.delayFlutterRateHz * 100.0;
+    case 213: return f.delaySaturate * 100.0;
     default: return kHostParams[i].def;
   }
 }

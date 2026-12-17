@@ -52,6 +52,7 @@ inline bool FxParamsFromJson(const nlohmann::json& j, FxParams& p)
   p.delayWowRateHz     = num("delayWowRateHz", p.delayWowRateHz);
   p.delayFlutterDepthMs= num("delayFlutterDepthMs", p.delayFlutterDepthMs);
   p.delayFlutterRateHz = num("delayFlutterRateHz", p.delayFlutterRateHz);
+  p.delaySaturate      = num("delaySaturate", p.delaySaturate);
   auto flag = [&j](const char* key, bool fallback) -> bool {
     if (j.contains(key) && j[key].is_boolean()) return j[key].get<bool>();
     return fallback;

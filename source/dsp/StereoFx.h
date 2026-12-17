@@ -100,6 +100,22 @@ private:
   double mFlutA = 0.0, mFlutI = 7.0 / 44100.0, mPhF = 0.0;
 };
 
+// --- Tape saturation of the echo repeats: a normalized tanh on the delay-line read, so every pass through the
+// feedback loop colours the repeats again, like a band. y = tanh(k x)/tanh(k) with k = 1 + 2·amount; amount 0
+// takes the identity branch (exact identity).
+class TapeSat
+{
+public:
+  void SetAmount(double a)
+  {
+    mK = a > 0.0 ? (1.0 + 2.0 * Clamped01(a)) : 0.0;
+    mNorm = mK > 0.0 ? std::tanh(mK) : 1.0;
+  }
+  double Process(double x) const { return mK > 0.0 ? std::tanh(mK * x) / mNorm : x; }
+private:
+  double mK = 0.0, mNorm = 1.0;
+};
+
 // --- Ensemble chorus: 3 voices per channel, LFO phases spread over 360 degrees; the right channel runs half a
 // cycle ahead of the left. Wet only (dry is mixed by the chain).
 class EnsembleChorus
@@ -193,11 +209,13 @@ public:
   void Clear() { mL.Clear(); mR.Clear(); mLpL = mLpR = 0.0; }
   // Wow & flutter of the tape transport on the read position (both sides share one transport).
   void SetWobble(double wowMs, double wowHz, double flutMs, double flutHz) { mWob.SetWow(wowMs, wowHz); mWob.SetFlutter(flutMs, flutHz); }
+  // Tape saturation of the repeats on the read side (one stage for both sides); amount 0 = off (exact identity).
+  void SetSaturation(double a) { mSat.SetAmount(a); }
   void Process(double x, double& wetL, double& wetR)
   {
     double dl = mDl, dr = mDr;
     if (mWob.Active()) { const double w = mWob.Step(); dl += w; dr += w; }
-    const double l = mL.Read(dl), r = mR.Read(dr);
+    const double l = mSat.Process(mL.Read(dl)), r = mSat.Process(mR.Read(dr));   // playback through the saturation stage
     mL.Write(x + mFb * l); mR.Write(x + mFb * r);
     mLpL += mLpK * (l - mLpL); mLpR += mLpK * (r - mLpR);
     wetL = mLpL; wetR = mLpR;
@@ -208,6 +226,7 @@ private:
   double mSr = 44100.0, mDl = 24000.0, mDr = 48000.0, mFb = 0.0, mLpK = 1.0, mLpL = 0.0, mLpR = 0.0;
   FracLine mL, mR;
   TapeWobble mWob;
+  TapeSat mSat;
 };
 
 // --- Waveshaper with four characters; amount 0 bypasses. Type 0: soft clip tanh(kx)/tanh(k), k = 1..3.
@@ -343,6 +362,8 @@ public:
   void SetDamp(double d) { mDamp = Clamped01(d); }
   // Wow & flutter of the tape transport on the read position (both channels read the same position).
   void SetWobble(double wowMs, double wowHz, double flutMs, double flutHz) { mWob.SetWow(wowMs, wowHz); mWob.SetFlutter(flutMs, flutHz); }
+  // Tape saturation of the repeats on the read side; amount 0 = off (exact identity).
+  void SetSaturation(double a) { mSat.SetAmount(a); }
   void Clear() { mL.Clear(); mR.Clear(); mLpL = mLpR = 0.0; }
 
   // x = mono input; returns the wet-only stereo signal (normalised by 1 - feedback, so the
@@ -352,7 +373,7 @@ public:
     mCur += (mTarget - mCur) * 0.0008;   // tape-style glide when the time changes
     double d = mCur;
     if (mWob.Active()) d += mWob.Step();   // wow & flutter on the read position; depth 0 keeps the plain mCur (exact identity)
-    const double oL = mL.Read(d), oR = mR.Read(d);
+    const double oL = mSat.Process(mL.Read(d)), oR = mSat.Process(mR.Read(d));   // playback through the saturation stage
     const double a = 1.0 - mDamp * 0.85;   // one-pole lowpass in the feedback path
     mLpL += a * (oL - mLpL);
     mLpR += a * (oR - mLpR);
@@ -369,6 +390,7 @@ private:
   double mFb = 0.45, mPP = 0.0, mDamp = 0.3, mLpL = 0.0, mLpR = 0.0;
   FracLine mL, mR;
   TapeWobble mWob;
+  TapeSat mSat;
 };
 
 // --- Stereo hall: FreeVerb topology (8 parallel damped combs -> 4 series allpasses) per side + predelay.
@@ -622,6 +644,7 @@ private:
     mEcho.SetFeedback(mP.delayFeedback); mEcho.SetPingPong(mP.delayPingPong); mEcho.SetDamp(mP.delayDamp);
     mEcho.SetWobble(mP.delayWowDepthMs, mP.delayWowRateHz, mP.delayFlutterDepthMs, mP.delayFlutterRateHz);
     mMoogDelay.SetWobble(mP.delayWowDepthMs, mP.delayWowRateHz, mP.delayFlutterDepthMs, mP.delayFlutterRateHz);
+    mEcho.SetSaturation(mP.delaySaturate); mMoogDelay.SetSaturation(mP.delaySaturate);
     mDelayMix = Clamped01(mP.delayMix);
     mHall.SetSize(mP.revSize); mHall.SetDamping(mP.revDamp); mHall.SetWidth(mP.revWidth); mHall.SetPreDelayMs(mP.revPreDelayMs);
     mRevMix = Clamped01(mP.revMix);
