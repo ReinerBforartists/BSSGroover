@@ -19,6 +19,11 @@
 
   const history = { 1: { undo: [], redo: [], seen: '' }, 2: { undo: [], redo: [], seen: '' } };
   let hover = null, drag = null, work = null;
+  // Draw mode: the curve editor is a mode of the shape buttons instead of a second system. Outside it the canvas
+  // shows the active shape as a preview and ignores pointer edits; the Draw button toggles it per LFO.
+  const drawOn = { 1: false, 2: false };
+  window.lfoDrawMode = (n) => !!drawOn[+n];
+  window.lfoSetDrawMode = (n, v) => { drawOn[+n] = !!v; hover = null; draw(); };
 
   const card = () => $('engLfoCard');
   const lfo = () => { const c = card(); return +((c && c.dataset && c.dataset.lfo) || 1); };
@@ -175,11 +180,13 @@
     }
     const phase = +$('synL' + n + 'Phase').value / 360;
     if (phase > 0) line(g, px(r, phase), PAD, px(r, phase), r.height - PAD, 0.85);
-    for (let i = 0; i < pts.length - 1; i++) {
-      const a = pts[i], b = pts[i + 1]; if (!bendable(a, b)) continue;
-      const c = mid(a, b); ring(g, px(r, c[0]), py(r, c[1]), 3, '#ABB3BF', hover && hover.type === 'bend' && hover.i === i);
+    if (drawOn[n]) {   // edit handles only while the curve is in its draw mode
+      for (let i = 0; i < pts.length - 1; i++) {
+        const a = pts[i], b = pts[i + 1]; if (!bendable(a, b)) continue;
+        const c = mid(a, b); ring(g, px(r, c[0]), py(r, c[1]), 3, '#ABB3BF', hover && hover.type === 'bend' && hover.i === i);
+      }
+      pts.forEach((p, i) => ring(g, px(r, p[0]), py(r, p[1]), 4.5, acc, hover && hover.type === 'point' && hover.i === i));
     }
-    pts.forEach((p, i) => ring(g, px(r, p[0]), py(r, p[1]), 4.5, acc, hover && hover.type === 'point' && hover.i === i));
   }
 
   // ---- editing ----
@@ -226,7 +233,7 @@
       if (text !== null) commit(n, text); else draw();
     };
     cv.addEventListener('pointerdown', (e) => {
-      if (e.button !== 0 || isSH()) return;
+      if (e.button !== 0 || isSH() || !drawOn[lfo()]) return;
       const p = pos(e, cv), target = e.shiftKey ? { type: 'paint' } : hit(p.r, p.mx, p.my);
       if (!target) return;
       e.preventDefault();
@@ -238,6 +245,7 @@
     cv.addEventListener('pointermove', (e) => {
       if (isSH()) return;
       const p = pos(e, cv);
+      if (!drag && !drawOn[lfo()]) { hover = null; cv.style.cursor = 'default'; return; }
       if (!drag) {
         hover = hit(p.r, p.mx, p.my);
         cv.style.cursor = e.shiftKey ? 'crosshair' : hover ? (hover.type === 'bend' ? 'ns-resize' : 'grab') : 'default';
@@ -265,12 +273,12 @@
     };
     cv.addEventListener('contextmenu', (e) => {
       e.preventDefault();
-      if (isSH()) return;
+      if (isSH() || !drawOn[lfo()]) return;
       const p = pos(e, cv), h = hit(p.r, p.mx, p.my);
       if (h && h.type === 'point') remove(h.i);
     });
     cv.addEventListener('dblclick', (e) => {
-      if (isSH() || e.shiftKey) return;
+      if (isSH() || e.shiftKey || !drawOn[lfo()]) return;
       const p = pos(e, cv), h = hit(p.r, p.mx, p.my), pts = copy(points(lfo()));
       if (h && h.type === 'point') { remove(h.i); return; }
       if (h) pts[h.i][2] = 0.5;

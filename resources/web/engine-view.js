@@ -245,6 +245,65 @@
   };
   const LFO_ICON = ['M1 7 Q9 -6 17 7 T33 7', 'M1 12 L9 2 L17 12 L25 2 L33 12', 'M1 12 L10 2 L10 12 L19 2 L19 12 L28 2 L28 12 L33 6', 'M1 2 H10 V12 H20 V2 H30 V12 H33', 'M1 9 H7 V4 H13 V11 H19 V6 H25 V10 H31 V3 H33'];
   const curLfo = () => { const c = $('engLfoCard'); return +((c && c.dataset && c.dataset.lfo) || 1); };
+
+  // ---- LFO rate unit: one control per LFO for Free/Sync and all divisions. The Sync/BeatsExt selects stay hidden
+  // data stores; the unit shows the effective state — the extended division wins while it is on, like the engine —
+  // and an edit writes the mechanism that carries it. Loading never goes through here: it only reads.
+  const RATE_LIST_LABEL = { 1: '4 bars', 2: '2 bars', 3: '1 bar', 4: '1/2', 5: '1/4', 6: '1/8', 7: '1/16' };
+  const RATE_EXT_LABEL = { 20: '20/3 beats', 96: '32 beats', 192: '64 beats', 384: '128 beats' };
+  const SYNC_BEATS_UI = [0, 16, 8, 4, 2, 1, 0.5, 0.25];   // cycle length of the Sync-list divisions, in beats
+  /** Effective state of one LFO from the stores (read-only): free, or a list/extended division — the extended wins. */
+  function lfoRateState(n) {
+    const ext = num(LFO[n].beats), div = num(LFO[n].sync);
+    if (ext > 0) return { mode: 'sync', kind: 'ext', raw: ext };
+    if (div > 0 && SYNC_BEATS_UI[div]) return { mode: 'sync', kind: 'list', div: div };
+    return { mode: 'free' };
+  }
+  /** Cycle length in beats of the effective state (0 = free). */
+  function lfoRateBeats(n) { const s = lfoRateState(n); return s.mode === 'free' ? 0 : (s.kind === 'ext' ? s.raw / 3 : SYNC_BEATS_UI[s.div]); }
+  /** Value line of the rate unit in Sync mode: the division name, or the cycle length when the stores hold a value
+   *  the list does not carry (a host value outside the option lists). */
+  function lfoRateText(n) {
+    const s = lfoRateState(n);
+    if (s.mode === 'free') return '';
+    if (s.kind === 'ext') return RATE_EXT_LABEL[s.raw] || String(Math.round(lfoRateBeats(n) * 100) / 100) + ' beats';
+    return RATE_LIST_LABEL[s.div] || '';
+  }
+  /** An edit of the rate unit: 'free' resets both divisions, 'sync' enters Sync (1/4 when coming from Free), a division
+   *  value writes the mechanism that carries it — a list division clears the extended one and vice versa, so exactly
+   *  one mechanism is on afterwards. */
+  function lfoRateApply(n, v) {
+    const ids = LFO[n], syncEl = $(ids.sync), extEl = $(ids.beats);
+    if (!syncEl || !extEl) return;
+    let ws = null, we = null;
+    if (v === 'free') { ws = 0; we = 0; }
+    else if (v === 'sync') { if (lfoRateState(n).mode !== 'free') return; ws = 5; we = 0; }
+    else if (RATE_LIST_LABEL[+v]) { ws = +v; we = 0; }
+    else if (RATE_EXT_LABEL[+v] !== undefined) { ws = 0; we = +v; }
+    else return;
+    const set = (el, v2) => { if (+el.value === v2) return; el.value = String(v2); el.dispatchEvent(new Event('change')); };
+    if (ws !== null) set(syncEl, ws);
+    if (we !== null) set(extEl, we);
+    lfoRateSync(n);
+  }
+  /** Display of one rate unit from the stores (read-only on them): mode buttons, division select, value line. */
+  function lfoRateSync(n) {
+    const slider = $(LFO[n].rate); if (!slider || !slider.closest) return;
+    const ctrl = slider.closest('.ctrl'); if (!ctrl || !ctrl.querySelectorAll) return;
+    const s = lfoRateState(n), sync = s.mode === 'sync';
+    ctrl.classList.toggle('sync', sync);
+    Array.prototype.forEach.call(ctrl.querySelectorAll('.lm-fsb'), (b) => { b.classList.toggle('on', (+b.dataset.fs === 1) === sync); });
+    const divSel = ctrl.querySelector('.lm-div');
+    if (divSel && divSel.value !== undefined) { const v = sync ? String(s.kind === 'ext' ? s.raw : s.div) : ''; if (divSel.value !== v) divSel.value = v; }
+    const valSpan = ctrl.querySelector('.val');
+    if (valSpan) {
+      // In Sync the value line is a readout of the division; in Free it stays the Hz formatting of the knob.
+      if (sync) { const t = lfoRateText(n); if (valSpan.textContent !== t) valSpan.textContent = t; }
+      else if (typeof _updateSynthVal === 'function') _updateSynthVal(LFO[n].rate);
+      if (valSpan.style) valSpan.style.pointerEvents = sync ? 'none' : '';
+    }
+  }
+
   // Everything of the LFO card that depends on values (presets and state restore set them without events).
   function syncLfoUi() {
     const card = $('engLfoCard'); if (!card || !card.querySelectorAll) return;
@@ -257,13 +316,44 @@
       b.classList.toggle('off', !on(LFO[k].on));
       const p = b.querySelector('path'); if (p) p.setAttribute('d', LFO_ICON[num(LFO[k].shape)] || LFO_ICON[0]);
     });
-    [1, 2].forEach((k) => ['Trig', 'Shape', 'Sync', 'BeatsExt'].forEach((part) => { const e = $('synL' + k + part); if (e) e.hidden = k !== n; }));
-    [1, 2].forEach((k) => { const r = $(LFO[k].rate), box = r && r.closest && r.closest('.ctrl'); if (box) box.classList.toggle('locked', num(LFO[k].sync) !== 0 || num(LFO[k].beats) > 0); });
+    [1, 2].forEach((k) => { const e = $('synL' + k + 'Trig'); if (e) e.hidden = k !== n; });   // the shape/sync/division stores stay hidden data stores
+    Array.prototype.forEach.call(card.querySelectorAll('.lm-shapebtn'), (b) => {
+      const d = b.dataset.shape;
+      if (d === 'draw') {
+        b.classList.toggle('on', !!(window.lfoDrawMode && window.lfoDrawMode(n)));
+        const cv = $('synL' + n + 'Curve');
+        b.classList.toggle('drawn', !!(cv && cv.value && cv.value !== '[]'));
+      } else b.classList.toggle('on', num(LFO[n].shape) === +d);
+    });
+    lfoRateSync(1); lfoRateSync(2);
   }
   function initLfoUi() {
     const card = $('engLfoCard'), tabs = $('engLfoTabs');
     if (!card || !tabs || !tabs.addEventListener) return;
     tabs.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('button[data-lfo]'); if (!b) return; card.dataset.lfo = b.dataset.lfo; schedule(); });
+    // Shape buttons and the Draw mode act on the shown LFO; the hidden shape selects stay the data store.
+    Array.prototype.forEach.call(card.querySelectorAll('.lm-shapebtn'), (b) => {
+      if (!b.addEventListener) return;
+      b.addEventListener('click', () => {
+        const n = curLfo(), d = b.dataset.shape;
+        if (d === 'draw') { if (window.lfoSetDrawMode) window.lfoSetDrawMode(n, !(window.lfoDrawMode && window.lfoDrawMode(n))); }
+        else { const sel = $('synL' + n + 'Shape'); if (sel) { sel.value = String(+d); sel.dispatchEvent(new Event('change')); } }
+        schedule();
+      });
+    });
+    // Rate units: the mode buttons and the division select write the stores; while Sync carries the rate the wheel
+    // stays out of the hidden knob.
+    [1, 2].forEach((n) => {
+      const slider = $(LFO[n].rate), ctrl = slider && slider.closest && slider.closest('.ctrl');
+      if (!ctrl || !ctrl.addEventListener) return;
+      ctrl.addEventListener('wheel', (e) => { if (lfoRateState(n).mode === 'sync') { e.preventDefault(); e.stopPropagation(); } }, { capture: true });
+      Array.prototype.forEach.call(ctrl.querySelectorAll('.lm-fsb'), (b) => {
+        if (!b.addEventListener) return;
+        b.addEventListener('click', () => lfoRateApply(n, +b.dataset.fs === 1 ? 'sync' : 'free'));
+      });
+      const divSel = ctrl.querySelector('.lm-div');
+      if (divSel && divSel.addEventListener) divSel.addEventListener('change', () => lfoRateApply(n, +divSel.value));
+    });
   }
 
   // Wavetable controls (table select, morph knobs) are dimmed while no oscillator plays a wavetable - osc 3 counts too (D3.3).
@@ -312,9 +402,7 @@
     dim(['synRingHz', 'synRingFine', 'synRingFollow'], num('synRingMix') === 0 && !dests.includes(10));
     dim(['synPitchRange5'], !dests.some((d) => d === 9 || d === 12 || d === 13));   // C2: nothing to scale while no pitch target is selected
     dim(['synUniDetune', 'synUniSpread', 'synOsc1Uni', 'synOsc2Uni', 'synOsc3Uni'], num('synUniVoices') < 2);
-    // a synced LFO or echo takes its time from the tempo
-    dim(['synLfoRate'], num('synL1Sync') !== 0 || num('synL1BeatsExt') > 0);   // B2: the extended division syncs like the Sync list
-    dim(['synL2Rate'], num('synL2Sync') !== 0 || num('synL2BeatsExt') > 0);
+    // a synced echo takes its time from the tempo; the LFO rate unit shows its own mode instead of dimming
     const waves = [num('synOsc1'), num('synOsc2'), num('synOsc3Wave')];
     dim(['synL1Pwm', 'synL2Pwm'], !waves.includes(4) && !waves.includes(5));
     dim(['synClipGain', 'synClipHigh', 'synClipLow'], !on('synClipDist'));
@@ -408,4 +496,5 @@
     schedule();
   };
   window.engineViewRedraw = schedule;
+  window.lfoRate = { state: lfoRateState, beats: lfoRateBeats, text: lfoRateText, apply: lfoRateApply, sync: lfoRateSync };
 })();
