@@ -1334,7 +1334,6 @@ input:disabled, select:disabled, textarea:disabled { opacity:1; color:#D4D4D4; }
 .lm-head { display:flex; gap:4px; height:20px; flex:none; }
 .lm-head .ev-tabs button { padding:0 7px; gap:4px; }
 .lm-head .ev-sel { height:20px; }
-.lm-head .lm-trig { width:76px; margin-left:auto; }
 .lm-head .lm-shape { width:78px; }
 .lm-head [hidden], .lm-tools [hidden] { display:none !important; }
 .lm-ed { position:relative; flex:1; min-height:0; background:var(--well); border-radius:5px; overflow:hidden; }
@@ -1345,6 +1344,30 @@ input:disabled, select:disabled, textarea:disabled { opacity:1; color:#D4D4D4; }
 .ev-lfoset { flex:none; display:flex; flex-direction:column; gap:8px; }
 .ev-lfoset[hidden] { display:none; }
 .ev-knobs.ev-lforow { flex-wrap:nowrap; gap:8px 6px; }
+
+/* LFO card "more" area: Trig, Delay, Rise, Smooth, Phase, Slot B and Pitch ×5 collapse into one section. While it is
+   collapsed a compact line shows their values, so nothing acts unnoticed; the open state is UI only, not a parameter. */
+.lm-more { display:flex; flex-direction:column; gap:6px; flex:none; }
+/* Open, the fine controls cost more height than the card has to spare: the body scrolls inside the card and the curve
+   editor keeps a minimum height, so opening never squeezes it away. The head stays pinned so the button remains reachable. */
+#engLfoCard.lm-open .ev-lfobody { overflow-y:auto; overflow-x:hidden; }
+#engLfoCard.lm-open .lm-ed { min-height:96px; }
+.lm-morehead { display:flex; align-items:center; gap:6px; height:20px; flex:none; position:sticky; top:0; z-index:2; background:var(--panel); }
+.lm-morebtn { width:20px; height:18px; padding:0; display:flex; align-items:center; justify-content:center; background:none; border:1px solid var(--border); border-radius:3px; cursor:pointer; color:#D1D4DA; flex:none; }
+.lm-morebtn svg { width:7px; height:7px; transition:transform .12s; }
+.lm-morebtn svg path { fill:none; stroke:currentColor; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; }
+.lm-more.open .lm-morebtn { color:#fff; background:rgba(var(--rgb),.45); border-color:rgba(var(--rgb),.8); }
+.lm-more.open .lm-morebtn svg { transform:rotate(90deg); }
+.lm-morestrip { display:flex; align-items:center; gap:7px; flex:1; min-width:0; overflow:hidden; white-space:nowrap; font-size:10px; }
+.lm-more.open .lm-morestrip { display:none; }
+.lm-mv i { font-style:normal; text-transform:uppercase; letter-spacing:.05em; color:#7A8290; margin-right:3px; }
+.lm-mv b { font-weight:500; color:#D0D5DB; font-variant-numeric:tabular-nums; }
+.lm-mx5.on b { color:var(--green); }
+.lm-mv.idle { opacity:.4; }
+.lm-mset .ev-lforow { flex-wrap:wrap; gap:8px 4px; }
+.lm-mset .lm-trigbox { width:64px; }
+.lm-mset .lm-trigbox select.ev-sel { width:100%; height:20px; font-size:11px; padding:0 2px; }
+.lm-mglobal { display:flex; align-items:center; height:20px; flex:none; }
 
 /* LFO rate unit: one control for Free/Sync and all divisions. The Sync/BeatsExt selects behind it stay hidden data
    stores; the unit shows the effective state (the extended division wins while it is on) and writes the mechanism

@@ -304,6 +304,43 @@
     }
   }
 
+  // ---- LFO card "more" area: Trig, Delay, Rise, Smooth, Phase, Slot B and Pitch ×5 collapse into one section. While
+  // it is closed a compact line mirrors their values of the shown LFO, so nothing acts unnoticed; the open state lives
+  // only in the .open class of the section and is not a parameter.
+  const LM_TRIG_TEXT = { 0: 'Free', 1: 'Retrig', 2: 'Env' };
+  function lmFmtMs(v) { v = +v || 0; return v === 0 ? 'off' : (v >= 1000 ? String(+(v / 1000).toFixed(3)) + ' s' : v + ' ms'); }
+  function lmMoreSync(card, n) {
+    const more = card.querySelector ? card.querySelector('.lm-more') : null;
+    if (!more || !more.classList || !more.querySelectorAll) return;
+    const open = more.classList.contains('open');
+    card.classList.toggle('lm-open', open);
+    const body = more.querySelector('.lm-morebody');
+    if (body && body.hidden !== !open) body.hidden = !open;
+    const put = (v, text, cls) => {
+      const mv = more.querySelector('.lm-mv[data-v="' + v + '"]');
+      if (!mv || !mv.classList) return null;
+      const b = mv.querySelector('b');
+      if (b && b.textContent !== text) b.textContent = text;
+      if (cls) mv.classList.toggle(cls, !!cls);
+      return mv;
+    };
+    const trig = $('synL' + n + 'Trig');
+    put('trig', LM_TRIG_TEXT[trig ? +trig.value : 0] || 'Free');
+    put('delay', lmFmtMs(($('synL' + n + 'Delay') || {}).value));
+    put('rise', lmFmtMs(($('synL' + n + 'Fade') || {}).value));
+    put('smooth', ((+$('synL' + n + 'Smooth').value) || 0) + '%');
+    put('phase', ((+$('synL' + n + 'Phase').value) || 0) + '\u00b0');
+    const dest = $('synL' + n + 'DestB'), amt = $('synL' + n + 'AmtB');
+    const dTxt = dest && dest.selectedOptions && dest.selectedOptions.length ? dest.selectedOptions[0].textContent : '';
+    put('slotb', dest && +dest.value !== 0 ? (dTxt ? dTxt + ' ' : '') + ((+((amt || {}).value)) || 0) + '%' : '—');
+    const x5 = $('synPitchRange5');
+    const mvx = put('x5', x5 && x5.checked ? 'on' : 'off', 'on');
+    if (mvx) {
+      const box = x5 && x5.closest ? x5.closest('.ev-switch') : null;
+      mvx.classList.toggle('idle', !!(box && box.classList && box.classList.contains('idle')));
+    }
+  }
+
   // Everything of the LFO card that depends on values (presets and state restore set them without events).
   function syncLfoUi() {
     const card = $('engLfoCard'); if (!card || !card.querySelectorAll) return;
@@ -316,7 +353,6 @@
       b.classList.toggle('off', !on(LFO[k].on));
       const p = b.querySelector('path'); if (p) p.setAttribute('d', LFO_ICON[num(LFO[k].shape)] || LFO_ICON[0]);
     });
-    [1, 2].forEach((k) => { const e = $('synL' + k + 'Trig'); if (e) e.hidden = k !== n; });   // the shape/sync/division stores stay hidden data stores
     Array.prototype.forEach.call(card.querySelectorAll('.lm-shapebtn'), (b) => {
       const d = b.dataset.shape;
       if (d === 'draw') {
@@ -326,6 +362,7 @@
       } else b.classList.toggle('on', num(LFO[n].shape) === +d);
     });
     lfoRateSync(1); lfoRateSync(2);
+    lmMoreSync(card, n);
   }
   function initLfoUi() {
     const card = $('engLfoCard'), tabs = $('engLfoTabs');
@@ -354,6 +391,10 @@
       const divSel = ctrl.querySelector('.lm-div');
       if (divSel && divSel.addEventListener) divSel.addEventListener('change', () => lfoRateApply(n, +divSel.value));
     });
+    // "More" section: the button opens and closes it; while it is closed the strip line shows the values.
+    const more = card.querySelector ? card.querySelector('.lm-more') : null;
+    const mbtn = more && more.querySelector ? more.querySelector('.lm-morebtn') : null;
+    if (mbtn && mbtn.addEventListener) mbtn.addEventListener('click', () => { more.classList.toggle('open'); schedule(); });
   }
 
   // Wavetable controls (table select, morph knobs) are dimmed while no oscillator plays a wavetable - osc 3 counts too (D3.3).
