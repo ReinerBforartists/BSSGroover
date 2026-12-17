@@ -852,6 +852,7 @@ private:
     SetSlot(2, p.lfo2DestA, p.lfo2AmtA); SetSlot(3, p.lfo2DestB, p.lfo2AmtB);
     for (double& m : mMod) m = 0.0;
     mPitch1Mul = mPitch2Mul = mPitch3Mul = 1.0;
+    mAmpSlotMul = 1.0;
     // --- LFO editor ---
     SetupLfoMod(mMod1, p.lfo1Trig, p.lfo1DelayMs, p.lfo1Smooth, p.lfo1Phase, p.lfo1Curve, sr, keepFilter, mLfoPhase, mLfo1Sh);
     SetupLfoMod(mMod2, p.lfo2Trig, p.lfo2DelayMs, p.lfo2Smooth, p.lfo2Phase, p.lfo2Curve, sr, keepFilter, mLfo2Phase, mLfo2Sh);
@@ -882,12 +883,14 @@ private:
           l2 = StepLfo(mMod2, mLfo2Shape, mLfo2FadeN, inc2, mLfo2Phase, mLfo2Sh);
         }
       }
-      // pitch factor (1.0 when no pitch modulation), tremolo factor (1.0 when none)
+      // pitch factor (1.0 when no pitch modulation), tremolo factor (1.0 when none). The Vibrato slot target adds raw
+      // cents in the same exponent as the fixed depths - one global pitch for every oscillator, never scaled by the
+      // pitch x5 switch that only scales the per-oscillator Pitch 1/2/3 targets.
       double pf = 1.0;
-      if (mLfo1Pitch != 0.0 || mLfo2Pitch != 0.0) pf = std::exp2((mLfo1Pitch * lfoVal + mLfo2Pitch * l2) / 1200.0);
+      if (mLfo1Pitch != 0.0 || mLfo2Pitch != 0.0 || mMod[kDestVibrato] != 0.0) pf = std::exp2((mLfo1Pitch * lfoVal + mLfo2Pitch * l2 + kSlotVibratoCents * mMod[kDestVibrato]) / 1200.0);
       if (mBend != 0.0 || mBendTarget != 0.0 || mWheel > 0.0 || mWheelTarget > 0.0) pf *= ControllerPitch();
       mPitchFactor = pf;
-      const double ampMul = 1.0 - mLfo1Amp * (0.5 + 0.5 * lfoVal) - mLfo2Amp * (0.5 + 0.5 * l2);
+      mAmpFactor = (1.0 - mLfo1Amp * (0.5 + 0.5 * lfoVal) - mLfo2Amp * (0.5 + 0.5 * l2)) * mAmpSlotMul;
 
       // --- Effective cutoff: base (LIVE) * key/velocity * env boost * LFO drift. Control rate: recomputed every 8th sample
       // (5.5 kHz) — envelopes and LFOs are far slower, and the exp2 + envelope evaluation was a top cost per voice and sample. ---
@@ -905,6 +908,12 @@ private:
           mPitch1Mul = mMod[kDestPitch1] != 0.0 ? std::exp2(mPitchModScale * mMod[kDestPitch1]) : 1.0;
           mPitch2Mul = mMod[kDestPitch2] != 0.0 ? std::exp2(mPitchModScale * mMod[kDestPitch2]) : 1.0;
           mPitch3Mul = mMod[kDestPitch3] != 0.0 ? std::exp2(mPitchModScale * mMod[kDestPitch3]) : 1.0;
+          // Slot target Amp: unipolar tremolo factor like the fixed amp depth - it only ever attenuates. The slot loop
+          // summed amount * lfo value into mMod[kDestAmp]; half of the summed amounts completes the law
+          // 1 - d*(0.5 + 0.5*v) per slot: amount 1.0 = silence at the LFO peak, no slot on Amp = exact 1.0.
+          double ampD = 0.0;
+          for (int s = 0; s < 4; ++s) if (mSlotDest[s] == kDestAmp) ampD += mSlotAmt[s];
+          mAmpSlotMul = 1.0 - 0.5 * (ampD + mMod[kDestAmp]);
         }
         double fenv = FEnvAt(mSamplesSinceTrigger);
         if (mEnvFixLeft > 0) fenv += mFEnvFix * mEnvFixLeft / mEnvFixLen;
@@ -1202,7 +1211,7 @@ private:
       // --- Amp envelope ---
       double a = mGateOn ? GateAmp() : AmpAt(mSamplesSinceTrigger);
       if (mEnvFixLeft > 0) a += mAmpFix * (double)mEnvFixLeft-- / mEnvFixLen;
-      a *= ampMul;
+      a *= mAmpFactor;
       if (mSwapLeft > 0) a *= StepSwap();
       if (mChokeLeft > 0) a *= (double)--mChokeLeft / (double)mChokeLen;
       double oL = yL * a, oR = yR * a;
@@ -1416,6 +1425,14 @@ public:
 
   // Control-rate main filter cutoff in Hz (test support): base, key/velocity, envelope, fixed LFO depths and slot targets included.
   double CtlCutoff() const { return mCtlCutoff; }
+
+  // Tremolo factor applied to the envelope this sample (test support): fixed LFO depths times the unipolar slot target
+  // Amp factor; 1.0 when no tremolo is active.
+  double AmpFactor() const { return mAmpFactor; }
+
+  // Pitch factor applied to every oscillator this sample (test support): the fixed LFO pitch depths and the Vibrato
+  // slot target in one exp2; 1.0 when no pitch modulation is active. Cents = 1200 * log2(factor).
+  double PitchFactor() const { return mPitchFactor; }
 
   // Pure helpers, also used by the tests.
   static double Clamp01(double v) { return v < 0.0 ? 0.0 : (v > 1.0 ? 1.0 : v); }
@@ -1815,7 +1832,7 @@ private:
     mPitchModScale = p.pitchModRange5 ? 5.0 : 1.0;   // C2: live path (ApplyLive), same as SetupP2
     SetSlot(0, p.lfo1DestA, p.lfo1AmtA); SetSlot(1, p.lfo1DestB, p.lfo1AmtB);
     SetSlot(2, p.lfo2DestA, p.lfo2AmtA); SetSlot(3, p.lfo2DestB, p.lfo2AmtB);
-    if (!mHasDest) { for (double& m : mMod) m = 0.0; mPitch1Mul = mPitch2Mul = mPitch3Mul = 1.0; }
+    if (!mHasDest) { for (double& m : mMod) m = 0.0; mPitch1Mul = mPitch2Mul = mPitch3Mul = 1.0; mAmpSlotMul = 1.0; }
   }
 
   // Increments at the fixed pitch (middle C, global transpose included, times the ratio of the oscillator): for an
@@ -2087,7 +2104,7 @@ private:
   bool mEnvMoog = false, mCutLimit = false;
   double mSign1 = 1.0, mSign2 = 1.0, mSign3 = 1.0;   // waveform polarity per oscillator
   double mClipRef = 0.208;
-  double mCtlCutoff = 950.0, mPitchFactor = 1.0;
+  double mCtlCutoff = 950.0, mPitchFactor = 1.0, mAmpFactor = 1.0;
   double mClipGain = 1.0, mClipHigh = 0.0, mClipLow = 0.0, mClipX1L = 0.0, mClipX1R = 0.0;   // mixer clipper
   double mTrimAmt = 1.0, mTrimAmtCache = -1.0;   // D5/OQ7: scale of that trim; both are the cache key
   MoogLadder mFilter{48000.0};   // real transistor-ladder VCF (Microtracker, Unlicense)
@@ -2105,6 +2122,7 @@ private:
   static constexpr double kVibratoHz = 5.5, kVibratoSemi = 0.5;   // modulation wheel fully up: +/-50 cents
   static constexpr double kPressureOctaves = 2.0;                 // full pressure: filter two octaves up
   static constexpr double kSlotCutoffCents = 4800.0;              // slot target Cutoff: amount 1.0 = +/-4 octaves, like the filter 2 cutoff
+  static constexpr double kSlotVibratoCents = 1200.0;             // slot target Vibrato: amount 1.0 = +/-1 octave of raw cents, no pitch x5 factor
   static constexpr double kControlSmooth8 = 0.036;                // per control step (8 samples), about 5 ms
   double mBend = 0.0, mBendTarget = 0.0, mWheel = 0.0, mWheelTarget = 0.0, mPress = 0.0, mPressTarget = 0.0, mVibPhase = 0.0;
   static constexpr double kSwapMs = 5.0, kEnvFixMs = 15.0;
@@ -2185,7 +2203,7 @@ private:
   bool   mRingFollow = true;
   bool   mHasDest = false;
   int    mSlotDest[4] = {};
-  double mSlotAmt[4] = {}, mMod[kDestCount] = {}, mPitch1Mul = 1.0, mPitch2Mul = 1.0, mPitch3Mul = 1.0;
+  double mSlotAmt[4] = {}, mMod[kDestCount] = {}, mAmpSlotMul = 1.0, mPitch1Mul = 1.0, mPitch2Mul = 1.0, mPitch3Mul = 1.0;
   double mPitchModScale = 1.0;        // C2: factor for the three pitch targets - 5.0 while pitchModRange5 is on, else 1.0 (former behaviour)
   std::atomic<double> mLiveBpm{120.0};
   // Gate steps (see SynthParams): clock position in beats, pattern, rate, and the state of the gate envelope

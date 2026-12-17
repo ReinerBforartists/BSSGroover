@@ -17,7 +17,11 @@ namespace bss {
 // the fall runs with constant speed S (measured: phase-independent, no periodic wobble).
 // Cutoff: the slot value adds cents to the main filter cutoff at control rate, at the same point as the fixed LFO
 // depth; amount 1.0 = +/-4 octaves (like the filter 2 cutoff target), zero is an exact no-op.
-// Amp / Vibrato / PW / WtPos: appended last; the parameter path accepts them (JSON and host automation),
+// Amp: unipolar tremolo factor like the fixed amp depth - it only ever attenuates; amount 1.0 = silence at the LFO
+// peak, zero is an exact no-op.
+// Vibrato: global pitch target - raw cents added in the exponent of the fixed LFO pitch depths, moving every
+// oscillator together; amount 1.0 = +/-1 octave, never scaled by the pitch x5 switch, zero is an exact no-op.
+// PW / WtPos: appended last; the parameter path accepts them (JSON and host automation),
 // but no target applies them yet - nothing reads their modulation values.
 enum LfoDest { kDestOff = 0, kDestReso, kDestF2Cut, kDestF2Reso, kDestDrive, kDestOsc1, kDestOsc2, kDestNoise, kDestOsc3, kDestPitch2, kDestRingMix, kDestRingHz, kDestPitch1, kDestPitch3, kDestAmpDecay, kDestFltDecay, kDestCutoff, kDestAmp, kDestVibrato, kDestPw, kDestWtPos, kDestCount };
 
