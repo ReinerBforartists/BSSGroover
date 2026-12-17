@@ -13,6 +13,8 @@ const SYNTH_KNOBS = ['synGateOn','synGate1','synGate2','synGate3','synGate4','sy
   'synL1DestA','synL1AmtA','synL1DestB','synL1AmtB','synL2DestA','synL2AmtA','synL2DestB','synL2AmtB','synPitchRange5',   // C2: range of the pitch targets
   'synL3On','synL3Rate','synL3Shape','synL3Sync','synL3BeatsExt','synL3Trig','synL3Delay','synL3Fade','synL3Smooth','synL3Phase','synL3Curve',
   'synL3DestA','synL3AmtA','synL3DestB','synL3AmtB',   // LFO 3: a third slot source next to LFO 1/2, no fixed depths
+  'synL4On','synL4Rate','synL4Shape','synL4Sync','synL4BeatsExt','synL4Trig','synL4Delay','synL4Fade','synL4Smooth','synL4Phase','synL4Curve',
+  'synL4DestA','synL4AmtA','synL4DestB','synL4AmtB',   // LFO 4: a fourth slot source with its own state, no fixed depths
   'synRingMix','synRingHz','synRingFine','synRingFollow',
   'synOsc3Fine','synOsc3Wt',   // osc 3 fine tuning and wavetable morph (visible row since D3.2)
   'synOsc3Detune',             // osc 3 detune in cents, like the detune of osc 2 (D3.3)
@@ -122,6 +124,13 @@ const SYNTH_FMT = {
   synL3Phase:  v => v + '\u00b0',
   synL3AmtA:   v => v + '%',
   synL3AmtB:   v => v + '%',
+  synL4Rate:   v => (+v / 100).toFixed(2) + ' Hz',
+  synL4Fade:   v => (+v === 0 ? 'off' : _fmtMs(v)),
+  synL4Delay:  v => (+v === 0 ? 'off' : _fmtMs(v)),
+  synL4Smooth: v => v + '%',
+  synL4Phase:  v => v + '\u00b0',
+  synL4AmtA:   v => v + '%',
+  synL4AmtB:   v => v + '%',
   synRingMix:  v => (+v === 0 ? 'off' : v + '%'),
   synRingHz:   v => v + ' Hz',
   synRingFine: v => (v > 0 ? '+' : '') + v + ' ct',
@@ -349,6 +358,21 @@ function synthPayloadFromUI() {
     lfo3AmtA: g('synL3AmtA') / 100,
     lfo3DestB: sel('synL3DestB'),
     lfo3AmtB: g('synL3AmtB') / 100,
+    lfo4On: document.getElementById('synL4On').checked,
+    lfo4RateHz: g('synL4Rate') / 100,
+    lfo4Shape: sel('synL4Shape'),
+    lfo4SyncDiv: sel('synL4Sync'),
+    lfo4BeatsExt: g('synL4BeatsExt') / 3,   // like lfo1BeatsExt
+    lfo4FadeInMs: g('synL4Fade'),
+    lfo4Trig: sel('synL4Trig'),
+    lfo4DelayMs: g('synL4Delay'),
+    lfo4Smooth: g('synL4Smooth') / 100,
+    lfo4Phase: g('synL4Phase') / 360,
+    lfo4Curve: _lfoCurve('synL4Curve'),
+    lfo4DestA: sel('synL4DestA'),
+    lfo4AmtA: g('synL4AmtA') / 100,
+    lfo4DestB: sel('synL4DestB'),
+    lfo4AmtB: g('synL4AmtB') / 100,
     pitchModRange5: document.getElementById('synPitchRange5').checked   // C2: on = amount of the pitch targets is ±5 octaves at 1.0 (off: ±1 octave as before)
   };
 }
@@ -393,7 +417,7 @@ const _hostEdited = {};    // id -> time of the last change made here
 
 function hostParamIds() {
   return SYNTH_KNOBS.concat(FX_KNOBS, ['synOsc1', 'synOsc2', 'synOsc1On', 'synOsc2On', 'synOsc3On', 'synOsc3Wave', 'synOsc3LowMode', 'synOsc3ModTrack', 'synGateRate', 'synOsc3Special'])
-    .filter((id) => id !== 'synL1Curve' && id !== 'synL2Curve' && id !== 'synL3Curve');   // the drawn LFO shapes are no single value
+    .filter((id) => id !== 'synL1Curve' && id !== 'synL2Curve' && id !== 'synL3Curve' && id !== 'synL4Curve');   // the drawn LFO shapes are no single value
 }
 function _hostValue(el) { return el.type === 'checkbox' ? (el.checked ? 1 : 0) : +el.value; }
 

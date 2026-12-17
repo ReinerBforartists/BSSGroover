@@ -50,6 +50,9 @@ const SYNTH_BASE = {
   // LFO 3: a third slot source next to LFO 1/2 - off by default; the raw rate value is Hz x 100, like the one of LFO 2.
   synL3On: 0, synL3Rate: 20, synL3Shape: 0, synL3Sync: 0, synL3BeatsExt: 0, synL3Trig: 0, synL3Delay: 0, synL3Fade: 0,
   synL3Smooth: 0, synL3Phase: 0, synL3Curve: '', synL3DestA: 0, synL3AmtA: 0, synL3DestB: 0, synL3AmtB: 0,
+  // LFO 4: a fourth slot source with its own state - off by default; the raw rate value is Hz x 100, like the one of LFO 2.
+  synL4On: 0, synL4Rate: 20, synL4Shape: 0, synL4Sync: 0, synL4BeatsExt: 0, synL4Trig: 0, synL4Delay: 0, synL4Fade: 0,
+  synL4Smooth: 0, synL4Phase: 0, synL4Curve: '', synL4DestA: 0, synL4AmtA: 0, synL4DestB: 0, synL4AmtB: 0,
   // C2 (ARBEITSAUFTRAG Teil C): range of the pitch targets - off = amount 1.0 is +-1 octave (old behaviour),
   // on = a fixed factor 5, amount 1.0 is +-5 octaves (the original's depth at knob 10). Old sounds carry no key.
   synPitchRange5: 0,

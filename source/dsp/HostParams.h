@@ -252,8 +252,22 @@ inline constexpr HostParam kHostParams[] = {
   { "synL3AmtA", "LFO 3 Amount A", HostKind::Knob, 0, 100, 0.01, 0, false },
   { "synL3DestB", "LFO 3 Target B", HostKind::Choice, 0, 20, 1, 0, false },
   { "synL3AmtB", "LFO 3 Amount B", HostKind::Knob, 0, 100, 0.01, 0, false },
+  { "synL4On", "LFO 4 On", HostKind::Switch, 0, 1, 1, 0, false },
+  { "synL4Rate", "LFO 4 Rate", HostKind::Knob, 1, 3000, 1, 20, true },
+  { "synL4Shape", "LFO 4 Shape", HostKind::Choice, 0, 4, 1, 0, false },
+  { "synL4Trig", "LFO 4 Trigger", HostKind::Choice, 0, 2, 1, 0, false },
+  { "synL4Sync", "LFO 4 Sync", HostKind::Choice, 0, 7, 1, 0, false },
+  { "synL4BeatsExt", "LFO 4 Beats", HostKind::Choice, 0, 384, 1, 0, false },
+  { "synL4Delay", "LFO 4 Delay", HostKind::Knob, 0, 5000, 1, 0, true },
+  { "synL4Fade", "LFO 4 Rise", HostKind::Knob, 0, 5000, 1, 0, true },
+  { "synL4Smooth", "LFO 4 Smooth", HostKind::Knob, 0, 100, 1, 0, false },
+  { "synL4Phase", "LFO 4 Phase", HostKind::Knob, 0, 360, 1, 0, false },
+  { "synL4DestA", "LFO 4 Target A", HostKind::Choice, 0, 20, 1, 0, false },
+  { "synL4AmtA", "LFO 4 Amount A", HostKind::Knob, 0, 100, 0.01, 0, false },
+  { "synL4DestB", "LFO 4 Target B", HostKind::Choice, 0, 20, 1, 0, false },
+  { "synL4AmtB", "LFO 4 Amount B", HostKind::Knob, 0, 100, 0.01, 0, false },
 };
-inline constexpr int kNumHostParams = 228;
+inline constexpr int kNumHostParams = 242;
 inline constexpr int kHostGate = 39;
 
 inline constexpr HostChoice kHostChoices[] = {
@@ -534,6 +548,69 @@ inline constexpr HostChoice kHostChoices[] = {
   { 226, 18, "Vibrato" },
   { 226, 19, "PW" },
   { 226, 20, "WtPos" },
+  { 230, 0, "Sine" },
+  { 230, 1, "Triangle" },
+  { 230, 2, "Saw" },
+  { 230, 3, "Square" },
+  { 230, 4, "S & H" },
+  { 231, 0, "Free" },
+  { 231, 1, "Retrig" },
+  { 231, 2, "Envelope" },
+  { 232, 0, "Free" },
+  { 232, 1, "4 bars" },
+  { 232, 2, "2 bars" },
+  { 232, 3, "1 bar" },
+  { 232, 4, "1/2" },
+  { 232, 5, "1/4" },
+  { 232, 6, "1/8" },
+  { 232, 7, "1/16" },
+  { 233, 0, "Off" },
+  { 233, 20, "20/3 beats" },
+  { 233, 96, "32 beats" },
+  { 233, 192, "64 beats" },
+  { 233, 384, "128 beats" },
+  { 238, 0, "-" },
+  { 238, 1, "Reso" },
+  { 238, 2, "F2 Cut" },
+  { 238, 3, "F2 Res" },
+  { 238, 4, "Drive" },
+  { 238, 5, "Osc 1" },
+  { 238, 6, "Osc 2" },
+  { 238, 7, "Noise" },
+  { 238, 8, "Osc 3" },
+  { 238, 9, "Pitch 2" },
+  { 238, 10, "Ring Mix" },
+  { 238, 11, "Ring Hz" },
+  { 238, 12, "Pitch 1" },
+  { 238, 13, "Pitch 3" },
+  { 238, 14, "Amp Decay" },
+  { 238, 15, "Flt Decay" },
+  { 238, 16, "Cutoff" },
+  { 238, 17, "Amp" },
+  { 238, 18, "Vibrato" },
+  { 238, 19, "PW" },
+  { 238, 20, "WtPos" },
+  { 240, 0, "-" },
+  { 240, 1, "Reso" },
+  { 240, 2, "F2 Cut" },
+  { 240, 3, "F2 Res" },
+  { 240, 4, "Drive" },
+  { 240, 5, "Osc 1" },
+  { 240, 6, "Osc 2" },
+  { 240, 7, "Noise" },
+  { 240, 8, "Osc 3" },
+  { 240, 9, "Pitch 2" },
+  { 240, 10, "Ring Mix" },
+  { 240, 11, "Ring Hz" },
+  { 240, 12, "Pitch 1" },
+  { 240, 13, "Pitch 3" },
+  { 240, 14, "Amp Decay" },
+  { 240, 15, "Flt Decay" },
+  { 240, 16, "Cutoff" },
+  { 240, 17, "Amp" },
+  { 240, 18, "Vibrato" },
+  { 240, 19, "PW" },
+  { 240, 20, "WtPos" },
 };
 
 inline bool IsFxHostParam(int i) { return kHostParams[i].id[0] == 'f'; }
@@ -770,6 +847,20 @@ inline void ApplyHostParam(int i, double v, SynthParams& s, FxParams& f)
     case 225: s.lfo3AmtA = v / 100.0; break;
     case 226: s.lfo3DestB = static_cast<int>(v); break;
     case 227: s.lfo3AmtB = v / 100.0; break;
+    case 228: s.lfo4On = v > 0.5; break;
+    case 229: s.lfo4RateHz = v / 100.0; break;
+    case 230: s.lfo4Shape = static_cast<int>(v); break;
+    case 231: s.lfo4Trig = static_cast<int>(v); break;
+    case 232: s.lfo4SyncDiv = static_cast<int>(v); break;
+    case 233: s.lfo4BeatsExt = v / 3.0; break;
+    case 234: s.lfo4DelayMs = v; break;
+    case 235: s.lfo4FadeInMs = v; break;
+    case 236: s.lfo4Smooth = v / 100.0; break;
+    case 237: s.lfo4Phase = v / 360.0; break;
+    case 238: s.lfo4DestA = static_cast<int>(v); break;
+    case 239: s.lfo4AmtA = v / 100.0; break;
+    case 240: s.lfo4DestB = static_cast<int>(v); break;
+    case 241: s.lfo4AmtB = v / 100.0; break;
     default: break;
   }
 }
@@ -1006,6 +1097,20 @@ inline double HostParamFrom(int i, const SynthParams& s, const FxParams& f)
     case 225: return s.lfo3AmtA * 100.0;
     case 226: return static_cast<double>(s.lfo3DestB);
     case 227: return s.lfo3AmtB * 100.0;
+    case 228: return s.lfo4On ? 1.0 : 0.0;
+    case 229: return s.lfo4RateHz * 100.0;
+    case 230: return static_cast<double>(s.lfo4Shape);
+    case 231: return static_cast<double>(s.lfo4Trig);
+    case 232: return static_cast<double>(s.lfo4SyncDiv);
+    case 233: return s.lfo4BeatsExt * 3.0;
+    case 234: return s.lfo4DelayMs;
+    case 235: return s.lfo4FadeInMs;
+    case 236: return s.lfo4Smooth * 100.0;
+    case 237: return s.lfo4Phase * 360.0;
+    case 238: return static_cast<double>(s.lfo4DestA);
+    case 239: return s.lfo4AmtA * 100.0;
+    case 240: return static_cast<double>(s.lfo4DestB);
+    case 241: return s.lfo4AmtB * 100.0;
     default: return kHostParams[i].def;
   }
 }

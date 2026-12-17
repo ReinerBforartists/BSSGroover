@@ -242,7 +242,8 @@
   const LFO = {
     1: { on: 'synL1On', shape: 'synL1Shape', sync: 'synL1Sync', beats: 'synL1BeatsExt', rate: 'synLfoRate' },
     2: { on: 'synL2On', shape: 'synL2Shape', sync: 'synL2Sync', beats: 'synL2BeatsExt', rate: 'synL2Rate' },
-    3: { on: 'synL3On', shape: 'synL3Shape', sync: 'synL3Sync', beats: 'synL3BeatsExt', rate: 'synL3Rate' }
+    3: { on: 'synL3On', shape: 'synL3Shape', sync: 'synL3Sync', beats: 'synL3BeatsExt', rate: 'synL3Rate' },
+    4: { on: 'synL4On', shape: 'synL4Shape', sync: 'synL4Sync', beats: 'synL4BeatsExt', rate: 'synL4Rate' }
   };
   const LFO_ICON = ['M1 7 Q9 -6 17 7 T33 7', 'M1 12 L9 2 L17 12 L25 2 L33 12', 'M1 12 L10 2 L10 12 L19 2 L19 12 L28 2 L28 12 L33 6', 'M1 2 H10 V12 H20 V2 H30 V12 H33', 'M1 9 H7 V4 H13 V11 H19 V6 H25 V10 H31 V3 H33'];
   const curLfo = () => { const c = $('engLfoCard'); return +((c && c.dataset && c.dataset.lfo) || 1); };
@@ -334,8 +335,8 @@
     const dest = $('synL' + n + 'DestB'), amt = $('synL' + n + 'AmtB');
     const dTxt = dest && dest.selectedOptions && dest.selectedOptions.length ? dest.selectedOptions[0].textContent : '';
     const mvb = put('slotb', dest && +dest.value !== 0 ? (dTxt ? dTxt + ' ' : '') + ((+((amt || {}).value)) || 0) + '%' : '—');
-    // LFO 3 carries Slot B in its main row (it has no depth bar), so the strip does not mirror it.
-    if (mvb && mvb.style) mvb.style.display = n === 3 ? 'none' : '';
+    // LFO 3 and LFO 4 carry Slot B in their main row (they have no depth bar), so the strip does not mirror it.
+    if (mvb && mvb.style) mvb.style.display = (n === 3 || n === 4) ? 'none' : '';
     const x5 = $('synPitchRange5');
     const mvx = put('x5', x5 && x5.checked ? 'on' : 'off', 'on');
     if (mvx) {
@@ -364,7 +365,7 @@
         b.classList.toggle('drawn', !!(cv && cv.value && cv.value !== '[]'));
       } else b.classList.toggle('on', num(LFO[n].shape) === +d);
     });
-    lfoRateSync(1); lfoRateSync(2); lfoRateSync(3);
+    lfoRateSync(1); lfoRateSync(2); lfoRateSync(3); lfoRateSync(4);
     lmMoreSync(card, n);
   }
   function initLfoUi() {
@@ -383,7 +384,7 @@
     });
     // Rate units: the mode buttons and the division select write the stores; while Sync carries the rate the wheel
     // stays out of the hidden knob.
-    [1, 2, 3].forEach((n) => {
+    [1, 2, 3, 4].forEach((n) => {
       const slider = $(LFO[n].rate), ctrl = slider && slider.closest && slider.closest('.ctrl');
       if (!ctrl || !ctrl.addEventListener) return;
       ctrl.addEventListener('wheel', (e) => { if (lfoRateState(n).mode === 'sync') { e.preventDefault(); e.stopPropagation(); } }, { capture: true });
@@ -441,7 +442,7 @@
       if (box) box.classList.toggle('idle', idle);
       else if (el) el.classList.toggle('idle', idle);
     });
-    const dests = ['synL1DestA', 'synL1DestB', 'synL2DestA', 'synL2DestB', 'synL3DestA', 'synL3DestB'].map(num);
+    const dests = ['synL1DestA', 'synL1DestB', 'synL2DestA', 'synL2DestB', 'synL3DestA', 'synL3DestB', 'synL4DestA', 'synL4DestB'].map(num);
     dim(['synF2Hz', 'synF2Reso', 'synF2Follow', 'synF2Par'], num('synF2Mode') === 0);
     dim(['synRingHz', 'synRingFine', 'synRingFollow'], num('synRingMix') === 0 && !dests.includes(10));
     dim(['synPitchRange5'], !dests.some((d) => d === 9 || d === 12 || d === 13));   // C2: nothing to scale while no pitch target is selected

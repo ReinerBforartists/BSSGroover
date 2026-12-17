@@ -174,6 +174,7 @@ public:
     if (mLfo1Beats > 0.0 && mMod1.trig == kLfoFree) mLfoPhase = std::fmod(beat / mLfo1Beats, 1.0);
     if (mLfo2Beats > 0.0 && mMod2.trig == kLfoFree) mLfo2Phase = std::fmod(beat / mLfo2Beats, 1.0);
     if (mLfo3Beats > 0.0 && mMod3.trig == kLfoFree) mLfo3Phase = std::fmod(beat / mLfo3Beats, 1.0);
+    if (mLfo4Beats > 0.0 && mMod4.trig == kLfoFree) mLfo4Phase = std::fmod(beat / mLfo4Beats, 1.0);
   }
 
   // Replaces the voice parameters (UI thread). A sounding note takes them over in Process() (ApplyLive); cutoff,
@@ -498,8 +499,8 @@ public:
     return osc == 0 ? mOsc1Phase : mOsc2Phase;
   }
 
-  // LFO phase 0..1 (test harness). lfo: 1, 2 or 3.
-  double LfoPhase(int lfo) const { return lfo == 2 ? mLfo2Phase : (lfo == 3 ? mLfo3Phase : mLfoPhase); }
+  // LFO phase 0..1 (test harness). lfo: 1, 2, 3 or 4.
+  double LfoPhase(int lfo) const { return lfo == 2 ? mLfo2Phase : (lfo == 3 ? mLfo3Phase : (lfo == 4 ? mLfo4Phase : mLfoPhase)); }
 
   // Adds this voice's next nFrames samples into out[] (mono). Non-const: oscillator phases,
   // the ladder states, the LFO phase and the note position all advance per rendered sample.
@@ -738,6 +739,7 @@ private:
       AdvanceLfo(mLfoPhase, mLfo1Sh, mLfoOn && mMod1.trig == kLfoFree, mLfo1Beats, mLfoInc, n);
       AdvanceLfo(mLfo2Phase, mLfo2Sh, mLfo2On && mMod2.trig == kLfoFree, mLfo2Beats, mLfo2Inc, n);
       AdvanceLfo(mLfo3Phase, mLfo3Sh, mLfo3On && mMod3.trig == kLfoFree, mLfo3Beats, mLfo3Inc, n);
+      AdvanceLfo(mLfo4Phase, mLfo4Sh, mLfo4On && mMod4.trig == kLfoFree, mLfo4Beats, mLfo4Inc, n);
     }
     // the Moog glide stands still while nothing sounds and goes on from there with the next key; it runs on for
     // kMoogGlideTailSec after the last sample (measured on the original, independent of the release time)
@@ -848,6 +850,11 @@ private:
     mLfo3Shape = p.lfo3Shape < 0 ? 0 : (p.lfo3Shape > 4 ? 4 : p.lfo3Shape);
     mLfo3Beats = LfoBeatsOf(p.lfo3SyncDiv, p.lfo3BeatsExt);   // the extended division wins when it is on
     mLfo3FadeN = MsToSamples(p.lfo3FadeInMs, sr);
+    mLfo4On = p.lfo4On;
+    mLfo4Inc = std::min(0.49, std::max(0.0, p.lfo4RateHz) / sr);
+    mLfo4Shape = p.lfo4Shape < 0 ? 0 : (p.lfo4Shape > 4 ? 4 : p.lfo4Shape);
+    mLfo4Beats = LfoBeatsOf(p.lfo4SyncDiv, p.lfo4BeatsExt);   // the extended division wins when it is on
+    mLfo4FadeN = MsToSamples(p.lfo4FadeInMs, sr);
     mFRelN = p.fEnvReleaseMs > 0.0 ? MsToSamples(p.fEnvReleaseMs, sr) : 0;
     // --- Ring modulator ---
     mRingMix = Clamp01(p.ringMix);
@@ -859,6 +866,7 @@ private:
     SetSlot(0, p.lfo1DestA, p.lfo1AmtA); SetSlot(1, p.lfo1DestB, p.lfo1AmtB);
     SetSlot(2, p.lfo2DestA, p.lfo2AmtA); SetSlot(3, p.lfo2DestB, p.lfo2AmtB);
     SetSlot(4, p.lfo3DestA, p.lfo3AmtA); SetSlot(5, p.lfo3DestB, p.lfo3AmtB);
+    SetSlot(6, p.lfo4DestA, p.lfo4AmtA); SetSlot(7, p.lfo4DestB, p.lfo4AmtB);
     for (double& m : mMod) m = 0.0;
     mPitch1Mul = mPitch2Mul = mPitch3Mul = 1.0;
     mAmpSlotMul = 1.0;
@@ -866,6 +874,7 @@ private:
     SetupLfoMod(mMod1, p.lfo1Trig, p.lfo1DelayMs, p.lfo1Smooth, p.lfo1Phase, p.lfo1Curve, sr, keepFilter, mLfoPhase, mLfo1Sh);
     SetupLfoMod(mMod2, p.lfo2Trig, p.lfo2DelayMs, p.lfo2Smooth, p.lfo2Phase, p.lfo2Curve, sr, keepFilter, mLfo2Phase, mLfo2Sh);
     SetupLfoMod(mMod3, p.lfo3Trig, p.lfo3DelayMs, p.lfo3Smooth, p.lfo3Phase, p.lfo3Curve, sr, keepFilter, mLfo3Phase, mLfo3Sh);
+    SetupLfoMod(mMod4, p.lfo4Trig, p.lfo4DelayMs, p.lfo4Smooth, p.lfo4Phase, p.lfo4Curve, sr, keepFilter, mLfo4Phase, mLfo4Sh);
   }
 
   void Render(double* L, double* R, int nFrames)
@@ -878,9 +887,9 @@ private:
     while (nFrames > 0 && mSamplesSinceTrigger < mTotalSamples)
     {
       --nFrames;
-      // --- LFO 1 (original LFO, cutoff drift), LFO 2 and LFO 3: shapes, tempo sync, fade-in, several targets ---
+      // --- LFO 1 (original LFO, cutoff drift), LFO 2, LFO 3 and LFO 4: shapes, tempo sync, fade-in, several targets ---
       const double bpmNow = mLiveBpm.load(std::memory_order_relaxed);
-      double lfoVal = 0.0, l2 = 0.0, l3 = 0.0;
+      double lfoVal = 0.0, l2 = 0.0, l3 = 0.0, l4 = 0.0;
       {
         const double inc1 = mLfo1Beats > 0.0 ? std::min(0.49, (bpmNow / 60.0) / (mLfo1Beats * mSampleRate)) : mLfoInc;
         if (mLfoOn && inc1 > 0.0)
@@ -896,6 +905,11 @@ private:
         if (mLfo3On && inc3 > 0.0)
         {
           l3 = StepLfo(mMod3, mLfo3Shape, mLfo3FadeN, inc3, mLfo3Phase, mLfo3Sh);
+        }
+        const double inc4 = mLfo4Beats > 0.0 ? std::min(0.49, (bpmNow / 60.0) / (mLfo4Beats * mSampleRate)) : mLfo4Inc;
+        if (mLfo4On && inc4 > 0.0)
+        {
+          l4 = StepLfo(mMod4, mLfo4Shape, mLfo4FadeN, inc4, mLfo4Phase, mLfo4Sh);
         }
       }
       // pitch factor (1.0 when no pitch modulation), tremolo factor (1.0 when none). The Vibrato slot target adds raw
@@ -917,7 +931,7 @@ private:
         if (mHasDest)
         {
           for (double& m : mMod) m = 0.0;
-          for (int s = 0; s < 6; ++s) mMod[mSlotDest[s]] += mSlotAmt[s] * (s < 2 ? lfoVal : (s < 4 ? l2 : l3));
+          for (int s = 0; s < 8; ++s) mMod[mSlotDest[s]] += mSlotAmt[s] * (s < 2 ? lfoVal : (s < 4 ? l2 : (s < 6 ? l3 : l4)));
           // C2: mPitchModScale is 5.0 while pitchModRange5 is on (amount 1.0 = ±5 octaves like the original at knob
           // 10) and 1.0 otherwise - ×1.0 is exact, so sounds without the key render bit-identically as before.
           mPitch1Mul = mMod[kDestPitch1] != 0.0 ? std::exp2(mPitchModScale * mMod[kDestPitch1]) : 1.0;
@@ -927,7 +941,7 @@ private:
           // summed amount * lfo value into mMod[kDestAmp]; half of the summed amounts completes the law
           // 1 - d*(0.5 + 0.5*v) per slot: amount 1.0 = silence at the LFO peak, no slot on Amp = exact 1.0.
           double ampD = 0.0;
-          for (int s = 0; s < 6; ++s) if (mSlotDest[s] == kDestAmp) ampD += mSlotAmt[s];
+          for (int s = 0; s < 8; ++s) if (mSlotDest[s] == kDestAmp) ampD += mSlotAmt[s];
           mAmpSlotMul = 1.0 - 0.5 * (ampD + mMod[kDestAmp]);
         }
         double fenv = FEnvAt(mSamplesSinceTrigger);
@@ -1309,7 +1323,7 @@ private:
 
   void SetSlot(int s, int dest, double amt)
   {
-    const bool used = dest > kDestOff && dest < kDestCount && amt > 0.0 && (s < 2 ? mLfoOn : (s < 4 ? mLfo2On : mLfo3On));
+    const bool used = dest > kDestOff && dest < kDestCount && amt > 0.0 && (s < 2 ? mLfoOn : (s < 4 ? mLfo2On : (s < 6 ? mLfo3On : mLfo4On)));
     mSlotDest[s] = used ? dest : kDestOff;
     mSlotAmt[s] = used ? Clamp01(amt) : 0.0;
     mHasDest = mHasDest || used;
@@ -1336,9 +1350,9 @@ private:
   // v = vca(amount): the measured law is linear in vca(L/10) with L/10 = amount, so amount 1 = original knob 10.
   double SlotDecayLnS(int s)
   {
-    const int shape = s < 2 ? mLfo1Shape : (s < 4 ? mLfo2Shape : mLfo3Shape);
-    const double beats = s < 2 ? mLfo1Beats : (s < 4 ? mLfo2Beats : mLfo3Beats);
-    const double rateHz = (s < 2 ? mLfoInc : (s < 4 ? mLfo2Inc : mLfo3Inc)) * mSampleRate;   // the free-running LFO frequency
+    const int shape = s < 2 ? mLfo1Shape : (s < 4 ? mLfo2Shape : (s < 6 ? mLfo3Shape : mLfo4Shape));
+    const double beats = s < 2 ? mLfo1Beats : (s < 4 ? mLfo2Beats : (s < 6 ? mLfo3Beats : mLfo4Beats));
+    const double rateHz = (s < 2 ? mLfoInc : (s < 4 ? mLfo2Inc : (s < 6 ? mLfo3Inc : mLfo4Inc))) * mSampleRate;   // the free-running LFO frequency
     const double f = beats > 0.0 ? mLiveBpm.load(std::memory_order_relaxed) / (60.0 * beats) : rateHz;
     double shapeF, w;
     DecayWaveTerms(shape, shapeF, w);
@@ -1356,7 +1370,7 @@ private:
   {
     mDecAct = false; mFDecAct = false;
     double lnA = 0.0, lnF = 0.0;
-    for (int s = 0; s < 6; ++s)
+    for (int s = 0; s < 8; ++s)
     {
       if (mSlotDest[s] == kDestAmpDecay) { mDecAct = true; lnA += SlotDecayLnS(s); }
       else if (mSlotDest[s] == kDestFltDecay) { mFDecAct = true; lnF += SlotDecayLnS(s); }
@@ -1738,14 +1752,15 @@ private:
   // kEnvFixMs, and a change of a switch or selector dips the voice for 2 x kSwapMs. ---
   struct Shape   // the switches and selectors that cannot change without a jump
   {
-    int v[47] = {};
-    bool operator!=(const Shape& o) const { for (int i = 0; i < 47; ++i) if (v[i] != o.v[i]) return true; return false; }
+    int v[50] = {};
+    bool operator!=(const Shape& o) const { for (int i = 0; i < 50; ++i) if (v[i] != o.v[i]) return true; return false; }
   };
   static Shape ShapeOf(const SynthParams& p)
   {
     return { { p.osc1Wave, p.osc2Wave, p.wtSet, p.noiseType, p.oscSync, p.filterMode,
                p.filter2Mode, p.filter2Parallel, p.lfoOn, p.lfo2On, p.lfo3On, p.lfo1Shape, p.lfo2Shape, p.lfo3Shape,
                p.lfo1DestA * 32 + p.lfo1DestB, p.lfo2DestA * 32 + p.lfo2DestB, p.lfo3DestA * 32 + p.lfo3DestB, p.ringFollow,   // base above the largest target value, so the pair stays unique
+               static_cast<int>(p.lfo4On), p.lfo4Shape, p.lfo4DestA * 32 + p.lfo4DestB,
                static_cast<int>(p.osc3On), static_cast<int>(p.Osc3Wave()), p.osc3Octave,
                p.osc1Octave, p.osc2Octave, static_cast<int>(p.osc3LowMode), static_cast<int>(p.osc3ModTrack),
                static_cast<int>(p.rectMoog), static_cast<int>(p.osc1On), static_cast<int>(p.osc2On),
@@ -1833,10 +1848,11 @@ private:
     mF2Mode = f2;
     mF2Parallel = p.filter2Parallel;
     mRingFollow = p.ringFollow;
-    mLfoOn = p.lfoOn; mLfo2On = p.lfo2On; mLfo3On = p.lfo3On;
+    mLfoOn = p.lfoOn; mLfo2On = p.lfo2On; mLfo3On = p.lfo3On; mLfo4On = p.lfo4On;
     mLfo1Shape = p.lfo1Shape < 0 ? 0 : (p.lfo1Shape > 4 ? 4 : p.lfo1Shape);
     mLfo2Shape = p.lfo2Shape < 0 ? 0 : (p.lfo2Shape > 4 ? 4 : p.lfo2Shape);
     mLfo3Shape = p.lfo3Shape < 0 ? 0 : (p.lfo3Shape > 4 ? 4 : p.lfo3Shape);
+    mLfo4Shape = p.lfo4Shape < 0 ? 0 : (p.lfo4Shape > 4 ? 4 : p.lfo4Shape);
     SetupSlots(p);
     RebuildOscillators();
     mCtlTick = 0;   // cutoff and targets are set before the next sample
@@ -1860,6 +1876,7 @@ private:
     SetSlot(0, p.lfo1DestA, p.lfo1AmtA); SetSlot(1, p.lfo1DestB, p.lfo1AmtB);
     SetSlot(2, p.lfo2DestA, p.lfo2AmtA); SetSlot(3, p.lfo2DestB, p.lfo2AmtB);
     SetSlot(4, p.lfo3DestA, p.lfo3AmtA); SetSlot(5, p.lfo3DestB, p.lfo3AmtB);
+    SetSlot(6, p.lfo4DestA, p.lfo4AmtA); SetSlot(7, p.lfo4DestB, p.lfo4AmtB);
     if (!mHasDest) { for (double& m : mMod) m = 0.0; mPitch1Mul = mPitch2Mul = mPitch3Mul = 1.0; mAmpSlotMul = 1.0; }
   }
 
@@ -2008,15 +2025,18 @@ private:
     mLfoInc = p.lfoOn ? std::min(0.49, p.lfoRateHz / sr) : 0.0;
     mLfo2Inc = std::min(0.49, std::max(0.0, p.lfo2RateHz) / sr);
     mLfo3Inc = std::min(0.49, std::max(0.0, p.lfo3RateHz) / sr);
+    mLfo4Inc = std::min(0.49, std::max(0.0, p.lfo4RateHz) / sr);
     mLfo1Beats = LfoBeatsOf(p.lfo1SyncDiv, p.lfo1BeatsExt); mLfo2Beats = LfoBeatsOf(p.lfo2SyncDiv, p.lfo2BeatsExt);   // B2
     mLfo3Beats = LfoBeatsOf(p.lfo3SyncDiv, p.lfo3BeatsExt);
-    mLfo1FadeN = MsToSamples(p.lfo1FadeInMs, sr); mLfo2FadeN = MsToSamples(p.lfo2FadeInMs, sr); mLfo3FadeN = MsToSamples(p.lfo3FadeInMs, sr);
+    mLfo4Beats = LfoBeatsOf(p.lfo4SyncDiv, p.lfo4BeatsExt);
+    mLfo1FadeN = MsToSamples(p.lfo1FadeInMs, sr); mLfo2FadeN = MsToSamples(p.lfo2FadeInMs, sr); mLfo3FadeN = MsToSamples(p.lfo3FadeInMs, sr); mLfo4FadeN = MsToSamples(p.lfo4FadeInMs, sr);
     Ramp(mLfoCents, p.lfoOn ? p.lfoCents : 0.0);
     Ramp(mLfo1Pitch, p.lfo1PitchCents); Ramp(mLfo1Amp, Clamp01(p.lfo1AmpDepth)); Ramp(mLfo1Pwm, p.lfo1PwmDepth);
     Ramp(mLfo2Cut, p.lfo2CutoffCents); Ramp(mLfo2Pitch, p.lfo2PitchCents); Ramp(mLfo2Amp, Clamp01(p.lfo2AmpDepth)); Ramp(mLfo2Pwm, p.lfo2PwmDepth);
     LiveLfoMod(mMod1, p.lfo1Trig, p.lfo1DelayMs, p.lfo1Smooth, p.lfo1Phase, p.lfo1Curve);
     LiveLfoMod(mMod2, p.lfo2Trig, p.lfo2DelayMs, p.lfo2Smooth, p.lfo2Phase, p.lfo2Curve);
     LiveLfoMod(mMod3, p.lfo3Trig, p.lfo3DelayMs, p.lfo3Smooth, p.lfo3Phase, p.lfo3Curve);
+    LiveLfoMod(mMod4, p.lfo4Trig, p.lfo4DelayMs, p.lfo4Smooth, p.lfo4Phase, p.lfo4Curve);
     if (!(ShapeOf(p) != mShape)) SetupSlots(p);   // amounts; new targets come with the dip
     LiveEnvelopes(p);
   }
@@ -2231,25 +2251,25 @@ private:
   MoogLadder mFilterR{48000.0};   // right-channel filter (only used when unison is active)
 
   // --- Modulation ---
-  LfoMod mMod1, mMod2, mMod3;
+  LfoMod mMod1, mMod2, mMod3, mMod4;
   double mRingMix = 0.0, mRingHz = 220.0, mRingPhase = 0.0;
   bool   mRingFollow = true;
   bool   mHasDest = false;
-  int    mSlotDest[6] = {};
-  double mSlotAmt[6] = {}, mMod[kDestCount] = {}, mAmpSlotMul = 1.0, mPitch1Mul = 1.0, mPitch2Mul = 1.0, mPitch3Mul = 1.0;
+  int    mSlotDest[8] = {};
+  double mSlotAmt[8] = {}, mMod[kDestCount] = {}, mAmpSlotMul = 1.0, mPitch1Mul = 1.0, mPitch2Mul = 1.0, mPitch3Mul = 1.0;
   double mPitchModScale = 1.0;        // C2: factor for the three pitch targets - 5.0 while pitchModRange5 is on, else 1.0 (former behaviour)
   std::atomic<double> mLiveBpm{120.0};
   // Gate steps (see SynthParams): clock position in beats, pattern, rate, and the state of the gate envelope
   bool mGateOn = false, mGOpen = false; int mGateSteps = 0xFFFF, mGateRate = 2, mGN = 0, mGRelN = 0;
   double mGateBeat = 0.0, mGateNoteBeat = -1.0, mGLevel = 0.0, mGAttStart = 0.0, mGRelStart = 0.0;
   static constexpr double kGateGapSec = 0.0, kGateHoldSec = 0.0394;   // measured on the original (tools/mmva_gate_probe.py): 50 % width min(S - 5.2 ms, S/2 + 33.9 ms); the edges of this voice's envelope take ~5.5 ms off the width, so the gate itself is that much longer
-  bool   mLfoOn = true, mLfo2On = false, mLfo3On = false;
-  int    mLfo1Shape = 0, mLfo2Shape = 0, mLfo3Shape = 0, mLfo1FadeN = 0, mLfo2FadeN = 0, mLfo3FadeN = 0, mFRelN = 0;
+  bool   mLfoOn = true, mLfo2On = false, mLfo3On = false, mLfo4On = false;
+  int    mLfo1Shape = 0, mLfo2Shape = 0, mLfo3Shape = 0, mLfo4Shape = 0, mLfo1FadeN = 0, mLfo2FadeN = 0, mLfo3FadeN = 0, mLfo4FadeN = 0, mFRelN = 0;
   // A3: time dilation of the decay stages from the LFO targets kDestAmpDecay / kDestFltDecay (section 16.7 model).
   // Recomputed once per block in Render() and at every Trigger(); 1.0 while no slot uses a decay target.
   double mDecS = 1.0, mFDecS = 1.0;
   bool   mDecAct = false, mFDecAct = false;
-  double mLfo1Beats = 0.0, mLfo2Beats = 0.0, mLfo3Beats = 0.0, mLfo2Inc = 0.0, mLfo3Inc = 0.0, mLfo2Phase = 0.0, mLfo3Phase = 0.0, mLfo1Sh = 0.0, mLfo2Sh = 0.0, mLfo3Sh = 0.0;
+  double mLfo1Beats = 0.0, mLfo2Beats = 0.0, mLfo3Beats = 0.0, mLfo4Beats = 0.0, mLfo2Inc = 0.0, mLfo3Inc = 0.0, mLfo4Inc = 0.0, mLfo2Phase = 0.0, mLfo3Phase = 0.0, mLfo4Phase = 0.0, mLfo1Sh = 0.0, mLfo2Sh = 0.0, mLfo3Sh = 0.0, mLfo4Sh = 0.0;
   double mLfo1Pitch = 0.0, mLfo1Amp = 0.0, mLfo1Pwm = 0.0, mLfo2Cut = 0.0, mLfo2Pitch = 0.0, mLfo2Amp = 0.0, mLfo2Pwm = 0.0;
 
   int mSamplesSinceTrigger = -1;   // -1: idle

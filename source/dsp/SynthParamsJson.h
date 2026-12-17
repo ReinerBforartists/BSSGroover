@@ -276,6 +276,21 @@ inline bool SynthParamsFromJson(const nlohmann::json& j, SynthParams& p)
   p.lfo3AmtA          = num("lfo3AmtA", p.lfo3AmtA);
   if (j.contains("lfo3DestB") && j["lfo3DestB"].is_number_integer()) { int d = j["lfo3DestB"].get<int>(); if (d >= kDestOff && d < kDestCount) p.lfo3DestB = d; }
   p.lfo3AmtB          = num("lfo3AmtB", p.lfo3AmtB);
+  // LFO 4: the same keys and rules as LFO 3, its own state.
+  if (j.contains("lfo4On") && j["lfo4On"].is_boolean()) p.lfo4On = j["lfo4On"].get<bool>();
+  p.lfo4RateHz        = num("lfo4RateHz", p.lfo4RateHz);
+  p.lfo4Shape         = static_cast<int>(num("lfo4Shape", p.lfo4Shape));
+  p.lfo4SyncDiv       = static_cast<int>(num("lfo4SyncDiv", p.lfo4SyncDiv));
+  if (j.contains("lfo4BeatsExt") && j["lfo4BeatsExt"].is_number()) { double e = j["lfo4BeatsExt"].get<double>(); p.lfo4BeatsExt = e > kLfoBeatsExtMax ? kLfoBeatsExtMax : (e > 0.0 ? e : 0.0); }
+  p.lfo4FadeInMs      = num("lfo4FadeInMs", p.lfo4FadeInMs);
+  p.lfo4Trig          = static_cast<int>(num("lfo4Trig", p.lfo4Trig));
+  p.lfo4DelayMs       = num("lfo4DelayMs", p.lfo4DelayMs);
+  p.lfo4Smooth        = num("lfo4Smooth", p.lfo4Smooth);
+  p.lfo4Phase         = num("lfo4Phase", p.lfo4Phase);
+  if (j.contains("lfo4DestA") && j["lfo4DestA"].is_number_integer()) { int d = j["lfo4DestA"].get<int>(); if (d >= kDestOff && d < kDestCount) p.lfo4DestA = d; }
+  p.lfo4AmtA          = num("lfo4AmtA", p.lfo4AmtA);
+  if (j.contains("lfo4DestB") && j["lfo4DestB"].is_number_integer()) { int d = j["lfo4DestB"].get<int>(); if (d >= kDestOff && d < kDestCount) p.lfo4DestB = d; }
+  p.lfo4AmtB          = num("lfo4AmtB", p.lfo4AmtB);
   // C2: range of the pitch targets - a boolean like the other switches; non-boolean values keep the current value
   if (j.contains("pitchModRange5") && j["pitchModRange5"].is_boolean()) p.pitchModRange5 = j["pitchModRange5"].get<bool>();
   p.ringMix           = num("ringMix", p.ringMix);
@@ -285,6 +300,7 @@ inline bool SynthParamsFromJson(const nlohmann::json& j, SynthParams& p)
   if (j.contains("lfo1Curve")) LfoCurveFromJson(j["lfo1Curve"], p.lfo1Curve);
   if (j.contains("lfo2Curve")) LfoCurveFromJson(j["lfo2Curve"], p.lfo2Curve);
   if (j.contains("lfo3Curve")) LfoCurveFromJson(j["lfo3Curve"], p.lfo3Curve);
+  if (j.contains("lfo4Curve")) LfoCurveFromJson(j["lfo4Curve"], p.lfo4Curve);
 
   // Pitch transpose: integer semitones, -12..+12; out-of-range or non-integer keeps the current value.
   if (j.contains("pitchSemi") && j["pitchSemi"].is_number_integer())
