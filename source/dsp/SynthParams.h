@@ -21,8 +21,10 @@ namespace bss {
 // peak, zero is an exact no-op.
 // Vibrato: global pitch target - raw cents added in the exponent of the fixed LFO pitch depths, moving every
 // oscillator together; amount 1.0 = +/-1 octave, never scaled by the pitch x5 switch, zero is an exact no-op.
-// PW / WtPos: appended last; the parameter path accepts them (JSON and host automation),
-// but no target applies them yet - nothing reads their modulation values.
+// PW: shared pulse width target - added to the width deviation at the same point as the fixed LFO PWM depths, so it
+// moves every pulse and wavetable oscillator (own-PW oscillators included); amount 1.0 = +/-0.45 width like the
+// maximum of pwmDepth, clamped to 0.05..0.95 like before, zero is an exact no-op.
+// WtPos: appended last; the parameter path accepts it (JSON and host automation), but no target applies it yet.
 enum LfoDest { kDestOff = 0, kDestReso, kDestF2Cut, kDestF2Reso, kDestDrive, kDestOsc1, kDestOsc2, kDestNoise, kDestOsc3, kDestPitch2, kDestRingMix, kDestRingHz, kDestPitch1, kDestPitch3, kDestAmpDecay, kDestFltDecay, kDestCutoff, kDestAmp, kDestVibrato, kDestPw, kDestWtPos, kDestCount };
 
 // A drawn LFO cycle, sampled from the editor's points (see SynthParamsJson.h). on = false: the LFO uses its built-in shape.

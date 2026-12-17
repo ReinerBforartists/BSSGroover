@@ -1012,44 +1012,46 @@ private:
       if (mGliding) StepGlide();
       if (mRampCount > 0) StepRamps();
 
-      // --- PWM ---
+      // --- PWM --- Width = centre width + internal PWM sine + the fixed LFO PWM depths + the PW slot target, clamped
+      // to 0.05..0.95 as before; while no slot selects PW the extra term adds exactly +0.0.
       double pw = mPulseW;
-      if ((mW1Pulse || mW2Pulse || mW3Pulse || mW1Wt || mW2Wt || mW3Wt) && (mPwmDepth > 0.0 || mLfo1Pwm != 0.0 || mLfo2Pwm != 0.0))
+      if ((mW1Pulse || mW2Pulse || mW3Pulse || mW1Wt || mW2Wt || mW3Wt) && (mPwmDepth > 0.0 || mLfo1Pwm != 0.0 || mLfo2Pwm != 0.0 || mMod[kDestPw] != 0.0))
       {
         mPwmPhase += mPwmInc; if (mPwmPhase >= 1.0) mPwmPhase -= 1.0;
-        pw = mPulseW + mPwmDepth * std::sin(2.0 * kPi * mPwmPhase) + mLfo1Pwm * lfoVal + mLfo2Pwm * l2;
+        pw = mPulseW + mPwmDepth * std::sin(2.0 * kPi * mPwmPhase) + mLfo1Pwm * lfoVal + mLfo2Pwm * l2 + kSlotPwWidth * mMod[kDestPw];
         pw = pw < 0.05 ? 0.05 : (pw > 0.95 ? 0.95 : pw);
       }
+      mPwShared = pw;   // effective shared width of this sample (test support)
       // Step 2 (ARCHITEKTUR_OSZILLATOREN 5.2): an oscillator with "Own PW" runs on its own centre width, depth and rate -
       // on its own PWM clock; the LFO PWM depths stay shared and move all three. Off = the shared pw above.
       double pw1 = pw, pw2 = pw, pw3 = pw;
       if (mOwnPw1)
       {
         pw1 = mPulseW1;
-        if ((mW1Pulse || mW1Wt) && (mPwmDepth1 > 0.0 || mLfo1Pwm != 0.0 || mLfo2Pwm != 0.0))
+        if ((mW1Pulse || mW1Wt) && (mPwmDepth1 > 0.0 || mLfo1Pwm != 0.0 || mLfo2Pwm != 0.0 || mMod[kDestPw] != 0.0))
         {
           mPwmPhase1 += mPwmInc1; if (mPwmPhase1 >= 1.0) mPwmPhase1 -= 1.0;
-          pw1 = mPulseW1 + mPwmDepth1 * std::sin(2.0 * kPi * mPwmPhase1) + mLfo1Pwm * lfoVal + mLfo2Pwm * l2;
+          pw1 = mPulseW1 + mPwmDepth1 * std::sin(2.0 * kPi * mPwmPhase1) + mLfo1Pwm * lfoVal + mLfo2Pwm * l2 + kSlotPwWidth * mMod[kDestPw];
           pw1 = pw1 < 0.05 ? 0.05 : (pw1 > 0.95 ? 0.95 : pw1);
         }
       }
       if (mOwnPw2)
       {
         pw2 = mPulseW2;
-        if ((mW2Pulse || mW2Wt) && (mPwmDepth2 > 0.0 || mLfo1Pwm != 0.0 || mLfo2Pwm != 0.0))
+        if ((mW2Pulse || mW2Wt) && (mPwmDepth2 > 0.0 || mLfo1Pwm != 0.0 || mLfo2Pwm != 0.0 || mMod[kDestPw] != 0.0))
         {
           mPwmPhase2 += mPwmInc2; if (mPwmPhase2 >= 1.0) mPwmPhase2 -= 1.0;
-          pw2 = mPulseW2 + mPwmDepth2 * std::sin(2.0 * kPi * mPwmPhase2) + mLfo1Pwm * lfoVal + mLfo2Pwm * l2;
+          pw2 = mPulseW2 + mPwmDepth2 * std::sin(2.0 * kPi * mPwmPhase2) + mLfo1Pwm * lfoVal + mLfo2Pwm * l2 + kSlotPwWidth * mMod[kDestPw];
           pw2 = pw2 < 0.05 ? 0.05 : (pw2 > 0.95 ? 0.95 : pw2);
         }
       }
       if (mOwnPw3)
       {
         pw3 = mPulseW3;
-        if ((mW3Pulse || mW3Wt) && (mPwmDepth3 > 0.0 || mLfo1Pwm != 0.0 || mLfo2Pwm != 0.0))
+        if ((mW3Pulse || mW3Wt) && (mPwmDepth3 > 0.0 || mLfo1Pwm != 0.0 || mLfo2Pwm != 0.0 || mMod[kDestPw] != 0.0))
         {
           mPwmPhase3 += mPwmInc3; if (mPwmPhase3 >= 1.0) mPwmPhase3 -= 1.0;
-          pw3 = mPulseW3 + mPwmDepth3 * std::sin(2.0 * kPi * mPwmPhase3) + mLfo1Pwm * lfoVal + mLfo2Pwm * l2;
+          pw3 = mPulseW3 + mPwmDepth3 * std::sin(2.0 * kPi * mPwmPhase3) + mLfo1Pwm * lfoVal + mLfo2Pwm * l2 + kSlotPwWidth * mMod[kDestPw];
           pw3 = pw3 < 0.05 ? 0.05 : (pw3 > 0.95 ? 0.95 : pw3);
         }
       }
@@ -1433,6 +1435,10 @@ public:
   // Pitch factor applied to every oscillator this sample (test support): the fixed LFO pitch depths and the Vibrato
   // slot target in one exp2; 1.0 when no pitch modulation is active. Cents = 1200 * log2(factor).
   double PitchFactor() const { return mPitchFactor; }
+
+  // Effective shared pulse width this sample (test support): centre width plus the internal PWM sine, the fixed LFO PWM
+  // depths and the PW slot target, clamped to 0.05..0.95 like before. Own-PW oscillators run their own copy of the law.
+  double PwShared() const { return mPwShared; }
 
   // Pure helpers, also used by the tests.
   static double Clamp01(double v) { return v < 0.0 ? 0.0 : (v > 1.0 ? 1.0 : v); }
@@ -2123,6 +2129,7 @@ private:
   static constexpr double kPressureOctaves = 2.0;                 // full pressure: filter two octaves up
   static constexpr double kSlotCutoffCents = 4800.0;              // slot target Cutoff: amount 1.0 = +/-4 octaves, like the filter 2 cutoff
   static constexpr double kSlotVibratoCents = 1200.0;             // slot target Vibrato: amount 1.0 = +/-1 octave of raw cents, no pitch x5 factor
+  static constexpr double kSlotPwWidth = 0.45;                    // slot target PW: amount 1.0 = +/-0.45 width, like the maximum of the fixed PWM depth
   static constexpr double kControlSmooth8 = 0.036;                // per control step (8 samples), about 5 ms
   double mBend = 0.0, mBendTarget = 0.0, mWheel = 0.0, mWheelTarget = 0.0, mPress = 0.0, mPressTarget = 0.0, mVibPhase = 0.0;
   static constexpr double kSwapMs = 5.0, kEnvFixMs = 15.0;
@@ -2178,7 +2185,7 @@ private:
   Svf    mSvfL, mSvfR, mMoog12L, mMoog12R;
   LinearLadder mMoog24L, mMoog24R;
   double mMoog12Out = kMoog12Gain, mMoog24Out = kMoog12Gain;
-  double mPulseW = 0.5, mPwmDepth = 0.0, mPwmInc = 0.0, mPwmPhase = 0.0;
+  double mPulseW = 0.5, mPwmDepth = 0.0, mPwmInc = 0.0, mPwmPhase = 0.0, mPwShared = 0.5;
   // Step 2 (ARCHITEKTUR_OSZILLATOREN 5.2): per-oscillator table selection (resolved: own table or the shared one) and
   // "Own PW" with its own width, depth, rate and PWM clock; off = the shared members above.
   int    mWtSet1 = 0, mWtSet2 = 0, mWtSet3 = 0;
