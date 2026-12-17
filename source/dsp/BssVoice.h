@@ -164,6 +164,16 @@ public:
   void SetGateBeat(double beat) { mGateBeat = beat; }
   // Clock position (beats) of the latest note-on of the instrument: the gate pattern starts with the grid step that contains it (measured on the original: every note-on restarts the 16-step pattern on the step grid, all voices follow the latest one). < 0: none yet, the pattern is anchored at the clock's zero.
   void SetGateNoteBeat(double beat) { mGateNoteBeat = beat; }
+  // Transport position of the LFO clock in beats at the start of a segment (host PPQ while the DAW transport runs; B3).
+  // A tempo-synced LFO takes its phase from it - the original runs the absolute phase from transport 0 - so restarts and
+  // position jumps are reproducible. Free-rate LFOs (beats == 0) have no transport counterpart and keep their own phase;
+  // retrig/envelope triggers keep theirs too (their whole point is the per-note phase). A negative beat leaves everything alone.
+  void SetLfoBeat(double beat)
+  {
+    if (!(std::isfinite(beat) && beat >= 0.0)) return;
+    if (mLfo1Beats > 0.0 && mMod1.trig == kLfoFree) mLfoPhase = std::fmod(beat / mLfo1Beats, 1.0);
+    if (mLfo2Beats > 0.0 && mMod2.trig == kLfoFree) mLfo2Phase = std::fmod(beat / mLfo2Beats, 1.0);
+  }
 
   // Replaces the voice parameters (UI thread). A sounding note takes them over in Process() (ApplyLive); cutoff,
   // resonance and drive additionally have lock-free live values. Unison voice count, glide times and the amp and filter
@@ -821,13 +831,13 @@ private:
     // --- Modulation ---
     mLfoOn = p.lfoOn;
     mLfo1Shape = p.lfo1Shape < 0 ? 0 : (p.lfo1Shape > 4 ? 4 : p.lfo1Shape);
-    mLfo1Beats = LfoSyncBeats(p.lfo1SyncDiv);
+    mLfo1Beats = LfoBeatsOf(p.lfo1SyncDiv, p.lfo1BeatsExt);   // B2: the extended division wins when it is on
     mLfo1FadeN = MsToSamples(p.lfo1FadeInMs, sr);
     mLfo1Pitch = p.lfo1PitchCents; mLfo1Amp = Clamp01(p.lfo1AmpDepth); mLfo1Pwm = p.lfo1PwmDepth;
     mLfo2On = p.lfo2On;
     mLfo2Inc = std::min(0.49, std::max(0.0, p.lfo2RateHz) / sr);
     mLfo2Shape = p.lfo2Shape < 0 ? 0 : (p.lfo2Shape > 4 ? 4 : p.lfo2Shape);
-    mLfo2Beats = LfoSyncBeats(p.lfo2SyncDiv);
+    mLfo2Beats = LfoBeatsOf(p.lfo2SyncDiv, p.lfo2BeatsExt);   // B2: the extended division wins when it is on
     mLfo2FadeN = MsToSamples(p.lfo2FadeInMs, sr);
     mLfo2Cut = p.lfo2CutoffCents; mLfo2Pitch = p.lfo2PitchCents; mLfo2Amp = Clamp01(p.lfo2AmpDepth); mLfo2Pwm = p.lfo2PwmDepth;
     mFRelN = p.fEnvReleaseMs > 0.0 ? MsToSamples(p.fEnvReleaseMs, sr) : 0;
@@ -837,6 +847,7 @@ private:
     mRingFollow = p.ringFollow;
     // --- LFO free targets ---
     mHasDest = false;
+    mPitchModScale = p.pitchModRange5 ? 5.0 : 1.0;   // C2: range of the pitch targets (factor 5 when the switch is on)
     SetSlot(0, p.lfo1DestA, p.lfo1AmtA); SetSlot(1, p.lfo1DestB, p.lfo1AmtB);
     SetSlot(2, p.lfo2DestA, p.lfo2AmtA); SetSlot(3, p.lfo2DestB, p.lfo2AmtB);
     for (double& m : mMod) m = 0.0;
@@ -889,9 +900,11 @@ private:
         {
           for (double& m : mMod) m = 0.0;
           for (int s = 0; s < 4; ++s) mMod[mSlotDest[s]] += mSlotAmt[s] * (s < 2 ? lfoVal : l2);
-          mPitch1Mul = mMod[kDestPitch1] != 0.0 ? std::exp2(mMod[kDestPitch1]) : 1.0;
-          mPitch2Mul = mMod[kDestPitch2] != 0.0 ? std::exp2(mMod[kDestPitch2]) : 1.0;
-          mPitch3Mul = mMod[kDestPitch3] != 0.0 ? std::exp2(mMod[kDestPitch3]) : 1.0;
+          // C2: mPitchModScale is 5.0 while pitchModRange5 is on (amount 1.0 = ±5 octaves like the original at knob
+          // 10) and 1.0 otherwise - ×1.0 is exact, so sounds without the key render bit-identically as before.
+          mPitch1Mul = mMod[kDestPitch1] != 0.0 ? std::exp2(mPitchModScale * mMod[kDestPitch1]) : 1.0;
+          mPitch2Mul = mMod[kDestPitch2] != 0.0 ? std::exp2(mPitchModScale * mMod[kDestPitch2]) : 1.0;
+          mPitch3Mul = mMod[kDestPitch3] != 0.0 ? std::exp2(mPitchModScale * mMod[kDestPitch3]) : 1.0;
         }
         double fenv = FEnvAt(mSamplesSinceTrigger);
         if (mEnvFixLeft > 0) fenv += mFEnvFix * mEnvFixLeft / mEnvFixLen;
@@ -1796,6 +1809,7 @@ private:
   void SetupSlots(const SynthParams& p)
   {
     mHasDest = false;
+    mPitchModScale = p.pitchModRange5 ? 5.0 : 1.0;   // C2: live path (ApplyLive), same as SetupP2
     SetSlot(0, p.lfo1DestA, p.lfo1AmtA); SetSlot(1, p.lfo1DestB, p.lfo1AmtB);
     SetSlot(2, p.lfo2DestA, p.lfo2AmtA); SetSlot(3, p.lfo2DestB, p.lfo2AmtB);
     if (!mHasDest) { for (double& m : mMod) m = 0.0; mPitch1Mul = mPitch2Mul = mPitch3Mul = 1.0; }
@@ -1945,7 +1959,7 @@ private:
     // LFOs: the phases run on
     mLfoInc = p.lfoOn ? std::min(0.49, p.lfoRateHz / sr) : 0.0;
     mLfo2Inc = std::min(0.49, std::max(0.0, p.lfo2RateHz) / sr);
-    mLfo1Beats = LfoSyncBeats(p.lfo1SyncDiv); mLfo2Beats = LfoSyncBeats(p.lfo2SyncDiv);
+    mLfo1Beats = LfoBeatsOf(p.lfo1SyncDiv, p.lfo1BeatsExt); mLfo2Beats = LfoBeatsOf(p.lfo2SyncDiv, p.lfo2BeatsExt);   // B2
     mLfo1FadeN = MsToSamples(p.lfo1FadeInMs, sr); mLfo2FadeN = MsToSamples(p.lfo2FadeInMs, sr);
     Ramp(mLfoCents, p.lfoOn ? p.lfoCents : 0.0);
     Ramp(mLfo1Pitch, p.lfo1PitchCents); Ramp(mLfo1Amp, Clamp01(p.lfo1AmpDepth)); Ramp(mLfo1Pwm, p.lfo1PwmDepth);
@@ -2168,6 +2182,7 @@ private:
   bool   mHasDest = false;
   int    mSlotDest[4] = {};
   double mSlotAmt[4] = {}, mMod[kDestCount] = {}, mPitch1Mul = 1.0, mPitch2Mul = 1.0, mPitch3Mul = 1.0;
+  double mPitchModScale = 1.0;        // C2: factor for the three pitch targets - 5.0 while pitchModRange5 is on, else 1.0 (former behaviour)
   std::atomic<double> mLiveBpm{120.0};
   // Gate steps (see SynthParams): clock position in beats, pattern, rate, and the state of the gate envelope
   bool mGateOn = false, mGOpen = false; int mGateSteps = 0xFFFF, mGateRate = 2, mGN = 0, mGRelN = 0;

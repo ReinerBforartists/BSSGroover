@@ -8,9 +8,9 @@
 
 const SYNTH_KNOBS = ['synGateOn','synGate1','synGate2','synGate3','synGate4','synGate5','synGate6','synGate7','synGate8','synGate9','synGate10','synGate11','synGate12','synGate13','synGate14','synGate15','synGate16','synClipGain','synClipHigh','synClipLow','synClipDist','synEnvMoog','synCutLimit','synMoogVol','synGlideMoog','synVelMoog','synRectMoog','synCutoff','synReso','synDrive','synResTrim','synFAmt','synFAtt','synFDec','synFSus','synAAtt','synACurve','synDrift','synADec','synASus','synRel','synLfoRate','synLfoDepth','synOsc3Level','synDetune','synPitch',
   'synUniVoices','synUniDetune','synUniSpread','synPulseW','synPwmDepth','synPwmRate','synNoise','synOsc1Lvl','synOsc2Lvl','synFiltMode','synKeyTrack','synVelCut','synGlide','synSlide','synSync','synOsc3Sync','synOsc1ModPitch','synOsc2ModPitch','synOsc3ModPitch','synModPitchWheel','synOsc1ModFilter','synOsc1ModTrack','synOsc1LowMode','synOsc2ModFilter','synOsc2ModTrack','synOsc2LowMode','synOsc1Kbd','synOsc2Kbd','synOsc3Kbd','synOsc1Uni','synOsc2Uni',
-  'synL1Shape','synL1Sync','synL1Fade','synL1Pitch','synL1Amp','synL1Pwm','synL2On','synL2Rate','synL2Shape','synL2Sync','synL2Fade','synL2Cut','synL2Pitch','synL2Amp','synL2Pwm','synFRel','synNoiseType','synOsc3Oct','synWtSet','synOsc1Wt','synOsc2Wt','synF2Mode','synF2Hz','synF2Reso','synF2Follow','synF2Par','synL1On','synMono','synLegato','synGate',
+  'synL1Shape','synL1Sync','synL1BeatsExt','synL1Fade','synL1Pitch','synL1Amp','synL1Pwm','synL2On','synL2Rate','synL2Shape','synL2Sync','synL2BeatsExt','synL2Fade','synL2Cut','synL2Pitch','synL2Amp','synL2Pwm','synFRel','synNoiseType','synOsc3Oct','synWtSet','synOsc1Wt','synOsc2Wt','synF2Mode','synF2Hz','synF2Reso','synF2Follow','synF2Par','synL1On','synMono','synLegato','synGate',
   'synL1Trig','synL1Delay','synL1Smooth','synL1Phase','synL1Curve','synL2Trig','synL2Delay','synL2Smooth','synL2Phase','synL2Curve',
-  'synL1DestA','synL1AmtA','synL1DestB','synL1AmtB','synL2DestA','synL2AmtA','synL2DestB','synL2AmtB',
+  'synL1DestA','synL1AmtA','synL1DestB','synL1AmtB','synL2DestA','synL2AmtA','synL2DestB','synL2AmtB','synPitchRange5',   // C2: range of the pitch targets
   'synRingMix','synRingHz','synRingFine','synRingFollow',
   'synOsc3Fine','synOsc3Wt',   // osc 3 fine tuning and wavetable morph (visible row since D3.2)
   'synOsc3Detune',             // osc 3 detune in cents, like the detune of osc 2 (D3.3)
@@ -286,6 +286,7 @@ function synthPayloadFromUI() {
     legato: document.getElementById('synLegato').checked,
     lfo1Shape: sel('synL1Shape'),
     lfo1SyncDiv: sel('synL1Sync'),
+    lfo1BeatsExt: g('synL1BeatsExt') / 3,   // B2: extended division in beats per cycle (raw value = beats x 3); 0 = the Sync list decides
     lfo1FadeInMs: g('synL1Fade'),
     lfo1PitchCents: g('synL1Pitch'),
     lfo1AmpDepth: g('synL1Amp') / 100,
@@ -295,6 +296,7 @@ function synthPayloadFromUI() {
     lfo2RateHz: g('synL2Rate') / 100,
     lfo2Shape: sel('synL2Shape'),
     lfo2SyncDiv: sel('synL2Sync'),
+    lfo2BeatsExt: g('synL2BeatsExt') / 3,   // B2, like lfo1BeatsExt
     lfo2FadeInMs: g('synL2Fade'),
     lfo2CutoffCents: g('synL2Cut'),
     lfo2PitchCents: g('synL2Pitch'),
@@ -322,7 +324,8 @@ function synthPayloadFromUI() {
     lfo2DestA: sel('synL2DestA'),
     lfo2AmtA: g('synL2AmtA') / 100,
     lfo2DestB: sel('synL2DestB'),
-    lfo2AmtB: g('synL2AmtB') / 100
+    lfo2AmtB: g('synL2AmtB') / 100,
+    pitchModRange5: document.getElementById('synPitchRange5').checked   // C2: on = amount of the pitch targets is ±5 octaves at 1.0 (off: ±1 octave as before)
   };
 }
 

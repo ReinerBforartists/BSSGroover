@@ -44,6 +44,12 @@ const SYNTH_BASE = {
   synNoise: 0, synFiltMode: 0, synKeyTrack: 0, synVelCut: 0, synGlide: 0, synSlide: 70, synSync: 0, synOsc3Sync: 0, synOsc1Uni: 1, synOsc2Uni: 1, synL1Shape: 0, synL1Sync: 0, synL1Fade: 0,
   synL1Pitch: 0, synL1Amp: 0, synL1Pwm: 0, synL2On: 0, synL2Rate: 20, synL2Shape: 0, synL2Sync: 0, synL2Fade: 0, synL2Cut: 0,
   synL2Pitch: 0, synL2Amp: 0, synL2Pwm: 0, synFRel: 0, synL1On: 1, synNoiseType: 0, synWtSet: 0, synOsc1Wt: 0, synOsc2Wt: 0, synF2Mode: 0, synF2Hz: 1200, synF2Reso: 30, synF2Follow: 0, synF2Par: 0, synMono: 1, synLegato: 0, synGate: 90,
+  // B2 (ARBEITSAUFTRAG Teil B): extended LFO division - beats per cycle as a number; raw value = beats x 3,
+  // 0 = Off (the Sync list decides). Old sounds carry no key: they keep this default and sound as before.
+  synL1BeatsExt: 0, synL2BeatsExt: 0,
+  // C2 (ARBEITSAUFTRAG Teil C): range of the pitch targets - off = amount 1.0 is +-1 octave (old behaviour),
+  // on = a fixed factor 5, amount 1.0 is +-5 octaves (the original's depth at knob 10). Old sounds carry no key.
+  synPitchRange5: 0,
   fxDist: 0, fxDelayTime: 350, fxDelayFb: 45, fxDelayMix: 25, fxRevSize: 60, fxRevDamp: 50, fxRevMix: 20, fxChorusMix: 0,
   fxChorusRate: 60, fxChorusDepth: 30, fxDelaySync: 0, fxDelayPP: 0, fxDelayDamp: 30, fxRevPre: 0, fxRevWidth: 100,
   fxDistType: 0, fxPhMix: 0, fxPhRate: 30, fxPhDepth: 60, fxPhFb: 40, fxFlMix: 0, fxFlRate: 20, fxFlDepth: 20, fxFlFb: 50,

@@ -596,6 +596,9 @@ void Bss::RenderVoices(int nFrames)
   // Gate clock (gate steps of the synth voice): the host's PPQ position while the DAW transport runs, else a counter that restarts with the
   // internal playback and otherwise just runs, so the gate also works for notes played live. Every voice is set to the exact position of the
   // segment it renders next (sample accurate, also for notes that start inside the block).
+  // While the DAW transport runs, the same host position also anchors the tempo-synced LFO phases (B3): every voice receives it at each
+  // segment start, so restarts and position jumps are reproducible (original: absolute phase from transport 0). Free-rate LFOs and
+  // retrig/envelope triggers keep their own phase; without a running transport nothing is injected and the LFOs run as before.
   const bool gateHost = mHostArmed.load(std::memory_order_relaxed) && GetTransportIsRunning();
   double gateBpm = gateHost ? GetTempo() : mFreeBpm.load(std::memory_order_relaxed);
   if (!(gateBpm > 0.0)) gateBpm = 120.0;
@@ -635,6 +638,7 @@ void Bss::RenderVoices(int nFrames)
       {
         v.SetGateBeat(gateBeat0 + pos * gateBps);
         v.SetGateNoteBeat(mGateNoteBeat);
+        if (gateHost) v.SetLfoBeat(gateBeat0 + pos * gateBps);   // B3: the synced LFO phase follows the transport position
         v.ProcessStereo(mMonoBuf.data() + pos, mVoiceR.data() + pos, nextOffset - pos);
       }
 

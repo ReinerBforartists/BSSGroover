@@ -225,6 +225,8 @@ inline bool SynthParamsFromJson(const nlohmann::json& j, SynthParams& p)
   // --- Modulation ---
   p.lfo1Shape         = static_cast<int>(num("lfo1Shape", p.lfo1Shape));
   p.lfo1SyncDiv       = static_cast<int>(num("lfo1SyncDiv", p.lfo1SyncDiv));
+  // B2: extended division - beats per cycle; <= 0 or NaN switches it off, values above kLfoBeatsExtMax are clamped.
+  if (j.contains("lfo1BeatsExt") && j["lfo1BeatsExt"].is_number()) { double e = j["lfo1BeatsExt"].get<double>(); p.lfo1BeatsExt = e > kLfoBeatsExtMax ? kLfoBeatsExtMax : (e > 0.0 ? e : 0.0); }
   p.lfo1FadeInMs      = num("lfo1FadeInMs", p.lfo1FadeInMs);
   p.lfo1PitchCents    = num("lfo1PitchCents", p.lfo1PitchCents);
   p.lfo1AmpDepth      = num("lfo1AmpDepth", p.lfo1AmpDepth);
@@ -234,6 +236,7 @@ inline bool SynthParamsFromJson(const nlohmann::json& j, SynthParams& p)
   p.lfo2RateHz        = num("lfo2RateHz", p.lfo2RateHz);
   p.lfo2Shape         = static_cast<int>(num("lfo2Shape", p.lfo2Shape));
   p.lfo2SyncDiv       = static_cast<int>(num("lfo2SyncDiv", p.lfo2SyncDiv));
+  if (j.contains("lfo2BeatsExt") && j["lfo2BeatsExt"].is_number()) { double e = j["lfo2BeatsExt"].get<double>(); p.lfo2BeatsExt = e > kLfoBeatsExtMax ? kLfoBeatsExtMax : (e > 0.0 ? e : 0.0); }
   p.lfo2FadeInMs      = num("lfo2FadeInMs", p.lfo2FadeInMs);
   p.lfo2CutoffCents   = num("lfo2CutoffCents", p.lfo2CutoffCents);
   p.lfo2PitchCents    = num("lfo2PitchCents", p.lfo2PitchCents);
@@ -258,6 +261,8 @@ inline bool SynthParamsFromJson(const nlohmann::json& j, SynthParams& p)
   p.lfo2AmtA          = num("lfo2AmtA", p.lfo2AmtA);
   if (j.contains("lfo2DestB") && j["lfo2DestB"].is_number_integer()) { int d = j["lfo2DestB"].get<int>(); if (d >= kDestOff && d < kDestCount) p.lfo2DestB = d; }
   p.lfo2AmtB          = num("lfo2AmtB", p.lfo2AmtB);
+  // C2: range of the pitch targets - a boolean like the other switches; non-boolean values keep the current value
+  if (j.contains("pitchModRange5") && j["pitchModRange5"].is_boolean()) p.pitchModRange5 = j["pitchModRange5"].get<bool>();
   p.ringMix           = num("ringMix", p.ringMix);
   p.ringHz            = num("ringHz", p.ringHz);
   p.ringFineCents     = num("ringFineCents", p.ringFineCents);

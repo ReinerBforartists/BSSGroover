@@ -93,7 +93,9 @@
   }
   function cycleSeconds(n) {
     const div = +$('synL' + n + 'Sync').value;
-    if (div) { const bpm = +(($('bpm') || {}).value) || 120; return SYNC_BEATS[div] * 60 / bpm; }
+    const ext = (+($('synL' + n + 'BeatsExt') || {}).value || 0) / 3;   // B2: raw value = beats x 3; > 0 wins over the Sync list
+    const beats = ext > 0 ? ext : SYNC_BEATS[div];
+    if (beats) { const bpm = +(($('bpm') || {}).value) || 120; return beats * 60 / bpm; }
     return 100 / (+$(n === 1 ? 'synLfoRate' : 'synL2Rate').value || 1);
   }
   function markShape() {

@@ -240,8 +240,8 @@
 
   // ---- LFOs: tabs and card state; the curve editor itself is lfo-editor.js ----
   const LFO = {
-    1: { on: 'synL1On', shape: 'synL1Shape', sync: 'synL1Sync', rate: 'synLfoRate' },
-    2: { on: 'synL2On', shape: 'synL2Shape', sync: 'synL2Sync', rate: 'synL2Rate' }
+    1: { on: 'synL1On', shape: 'synL1Shape', sync: 'synL1Sync', beats: 'synL1BeatsExt', rate: 'synLfoRate' },
+    2: { on: 'synL2On', shape: 'synL2Shape', sync: 'synL2Sync', beats: 'synL2BeatsExt', rate: 'synL2Rate' }
   };
   const LFO_ICON = ['M1 7 Q9 -6 17 7 T33 7', 'M1 12 L9 2 L17 12 L25 2 L33 12', 'M1 12 L10 2 L10 12 L19 2 L19 12 L28 2 L28 12 L33 6', 'M1 2 H10 V12 H20 V2 H30 V12 H33', 'M1 9 H7 V4 H13 V11 H19 V6 H25 V10 H31 V3 H33'];
   const curLfo = () => { const c = $('engLfoCard'); return +((c && c.dataset && c.dataset.lfo) || 1); };
@@ -257,8 +257,8 @@
       b.classList.toggle('off', !on(LFO[k].on));
       const p = b.querySelector('path'); if (p) p.setAttribute('d', LFO_ICON[num(LFO[k].shape)] || LFO_ICON[0]);
     });
-    [1, 2].forEach((k) => ['Trig', 'Shape', 'Sync'].forEach((part) => { const e = $('synL' + k + part); if (e) e.hidden = k !== n; }));
-    [1, 2].forEach((k) => { const r = $(LFO[k].rate), box = r && r.closest && r.closest('.ctrl'); if (box) box.classList.toggle('locked', num(LFO[k].sync) !== 0); });
+    [1, 2].forEach((k) => ['Trig', 'Shape', 'Sync', 'BeatsExt'].forEach((part) => { const e = $('synL' + k + part); if (e) e.hidden = k !== n; }));
+    [1, 2].forEach((k) => { const r = $(LFO[k].rate), box = r && r.closest && r.closest('.ctrl'); if (box) box.classList.toggle('locked', num(LFO[k].sync) !== 0 || num(LFO[k].beats) > 0); });
   }
   function initLfoUi() {
     const card = $('engLfoCard'), tabs = $('engLfoTabs');
@@ -310,10 +310,11 @@
     const dests = ['synL1DestA', 'synL1DestB', 'synL2DestA', 'synL2DestB'].map(num);
     dim(['synF2Hz', 'synF2Reso', 'synF2Follow', 'synF2Par'], num('synF2Mode') === 0);
     dim(['synRingHz', 'synRingFine', 'synRingFollow'], num('synRingMix') === 0 && !dests.includes(10));
+    dim(['synPitchRange5'], !dests.some((d) => d === 9 || d === 12 || d === 13));   // C2: nothing to scale while no pitch target is selected
     dim(['synUniDetune', 'synUniSpread', 'synOsc1Uni', 'synOsc2Uni', 'synOsc3Uni'], num('synUniVoices') < 2);
     // a synced LFO or echo takes its time from the tempo
-    dim(['synLfoRate'], num('synL1Sync') !== 0);
-    dim(['synL2Rate'], num('synL2Sync') !== 0);
+    dim(['synLfoRate'], num('synL1Sync') !== 0 || num('synL1BeatsExt') > 0);   // B2: the extended division syncs like the Sync list
+    dim(['synL2Rate'], num('synL2Sync') !== 0 || num('synL2BeatsExt') > 0);
     const waves = [num('synOsc1'), num('synOsc2'), num('synOsc3Wave')];
     dim(['synL1Pwm', 'synL2Pwm'], !waves.includes(4) && !waves.includes(5));
     dim(['synClipGain', 'synClipHigh', 'synClipLow'], !on('synClipDist'));

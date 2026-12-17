@@ -230,8 +230,11 @@ inline constexpr HostParam kHostParams[] = {
   { "synGate15", "Step Gate 15", HostKind::Switch, 0, 1, 1, 1, false },
   { "synGate16", "Step Gate 16", HostKind::Switch, 0, 1, 1, 1, false },
   { "synOsc3Special", "Osc 3 Special Wave", HostKind::Choice, 0, 3, 1, 0, false },
+  { "synL1BeatsExt", "LFO 1 Beats", HostKind::Choice, 0, 384, 1, 0, false },
+  { "synL2BeatsExt", "LFO 2 Beats", HostKind::Choice, 0, 384, 1, 0, false },
+  { "synPitchRange5", "Pitch Range x5", HostKind::Switch, 0, 1, 1, 0, false },
 };
-inline constexpr int kNumHostParams = 206;
+inline constexpr int kNumHostParams = 209;
 inline constexpr int kHostGate = 39;
 
 inline constexpr HostChoice kHostChoices[] = {
@@ -419,6 +422,16 @@ inline constexpr HostChoice kHostChoices[] = {
   { 205, 1, "Pulse 25 %" },
   { 205, 2, "Noise (white)" },
   { 205, 3, "Noise (pink)" },
+  { 206, 0, "Off" },
+  { 206, 20, "20/3 beats" },
+  { 206, 96, "32 beats" },
+  { 206, 192, "64 beats" },
+  { 206, 384, "128 beats" },
+  { 207, 0, "Off" },
+  { 207, 20, "20/3 beats" },
+  { 207, 96, "32 beats" },
+  { 207, 192, "64 beats" },
+  { 207, 384, "128 beats" },
 };
 
 inline bool IsFxHostParam(int i) { return kHostParams[i].id[0] == 'f'; }
@@ -633,6 +646,9 @@ inline void ApplyHostParam(int i, double v, SynthParams& s, FxParams& f)
     case 203: s.gateStep15 = v > 0.5; break;
     case 204: s.gateStep16 = v > 0.5; break;
     case 205: s.osc3Special = static_cast<int>(v); break;
+    case 206: s.lfo1BeatsExt = v / 3.0; break;
+    case 207: s.lfo2BeatsExt = v / 3.0; break;
+    case 208: s.pitchModRange5 = v > 0.5; break;
     default: break;
   }
 }
@@ -847,6 +863,9 @@ inline double HostParamFrom(int i, const SynthParams& s, const FxParams& f)
     case 203: return s.gateStep15 ? 1.0 : 0.0;
     case 204: return s.gateStep16 ? 1.0 : 0.0;
     case 205: return static_cast<double>(s.osc3Special);
+    case 206: return s.lfo1BeatsExt * 3.0;
+    case 207: return s.lfo2BeatsExt * 3.0;
+    case 208: return s.pitchModRange5 ? 1.0 : 0.0;
     default: return kHostParams[i].def;
   }
 }
