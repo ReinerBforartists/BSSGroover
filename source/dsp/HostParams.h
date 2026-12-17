@@ -238,8 +238,22 @@ inline constexpr HostParam kHostParams[] = {
   { "fxDelayFlutterDepth", "Echo Flutter Depth", HostKind::Knob, 0, 100, 1, 0, false },
   { "fxDelayFlutterRate", "Echo Flutter Rate", HostKind::Knob, 200, 1500, 1, 700, false },
   { "fxDelaySat", "Echo Saturation", HostKind::Knob, 0, 100, 1, 0, false },
+  { "synL3On", "LFO 3 On", HostKind::Switch, 0, 1, 1, 0, false },
+  { "synL3Rate", "LFO 3 Rate", HostKind::Knob, 1, 3000, 1, 20, true },
+  { "synL3Shape", "LFO 3 Shape", HostKind::Choice, 0, 4, 1, 0, false },
+  { "synL3Trig", "LFO 3 Trigger", HostKind::Choice, 0, 2, 1, 0, false },
+  { "synL3Sync", "LFO 3 Sync", HostKind::Choice, 0, 7, 1, 0, false },
+  { "synL3BeatsExt", "LFO 3 Beats", HostKind::Choice, 0, 384, 1, 0, false },
+  { "synL3Delay", "LFO 3 Delay", HostKind::Knob, 0, 5000, 1, 0, true },
+  { "synL3Fade", "LFO 3 Rise", HostKind::Knob, 0, 5000, 1, 0, true },
+  { "synL3Smooth", "LFO 3 Smooth", HostKind::Knob, 0, 100, 1, 0, false },
+  { "synL3Phase", "LFO 3 Phase", HostKind::Knob, 0, 360, 1, 0, false },
+  { "synL3DestA", "LFO 3 Target A", HostKind::Choice, 0, 20, 1, 0, false },
+  { "synL3AmtA", "LFO 3 Amount A", HostKind::Knob, 0, 100, 0.01, 0, false },
+  { "synL3DestB", "LFO 3 Target B", HostKind::Choice, 0, 20, 1, 0, false },
+  { "synL3AmtB", "LFO 3 Amount B", HostKind::Knob, 0, 100, 0.01, 0, false },
 };
-inline constexpr int kNumHostParams = 214;
+inline constexpr int kNumHostParams = 228;
 inline constexpr int kHostGate = 39;
 
 inline constexpr HostChoice kHostChoices[] = {
@@ -457,6 +471,69 @@ inline constexpr HostChoice kHostChoices[] = {
   { 207, 96, "32 beats" },
   { 207, 192, "64 beats" },
   { 207, 384, "128 beats" },
+  { 216, 0, "Sine" },
+  { 216, 1, "Triangle" },
+  { 216, 2, "Saw" },
+  { 216, 3, "Square" },
+  { 216, 4, "S & H" },
+  { 217, 0, "Free" },
+  { 217, 1, "Retrig" },
+  { 217, 2, "Envelope" },
+  { 218, 0, "Free" },
+  { 218, 1, "4 bars" },
+  { 218, 2, "2 bars" },
+  { 218, 3, "1 bar" },
+  { 218, 4, "1/2" },
+  { 218, 5, "1/4" },
+  { 218, 6, "1/8" },
+  { 218, 7, "1/16" },
+  { 219, 0, "Off" },
+  { 219, 20, "20/3 beats" },
+  { 219, 96, "32 beats" },
+  { 219, 192, "64 beats" },
+  { 219, 384, "128 beats" },
+  { 224, 0, "-" },
+  { 224, 1, "Reso" },
+  { 224, 2, "F2 Cut" },
+  { 224, 3, "F2 Res" },
+  { 224, 4, "Drive" },
+  { 224, 5, "Osc 1" },
+  { 224, 6, "Osc 2" },
+  { 224, 7, "Noise" },
+  { 224, 8, "Osc 3" },
+  { 224, 9, "Pitch 2" },
+  { 224, 10, "Ring Mix" },
+  { 224, 11, "Ring Hz" },
+  { 224, 12, "Pitch 1" },
+  { 224, 13, "Pitch 3" },
+  { 224, 14, "Amp Decay" },
+  { 224, 15, "Flt Decay" },
+  { 224, 16, "Cutoff" },
+  { 224, 17, "Amp" },
+  { 224, 18, "Vibrato" },
+  { 224, 19, "PW" },
+  { 224, 20, "WtPos" },
+  { 226, 0, "-" },
+  { 226, 1, "Reso" },
+  { 226, 2, "F2 Cut" },
+  { 226, 3, "F2 Res" },
+  { 226, 4, "Drive" },
+  { 226, 5, "Osc 1" },
+  { 226, 6, "Osc 2" },
+  { 226, 7, "Noise" },
+  { 226, 8, "Osc 3" },
+  { 226, 9, "Pitch 2" },
+  { 226, 10, "Ring Mix" },
+  { 226, 11, "Ring Hz" },
+  { 226, 12, "Pitch 1" },
+  { 226, 13, "Pitch 3" },
+  { 226, 14, "Amp Decay" },
+  { 226, 15, "Flt Decay" },
+  { 226, 16, "Cutoff" },
+  { 226, 17, "Amp" },
+  { 226, 18, "Vibrato" },
+  { 226, 19, "PW" },
+  { 226, 20, "WtPos" },
 };
 
 inline bool IsFxHostParam(int i) { return kHostParams[i].id[0] == 'f'; }
@@ -679,6 +756,20 @@ inline void ApplyHostParam(int i, double v, SynthParams& s, FxParams& f)
     case 211: f.delayFlutterDepthMs = v / 100.0; break;
     case 212: f.delayFlutterRateHz = v / 100.0; break;
     case 213: f.delaySaturate = v / 100.0; break;
+    case 214: s.lfo3On = v > 0.5; break;
+    case 215: s.lfo3RateHz = v / 100.0; break;
+    case 216: s.lfo3Shape = static_cast<int>(v); break;
+    case 217: s.lfo3Trig = static_cast<int>(v); break;
+    case 218: s.lfo3SyncDiv = static_cast<int>(v); break;
+    case 219: s.lfo3BeatsExt = v / 3.0; break;
+    case 220: s.lfo3DelayMs = v; break;
+    case 221: s.lfo3FadeInMs = v; break;
+    case 222: s.lfo3Smooth = v / 100.0; break;
+    case 223: s.lfo3Phase = v / 360.0; break;
+    case 224: s.lfo3DestA = static_cast<int>(v); break;
+    case 225: s.lfo3AmtA = v / 100.0; break;
+    case 226: s.lfo3DestB = static_cast<int>(v); break;
+    case 227: s.lfo3AmtB = v / 100.0; break;
     default: break;
   }
 }
@@ -901,6 +992,20 @@ inline double HostParamFrom(int i, const SynthParams& s, const FxParams& f)
     case 211: return f.delayFlutterDepthMs * 100.0;
     case 212: return f.delayFlutterRateHz * 100.0;
     case 213: return f.delaySaturate * 100.0;
+    case 214: return s.lfo3On ? 1.0 : 0.0;
+    case 215: return s.lfo3RateHz * 100.0;
+    case 216: return static_cast<double>(s.lfo3Shape);
+    case 217: return static_cast<double>(s.lfo3Trig);
+    case 218: return static_cast<double>(s.lfo3SyncDiv);
+    case 219: return s.lfo3BeatsExt * 3.0;
+    case 220: return s.lfo3DelayMs;
+    case 221: return s.lfo3FadeInMs;
+    case 222: return s.lfo3Smooth * 100.0;
+    case 223: return s.lfo3Phase * 360.0;
+    case 224: return static_cast<double>(s.lfo3DestA);
+    case 225: return s.lfo3AmtA * 100.0;
+    case 226: return static_cast<double>(s.lfo3DestB);
+    case 227: return s.lfo3AmtB * 100.0;
     default: return kHostParams[i].def;
   }
 }

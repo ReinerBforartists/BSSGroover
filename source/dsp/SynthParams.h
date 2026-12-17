@@ -6,7 +6,7 @@
 
 namespace bss {
 
-// Free targets of the two LFO slots. Full amount: resonance +/-0.8, main cutoff +/-4 octaves, filter 2 cutoff +/-4 octaves, drive +/-2 octaves,
+// Free targets of the LFO slots (LFO 1/2/3). Full amount: resonance +/-0.8, main cutoff +/-4 octaves, filter 2 cutoff +/-4 octaves, drive +/-2 octaves,
 // levels, filter 2 resonance and ring mix +/-1 of their range, oscillator pitch +/-12 semitones, ring carrier +/-4 octaves.
 // Pitch targets (C2): with pitchModRange5 on, the amount of the three pitch targets is scaled by a fixed factor 5 -
 // amount 1.0 = ±60 semitones, the depth range of the original at knob 10 (6000 ct * vca(level/10), sections 10/23).
@@ -254,7 +254,7 @@ struct SynthParams
   double lfo2PitchCents = 0.0;
   double lfo2AmpDepth = 0.0;
   double lfo2PwmDepth = 0.0;
-  // LFO editor settings of both LFOs. lfoNFadeInMs is the rise time; it starts after the delay.
+  // LFO editor settings of the LFOs. lfoNFadeInMs is the rise time; it starts after the delay.
   int    lfo1Trig = 0;               // LfoTrig
   double lfo1DelayMs = 0.0;          // silent time after each note start
   double lfo1Smooth = 0.0;           // 0..1, one-pole with a time constant of 0.5 s * value^2
@@ -271,11 +271,27 @@ struct SynthParams
   double lfo2AmtA = 0.0;              // 0..1
   int    lfo2DestB = 0;               // LfoDest
   double lfo2AmtB = 0.0;              // 0..1
+  // --- LFO 3: a third independent slot source next to LFO 1/2 - rate, shape, trigger and the two slots below, no fixed
+  // depths. Default off = silent; on it runs like LFO 2 (transport-anchored phase, same retrigger). ---
+  bool   lfo3On = false;
+  double lfo3RateHz = 0.2;
+  int    lfo3Shape = 0;
+  int    lfo3SyncDiv = 0;
+  double lfo3BeatsExt = 0.0;        // beats per LFO 3 cycle, like lfo1BeatsExt
+  double lfo3FadeInMs = 0.0;
+  int    lfo3Trig = 0;               // LfoTrig
+  double lfo3DelayMs = 0.0;          // silent time after each note start
+  double lfo3Smooth = 0.0;           // 0..1, one-pole with a time constant of 0.5 s * value^2
+  double lfo3Phase = 0.0;            // 0..1 start position inside the cycle
+  int    lfo3DestA = 0;               // LfoDest
+  double lfo3AmtA = 0.0;              // 0..1
+  int    lfo3DestB = 0;               // LfoDest
+  double lfo3AmtB = 0.0;              // 0..1
   // C2 (ARBEITSAUFTRAG Teil C): range of the three pitch targets (kDestPitch1/2/3). Off = former behaviour, amount
   // 1.0 = ±1 octave; on = fixed factor 5, amount 1.0 = ±5 octaves (linear), like the original at knob 10. The
   // translator sets it for MiniMogue presets; sounds saved before C2 carry no key and keep the default.
   bool   pitchModRange5 = false;
-  LfoCurve lfo1Curve, lfo2Curve;                 // drawn shape; ignored for sample & hold
+  LfoCurve lfo1Curve, lfo2Curve, lfo3Curve;      // drawn shape; ignored for sample & hold
   // --- Ring modulator: the oscillator mix times a sine carrier, before the filters. ringMix 0 = off. ---
   double ringMix = 0.0;             // 0..1 dry -> ring
   double ringHz = 220.0;            // carrier 1..5000 Hz (with ringFollow: the frequency at middle C)

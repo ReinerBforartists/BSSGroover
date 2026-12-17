@@ -11,6 +11,8 @@ const SYNTH_KNOBS = ['synGateOn','synGate1','synGate2','synGate3','synGate4','sy
   'synL1Shape','synL1Sync','synL1BeatsExt','synL1Fade','synL1Pitch','synL1Amp','synL1Pwm','synL2On','synL2Rate','synL2Shape','synL2Sync','synL2BeatsExt','synL2Fade','synL2Cut','synL2Pitch','synL2Amp','synL2Pwm','synFRel','synNoiseType','synOsc3Oct','synWtSet','synOsc1Wt','synOsc2Wt','synF2Mode','synF2Hz','synF2Reso','synF2Follow','synF2Par','synL1On','synMono','synLegato','synGate',
   'synL1Trig','synL1Delay','synL1Smooth','synL1Phase','synL1Curve','synL2Trig','synL2Delay','synL2Smooth','synL2Phase','synL2Curve',
   'synL1DestA','synL1AmtA','synL1DestB','synL1AmtB','synL2DestA','synL2AmtA','synL2DestB','synL2AmtB','synPitchRange5',   // C2: range of the pitch targets
+  'synL3On','synL3Rate','synL3Shape','synL3Sync','synL3BeatsExt','synL3Trig','synL3Delay','synL3Fade','synL3Smooth','synL3Phase','synL3Curve',
+  'synL3DestA','synL3AmtA','synL3DestB','synL3AmtB',   // LFO 3: a third slot source next to LFO 1/2, no fixed depths
   'synRingMix','synRingHz','synRingFine','synRingFollow',
   'synOsc3Fine','synOsc3Wt',   // osc 3 fine tuning and wavetable morph (visible row since D3.2)
   'synOsc3Detune',             // osc 3 detune in cents, like the detune of osc 2 (D3.3)
@@ -325,6 +327,21 @@ function synthPayloadFromUI() {
     lfo2AmtA: g('synL2AmtA') / 100,
     lfo2DestB: sel('synL2DestB'),
     lfo2AmtB: g('synL2AmtB') / 100,
+    lfo3On: document.getElementById('synL3On').checked,
+    lfo3RateHz: g('synL3Rate') / 100,
+    lfo3Shape: sel('synL3Shape'),
+    lfo3SyncDiv: sel('synL3Sync'),
+    lfo3BeatsExt: g('synL3BeatsExt') / 3,   // like lfo1BeatsExt
+    lfo3FadeInMs: g('synL3Fade'),
+    lfo3Trig: sel('synL3Trig'),
+    lfo3DelayMs: g('synL3Delay'),
+    lfo3Smooth: g('synL3Smooth') / 100,
+    lfo3Phase: g('synL3Phase') / 360,
+    lfo3Curve: _lfoCurve('synL3Curve'),
+    lfo3DestA: sel('synL3DestA'),
+    lfo3AmtA: g('synL3AmtA') / 100,
+    lfo3DestB: sel('synL3DestB'),
+    lfo3AmtB: g('synL3AmtB') / 100,
     pitchModRange5: document.getElementById('synPitchRange5').checked   // C2: on = amount of the pitch targets is ±5 octaves at 1.0 (off: ±1 octave as before)
   };
 }
@@ -369,7 +386,7 @@ const _hostEdited = {};    // id -> time of the last change made here
 
 function hostParamIds() {
   return SYNTH_KNOBS.concat(FX_KNOBS, ['synOsc1', 'synOsc2', 'synOsc1On', 'synOsc2On', 'synOsc3On', 'synOsc3Wave', 'synOsc3LowMode', 'synOsc3ModTrack', 'synGateRate', 'synOsc3Special'])
-    .filter((id) => id !== 'synL1Curve' && id !== 'synL2Curve');   // the drawn LFO shapes are no single value
+    .filter((id) => id !== 'synL1Curve' && id !== 'synL2Curve' && id !== 'synL3Curve');   // the drawn LFO shapes are no single value
 }
 function _hostValue(el) { return el.type === 'checkbox' ? (el.checked ? 1 : 0) : +el.value; }
 

@@ -47,6 +47,9 @@ const SYNTH_BASE = {
   // B2 (ARBEITSAUFTRAG Teil B): extended LFO division - beats per cycle as a number; raw value = beats x 3,
   // 0 = Off (the Sync list decides). Old sounds carry no key: they keep this default and sound as before.
   synL1BeatsExt: 0, synL2BeatsExt: 0,
+  // LFO 3: a third slot source next to LFO 1/2 - off by default; the raw rate value is Hz x 100, like the one of LFO 2.
+  synL3On: 0, synL3Rate: 20, synL3Shape: 0, synL3Sync: 0, synL3BeatsExt: 0, synL3Trig: 0, synL3Delay: 0, synL3Fade: 0,
+  synL3Smooth: 0, synL3Phase: 0, synL3Curve: '', synL3DestA: 0, synL3AmtA: 0, synL3DestB: 0, synL3AmtB: 0,
   // C2 (ARBEITSAUFTRAG Teil C): range of the pitch targets - off = amount 1.0 is +-1 octave (old behaviour),
   // on = a fixed factor 5, amount 1.0 is +-5 octaves (the original's depth at knob 10). Old sounds carry no key.
   synPitchRange5: 0,
