@@ -910,7 +910,7 @@ private:
         if (mEnvFixLeft > 0) fenv += mFEnvFix * mEnvFixLeft / mEnvFixLen;
         double baseCut = mCutNow * mKeyVelMul;
         if (mCutLimit && mGliding && mGlideLin) baseCut *= std::exp2(mKeyTrackNow * (mLogCur - mLogTgt));   // tracking follows the gliding pitch
-        double cutoff = baseCut * std::exp2(mFEnvAmtSemi * fenv / 12.0 + (mLfoCents * lfoVal + mLfo2Cut * l2) / 1200.0);
+        double cutoff = baseCut * std::exp2(mFEnvAmtSemi * fenv / 12.0 + (mLfoCents * lfoVal + mLfo2Cut * l2 + kSlotCutoffCents * mMod[kDestCutoff]) / 1200.0);
         if (mPress > 0.0) cutoff *= std::exp2(kPressureOctaves * mPress);
         if (cutoff < MinCutoff(mCutLimit)) cutoff = MinCutoff(mCutLimit);
         const double maxCutoff = MaxCutoff();
@@ -1414,6 +1414,9 @@ public:
     return c;
   }
 
+  // Control-rate main filter cutoff in Hz (test support): base, key/velocity, envelope, fixed LFO depths and slot targets included.
+  double CtlCutoff() const { return mCtlCutoff; }
+
   // Pure helpers, also used by the tests.
   static double Clamp01(double v) { return v < 0.0 ? 0.0 : (v > 1.0 ? 1.0 : v); }
   static int MsToSamples(double ms, double sr)
@@ -1699,7 +1702,7 @@ private:
   {
     return { { p.osc1Wave, p.osc2Wave, p.wtSet, p.noiseType, p.oscSync, p.filterMode,
                p.filter2Mode, p.filter2Parallel, p.lfoOn, p.lfo2On, p.lfo1Shape, p.lfo2Shape,
-               p.lfo1DestA * 16 + p.lfo1DestB, p.lfo2DestA * 16 + p.lfo2DestB, p.ringFollow,
+               p.lfo1DestA * 32 + p.lfo1DestB, p.lfo2DestA * 32 + p.lfo2DestB, p.ringFollow,   // base above the largest target value, so the pair stays unique
                static_cast<int>(p.osc3On), static_cast<int>(p.Osc3Wave()), p.osc3Octave,
                p.osc1Octave, p.osc2Octave, static_cast<int>(p.osc3LowMode), static_cast<int>(p.osc3ModTrack),
                static_cast<int>(p.rectMoog), static_cast<int>(p.osc1On), static_cast<int>(p.osc2On),
@@ -2101,6 +2104,7 @@ private:
   int mTotalSamples = 0;  // voice lifetime = mDurSamples + mRelTailN
   static constexpr double kVibratoHz = 5.5, kVibratoSemi = 0.5;   // modulation wheel fully up: +/-50 cents
   static constexpr double kPressureOctaves = 2.0;                 // full pressure: filter two octaves up
+  static constexpr double kSlotCutoffCents = 4800.0;              // slot target Cutoff: amount 1.0 = +/-4 octaves, like the filter 2 cutoff
   static constexpr double kControlSmooth8 = 0.036;                // per control step (8 samples), about 5 ms
   double mBend = 0.0, mBendTarget = 0.0, mWheel = 0.0, mWheelTarget = 0.0, mPress = 0.0, mPressTarget = 0.0, mVibPhase = 0.0;
   static constexpr double kSwapMs = 5.0, kEnvFixMs = 15.0;

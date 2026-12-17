@@ -6,7 +6,7 @@
 
 namespace bss {
 
-// Free targets of the two LFO slots. Full amount: resonance +/-0.8, filter 2 cutoff +/-4 octaves, drive +/-2 octaves,
+// Free targets of the two LFO slots. Full amount: resonance +/-0.8, main cutoff +/-4 octaves, filter 2 cutoff +/-4 octaves, drive +/-2 octaves,
 // levels, filter 2 resonance and ring mix +/-1 of their range, oscillator pitch +/-12 semitones, ring carrier +/-4 octaves.
 // Pitch targets (C2): with pitchModRange5 on, the amount of the three pitch targets is scaled by a fixed factor 5 -
 // amount 1.0 = ±60 semitones, the depth range of the original at knob 10 (6000 ct * vca(level/10), sections 10/23).
@@ -15,7 +15,11 @@ namespace bss {
 // Amp Decay / Flt Decay (A3): stretch the time axis of the decay stage by the factor S of the measured original model
 // (tools/MMVA_ORIGINALVERHALTEN.md section 16.7) - the amount is the level L/10 of that law, NOT an oscillating deflection:
 // the fall runs with constant speed S (measured: phase-independent, no periodic wobble).
-enum LfoDest { kDestOff = 0, kDestReso, kDestF2Cut, kDestF2Reso, kDestDrive, kDestOsc1, kDestOsc2, kDestNoise, kDestOsc3, kDestPitch2, kDestRingMix, kDestRingHz, kDestPitch1, kDestPitch3, kDestAmpDecay, kDestFltDecay, kDestCount };
+// Cutoff: the slot value adds cents to the main filter cutoff at control rate, at the same point as the fixed LFO
+// depth; amount 1.0 = +/-4 octaves (like the filter 2 cutoff target), zero is an exact no-op.
+// Amp / Vibrato / PW / WtPos: appended last; the parameter path accepts them (JSON and host automation),
+// but no target applies them yet - nothing reads their modulation values.
+enum LfoDest { kDestOff = 0, kDestReso, kDestF2Cut, kDestF2Reso, kDestDrive, kDestOsc1, kDestOsc2, kDestNoise, kDestOsc3, kDestPitch2, kDestRingMix, kDestRingHz, kDestPitch1, kDestPitch3, kDestAmpDecay, kDestFltDecay, kDestCutoff, kDestAmp, kDestVibrato, kDestPw, kDestWtPos, kDestCount };
 
 // A drawn LFO cycle, sampled from the editor's points (see SynthParamsJson.h). on = false: the LFO uses its built-in shape.
 inline constexpr int kLfoTabN = 1024;

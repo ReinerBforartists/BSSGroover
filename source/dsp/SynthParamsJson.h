@@ -251,8 +251,8 @@ inline bool SynthParamsFromJson(const nlohmann::json& j, SynthParams& p)
   p.lfo2Smooth        = num("lfo2Smooth", p.lfo2Smooth);
   p.lfo1Phase         = num("lfo1Phase", p.lfo1Phase);
   p.lfo2Phase         = num("lfo2Phase", p.lfo2Phase);
-  // LFO targets: integer with a range check (0..kDestCount-1; A3 appended kDestAmpDecay/kDestFltDecay);
-  // out-of-range keeps the current value, like the octaves. Old values 0..13 keep their meaning.
+  // LFO targets: integer with a range check (0..kDestCount-1);
+  // out-of-range keeps the current value, like the octaves. Old values keep their meaning.
   if (j.contains("lfo1DestA") && j["lfo1DestA"].is_number_integer()) { int d = j["lfo1DestA"].get<int>(); if (d >= kDestOff && d < kDestCount) p.lfo1DestA = d; }
   p.lfo1AmtA          = num("lfo1AmtA", p.lfo1AmtA);
   if (j.contains("lfo1DestB") && j["lfo1DestB"].is_number_integer()) { int d = j["lfo1DestB"].get<int>(); if (d >= kDestOff && d < kDestCount) p.lfo1DestB = d; }
