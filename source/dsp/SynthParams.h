@@ -303,6 +303,18 @@ struct SynthParams
   double lfo4AmtA = 0.0;              // 0..1
   int    lfo4DestB = 0;               // LfoDest
   double lfo4AmtB = 0.0;              // 0..1
+  // --- Env 3: a free ADSR that is not tied to the filter - it runs per note like the filter envelope and reaches its
+  // targets through the two slots below. Unipolar 0..1; there is no switch of its own, a slot amount above 0 is what
+  // turns it on (both amounts 0 = the former sound, exactly). ---
+  bool   env3Invert = false;          // inverted: the envelope runs from 1 down to 0 instead of 0 up to 1
+  double env3AttackMs = 100.0;
+  double env3DecayMs = 1000.0;
+  double env3Sustain = 0.5;           // fraction of the peak held after the decay (0..1)
+  double env3ReleaseMs = 300.0;       // > 0: fall to zero over this time after the note (0 = it holds)
+  int    env3DestA = 0;               // LfoDest
+  double env3AmtA = 0.0;              // 0..1
+  int    env3DestB = 0;               // LfoDest
+  double env3AmtB = 0.0;              // 0..1
   // C2 (ARBEITSAUFTRAG Teil C): range of the three pitch targets (kDestPitch1/2/3). Off = former behaviour, amount
   // 1.0 = ±1 octave; on = fixed factor 5, amount 1.0 = ±5 octaves (linear), like the original at knob 10. The
   // translator sets it for MiniMogue presets; sounds saved before C2 carry no key and keep the default.

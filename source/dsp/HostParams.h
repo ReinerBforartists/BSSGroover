@@ -266,8 +266,17 @@ inline constexpr HostParam kHostParams[] = {
   { "synL4AmtA", "LFO 4 Amount A", HostKind::Knob, 0, 100, 0.01, 0, false },
   { "synL4DestB", "LFO 4 Target B", HostKind::Choice, 0, 20, 1, 0, false },
   { "synL4AmtB", "LFO 4 Amount B", HostKind::Knob, 0, 100, 0.01, 0, false },
+  { "synE3Att", "Env 3 Attack", HostKind::Knob, 1, 16000, 0.1, 100, true },
+  { "synE3Dec", "Env 3 Decay", HostKind::Knob, 1, 45000, 1, 1000, true },
+  { "synE3Sus", "Env 3 Sustain", HostKind::Knob, 0, 100, 0.1, 50, false },
+  { "synE3Rel", "Env 3 Release", HostKind::Knob, 0, 45000, 1, 300, true },
+  { "synE3Inv", "Env 3 Invert", HostKind::Switch, 0, 1, 1, 0, false },
+  { "synE3DestA", "Env 3 Target A", HostKind::Choice, 0, 20, 1, 0, false },
+  { "synE3AmtA", "Env 3 Amount A", HostKind::Knob, 0, 100, 0.01, 0, false },
+  { "synE3DestB", "Env 3 Target B", HostKind::Choice, 0, 20, 1, 0, false },
+  { "synE3AmtB", "Env 3 Amount B", HostKind::Knob, 0, 100, 0.01, 0, false },
 };
-inline constexpr int kNumHostParams = 242;
+inline constexpr int kNumHostParams = 251;
 inline constexpr int kHostGate = 39;
 
 inline constexpr HostChoice kHostChoices[] = {
@@ -611,6 +620,48 @@ inline constexpr HostChoice kHostChoices[] = {
   { 240, 18, "Vibrato" },
   { 240, 19, "PW" },
   { 240, 20, "WtPos" },
+  { 247, 0, "-" },
+  { 247, 1, "Reso" },
+  { 247, 2, "F2 Cut" },
+  { 247, 3, "F2 Res" },
+  { 247, 4, "Drive" },
+  { 247, 5, "Osc 1" },
+  { 247, 6, "Osc 2" },
+  { 247, 7, "Noise" },
+  { 247, 8, "Osc 3" },
+  { 247, 9, "Pitch 2" },
+  { 247, 10, "Ring Mix" },
+  { 247, 11, "Ring Hz" },
+  { 247, 12, "Pitch 1" },
+  { 247, 13, "Pitch 3" },
+  { 247, 14, "Amp Decay" },
+  { 247, 15, "Flt Decay" },
+  { 247, 16, "Cutoff" },
+  { 247, 17, "Amp" },
+  { 247, 18, "Vibrato" },
+  { 247, 19, "PW" },
+  { 247, 20, "WtPos" },
+  { 249, 0, "-" },
+  { 249, 1, "Reso" },
+  { 249, 2, "F2 Cut" },
+  { 249, 3, "F2 Res" },
+  { 249, 4, "Drive" },
+  { 249, 5, "Osc 1" },
+  { 249, 6, "Osc 2" },
+  { 249, 7, "Noise" },
+  { 249, 8, "Osc 3" },
+  { 249, 9, "Pitch 2" },
+  { 249, 10, "Ring Mix" },
+  { 249, 11, "Ring Hz" },
+  { 249, 12, "Pitch 1" },
+  { 249, 13, "Pitch 3" },
+  { 249, 14, "Amp Decay" },
+  { 249, 15, "Flt Decay" },
+  { 249, 16, "Cutoff" },
+  { 249, 17, "Amp" },
+  { 249, 18, "Vibrato" },
+  { 249, 19, "PW" },
+  { 249, 20, "WtPos" },
 };
 
 inline bool IsFxHostParam(int i) { return kHostParams[i].id[0] == 'f'; }
@@ -861,6 +912,15 @@ inline void ApplyHostParam(int i, double v, SynthParams& s, FxParams& f)
     case 239: s.lfo4AmtA = v / 100.0; break;
     case 240: s.lfo4DestB = static_cast<int>(v); break;
     case 241: s.lfo4AmtB = v / 100.0; break;
+    case 242: s.env3AttackMs = v; break;
+    case 243: s.env3DecayMs = v; break;
+    case 244: s.env3Sustain = v / 100.0; break;
+    case 245: s.env3ReleaseMs = v; break;
+    case 246: s.env3Invert = v > 0.5; break;
+    case 247: s.env3DestA = static_cast<int>(v); break;
+    case 248: s.env3AmtA = v / 100.0; break;
+    case 249: s.env3DestB = static_cast<int>(v); break;
+    case 250: s.env3AmtB = v / 100.0; break;
     default: break;
   }
 }
@@ -1111,6 +1171,15 @@ inline double HostParamFrom(int i, const SynthParams& s, const FxParams& f)
     case 239: return s.lfo4AmtA * 100.0;
     case 240: return static_cast<double>(s.lfo4DestB);
     case 241: return s.lfo4AmtB * 100.0;
+    case 242: return s.env3AttackMs;
+    case 243: return s.env3DecayMs;
+    case 244: return s.env3Sustain * 100.0;
+    case 245: return s.env3ReleaseMs;
+    case 246: return s.env3Invert ? 1.0 : 0.0;
+    case 247: return static_cast<double>(s.env3DestA);
+    case 248: return s.env3AmtA * 100.0;
+    case 249: return static_cast<double>(s.env3DestB);
+    case 250: return s.env3AmtB * 100.0;
     default: return kHostParams[i].def;
   }
 }

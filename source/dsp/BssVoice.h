@@ -257,12 +257,13 @@ public:
     // mono also across pauses; a silent poly voice starts with fresh filters.
     const bool sounding = IsActive();
     const bool keepFilter = mPrimed && (sounding || p.mono);
-    double ampNow = 0.0, fenvNow = 0.0;
+    double ampNow = 0.0, fenvNow = 0.0, e3Now = 0.0;
     if (sounding)
     {
       ampNow = AmpAt(mSamplesSinceTrigger);
       if (mChokeLeft >= 0) ampNow *= (double)mChokeLeft / (double)mChokeLen;
       fenvNow = FEnvAt(mSamplesSinceTrigger);
+      e3Now = E3Raw(mSamplesSinceTrigger);   // the level before the invert switch, so a mirrored curve stays continuous
     }
 
     // Global transpose (live pitch knob): applied to the base note; mBaseMidi is kept so a later
@@ -364,6 +365,7 @@ public:
     mCutLimit = p.cutoffLimit;
     mAttStart = ampNow;
     mFStart = fenvNow;
+    mE3Start = e3Now;
     mRelTailN = MsToSamples(p.aReleaseMs, sr);
     if (mRelTailN < 1) mRelTailN = 1;   // always a tiny fade-out, never a hard click
     mTotalSamples = mDurSamples + mRelTailN;
@@ -376,6 +378,12 @@ public:
     mFAttN = MsToSamples(p.fEnvAttackMs, sr);
     mFDecN = MsToSamples(p.fEnvDecayMs, sr);
     mFSustain = Clamp01(p.fEnvSustain);
+    // Env 3: the same breakpoints on its own times, latched per note like the filter envelope.
+    mE3AttN = MsToSamples(p.env3AttackMs, sr);
+    mE3DecN = MsToSamples(p.env3DecayMs, sr);
+    mE3Sustain = Clamp01(p.env3Sustain);
+    mE3RelN = p.env3ReleaseMs > 0.0 ? MsToSamples(p.env3ReleaseMs, sr) : 0;
+    mEnv3Invert = p.env3Invert;
 
     mFilterR.SetSampleRate(sr);
     mFilter.SetSampleRate(sr);
@@ -867,6 +875,7 @@ private:
     SetSlot(2, p.lfo2DestA, p.lfo2AmtA); SetSlot(3, p.lfo2DestB, p.lfo2AmtB);
     SetSlot(4, p.lfo3DestA, p.lfo3AmtA); SetSlot(5, p.lfo3DestB, p.lfo3AmtB);
     SetSlot(6, p.lfo4DestA, p.lfo4AmtA); SetSlot(7, p.lfo4DestB, p.lfo4AmtB);
+    SetSlot(8, p.env3DestA, p.env3AmtA); SetSlot(9, p.env3DestB, p.env3AmtB);
     for (double& m : mMod) m = 0.0;
     mPitch1Mul = mPitch2Mul = mPitch3Mul = 1.0;
     mAmpSlotMul = 1.0;
@@ -931,7 +940,8 @@ private:
         if (mHasDest)
         {
           for (double& m : mMod) m = 0.0;
-          for (int s = 0; s < 8; ++s) mMod[mSlotDest[s]] += mSlotAmt[s] * (s < 2 ? lfoVal : (s < 4 ? l2 : (s < 6 ? l3 : l4)));
+          const double e3 = E3FixAt(mSamplesSinceTrigger);
+          for (int s = 0; s < 10; ++s) mMod[mSlotDest[s]] += mSlotAmt[s] * (s < 2 ? lfoVal : (s < 4 ? l2 : (s < 6 ? l3 : (s < 8 ? l4 : e3))));
           // C2: mPitchModScale is 5.0 while pitchModRange5 is on (amount 1.0 = ±5 octaves like the original at knob
           // 10) and 1.0 otherwise - ×1.0 is exact, so sounds without the key render bit-identically as before.
           mPitch1Mul = mMod[kDestPitch1] != 0.0 ? std::exp2(mPitchModScale * mMod[kDestPitch1]) : 1.0;
@@ -941,7 +951,7 @@ private:
           // summed amount * lfo value into mMod[kDestAmp]; half of the summed amounts completes the law
           // 1 - d*(0.5 + 0.5*v) per slot: amount 1.0 = silence at the LFO peak, no slot on Amp = exact 1.0.
           double ampD = 0.0;
-          for (int s = 0; s < 8; ++s) if (mSlotDest[s] == kDestAmp) ampD += mSlotAmt[s];
+          for (int s = 0; s < 10; ++s) if (mSlotDest[s] == kDestAmp) ampD += mSlotAmt[s];
           mAmpSlotMul = 1.0 - 0.5 * (ampD + mMod[kDestAmp]);
         }
         double fenv = FEnvAt(mSamplesSinceTrigger);
@@ -1323,7 +1333,10 @@ private:
 
   void SetSlot(int s, int dest, double amt)
   {
-    const bool used = dest > kDestOff && dest < kDestCount && amt > 0.0 && (s < 2 ? mLfoOn : (s < 4 ? mLfo2On : (s < 6 ? mLfo3On : mLfo4On)));
+    // Env 3 (slots 8/9) has no rate and no shape, so the measured LFO -> decay time law of A3 does not describe it:
+    // those two targets stay with the LFOs.
+    const bool noDecay = s < 8 || (dest != kDestAmpDecay && dest != kDestFltDecay);
+    const bool used = noDecay && dest > kDestOff && dest < kDestCount && amt > 0.0 && (s < 2 ? mLfoOn : (s < 4 ? mLfo2On : (s < 6 ? mLfo3On : (s < 8 ? mLfo4On : true))));
     mSlotDest[s] = used ? dest : kDestOff;
     mSlotAmt[s] = used ? Clamp01(amt) : 0.0;
     mHasDest = mHasDest || used;
@@ -1473,6 +1486,9 @@ public:
   // morph position of every oscillator reading a wavetable before the 0..1 clamp in Read, beside the PWM side effect.
   // 0.0 when no slot selects WtPos.
   double WtPosOffset() const { return kSlotWtPos * mMod[kDestWtPos]; }
+
+  // Env 3 level at note sample n (test support): unipolar 0..1, mirrored when its switch is on.
+  double Env3Level(int n) const { return E3At(n); }
 
   // Pure helpers, also used by the tests.
   static double Clamp01(double v) { return v < 0.0 ? 0.0 : (v > 1.0 ? 1.0 : v); }
@@ -1670,6 +1686,48 @@ public:
     return FEnvHold(std::min(n, mDurSamples - 1));
   }
 
+  // --- Env 3: a free ADSR that is not tied to the filter. Same curve and same exponent as the filter envelope, on its
+  // own times, retriggered per note and released at the end of the note like it. Unipolar 0..1; "inverted" mirrors the
+  // whole curve (1 - v), release included. Its decay stage is not stretched by the LFO decay targets: those two belong
+  // to the LFOs alone (see SetSlot). ---
+  double E3Hold(int n) const
+  {
+    if (n < mE3AttN)
+    {
+      const double x = (double)n / (double)std::max(1, mE3AttN);
+      return mE3Start + (1.0 - mE3Start) * (mEnvMoog ? EnvRise(x) : x);
+    }
+    const double t = (mE3DecN > 0) ? ((double)(n - mE3AttN) / (double)mE3DecN) : 1.0;
+    const double r = t < 1.0 ? (1.0 - t) : 0.0;
+    const double span = mE3DecN * (1.0 - mE3Sustain);
+    double v = mE3Sustain + (1.0 - mE3Sustain) * (mEnvMoog ? EnvFall(span > 0.0 ? (double)(n - mE3AttN) / span : 1.0) : CurvePow(r));
+    return v < 0.0 ? 0.0 : (v > 1.0 ? 1.0 : v);
+  }
+
+  // Env 3 without the invert switch and without the fade of a live change (see E3FixAt).
+  double E3Raw(int n) const
+  {
+    if (n < 0 || n >= mTotalSamples) return 0.0;
+    if (mE3RelN > 0 && n >= mDurSamples)
+    {
+      const double endLevel = E3Hold(mDurSamples - 1);
+      const double x = (double)(n - mDurSamples) / (double)mE3RelN;
+      if (mEnvMoog) return endLevel > 0.0 ? endLevel * EnvFall(x / endLevel) : 0.0;
+      return x < 1.0 ? endLevel * (1.0 - x) : 0.0;
+    }
+    return E3Hold(std::min(n, mDurSamples - 1));
+  }
+
+  double E3At(int n) const { const double v = E3Raw(n); return mEnv3Invert ? 1.0 - v : v; }
+
+  // Env 3 as the slots read it: the level of this sample plus the fade of a live change of its times, inverted last.
+  double E3FixAt(int n) const
+  {
+    double v = E3Raw(n);
+    if (mEnvFixLeft > 0) v += mE3Fix * mEnvFixLeft / mEnvFixLen;
+    return mEnv3Invert ? 1.0 - v : v;
+  }
+
 private:
 
   // --- Analog drift. It has its own random generator, so the noise source and the LFOs are unaffected. ---
@@ -1752,8 +1810,8 @@ private:
   // kEnvFixMs, and a change of a switch or selector dips the voice for 2 x kSwapMs. ---
   struct Shape   // the switches and selectors that cannot change without a jump
   {
-    int v[50] = {};
-    bool operator!=(const Shape& o) const { for (int i = 0; i < 50; ++i) if (v[i] != o.v[i]) return true; return false; }
+    int v[52] = {};
+    bool operator!=(const Shape& o) const { for (int i = 0; i < 52; ++i) if (v[i] != o.v[i]) return true; return false; }
   };
   static Shape ShapeOf(const SynthParams& p)
   {
@@ -1770,7 +1828,8 @@ private:
                static_cast<int>(p.osc3Sync),
                static_cast<int>(p.osc1LowMode), static_cast<int>(p.osc2LowMode), static_cast<int>(p.osc1ModTrack), static_cast<int>(p.osc2ModTrack),
                static_cast<int>(p.osc1Kbd), static_cast<int>(p.osc2Kbd), static_cast<int>(p.osc3Kbd),
-               static_cast<int>(p.modPitchWheel), static_cast<int>(p.osc3ModPitch > 0.0) } };   // step 2: "Own PW" routes width/PWM/rate
+               static_cast<int>(p.modPitchWheel), static_cast<int>(p.osc3ModPitch > 0.0),   // step 2: "Own PW" routes width/PWM/rate
+               static_cast<int>(p.env3Invert), p.env3DestA * 32 + p.env3DestB } };   // Env 3: its switch and its two targets
   }
 
   void TakeLive()
@@ -1848,6 +1907,7 @@ private:
     mF2Mode = f2;
     mF2Parallel = p.filter2Parallel;
     mRingFollow = p.ringFollow;
+    mEnv3Invert = p.env3Invert;
     mLfoOn = p.lfoOn; mLfo2On = p.lfo2On; mLfo3On = p.lfo3On; mLfo4On = p.lfo4On;
     mLfo1Shape = p.lfo1Shape < 0 ? 0 : (p.lfo1Shape > 4 ? 4 : p.lfo1Shape);
     mLfo2Shape = p.lfo2Shape < 0 ? 0 : (p.lfo2Shape > 4 ? 4 : p.lfo2Shape);
@@ -1877,6 +1937,7 @@ private:
     SetSlot(2, p.lfo2DestA, p.lfo2AmtA); SetSlot(3, p.lfo2DestB, p.lfo2AmtB);
     SetSlot(4, p.lfo3DestA, p.lfo3AmtA); SetSlot(5, p.lfo3DestB, p.lfo3AmtB);
     SetSlot(6, p.lfo4DestA, p.lfo4AmtA); SetSlot(7, p.lfo4DestB, p.lfo4AmtB);
+    SetSlot(8, p.env3DestA, p.env3AmtA); SetSlot(9, p.env3DestB, p.env3AmtB);
     if (!mHasDest) { for (double& m : mMod) m = 0.0; mPitch1Mul = mPitch2Mul = mPitch3Mul = 1.0; mAmpSlotMul = 1.0; }
   }
 
@@ -2058,18 +2119,21 @@ private:
     const int n = mSamplesSinceTrigger;
     if (n >= mDurSamples) return;
     const double sr = mSampleRate;
-    const int dec = MsToSamples(p.aDecayMs, sr), fdec = MsToSamples(p.fEnvDecayMs, sr);
+    const int dec = MsToSamples(p.aDecayMs, sr), fdec = MsToSamples(p.fEnvDecayMs, sr), e3dec = MsToSamples(p.env3DecayMs, sr);
     const int rel = std::max(1, MsToSamples(p.aReleaseMs, sr));
     const int frel = p.fEnvReleaseMs > 0.0 ? MsToSamples(p.fEnvReleaseMs, sr) : 0;
-    const double sus = Clamp01(p.aSustain), fsus = Clamp01(p.fEnvSustain);
-    if (dec == mDecN && fdec == mFDecN && rel == mRelTailN && frel == mFRelN && sus == mAmpSustain && fsus == mFSustain) return;
+    const int e3rel = p.env3ReleaseMs > 0.0 ? MsToSamples(p.env3ReleaseMs, sr) : 0;
+    const double sus = Clamp01(p.aSustain), fsus = Clamp01(p.fEnvSustain), e3sus = Clamp01(p.env3Sustain);
+    if (dec == mDecN && fdec == mFDecN && rel == mRelTailN && frel == mFRelN && sus == mAmpSustain && fsus == mFSustain
+        && e3dec == mE3DecN && e3rel == mE3RelN && e3sus == mE3Sustain) return;
     const double left = mEnvFixLeft > 0 ? (double)mEnvFixLeft / mEnvFixLen : 0.0;
-    const double amp = AmpAt(n) + mAmpFix * left, fenv = FEnvAt(n) + mFEnvFix * left;
+    const double amp = AmpAt(n) + mAmpFix * left, fenv = FEnvAt(n) + mFEnvFix * left, e3 = E3Raw(n) + mE3Fix * left;
     mDecN = dec; mFDecN = fdec; mAmpSustain = sus; mFSustain = fsus; mFRelN = frel;
+    mE3DecN = e3dec; mE3Sustain = e3sus; mE3RelN = e3rel;
     mRelTailN = rel;
     mTotalSamples = mDurSamples + mRelTailN;
     mRelStartLevel = AmpHold(mDurSamples);
-    mAmpFix = amp - AmpAt(n); mFEnvFix = fenv - FEnvAt(n);
+    mAmpFix = amp - AmpAt(n); mFEnvFix = fenv - FEnvAt(n); mE3Fix = e3 - E3Raw(n);
     mEnvFixLen = mEnvFixLeft = std::max(1, MsToSamples(kEnvFixMs, sr));
   }
 
@@ -2194,7 +2258,7 @@ private:
   Shape mShape;
   int mSwapLeft = 0, mSwapLen = 1, mEnvFixLeft = 0, mEnvFixLen = 1;
   bool mSwapDown = false;
-  double mAmpFix = 0.0, mFEnvFix = 0.0;
+  double mAmpFix = 0.0, mFEnvFix = 0.0, mE3Fix = 0.0;
   bool   mVelMoog = false;
   double mVelocity = 0.79, mDriftScatter = 1.0, mDetuneCents = 0.0, mKeyTrackNow = 0.0, mVelCutNow = 0.0, mUniDetNow = 0.0, mUniSpreadNow = 0.0;
   int mNoteMidi = 60;
@@ -2255,8 +2319,8 @@ private:
   double mRingMix = 0.0, mRingHz = 220.0, mRingPhase = 0.0;
   bool   mRingFollow = true;
   bool   mHasDest = false;
-  int    mSlotDest[8] = {};
-  double mSlotAmt[8] = {}, mMod[kDestCount] = {}, mAmpSlotMul = 1.0, mPitch1Mul = 1.0, mPitch2Mul = 1.0, mPitch3Mul = 1.0;
+  int    mSlotDest[10] = {};
+  double mSlotAmt[10] = {}, mMod[kDestCount] = {}, mAmpSlotMul = 1.0, mPitch1Mul = 1.0, mPitch2Mul = 1.0, mPitch3Mul = 1.0;
   double mPitchModScale = 1.0;        // C2: factor for the three pitch targets - 5.0 while pitchModRange5 is on, else 1.0 (former behaviour)
   std::atomic<double> mLiveBpm{120.0};
   // Gate steps (see SynthParams): clock position in beats, pattern, rate, and the state of the gate envelope
@@ -2265,6 +2329,10 @@ private:
   static constexpr double kGateGapSec = 0.0, kGateHoldSec = 0.0394;   // measured on the original (tools/mmva_gate_probe.py): 50 % width min(S - 5.2 ms, S/2 + 33.9 ms); the edges of this voice's envelope take ~5.5 ms off the width, so the gate itself is that much longer
   bool   mLfoOn = true, mLfo2On = false, mLfo3On = false, mLfo4On = false;
   int    mLfo1Shape = 0, mLfo2Shape = 0, mLfo3Shape = 0, mLfo4Shape = 0, mLfo1FadeN = 0, mLfo2FadeN = 0, mLfo3FadeN = 0, mLfo4FadeN = 0, mFRelN = 0;
+  // Env 3: its own ADSR breakpoints and switch, latched per note (see E3Hold/E3Raw).
+  int    mE3AttN = 0, mE3DecN = 0, mE3RelN = 0;
+  double mE3Sustain = 0.5, mE3Start = 0.0;
+  bool   mEnv3Invert = false;
   // A3: time dilation of the decay stages from the LFO targets kDestAmpDecay / kDestFltDecay (section 16.7 model).
   // Recomputed once per block in Render() and at every Trigger(); 1.0 while no slot uses a decay target.
   double mDecS = 1.0, mFDecS = 1.0;

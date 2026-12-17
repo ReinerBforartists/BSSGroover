@@ -15,6 +15,7 @@ const SYNTH_KNOBS = ['synGateOn','synGate1','synGate2','synGate3','synGate4','sy
   'synL3DestA','synL3AmtA','synL3DestB','synL3AmtB',   // LFO 3: a third slot source next to LFO 1/2, no fixed depths
   'synL4On','synL4Rate','synL4Shape','synL4Sync','synL4BeatsExt','synL4Trig','synL4Delay','synL4Fade','synL4Smooth','synL4Phase','synL4Curve',
   'synL4DestA','synL4AmtA','synL4DestB','synL4AmtB',   // LFO 4: a fourth slot source with its own state, no fixed depths
+  'synE3Att','synE3Dec','synE3Sus','synE3Rel','synE3Inv','synE3DestA','synE3AmtA','synE3DestB','synE3AmtB',   // Env 3: a free ADSR with two slots; no switch of its own, an amount above 0 is what turns it on
   'synRingMix','synRingHz','synRingFine','synRingFollow',
   'synOsc3Fine','synOsc3Wt',   // osc 3 fine tuning and wavetable morph (visible row since D3.2)
   'synOsc3Detune',             // osc 3 detune in cents, like the detune of osc 2 (D3.3)
@@ -373,6 +374,15 @@ function synthPayloadFromUI() {
     lfo4AmtA: g('synL4AmtA') / 100,
     lfo4DestB: sel('synL4DestB'),
     lfo4AmtB: g('synL4AmtB') / 100,
+    env3Invert: document.getElementById('synE3Inv').checked,
+    env3AttackMs: g('synE3Att'),
+    env3DecayMs: g('synE3Dec'),
+    env3Sustain: g('synE3Sus') / 100,
+    env3ReleaseMs: g('synE3Rel'),
+    env3DestA: sel('synE3DestA'),
+    env3AmtA: g('synE3AmtA') / 100,
+    env3DestB: sel('synE3DestB'),
+    env3AmtB: g('synE3AmtB') / 100,
     pitchModRange5: document.getElementById('synPitchRange5').checked   // C2: on = amount of the pitch targets is ±5 octaves at 1.0 (off: ±1 octave as before)
   };
 }

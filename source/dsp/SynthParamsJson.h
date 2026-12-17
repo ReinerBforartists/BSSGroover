@@ -291,6 +291,17 @@ inline bool SynthParamsFromJson(const nlohmann::json& j, SynthParams& p)
   p.lfo4AmtA          = num("lfo4AmtA", p.lfo4AmtA);
   if (j.contains("lfo4DestB") && j["lfo4DestB"].is_number_integer()) { int d = j["lfo4DestB"].get<int>(); if (d >= kDestOff && d < kDestCount) p.lfo4DestB = d; }
   p.lfo4AmtB          = num("lfo4AmtB", p.lfo4AmtB);
+  // Env 3: a free ADSR with two slots. The times are taken as they come (the voice clamps them to samples), the
+  // sustain is clamped where it is used, the targets follow the rules of the LFO targets.
+  if (j.contains("env3Invert") && j["env3Invert"].is_boolean()) p.env3Invert = j["env3Invert"].get<bool>();
+  p.env3AttackMs      = num("env3AttackMs", p.env3AttackMs);
+  p.env3DecayMs       = num("env3DecayMs", p.env3DecayMs);
+  p.env3Sustain       = num("env3Sustain", p.env3Sustain);
+  p.env3ReleaseMs     = num("env3ReleaseMs", p.env3ReleaseMs);
+  if (j.contains("env3DestA") && j["env3DestA"].is_number_integer()) { int d = j["env3DestA"].get<int>(); if (d >= kDestOff && d < kDestCount) p.env3DestA = d; }
+  p.env3AmtA          = num("env3AmtA", p.env3AmtA);
+  if (j.contains("env3DestB") && j["env3DestB"].is_number_integer()) { int d = j["env3DestB"].get<int>(); if (d >= kDestOff && d < kDestCount) p.env3DestB = d; }
+  p.env3AmtB          = num("env3AmtB", p.env3AmtB);
   // C2: range of the pitch targets - a boolean like the other switches; non-boolean values keep the current value
   if (j.contains("pitchModRange5") && j["pitchModRange5"].is_boolean()) p.pitchModRange5 = j["pitchModRange5"].get<bool>();
   p.ringMix           = num("ringMix", p.ringMix);

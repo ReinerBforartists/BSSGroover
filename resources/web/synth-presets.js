@@ -53,6 +53,10 @@ const SYNTH_BASE = {
   // LFO 4: a fourth slot source with its own state - off by default; the raw rate value is Hz x 100, like the one of LFO 2.
   synL4On: 0, synL4Rate: 20, synL4Shape: 0, synL4Sync: 0, synL4BeatsExt: 0, synL4Trig: 0, synL4Delay: 0, synL4Fade: 0,
   synL4Smooth: 0, synL4Phase: 0, synL4Curve: '', synL4DestA: 0, synL4AmtA: 0, synL4DestB: 0, synL4AmtB: 0,
+  // Env 3: a free ADSR with two slots - no switch of its own, both amounts 0 keep the former sound. The raw values are
+  // milliseconds (attack/decay/release), sustain in percent and the target lists as everywhere else.
+  synE3Att: 100, synE3Dec: 1000, synE3Sus: 50, synE3Rel: 300, synE3Inv: 0,
+  synE3DestA: 0, synE3AmtA: 0, synE3DestB: 0, synE3AmtB: 0,
   // C2 (ARBEITSAUFTRAG Teil C): range of the pitch targets - off = amount 1.0 is +-1 octave (old behaviour),
   // on = a fixed factor 5, amount 1.0 is +-5 octaves (the original's depth at knob 10). Old sounds carry no key.
   synPitchRange5: 0,
