@@ -233,8 +233,12 @@ inline constexpr HostParam kHostParams[] = {
   { "synL1BeatsExt", "LFO 1 Beats", HostKind::Choice, 0, 384, 1, 0, false },
   { "synL2BeatsExt", "LFO 2 Beats", HostKind::Choice, 0, 384, 1, 0, false },
   { "synPitchRange5", "Pitch Range x5", HostKind::Switch, 0, 1, 1, 0, false },
+  { "fxDelayWowDepth", "Echo Wow Depth", HostKind::Knob, 0, 200, 1, 0, false },
+  { "fxDelayWowRate", "Echo Wow Rate", HostKind::Knob, 10, 200, 1, 50, false },
+  { "fxDelayFlutterDepth", "Echo Flutter Depth", HostKind::Knob, 0, 100, 1, 0, false },
+  { "fxDelayFlutterRate", "Echo Flutter Rate", HostKind::Knob, 200, 1500, 1, 700, false },
 };
-inline constexpr int kNumHostParams = 209;
+inline constexpr int kNumHostParams = 213;
 inline constexpr int kHostGate = 39;
 
 inline constexpr HostChoice kHostChoices[] = {
@@ -669,6 +673,10 @@ inline void ApplyHostParam(int i, double v, SynthParams& s, FxParams& f)
     case 206: s.lfo1BeatsExt = v / 3.0; break;
     case 207: s.lfo2BeatsExt = v / 3.0; break;
     case 208: s.pitchModRange5 = v > 0.5; break;
+    case 209: f.delayWowDepthMs = v / 100.0; break;
+    case 210: f.delayWowRateHz = v / 100.0; break;
+    case 211: f.delayFlutterDepthMs = v / 100.0; break;
+    case 212: f.delayFlutterRateHz = v / 100.0; break;
     default: break;
   }
 }
@@ -886,6 +894,10 @@ inline double HostParamFrom(int i, const SynthParams& s, const FxParams& f)
     case 206: return s.lfo1BeatsExt * 3.0;
     case 207: return s.lfo2BeatsExt * 3.0;
     case 208: return s.pitchModRange5 ? 1.0 : 0.0;
+    case 209: return f.delayWowDepthMs * 100.0;
+    case 210: return f.delayWowRateHz * 100.0;
+    case 211: return f.delayFlutterDepthMs * 100.0;
+    case 212: return f.delayFlutterRateHz * 100.0;
     default: return kHostParams[i].def;
   }
 }

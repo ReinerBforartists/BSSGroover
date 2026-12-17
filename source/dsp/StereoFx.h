@@ -65,6 +65,41 @@ private:
   size_t mHead = 0;
 };
 
+// --- Tape transport wobble: wow (slow, larger depth) and flutter (fast, smaller depth) modulate the delay
+// read position in samples, as tape speed variation does to a band echo. Depth is the peak deviation of the
+// read time in ms; both depths 0 = inactive, and readers then keep the plain base time (exact identity).
+// The phases run only while active, so switching on starts at zero deviation.
+class TapeWobble
+{
+public:
+  void SetSampleRate(double sr) { mSr = sr > 0.0 ? sr : 44100.0; }
+  void SetWow(double ms, double hz)
+  {
+    mWowA = (ms < 0.0 ? 0.0 : (ms > kWowMaxMs ? kWowMaxMs : ms)) * mSr / 1000.0;
+    mWowI = (hz < kWowMinHz ? kWowMinHz : (hz > kWowMaxHz ? kWowMaxHz : hz)) / mSr;
+  }
+  void SetFlutter(double ms, double hz)
+  {
+    mFlutA = (ms < 0.0 ? 0.0 : (ms > kFlutMaxMs ? kFlutMaxMs : ms)) * mSr / 1000.0;
+    mFlutI = (hz < kFlutMinHz ? kFlutMinHz : (hz > kFlutMaxHz ? kFlutMaxHz : hz)) / mSr;
+  }
+  bool Active() const { return mWowA > 0.0 || mFlutA > 0.0; }
+  // Advance both phases and return the current read-position deviation in samples.
+  double Step()
+  {
+    mPhW += mWowI; if (mPhW >= 1.0) mPhW -= 1.0;
+    mPhF += mFlutI; if (mPhF >= 1.0) mPhF -= 1.0;
+    return mWowA * std::sin(2.0 * 3.14159265358979 * mPhW) + mFlutA * std::sin(2.0 * 3.14159265358979 * mPhF);
+  }
+
+private:
+  static constexpr double kWowMaxMs = 2.0, kWowMinHz = 0.1, kWowMaxHz = 2.0;
+  static constexpr double kFlutMaxMs = 1.0, kFlutMinHz = 2.0, kFlutMaxHz = 15.0;
+  double mSr = 44100.0;
+  double mWowA = 0.0, mWowI = 0.5 / 44100.0, mPhW = 0.0;
+  double mFlutA = 0.0, mFlutI = 7.0 / 44100.0, mPhF = 0.0;
+};
+
 // --- Ensemble chorus: 3 voices per channel, LFO phases spread over 360 degrees; the right channel runs half a
 // cycle ahead of the left. Wet only (dry is mixed by the chain).
 class EnsembleChorus
@@ -145,6 +180,7 @@ public:
     mL.Resize(static_cast<size_t>(kMaxSec * mSr));
     mR.Resize(static_cast<size_t>(2.0 * kMaxSec * mSr));
     mLpL = mLpR = 0.0;
+    mWob.SetSampleRate(mSr);
   }
   void Set(double sec, bool rightDouble, double feedback, double toneHz)
   {
@@ -155,9 +191,13 @@ public:
     mLpK = 1.0 - std::exp(-2.0 * 3.14159265358979323846 * hz / mSr);
   }
   void Clear() { mL.Clear(); mR.Clear(); mLpL = mLpR = 0.0; }
+  // Wow & flutter of the tape transport on the read position (both sides share one transport).
+  void SetWobble(double wowMs, double wowHz, double flutMs, double flutHz) { mWob.SetWow(wowMs, wowHz); mWob.SetFlutter(flutMs, flutHz); }
   void Process(double x, double& wetL, double& wetR)
   {
-    const double l = mL.Read(mDl), r = mR.Read(mDr);
+    double dl = mDl, dr = mDr;
+    if (mWob.Active()) { const double w = mWob.Step(); dl += w; dr += w; }
+    const double l = mL.Read(dl), r = mR.Read(dr);
     mL.Write(x + mFb * l); mR.Write(x + mFb * r);
     mLpL += mLpK * (l - mLpL); mLpR += mLpK * (r - mLpR);
     wetL = mLpL; wetR = mLpR;
@@ -167,6 +207,7 @@ private:
   static constexpr double kMaxSec = 12.0;   // 4 beats at 20 BPM; the original has no limit at 5 s
   double mSr = 44100.0, mDl = 24000.0, mDr = 48000.0, mFb = 0.0, mLpK = 1.0, mLpL = 0.0, mLpR = 0.0;
   FracLine mL, mR;
+  TapeWobble mWob;
 };
 
 // --- Waveshaper with four characters; amount 0 bypasses. Type 0: soft clip tanh(kx)/tanh(k), k = 1..3.
@@ -294,11 +335,14 @@ public:
     mR.Resize(static_cast<size_t>(kMaxSec * mSr));
     mCur = mTarget = Clamp(mTimeSec * mSr);
     mLpL = mLpR = 0.0;
+    mWob.SetSampleRate(mSr);
   }
   void SetTimeSec(double sec) { mTimeSec = sec; mTarget = Clamp(sec * mSr); }
   void SetFeedback(double g) { mFb = g < 0.0 ? 0.0 : (g > 0.95 ? 0.95 : g); }   // regular echo: limited to 0.95; only the Moog delay runs up to 1.0
   void SetPingPong(double p) { mPP = Clamped01(p); }
   void SetDamp(double d) { mDamp = Clamped01(d); }
+  // Wow & flutter of the tape transport on the read position (both channels read the same position).
+  void SetWobble(double wowMs, double wowHz, double flutMs, double flutHz) { mWob.SetWow(wowMs, wowHz); mWob.SetFlutter(flutMs, flutHz); }
   void Clear() { mL.Clear(); mR.Clear(); mLpL = mLpR = 0.0; }
 
   // x = mono input; returns the wet-only stereo signal (normalised by 1 - feedback, so the
@@ -306,7 +350,9 @@ public:
   void Process(double x, double& wetL, double& wetR)
   {
     mCur += (mTarget - mCur) * 0.0008;   // tape-style glide when the time changes
-    const double oL = mL.Read(mCur), oR = mR.Read(mCur);
+    double d = mCur;
+    if (mWob.Active()) d += mWob.Step();   // wow & flutter on the read position; depth 0 keeps the plain mCur (exact identity)
+    const double oL = mL.Read(d), oR = mR.Read(d);
     const double a = 1.0 - mDamp * 0.85;   // one-pole lowpass in the feedback path
     mLpL += a * (oL - mLpL);
     mLpR += a * (oR - mLpR);
@@ -322,6 +368,7 @@ private:
   double mSr = 44100.0, mTimeSec = 0.35, mCur = 15000.0, mTarget = 15000.0;
   double mFb = 0.45, mPP = 0.0, mDamp = 0.3, mLpL = 0.0, mLpR = 0.0;
   FracLine mL, mR;
+  TapeWobble mWob;
 };
 
 // --- Stereo hall: FreeVerb topology (8 parallel damped combs -> 4 series allpasses) per side + predelay.
@@ -573,6 +620,8 @@ private:
     mEcho.SetTimeSec(beats > 0.0 ? beats * 60.0 / mBpm : mP.delayTimeMs / 1000.0);
     mMoogDelay.Set(beats > 0.0 ? beats * 60.0 / mBpm : mP.delayTimeMs / 1000.0, mP.delayDouble, mP.delayFeedback, mP.delayToneHz);
     mEcho.SetFeedback(mP.delayFeedback); mEcho.SetPingPong(mP.delayPingPong); mEcho.SetDamp(mP.delayDamp);
+    mEcho.SetWobble(mP.delayWowDepthMs, mP.delayWowRateHz, mP.delayFlutterDepthMs, mP.delayFlutterRateHz);
+    mMoogDelay.SetWobble(mP.delayWowDepthMs, mP.delayWowRateHz, mP.delayFlutterDepthMs, mP.delayFlutterRateHz);
     mDelayMix = Clamped01(mP.delayMix);
     mHall.SetSize(mP.revSize); mHall.SetDamping(mP.revDamp); mHall.SetWidth(mP.revWidth); mHall.SetPreDelayMs(mP.revPreDelayMs);
     mRevMix = Clamped01(mP.revMix);

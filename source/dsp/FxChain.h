@@ -41,6 +41,11 @@ struct FxParams
   double flangerRateHz = 0.2;   // 0.02..5
   double flangerDepthMs = 2.0;  // 0..5 sweep width in ms
   double flangerFeedback = 0.5; // 0..0.9 (jet-like resonance)
+  // --- Tape echo wow & flutter: read-position modulation of the echo stage; depth 0 = off (exact identity) ---
+  double delayWowDepthMs = 0.0;      // 0..2 — peak deviation of the delay time in ms
+  double delayWowRateHz = 0.5;       // 0.1..2 Hz
+  double delayFlutterDepthMs = 0.0;  // 0..1 — smaller depth, faster band
+  double delayFlutterRateHz = 7.0;   // 2..15 Hz
   // --- On/off per effect: off bypasses with a short fade, the settings stay ---
   bool distOn = true;
   bool chorusOn = true;

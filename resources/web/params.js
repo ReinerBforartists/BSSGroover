@@ -444,6 +444,7 @@ if (typeof document !== 'undefined' && document.addEventListener) {
 
 const FX_KNOBS = ['fxDist','fxDelayTime','fxDelayFb','fxDelayMix','fxRevSize','fxRevDamp','fxRevMix',
   'fxChorusMix','fxChorusRate','fxChorusDepth','fxDelaySync','fxDelayPP','fxDelayDamp','fxRevPre','fxRevWidth',
+  'fxDelayWowDepth','fxDelayWowRate','fxDelayFlutterDepth','fxDelayFlutterRate',
   'fxDistType','fxPhMix','fxPhRate','fxPhDepth','fxPhFb','fxFlMix','fxFlRate','fxFlDepth','fxFlFb',
   'fxDistOn','fxChorusOn','fxChorusMoog','fxDelayMoog','fxDelayDouble','fxDelayTone','fxPhOn','fxFlOn','fxDelayOn','fxRevOn','fxLevel'];
 
@@ -461,6 +462,10 @@ const FX_FMT = {
   fxChorusDepth: v => (v / 10).toFixed(1) + ' ms',
   fxDelayPP:   v => v + '%',
   fxDelayDamp: v => v + '%',
+  fxDelayWowDepth:     v => (v / 100).toFixed(2) + ' ms',
+  fxDelayWowRate:      v => (v / 100).toFixed(2) + ' Hz',
+  fxDelayFlutterDepth: v => (v / 100).toFixed(2) + ' ms',
+  fxDelayFlutterRate:  v => (v / 100).toFixed(2) + ' Hz',
   fxDelayTone: v => Math.round(v) + ' Hz',
   fxRevPre:    v => v + ' ms',
   fxRevWidth:  v => v + '%',
@@ -500,6 +505,10 @@ function fxPayloadFromUI() {
     delaySyncDiv:  g('fxDelaySync'),
     delayPingPong: g('fxDelayPP') / 100,
     delayDamp:     g('fxDelayDamp') / 100,
+    delayWowDepthMs:     g('fxDelayWowDepth') / 100,
+    delayWowRateHz:      g('fxDelayWowRate') / 100,
+    delayFlutterDepthMs: g('fxDelayFlutterDepth') / 100,
+    delayFlutterRateHz:  g('fxDelayFlutterRate') / 100,
     revPreDelayMs: g('fxRevPre'),
     revWidth:      g('fxRevWidth') / 100,
     distType:      g('fxDistType'),
