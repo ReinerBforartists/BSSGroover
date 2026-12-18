@@ -272,6 +272,7 @@ function applyHostState(text) {
   if (st.section && typeof setSection === 'function') setSection(st.section);
   if (typeof _updateSynthVal === 'function') { SYNTH_KNOBS.forEach(_updateSynthVal); pushSynthParams(); }
   if (typeof _updateFxVal === 'function') { FX_KNOBS.forEach(_updateFxVal); pushFxParams(); }
+  if (typeof syncHiddenOptions === 'function') syncHiddenOptions();   // restored values may set a type that is not offered
   if (typeof window !== 'undefined' && typeof window.engineViewRedraw === 'function') window.engineViewRedraw();
   scheduleCacheState();   // a loaded project file must also reach the C++ copy that the host saves
   // The restore set #numerator without any event; sync the editor's tracker.
@@ -399,10 +400,17 @@ function initWheelControls() {
       e.preventDefault();
       const dir = e.deltaY < 0 ? -1 : 1;
       const n = sel.options.length;
-      // The sound list goes round in both directions, the other lists stop at their ends.
-      const newIdx = sel.id === 'synthPresetSelect'
-        ? (sel.selectedIndex < 0 ? (dir > 0 ? 0 : n - 1) : (sel.selectedIndex + dir + n) % n)
-        : Math.min(n - 1, Math.max(0, sel.selectedIndex + dir));
+      // The sound list goes round in both directions; the other lists stop at their ends and skip
+      // entries the interface hides.
+      let newIdx;
+      if (sel.id === 'synthPresetSelect') {
+        newIdx = sel.selectedIndex < 0 ? (dir > 0 ? 0 : n - 1) : (sel.selectedIndex + dir + n) % n;
+      } else {
+        newIdx = sel.selectedIndex;
+        for (let i = sel.selectedIndex + dir; i >= 0 && i < n; i += dir) {
+          if (!sel.options[i].hidden) { newIdx = i; break; }
+        }
+      }
       if (newIdx !== sel.selectedIndex) {
         sel.selectedIndex = newIdx;
         sel.dispatchEvent(new Event('change'));
@@ -419,6 +427,7 @@ function initEngineKnobs() {
     show(id);                             // initial display (overrides the raw value of initKnobs)
     el.addEventListener('input', () => show(id));
     el.addEventListener('change', push);  // drag end / wheel notch / typed value
+    if (el.options && typeof syncHiddenOptions === 'function') el.addEventListener('change', syncHiddenOptions);
   });
   const embedded = () => typeof hostBridge !== 'undefined' && hostBridge.isEmbedded;
 
@@ -433,6 +442,7 @@ function initEngineKnobs() {
   bind(FX_KNOBS, (id) => _updateFxVal(id), () => pushFxParams());
   window.synthFmt = Object.assign(window.synthFmt || {}, FX_FMT);
   if (embedded()) pushFxParams();
+  if (typeof syncHiddenOptions === 'function') syncHiddenOptions();   // start state: the unoffered types stay hidden
 }
 
 function initTransport() {

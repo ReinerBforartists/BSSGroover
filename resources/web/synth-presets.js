@@ -109,6 +109,7 @@ function applySynthValues(vals) {
     if (typeof _updateSynthVal === 'function') _updateSynthVal(id);
     if (typeof _updateFxVal === 'function') _updateFxVal(id);
   });
+  if (typeof syncHiddenOptions === 'function') syncHiddenOptions();   // a sound may set a type that is not offered
   // A new sound starts from silence: the engine fades out, drops all notes and tails, then takes the new values.
   if (typeof pushSoundChange === 'function') pushSoundChange();
   if (typeof pushSynthParams === 'function') pushSynthParams();

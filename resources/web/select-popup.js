@@ -61,6 +61,7 @@
     list.style.transformOrigin = 'top left';
 
     Array.from(selectEl.options).forEach((opt) => {
+      if (opt.hidden) return;   // entries the interface hides are not offered in the list
       const item = document.createElement('div');
       item.className = 'custom-select-item' + (opt.disabled ? ' disabled' : '') + (opt.value === selectEl.value ? ' selected' : '');
       item.textContent = opt.text;

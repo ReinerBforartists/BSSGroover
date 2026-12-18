@@ -164,6 +164,20 @@ function _updateSynthVal(id) {
   if (span && SYNTH_FMT[id]) span.textContent = SYNTH_FMT[id](el.value);
 }
 
+// Noise and distortion types that the interface does not offer: the entries stay in the page and in the parameters,
+// they only become visible again while a sound sets one of them (so its value stays recognisable); picking another
+// type hides it again.
+const HIDDEN_TYPE_OPTIONS = { synNoiseType: ['3'], fxDistType: ['2', '3'] };
+
+function syncHiddenOptions() {
+  Object.keys(HIDDEN_TYPE_OPTIONS).forEach((id) => {
+    const el = document.getElementById(id);
+    if (!el || !el.options) return;
+    Array.from(el.options).forEach((opt) => {
+      opt.hidden = HIDDEN_TYPE_OPTIONS[id].indexOf(opt.value) >= 0 && opt.value !== el.value;
+    });
+  });
+}
 
 // Drawn LFO curve (lfo-editor.js): JSON points, [] = use the built-in shape.
 function _lfoCurve(id) {
@@ -485,6 +499,7 @@ function applyHostParams(values) {
     if (_hostSeen) _hostSeen[id] = _hostValue(el);
   }
   if (!changed) return;
+  syncHiddenOptions();
   if (typeof window.engineViewRedraw === 'function') window.engineViewRedraw();
   if (typeof scheduleCacheState === 'function') scheduleCacheState();
 }
