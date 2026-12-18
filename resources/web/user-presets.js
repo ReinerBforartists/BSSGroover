@@ -3,7 +3,7 @@
 // The user's own sounds: Save button next to "Sound:", rename and delete by right-click in the Sounds tab. The plugin
 // stores one file per sound, a plain browser uses localStorage.
 const USER_SOUNDS = new Set();
-const USER_SOUND_CATS = ['Sequence', 'Bass', 'Lead', 'Pad', 'Strings', 'Drone', 'Keys', 'Rhythm', 'FX'];
+const USER_SOUND_CATS = ['Sequence', 'Bass', 'Lead', 'Pad', 'Strings', 'Drone', 'Keys', 'Rhythm', 'FX', 'Modulation'];
 let _userSoundAwaited = '', _userSoundSelect = '';
 
 const userSoundEl = (id) => document.getElementById(id);

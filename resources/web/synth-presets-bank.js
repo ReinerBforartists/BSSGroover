@@ -2,12 +2,24 @@
 // Copyright (c) 2026 Reiner Prokein
 // Sound library of the Sounds tab. Adds to SYNTH_PRESETS of synth-presets.js, same format.
 const SYNTH_PRESET_CAT = {};
+// Super-categories of the sound library: every category belongs to exactly one group; a sound without a known
+// category ("Other") falls into Simple.
+const SYNTH_CAT_GROUP = {
+  Bass: 'Simple', Lead: 'Simple', Pad: 'Simple', Strings: 'Simple', Keys: 'Simple', Rhythm: 'Simple', FX: 'Simple',
+  Minimoog: 'Moog', 'Moog Factory': 'Moog',
+  Sequence: 'Berlin School', Drone: 'Berlin School', Modulation: 'Berlin School'
+};
+/** Super-category of a sound; unknown categories fall into Simple. */
+function presetGroupOf(name) { return SYNTH_CAT_GROUP[SYNTH_PRESET_CAT[name] || 'Other'] || 'Simple'; }
 (function () {
   if (typeof SYNTH_PRESETS === 'undefined') return;
   const add = (cat, name, p) => { SYNTH_PRESETS[name] = p; SYNTH_PRESET_CAT[name] = cat; };
   // categories of the presets in synth-presets.js
   SYNTH_PRESET_CAT['Schulze Sequenz (70 to 07)'] = 'Sequence';
   SYNTH_PRESET_CAT['Pulsing Gate'] = 'Rhythm';
+  // Presets of the Berlin School series carry the name prefix "BS " and form their own category; a sound with an
+  // explicit category (the two lines above) keeps it.
+  Object.keys(SYNTH_PRESETS).forEach((n) => { if (n.startsWith('BS ') && !SYNTH_PRESET_CAT[n]) SYNTH_PRESET_CAT[n] = 'Modulation'; });
 
   // ───────────── Sequence (Berlin School sequencer voices) ─────────────
 
@@ -21923,27 +21935,29 @@ const SYNTH_PRESET_CAT = {};
   if (typeof document === 'undefined' || !document.getElementById) return;
   const pane = document.getElementById('soundsSection');
   if (!pane || !pane.appendChild) return;
-  const CATS = ['Sequence', 'Bass', 'Lead', 'Pad', 'Strings', 'Drone', 'Keys', 'Rhythm', 'FX', 'Moog Factory', 'Minimoog'];
-  const COL = { Sequence: '#F0A030', Bass: '#E0603A', Lead: '#E0709A', Pad: '#5B9BD5', Strings: '#9B7FD4', Drone: '#4FB3A9', Keys: '#C8B04A', Rhythm: '#8BC34A', FX: '#8F98A8', 'Moog Factory': '#D0A050', Minimoog: '#C08840', Other: '#8F98A8' };
+  const CATS = ['Sequence', 'Bass', 'Lead', 'Pad', 'Strings', 'Drone', 'Keys', 'Rhythm', 'FX', 'Moog Factory', 'Minimoog', 'Modulation'];
+  const COL = { Sequence: '#F0A030', Bass: '#E0603A', Lead: '#E0709A', Pad: '#5B9BD5', Strings: '#9B7FD4', Drone: '#4FB3A9', Keys: '#C8B04A', Rhythm: '#8BC34A', FX: '#8F98A8', 'Moog Factory': '#D0A050', Minimoog: '#C08840', Modulation: '#C86AAE', Other: '#8F98A8' };
   const SORTS = [['cat', 'Category'], ['name', 'Name A-Z'], ['bright', 'Brightness: dark to bright'], ['bright-d', 'Brightness: bright to dark'], ['att', 'Attack: fast to slow'], ['rel', 'Release: short to long']];
   const base = (typeof SYNTH_BASE !== 'undefined') ? SYNTH_BASE : {};
   const val = (n, k) => { const p = SYNTH_PRESETS[n]; return (p && p[k] !== undefined) ? p[k] : base[k]; };
   const catOf = (n) => SYNTH_PRESET_CAT[n] || 'Other';
   const isUser = (n) => typeof USER_SOUNDS !== 'undefined' && USER_SOUNDS.has(n);
   const fmtMs = (v) => v >= 1000 ? (v / 1000).toFixed(v >= 10000 ? 0 : 1).replace(/\.0$/, '') + ' s' : v + ' ms';
-  let cat = 'All', sort = 'cat', query = '', cur = '', favOnly = false, mode = '', tag = '';   // mode: '' = both, 'Mono', 'Poly'; tag: '' = no character filter
+  let cat = 'All', sort = 'cat', query = '', cur = '', favOnly = false, mode = '', tag = '', sgroup = 'All';   // mode: '' = both, 'Mono', 'Poly'; tag: '' = no character filter; sgroup: super-category filter ('All' = every group)
   let favs = new Set();
   try { favs = new Set(JSON.parse(localStorage.getItem('bssSoundFavs') || '[]')); } catch (_) {}
   const saveFavs = () => { try { localStorage.setItem('bssSoundFavs', JSON.stringify([...favs])); } catch (_) {} };
 
-  pane.innerHTML = '<div class="snd-bar"><input type="search" class="snd-q" placeholder="Search sounds" spellcheck="false">' +
+  pane.innerHTML = '<div class="snd-bar"><div class="snd-sgroups"></div><input type="search" class="snd-q" placeholder="Search sounds" spellcheck="false">' +
     '<div class="snd-cats"></div><div class="snd-modes"></div><div class="snd-modes snd-tags"></div><label class="snd-sortl">Sort <select class="snd-sort"></select></label><span class="snd-count"></span></div>' +
     '<div class="snd-grid"></div>';
-  const qEl = pane.querySelector('.snd-q'), catsEl = pane.querySelector('.snd-cats'), sortEl = pane.querySelector('.snd-sort'),
+  const qEl = pane.querySelector('.snd-q'), catsEl = pane.querySelector('.snd-cats'), sgroupsEl = pane.querySelector('.snd-sgroups'), sortEl = pane.querySelector('.snd-sort'),
     gridEl = pane.querySelector('.snd-grid'), countEl = pane.querySelector('.snd-count');
   SORTS.forEach(([v, t]) => { const o = document.createElement('option'); o.value = v; o.textContent = t; sortEl.appendChild(o); });
   const chip = (id, label) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'snd-chip'; b.dataset.cat = id; b.textContent = label; catsEl.appendChild(b); };
   chip('All', 'All'); chip('Fav', '★ Favourites'); chip('User', 'User'); CATS.forEach((c) => chip(c, c));
+  // Super-categories (K2): Simple / Moog / Berlin School on their own row in front of the category chips; a selection narrows the grid and the category chips below.
+  ['All', 'Simple', 'Moog', 'Berlin School'].forEach((g) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'snd-chip'; b.dataset.sgroup = g; b.textContent = g; sgroupsEl.appendChild(b); });
   // Mono / Poly: a second filter, combined with category and search; clicking the active one switches it off.
   const modesEl = pane.querySelector('.snd-modes');
   ['Mono', 'Poly'].forEach((m) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'snd-chip'; b.dataset.mode = m; b.textContent = m; modesEl.appendChild(b); });
@@ -21960,7 +21974,8 @@ const SYNTH_PRESET_CAT = {};
   Object.keys(TAGS).forEach((t) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'snd-chip'; b.dataset.tag = t; b.textContent = t; tagsEl.appendChild(b); });
 
   function visible() {
-    const names = Object.keys(SYNTH_PRESETS).filter((n) => (cat === 'All' || cat === 'Fav' || (cat === 'User' ? isUser(n) : catOf(n) === cat)) && (!favOnly || favs.has(n)) &&
+    const names = Object.keys(SYNTH_PRESETS).filter((n) => (sgroup === 'All' || presetGroupOf(n) === sgroup) &&
+      (cat === 'All' || cat === 'Fav' || (cat === 'User' ? isUser(n) : catOf(n) === cat)) && (!favOnly || favs.has(n)) &&
       (!mode || (val(n, 'synMono') ? 'Mono' : 'Poly') === mode) &&
       (!tag || TAGS[tag](n)) &&
       (!query || n.toLowerCase().includes(query) || catOf(n).toLowerCase().includes(query)));
@@ -21976,7 +21991,13 @@ const SYNTH_PRESET_CAT = {};
     return names.sort(key);
   }
   function render() {
-    catsEl.querySelectorAll('.snd-chip').forEach((b) => b.classList.toggle('on', b.dataset.cat === (favOnly ? 'Fav' : cat)));
+    sgroupsEl.querySelectorAll('.snd-chip').forEach((b) => b.classList.toggle('on', b.dataset.sgroup === sgroup));
+    catsEl.querySelectorAll('.snd-chip').forEach((b) => {
+      // The super-category selection narrows the category chips to its own categories; All / Fav / User stay visible.
+      const c = b.dataset.cat;
+      if (c !== 'All' && c !== 'Fav' && c !== 'User') b.style.display = (sgroup === 'All' || SYNTH_CAT_GROUP[c] === sgroup) ? '' : 'none';
+      b.classList.toggle('on', c === (favOnly ? 'Fav' : cat));
+    });
     modesEl.querySelectorAll('.snd-chip').forEach((b) => b.classList.toggle('on', b.dataset.mode === mode));
     tagsEl.querySelectorAll('.snd-chip').forEach((b) => b.classList.toggle('on', b.dataset.tag === tag));
     const names = visible();
@@ -22011,6 +22032,10 @@ const SYNTH_PRESET_CAT = {};
     const b = e.target.closest ? e.target.closest('.snd-chip') : null; if (!b) return;
     favOnly = b.dataset.cat === 'Fav'; cat = favOnly ? 'All' : b.dataset.cat; render();
   });
+  sgroupsEl.addEventListener('click', (e) => {
+    const b = e.target.closest ? e.target.closest('.snd-chip') : null; if (!b) return;
+    sgroup = b.dataset.sgroup; cat = 'All'; favOnly = false; render();   // a coarser switch starts from the whole group
+  });
   modesEl.addEventListener('click', (e) => {
     const b = e.target.closest ? e.target.closest('.snd-chip') : null; if (!b) return;
     mode = mode === b.dataset.mode ? '' : b.dataset.mode; render();
@@ -22036,12 +22061,19 @@ const SYNTH_PRESET_CAT = {};
   render();
 })();
 
-// The quick-pick list of the Engine tab holds the whole library, grouped by category.
+// The quick-pick list of the Engine tab holds the whole library, grouped by super-category.
 (function fillQuickList() {
   if (typeof document === 'undefined' || !document.getElementById) return;
   const sel = document.getElementById('synthPresetSelect'); if (!sel || !sel.appendChild) return;
-  const order = ['Sequence', 'Bass', 'Lead', 'Pad', 'Strings', 'Drone', 'Keys', 'Rhythm', 'FX', 'Moog Factory', 'Minimoog'];
-  const have = new Set(Array.from(sel.options).map((o) => o.value));
-  Object.keys(SYNTH_PRESETS).filter((n) => !have.has(n)).sort((a, b) => (order.indexOf(SYNTH_PRESET_CAT[a]) - order.indexOf(SYNTH_PRESET_CAT[b])) || a.localeCompare(b))
-    .forEach((n) => { const o = document.createElement('option'); o.value = n; o.textContent = (SYNTH_PRESET_CAT[n] || 'Other') + ' · ' + n; sel.appendChild(o); });
+  // Order: super-category first (Simple, Moog, Berlin School), within a group the previous category order.
+  const groups = ['Simple', 'Moog', 'Berlin School'];
+  const order = ['Sequence', 'Bass', 'Lead', 'Pad', 'Strings', 'Drone', 'Keys', 'Rhythm', 'FX', 'Moog Factory', 'Minimoog', 'Modulation'];
+  const rank = (n) => { const i = order.indexOf(SYNTH_PRESET_CAT[n] || 'Other'); return groups.indexOf(presetGroupOf(n)) * 100 + (i < 0 ? -1 : i); };
+  // Rebuild the whole list so that every preset sits in its super-category optgroup — including the three
+  // initSynthPresets added flat before this ran (K2). Own sounds are appended later by userSoundsLoad.
+  sel.innerHTML = '';
+  const groupEl = {};
+  groups.forEach((g) => { const og = document.createElement('optgroup'); og.label = g; groupEl[g] = og; sel.appendChild(og); });
+  Object.keys(SYNTH_PRESETS).sort((a, b) => (rank(a) - rank(b)) || a.localeCompare(b))
+    .forEach((n) => { const o = document.createElement('option'); o.value = n; o.textContent = (SYNTH_PRESET_CAT[n] || 'Other') + ' · ' + n; groupEl[presetGroupOf(n)].appendChild(o); });
 })();

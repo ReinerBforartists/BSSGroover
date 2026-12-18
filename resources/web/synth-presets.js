@@ -88,6 +88,20 @@ const SYNTH_PRESETS = {
     synFAmt: 10, synFAtt: 20, synFDec: 400, synFSus: 40, synAAtt: 10, synADec: 100, synASus: 100, synRel: 150,
     synLfoDepth: 0, synL1Shape: 3, synL1Smooth: 8, synL1Sync: 6, synL1Amp: 80,
     fxDelaySync: 3, fxDelayMix: 30, fxDelayFb: 45, fxDelayPP: 70, fxRevSize: 55, fxRevMix: 18, fxChorusMix: 20, fxLevel: -1 },
+  // Demo preset P1 (Berliner-Schule series "BS"): Env 3 as a pitch zap and a slow filter journey - one ADSR curve drives
+  // two slots. The fast attack is the short pitch accent on Vibrato (amount 0.15 = +180 cents at full envelope, law of
+  // Z1.1d), the multi-second decay is the slow cutoff movement (amount 0.30 = +1.2 octaves at full envelope, law of
+  // Z1.1b); sustain 0 so both settle back to the base. Filter envelope and LFO 1 are off, so Env 3 is the only movement.
+  // Calibration values used (EICHWERTE_BERLINER_SCHULE.md): Teil A EMS VCS3 envelope times - attack 2 ms - 1 s and
+  // decay 3 ms - 15 s (30 ms / 2600 ms inside), Minimoog contour width 0-4 octaves (bloom of 1.2 inside); Teil B
+  // profile - note attack 25-125 ms (amp attack 60 ms) and slow brightness travel 0.13-2.54 octaves (bloom+settle
+  // stays inside). It demonstrates the mechanism; it does not claim to "sound like Berlin School".
+  'BS Zap & Swell': {
+    synCutoff: 750, synFAmt: 0, synAAtt: 60, synRel: 1200, synL1On: 0,
+    synE3Att: 30, synE3Dec: 2600, synE3Sus: 0, synE3Rel: 700,
+    synE3DestA: 16, synE3AmtA: 30,   // Cutoff: amount 0.30 = +4 octaves x 0.30 at full envelope
+    synE3DestB: 18, synE3AmtB: 15,   // Vibrato: amount 0.15 = +1 octave of raw cents x 0.15 at full envelope
+    fxLevel: 6 },                     // loudness matched like the other presets (level_presets.js procedure, target -10 LUFS short-term)
 };
 
 // Sets the Engine controls to a preset (all other controls back to SYNTH_BASE), refreshes knobs/graphs, sends to the engine.

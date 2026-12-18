@@ -1191,6 +1191,7 @@ input:disabled, select:disabled, textarea:disabled { opacity:1; color:#D4D4D4; }
 .snd-q { width:220px; height:30px; background:var(--well); border:1px solid var(--border); border-radius:5px; color:var(--text); padding:0 10px; font-size:13px; }
 .snd-q:focus { outline:1px solid var(--amber); border-color:var(--amber); }
 .snd-cats { display:flex; gap:6px; flex-wrap:wrap; }
+.snd-sgroups { display:flex; gap:6px; flex-wrap:wrap; flex-basis:100%; }
 .snd-modes { display:flex; gap:6px; padding-left:12px; border-left:1px solid var(--border2); }
 .snd-chip { background:var(--raised); color:var(--label); border:1px solid var(--border); border-radius:14px; padding:4px 12px; font-size:12px; cursor:pointer; }
 .snd-chip:hover { border-color:var(--border2); color:#fff; }
