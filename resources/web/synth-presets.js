@@ -102,6 +102,142 @@ const SYNTH_PRESETS = {
     synE3DestA: 16, synE3AmtA: 30,   // Cutoff: amount 0.30 = +4 octaves x 0.30 at full envelope
     synE3DestB: 18, synE3AmtB: 15,   // Vibrato: amount 0.15 = +1 octave of raw cents x 0.15 at full envelope
     fxLevel: 6 },                     // loudness matched like the other presets (level_presets.js procedure, target -10 LUFS short-term)
+  // Demo preset P2 (Berlin School series "BS"): quantized S&H random sequence - LFO 1 as sample & hold, tempo-synced to
+  // eighth notes, a new value drawn every cycle; with Quantize the held value snaps to the scale grid on Pitch 1 (Z2.4a):
+  // root C, minor pentatonic, amount 1.0 = +-1 octave of raw range, so the sequence wanders over two octaves of C minor
+  // pentatonic, anchored to whichever note plays. Smooth 10 gives each step a ~5 ms glide instead of a click. The filter
+  // pluck and the fast amp attack articulate the steps; LFO depth 0 keeps LFO 1 on the pitch slot alone.
+  // Calibration values used (EICHWERTE_BERLINER_SCHULE.md): Teil B - step width 90.9-680 ms (draw interval 250 ms at
+  // 120 BPM inside), note attack 25-125 ms (amp attack 25 ms at its lower edge) and the brightness ranges as plausibility
+  // for the profile check; Teil A carries no scale-quantization values ("not found"), so the grid is the Z2.4a definition
+  // measured in the harness. It demonstrates the mechanism; it does not claim to "sound like Berlin School".
+  'BS Random Steps': {
+    synCutoff: 1400, synFAmt: 10, synFAtt: 6, synAAtt: 25,
+    synLfoDepth: 0,                     // LFO 1 drives the Pitch-1 slot only - no random cutoff drift on top
+    synL1Shape: 4,                      // sample & hold
+    synL1Sync: 6,                       // 1/8 note: one draw per eighth, tempo-synced
+    synL1DestA: 12, synL1AmtA: 100,     // Pitch 1, amount 1.0 = +-1 octave raw range -> grid offsets within +-12 semitones
+    synL1Quant: 1,                      // quantize on (Z2.4a)
+    synScaleRoot: 0, synScaleType: 4,   // C, minor pentatonic {0,3,5,7,10}
+    synL1Smooth: 10,                    // ~5 ms glide between the steps
+    fxLevel: 8 },                       // loudness matched like the other presets (level_presets.js procedure, target -10 LUFS short-term)
+  // Demo preset P3 (Berlin School series "BS"): a held tone into a long tape echo - the movement comes from the echo loop,
+  // not from the synth. Oscillators stay calm: LFO 1 off, filter envelope amount 0, slow amp attack and a long release,
+  // so a note swells in and rings out. The echo runs tempo-synced (dotted quarter) with high feedback, so every repeat
+  // passes the loop again and collects the two wobbles and the saturation stage: wow (slow, larger) and flutter (fast,
+  // smaller) modulate the read time per pass (Z3.1a), and the tanh stage colours each pass like a band (Z3.1b). Damping
+  // darkens the repeats so the loop settles instead of stacking brightness.
+  // Calibration values used (EICHWERTE_BERLINER_SCHULE.md Teil A.1): Echoplex wow & flutter below 0.3 % (EP-3) and below
+  // 0.15 % (EP-4) of tape speed, audible from about 0.2-0.3 %, DIN 45500 allowed at most 0.2 %. At the wow rate of 0.5 Hz
+  // that is roughly 0.95 ms for 0.3 % and 0.3-0.6 ms for the audible range, so the wow depth of 0.45 ms sits inside the
+  // audible band and below the EP-3 figure; flutter keeps the smaller depth Z3.1a asks for. Both rate knobs stay at their
+  // defaults (0.50 Hz and 7.00 Hz): the wow rate is inside the documented wow band (0.1-10 Hz, tape wow about 0.3-1 Hz),
+  // while the flutter rate of 7 Hz sits in the Z3.1a band (2-15 Hz) and therefore *below* the definition band of Teil A.1
+  // (flutter 10-100 Hz) - noted, not changed, since the knob range ends at 15 Hz. The saturation curve of the loop is
+  // listed as "not found" in Teil A: there is no calibration value for the amount, it is a design choice inside the knob
+  // range. It demonstrates the mechanism; it does not claim to "sound like Berlin School".
+  'BS Tape Echo Drone': {
+    synCutoff: 700, synReso: 30,        // dark and steady - the filter does not move
+    synFAmt: 0,                         // no filter envelope: the tone stays where it is
+    synAAtt: 400, synASus: 100, synRel: 3000,   // slow swell, held level, long ring-out into the echo
+    synL1On: 0,                         // LFO 1 off - calm oscillators, the echo is the only movement
+    fxDelaySync: 7,                     // dotted quarter note, tempo-synced
+    fxDelayFb: 85,                      // high feedback: many audible passes through the loop
+    fxDelayMix: 60, fxDelayDamp: 60,    // wet-heavy and damped - the repeats sink back instead of piling up
+    fxDelayWowDepth: 45,                // 0.45 ms peak deviation of the read time (audible band, below the EP-3 figure)
+    fxDelayFlutterDepth: 20,            // 0.20 ms - the smaller, faster wobble
+    fxDelaySat: 45,                     // tanh stage in the loop on every pass
+    fxLevel: 8 },                       // loudness matched like the other presets (level_presets.js procedure, target -10 LUFS short-term)
+  // Demo preset P4 (Berlin School series "BS"): slow wavetable journey - LFO 1 as a free-running sine sweeps the morph
+  // position through the table (slot A = WtPos, law of Z1.1f: amount 1.0 = +-1.0 of the position range), so the timbre
+  // travels frame by frame like a PPG scan; slot B = Cutoff rides along on the same sine at a quarter of that depth
+  // (amount 0.25 = +-1 octave, law of Z1.1b), so brightness and table move together in one journey. The morph knob sits
+  // centred (50 %) and the sweep is +-0.5, so it spans frames 0..1 exactly and never reaches the clamp at the ends -
+  // the original wraps on overflow instead, our read clamps to 0..1 (Z1.1f). The fixed LFO cutoff depth is 0, so the
+  // two slots are the only movement; osc 2 is off, a single wavetable voice keeps the scan clean.
+  // Calibration values used (EICHWERTE_BERLINER_SCHULE.md): Teil A.7 - the PPG Wave LFO adds/subtracts up to +-32 on
+  // the wave number of a table that holds 64 waves, i.e. half the table; in our scale (amount 1.0 = full range) that is
+  // amount 0.5, which is what slot A uses. Teil B - slow brightness travels show periods of 9.93-14.90 s and depths of
+  // 0.24-2.54 octaves peak-to-peak; the rate of 0.10 Hz (one cycle ~10 s) sits in that period band and the +-1 octave
+  // cutoff slot (2 octaves peak-to-peak) inside the depth band. It demonstrates the mechanism; it does not claim to
+  // "sound like Berlin School".
+  'BS Wavetable Drift': {
+    synOsc1: 5,                         // wavetable - the wave the scan travels through (shared table "Monster")
+    synOsc2On: 0,                       // single voice: one clean scan instead of two oscillators
+    synOsc1Wt: 50,                      // morph centred so the +-0.5 slot sweep spans frames 0..1 without clamping
+    synLfoDepth: 0,                     // fixed LFO cutoff depth off - the slots below are the only movement
+    synLfoRate: 10,                     // 0.10 Hz free: one full table traversal per ~10 s (slow journey)
+    synL1DestA: 20, synL1AmtA: 50,      // WtPos: amount 0.5 = +-half the position range (PPG: +-32 of 64 waves)
+    synL1DestB: 16, synL1AmtB: 25,      // Cutoff: amount 0.25 = +-1 octave, following the same sine
+    synFAmt: 0,                         // no filter envelope: a steady base for the journey
+    synRel: 1000,                       // longer ring-out so the scan does not stop abruptly
+    fxLevel: 12 },                       // loudness matched like the other presets (level_presets.js procedure, target -10 LUFS short-term)
+  // Demo preset P5 (Berlin School series "BS"): a polyphonic pad with three independent slow movements - LFO 1 sweeps
+  // the filter cutoff (slot A = Cutoff, amount 0.30 = ±1.2 octaves at full depth, law of Z1.1b), LFO 2 breathes the level
+  // as a unipolar tremolo (slot A = Amp, amount 0.30: gain from 1.0 down to 0.7 at the LFO peak, law of Z1.1c) and LFO 3
+  // moves the pulse width of both pulse oscillators (slot A = PW, amount 0.20 = ±0.09 width around the 40 % centre, law
+  // of Z1.1e). All three run free (no sync) at rates that are not integer multiples of each other - 0.07 / 0.11 /
+  // 0.13 Hz - so the pad never settles into one repeating pattern. Unison: 3 voices with the base detune of ±12 cents;
+  // poly mode lets notes overlap and ring like the Pad presets of the bank. The fixed LFO cutoff depth is 0 and the
+  // filter envelope amount is 0, so the three slots are the only movement.
+  // Calibration values used (EICHWERTE_BERLINER_SCHULE.md): Teil A.5 - Minimoog LFO rate range 0.05-200 Hz, all three
+  // rates inside it; Teil B.2/B.4 - slow brightness travels show periods of 9.93-14.90 s ("order of magnitude for slow
+  // journeys") and modulation depths of 0.09-4.08 octaves peak-to-peak: the cycles here are 14.3 / 9.1 / 7.7 s long and
+  // the cutoff sweep is 2.4 octaves peak-to-peak, both inside those bands. Teil A carries no value for tremolo depth or
+  // PWM width (like the saturation amount in P3: "not found"), so those two amounts are design choices inside the knob
+  // range. It demonstrates the mechanism; it does not claim to "sound like Berlin School".
+  'BS Triple Drift Pad': {
+    synOsc1: 4, synOsc2: 4,               // both pulse (PWM) - the PW slot only moves pulse oscillators
+    synPulseW: 40,                        // centre width; the ±0.09 sweep spans 0.31..0.49
+    synUniVoices: 3,                      // unison with detune (the base ±12 cents stays)
+    synMono: 0,                           // polyphonic pad: notes overlap and ring like the bank's Pad presets
+    synCutoff: 1200, synReso: 25,         // journey base; ±1.2 octaves sweeps ~517..2785 Hz
+    synFAmt: 0,                           // no filter envelope: a steady base for the LFO journey
+    synAAtt: 600, synASus: 100, synRel: 2500,   // pad swell, held level, long ring-out (bank Pad practice)
+    synLfoDepth: 0,                       // fixed LFO cutoff depth off - the slots are the only movement
+    synLfoRate: 7,                        // 0.07 Hz free: one cutoff cycle per ~14.3 s
+    synL1DestA: 16, synL1AmtA: 30,        // Cutoff: amount 0.30 = ±1.2 octaves (law of Z1.1b)
+    synL2On: 1, synL2Rate: 11,            // 0.11 Hz free: one tremolo cycle per ~9.1 s
+    synL2DestA: 17, synL2AmtA: 30,        // Amp: unipolar, amount 0.30 = gain 1.0..0.7 (law of Z1.1c)
+    synL3On: 1, synL3Rate: 13,            // 0.13 Hz free: one width cycle per ~7.7 s
+    synL3DestA: 19, synL3AmtA: 20,        // PW: amount 0.20 = ±0.09 width (law of Z1.1e)
+    fxLevel: 9 },                         // loudness matched like the other presets (level_presets.js procedure, target -10 LUFS short-term)
+  // Demo preset P6 (Berlin School series "BS"): a sequencer bass whose filter opens per note by velocity. With the Moog
+  // velocity switch on, the loudness stays fixed (BssVoice.h:352, Z0.1a) and Vel > Cut moves only the cutoff: the
+  // multiplier is 2^(semi * (vel - 1) / 12), so velocity 1.0 plays the written cutoff and a soft note is darker -
+  // 24 semitones span two octaves (velocity 0.5 = -12 st, 0.25 = -18 st; law measured in Z0.1a). A short filter pluck on
+  // top gives every note the same snap. Saw plus a saw an octave below, ladder LP24 with moderate resonance (mono is set per category by the bank, Modulation is poly).
+  // Calibration values used (EICHWERTE_BERLINER_SCHULE.md): Teil B - note attack 25-125 ms (amp attack 3 ms is a bass
+  // pluck, below the profile of the pad-like excerpts; plausibility only), step width 90.9-680 ms with the pluck decay of
+  // 160 ms inside; slow brightness travel is not the point here, the per-note opening is. It demonstrates the mechanism;
+  // it does not claim to "sound like Berlin School".
+  'BS Velocity Sequence Bass': {
+    synOsc1: 1, synOsc2: 1, synOsc2Pitch: -12, synOsc2Lvl: 80,   // saw + saw one octave below
+    synCutoff: 1500, synReso: 40, synKeyTrack: 40,                 // cutoff at velocity 1.0; key tracking like the sequencer voice
+    synVelMoog: 1, synVelCut: 24,                                  // fixed loudness, velocity opens the filter over 2 octaves
+    synFAmt: 14, synFAtt: 2, synFDec: 160, synFSus: 10,            // short filter pluck per note
+    synAAtt: 3, synADec: 220, synASus: 70, synRel: 90,
+    fxLevel: 10 },                                                  // loudness matched like the other presets (level_presets.js procedure, target -10 LUFS short-term)
+  // Demo preset P7 (Berlin School series "BS"): a notch that wanders through the spectrum - Filter 2 with the morph switch
+  // on and the morph knob on the middle (50 % = notch anchor, Z4.1: lowpass + highpass in parallel), its cutoff moved by
+  // LFO 1 through the F2 Cut slot (slot A, amount 0.40 = +-1.6 octaves around 1200 Hz = ~400..3640 Hz at full depth, law
+  // 2^(4*amount) of BssVoice.h). The source is broadband - two detuned saws plus noise - so the notch has something to cut
+  // out; the ladder stays wide open and does no work. LFO 1 runs free at 0.12 Hz (one pass per ~8.3 s); the fixed LFO
+  // cutoff depth and the filter envelope amount are 0, so the notch is the only movement.
+  // Calibration values used (EICHWERTE_BERLINER_SCHULE.md): Teil B.2/B.4 - slow brightness travels with periods of
+  // 9.93-14.90 s and modulation depths of 0.09-4.08 octaves peak-to-peak (the sweep here is 3.2 octaves peak-to-peak,
+  // the period 8.3 s is a little faster than the lower edge: plausibility only); note attack 25-125 ms (amp attack
+  // 400 ms is a slow pad swell). The morph interpolation between the anchors is defined, not taken from the original
+  // (Z4.1). It demonstrates the mechanism; it does not claim to "sound like Berlin School".
+  'BS Wandering Notch': {
+    synOsc1: 1, synOsc2: 1, synDetune: 7, synNoise: 12,             // broadband source: two detuned saws plus noise
+    synCutoff: 9000, synReso: 15, synFAmt: 0,                       // ladder wide open, no filter envelope
+    synF2Mode: 1, synF2MorphOn: 1, synF2Morph: 50,                  // Filter 2 on, morph on the notch anchor
+    synF2Hz: 1200, synF2Reso: 35,                                   // notch centre 1200 Hz, moderate resonance
+    synLfoDepth: 0, synLfoRate: 12,                                 // 0.12 Hz free; fixed LFO cutoff depth off
+    synL1DestA: 2, synL1AmtA: 40,                                   // F2 Cut: amount 0.40 = +-1.6 octaves
+    synAAtt: 400, synASus: 100, synRel: 1500,                       // pad swell and ring-out
+    fxLevel: 9 },                                                   // loudness matched like the other presets (level_presets.js procedure, target -10 LUFS short-term)
 };
 
 // Sets the Engine controls to a preset (all other controls back to SYNTH_BASE), refreshes knobs/graphs, sends to the engine.
@@ -139,12 +275,112 @@ function applySynthValues(vals) {
 const RANDOM_TONE = /^(syn(Osc|Detune|Pitch|PulseW|Pwm|Uni|WtSet|Noise|Ring|Sync|Cutoff|Reso|Drive|FiltMode|KeyTrack|F2)|fxLevel|fxDist)/;
 const RANDOM_SECTIONS = [/^syn(AAtt|ADec|ASus|ACurve|Rel|FAmt|FAtt|FDec|FSus|FRel|VelCut)/, /^syn(Lfo|L1|L2|Drift)/, /^fx(?!Level|Dist)/];
 
-/** Values of a new sound of the category; rnd() gives 0..1. */
-function randomSoundValues(category, rnd) {
-  const names = Object.keys(SYNTH_PRESETS).filter((n) => SYNTH_PRESET_CAT[n] === category
-    && !(typeof USER_SOUNDS !== 'undefined' && USER_SOUNDS.has(n)));
-  const pick = () => Object.assign({}, SYNTH_BASE, SYNTH_PRESETS[names[Math.floor(rnd() * names.length)]]);
-  const tone = pick(), other = pick();
+// R1 (decision of the user 2026-12-18): the modulation modules (LFO 1-4, Env 3) are randomized only when they are ACTIVE in
+// the parent sound, and only inside their knob limits: a value scatters around the parent value (log scale for the
+// time/rate knobs, linear for amounts), total width RANDOM_SPREAD of the knob range (+-12.5 % with 0.25). An inactive
+// module stays exactly as the parent has it ("off means off"); destinations, shapes, sync switches stay the parent's.
+// Knob limits [min, max, step, log] as in index.html (synth_presets_test compares them).
+const RANDOM_SPREAD = 0.25;
+const RANDOM_BOUNDS = {
+  synLfoRate: [1, 1500, 0.001, 1], synL2Rate: [1, 3000, 1, 1], synL3Rate: [1, 3000, 1, 1], synL4Rate: [1, 3000, 1, 1],
+  synE3Att: [1, 16000, 0.1, 1], synE3Dec: [1, 45000, 1, 1], synE3Sus: [0, 100, 0.1, 0], synE3Rel: [0, 45000, 1, 1],
+};
+['synL1', 'synL2', 'synL3', 'synL4', 'synE3'].forEach((p) => {
+  RANDOM_BOUNDS[p + 'AmtA'] = [0, 100, 0.01, 0]; RANDOM_BOUNDS[p + 'AmtB'] = [0, 100, 0.01, 0];
+  if (p !== 'synE3') { RANDOM_BOUNDS[p + 'Fade'] = [0, 5000, 1, 0]; RANDOM_BOUNDS[p + 'Delay'] = [0, 5000, 1, 0]; }
+});
+const slotUsed = (v, p) => (v[p + 'DestA'] !== 0 && v[p + 'AmtA'] > 0) || (v[p + 'DestB'] !== 0 && v[p + 'AmtB'] > 0);
+const fixedUsed = (v, p) => ['Pitch', 'Amp', 'Pwm', 'Cut'].some((k) => v[p + k] > 0);
+// Module table: active test and the keys that scatter. rate/sync/beats: the rate scatters only for a free-running LFO.
+const RANDOM_MODULES = [
+  { id: 'lfo1', pre: 'synL1', rate: 'synLfoRate', active: (v) => v.synL1On !== 0 && (slotUsed(v, 'synL1') || v.synLfoDepth > 0 || fixedUsed(v, 'synL1')) },
+  { id: 'lfo2', pre: 'synL2', rate: 'synL2Rate', active: (v) => v.synL2On !== 0 && (slotUsed(v, 'synL2') || fixedUsed(v, 'synL2')) },
+  { id: 'lfo3', pre: 'synL3', rate: 'synL3Rate', active: (v) => v.synL3On !== 0 },
+  { id: 'lfo4', pre: 'synL4', rate: 'synL4Rate', active: (v) => v.synL4On !== 0 },
+  { id: 'env3', pre: 'synE3', env: true, active: (v) => slotUsed(v, 'synE3') },
+];
+
+function randomKey(out, id, rnd) {
+  const b = RANDOM_BOUNDS[id], v = out[id];
+  if (!b || !(v > 0)) return;                         // 0 stays 0 (off / not used)
+  const lo = b[3] ? Math.max(b[0], 1) : b[0], hi = b[1], f = (x) => (b[3] ? Math.log(x) : x);
+  const pos = (f(Math.min(Math.max(v, lo), hi)) - f(lo)) / (f(hi) - f(lo));
+  const p2 = Math.min(1, Math.max(0, pos + (rnd() - 0.5) * RANDOM_SPREAD));
+  let nv = b[3] ? Math.exp(f(lo) + p2 * (f(hi) - f(lo))) : lo + p2 * (hi - lo);
+  nv = Math.min(hi, Math.max(b[0], Math.round(nv / b[2]) * b[2]));
+  out[id] = +nv.toFixed(3);
+}
+function randomModules(out, rnd) {
+  RANDOM_MODULES.forEach((m) => {
+    if (!m.active(out)) return;
+    const keys = m.env ? ['synE3Att', 'synE3Dec', 'synE3Sus', 'synE3Rel'] : [m.pre + 'Fade', m.pre + 'Delay'];
+    if (!m.env && out[m.pre + 'Sync'] === 0 && !(out[m.pre + 'BeatsExt'] > 0)) keys.push(m.rate);   // tempo-synced: the division stays
+    ['A', 'B'].forEach((s) => { if (out[m.pre + 'Dest' + s] !== 0) keys.push(m.pre + 'Amt' + s); });
+    keys.forEach((id) => randomKey(out, id, rnd));
+  });
+}
+
+// R2 "Explore": a catalog of purposes (each module has a purpose, purposes combine when their modules are free). The
+// values come from the demo presets P1, P2 and P5. Left out on purpose because they would touch what Explore never
+// changes (oscillator/filter choice, effects, Filter-2 morph, Moog switches): P3 tape echo, P4 wavetable, P6 velocity, P7 notch.
+const PURPOSES = [
+  { name: 'env3-zap-swell', needs: ['env3'], keys: { synE3Att: 30, synE3Dec: 2600, synE3Sus: 0, synE3Rel: 700, synE3DestA: 16, synE3AmtA: 30, synE3DestB: 18, synE3AmtB: 15 } },
+  { name: 'sh-random-steps', needs: ['lfo1'], keys: { synL1On: 1, synLfoDepth: 0, synL1Pitch: 0, synL1Amp: 0, synL1Pwm: 0, synL1Shape: 4, synL1Sync: 6, synL1BeatsExt: 0, synL1Curve: '', synL1DestA: 12, synL1AmtA: 100, synL1DestB: 0, synL1AmtB: 0, synL1Quant: 1, synScaleRoot: 0, synScaleType: 4, synL1Smooth: 10 } },
+  { name: 'cutoff-drift-lfo1', needs: ['lfo1'], keys: { synL1On: 1, synLfoRate: 7, synLfoDepth: 0, synL1Shape: 0, synL1Sync: 0, synL1BeatsExt: 0, synL1Curve: '', synL1DestA: 16, synL1AmtA: 30, synL1DestB: 0, synL1AmtB: 0 } },
+  { name: 'amp-breath-lfo2', needs: ['lfo2'], keys: { synL2On: 1, synL2Rate: 11, synL2Shape: 0, synL2Sync: 0, synL2BeatsExt: 0, synL2Curve: '', synL2DestA: 17, synL2AmtA: 30, synL2DestB: 0, synL2AmtB: 0 } },
+  { name: 'cutoff-drift-lfo3', needs: ['lfo3'], keys: { synL3On: 1, synL3Rate: 9, synL3Shape: 0, synL3Sync: 0, synL3BeatsExt: 0, synL3Curve: '', synL3DestA: 16, synL3AmtA: 30, synL3DestB: 0, synL3AmtB: 0 } },
+  { name: 'amp-breath-lfo4', needs: ['lfo4'], keys: { synL4On: 1, synL4Rate: 13, synL4Shape: 0, synL4Sync: 0, synL4BeatsExt: 0, synL4Curve: '', synL4DestA: 17, synL4AmtA: 30, synL4DestB: 0, synL4AmtB: 0 } },
+];
+const RANDOM_EXPLORE_ADD = 0.35, RANDOM_EXPLORE_CHANGE = 0.25;
+// Destinations Explore may switch to, with the largest amount (laws in the index.html tooltips: Cutoff 1.0 = +-4 oct,
+// Amp 1.0 = silence at the peak, Vibrato 1.0 = +-1 oct, PW 1.0 = +-0.45, WtPos 1.0 = +-1.0; F2 Cut = 4 oct like Cutoff).
+// Pitch targets are left out: they could shift the pitch by more than an octave.
+const EXPLORE_DESTS = [[16, 0.5], [17, 0.5], [18, 0.2], [19, 0.5], [20, 0.5], [2, 0.5]];
+const EXPLORE_SHAPES = [0, 1, 2, 3];
+
+function exploreSound(out, rnd) {
+  const pick = (a) => a[Math.floor(rnd() * a.length)];
+  const used = new Set(RANDOM_MODULES.filter((m) => m.active(out)).map((m) => m.id));
+  let added = null;
+  if (rnd() < RANDOM_EXPLORE_ADD) {
+    const free = PURPOSES.filter((p) => p.needs.every((n) => !used.has(n)));
+    if (free.length) { const p = pick(free); Object.assign(out, p.keys); added = p.needs; }
+  }
+  if (rnd() < RANDOM_EXPLORE_CHANGE) {
+    const cand = [];
+    RANDOM_MODULES.filter((m) => m.active(out) && !(added && added.includes(m.id))).forEach((m) => {
+      ['A', 'B'].forEach((s) => { if (EXPLORE_DESTS.some((d) => d[0] === out[m.pre + 'Dest' + s])) cand.push({ t: 'dest', m, s }); });
+      if (!m.env && (m.id === 'lfo3' || m.id === 'lfo4') && out[m.pre + 'Curve'] === '') cand.push({ t: 'shape', m });
+      if (!m.env && out[m.pre + 'Sync'] > 0 && !(out[m.pre + 'BeatsExt'] > 0)) cand.push({ t: 'sync', m });
+    });
+    if (cand.length) {
+      const c = pick(cand), pre = c.m.pre;
+      if (c.t === 'dest') {
+        const cur = out[pre + 'Dest' + c.s], next = pick(EXPLORE_DESTS.filter((d) => d[0] !== cur && (d[0] !== 2 || out.synF2Mode !== 0)));
+        out[pre + 'Dest' + c.s] = next[0];
+        out[pre + 'Amt' + c.s] = Math.min(out[pre + 'Amt' + c.s], next[1] * 100);
+      } else if (c.t === 'shape') {
+        out[pre + 'Shape'] = pick(EXPLORE_SHAPES.filter((x) => x !== out[pre + 'Shape']));
+      } else {
+        out[pre + 'Sync'] = Math.min(7, Math.max(1, out[pre + 'Sync'] + pick([-2, -1, 1, 2])));
+      }
+    }
+  }
+}
+
+/** Parents of a new sound: the sounds of the category; with fewer than 4 the sounds of its group (Simple / Moog / Berlin School). */
+function randomPool(category) {
+  const own = (n) => !(typeof USER_SOUNDS !== 'undefined' && USER_SOUNDS.has(n));
+  let names = Object.keys(SYNTH_PRESETS).filter((n) => SYNTH_PRESET_CAT[n] === category && own(n));
+  if (names.length < 4 && typeof presetGroupOf === 'function' && names.length) {
+    const g = presetGroupOf(names[0]);
+    names = Object.keys(SYNTH_PRESETS).filter((n) => own(n) && presetGroupOf(n) === g);
+  }
+  return names;
+}
+
+/** A new sound bred from the two parents (full value sets); level 'variation' (default) or 'explore'; rnd() gives 0..1. */
+function randomSoundFrom(tone, other, rnd, level) {
   const out = Object.assign({}, tone);
   RANDOM_SECTIONS.forEach((re) => {
     if (rnd() < 0.5) Object.keys(out).forEach((id) => { if (re.test(id) && !RANDOM_TONE.test(id)) out[id] = other[id]; });
@@ -156,7 +392,17 @@ function randomSoundValues(category, rnd) {
   scale('synRel', 0.8, 1.3);
   out.synReso = Math.max(0, Math.round(out.synReso - rnd() * 12));
   out.fxLevel = Math.max(-12, tone.fxLevel - 6);
+  if (level === 'explore') exploreSound(out, rnd);
+  randomModules(out, rnd);
   return out;
+}
+
+/** Values of a new sound of the category; rnd() gives 0..1. */
+function randomSoundValues(category, rnd, level) {
+  const names = randomPool(category);
+  const pick = () => Object.assign({}, SYNTH_BASE, SYNTH_PRESETS[names[Math.floor(rnd() * names.length)]]);
+  const tone = pick(), other = pick();
+  return randomSoundFrom(tone, other, rnd, level);
 }
 
 const _randomHistory = [];
@@ -165,12 +411,18 @@ function randomSoundButtons() {
   if (back && back.style) back.style.visibility = _randomHistory.length ? '' : 'hidden';
   if (typeof userSoundMarkDirty === 'function') userSoundMarkDirty();
 }
+// The level chosen next to the Random button (R3); Variation when the control is missing.
+const RANDOM_LEVEL_KEY = 'bssRandomLevel';
+function randomLevel() {
+  const el = typeof document !== 'undefined' && document.getElementById ? document.getElementById('soundRandomLevel') : null;
+  return el && el.value === 'explore' ? 'explore' : 'variation';
+}
 function randomSound() {
   const sel = document.getElementById('synthPresetSelect');
   const category = (sel && SYNTH_PRESET_CAT[sel.value]) || 'Sequence';
   _randomHistory.push(userSoundValues());
   if (_randomHistory.length > 30) _randomHistory.shift();
-  applySynthValues(randomSoundValues(category, Math.random));
+  applySynthValues(randomSoundValues(category, Math.random, randomLevel()));
   randomSoundButtons();
 }
 function randomSoundBack() {
@@ -182,6 +434,11 @@ function randomSoundBack() {
   if (typeof document === 'undefined' || !document.getElementById) return;
   document.getElementById('soundRandomBtn')?.addEventListener?.('click', randomSound);
   document.getElementById('soundBackBtn')?.addEventListener?.('click', randomSoundBack);
+  const lv = document.getElementById('soundRandomLevel');
+  if (lv) {
+    try { if (localStorage.getItem(RANDOM_LEVEL_KEY) === 'explore') lv.value = 'explore'; } catch (_) {}
+    lv.addEventListener?.('change', () => { try { localStorage.setItem(RANDOM_LEVEL_KEY, lv.value); } catch (_) {} });
+  }
   document.getElementById('synthPresetSelect')?.addEventListener?.('change', () => { _randomHistory.length = 0; randomSoundButtons(); });
 })();
 
