@@ -402,6 +402,8 @@ public:
     mLfoRunsIdle = p.mono;
     mDetuneCents = p.osc2DetuneCents;
     mKeyTrackNow = ClampTrack(p.keyTrack); mVelCutNow = p.velToCutoffSemi; mVelMoog = p.velMoog;
+    mPressOct = p.aftertouchOct < 0.0 ? 0.0 : (p.aftertouchOct > 4.0 ? 4.0 : p.aftertouchOct);
+    mBendRange = p.bendRangeSemi < 0 ? 0 : (p.bendRangeSemi > 24 ? 24 : p.bendRangeSemi);   // the bend range is taken over per note like the other selectors
     mUniDetNow = p.unisonDetuneCents < 0.0 ? 0.0 : p.unisonDetuneCents; mUniSpreadNow = Clamp01(p.unisonSpread);
     mShape = ShapeOf(p);
   }
@@ -452,9 +454,10 @@ public:
     }
   }
 
-  // Performance controllers (audio thread): pitch bend in semitones, modulation wheel and channel pressure 0..1.
-  // The wheel adds vibrato, pressure opens the filter. They are approached smoothly.
-  void SetBend(double semitones) { mBendTarget = semitones; }
+  // Performance controllers (audio thread): pitch bend wheel position -1..1 (the range parameter scales it into
+  // semitones), modulation wheel and channel pressure 0..1. The wheel adds vibrato, pressure opens the filter.
+  // They are approached smoothly.
+  void SetBend(double wheel) { mBendTarget = (wheel < -1.0 ? -1.0 : (wheel > 1.0 ? 1.0 : wheel)) * mBendRange; }
   void SetModWheel(double v) { mWheelTarget = Clamp01(v); }
   void SetPressure(double v) { mPressTarget = Clamp01(v); }
 
@@ -980,7 +983,7 @@ private:
         double baseCut = mCutNow * mKeyVelMul;
         if (mCutLimit && mGliding && mGlideLin) baseCut *= std::exp2(mKeyTrackNow * (mLogCur - mLogTgt));   // tracking follows the gliding pitch
         double cutoff = baseCut * std::exp2(mFEnvAmtSemi * fenv / 12.0 + (mLfoCents * lfoVal + mLfo2Cut * l2 + kSlotCutoffCents * mMod[kDestCutoff]) / 1200.0);
-        if (mPress > 0.0) cutoff *= std::exp2(kPressureOctaves * mPress);
+        if (mPress > 0.0 && mPressOct != 0.0) cutoff *= std::exp2(mPressOct * mPress);   // the depth comes from the parameter; 0 is an exact no-op
         if (cutoff < MinCutoff(mCutLimit)) cutoff = MinCutoff(mCutLimit);
         const double maxCutoff = MaxCutoff();
         if (cutoff > maxCutoff) cutoff = maxCutoff;
@@ -2142,6 +2145,8 @@ private:
     Ramp(mFEnvAmtSemi, p.fEnvAmtSemi);
     mVelMoog = p.velMoog;
     Ramp(mKeyTrackNow, ClampTrack(p.keyTrack)); Ramp(mVelCutNow, p.velToCutoffSemi);
+    Ramp(mPressOct, p.aftertouchOct < 0.0 ? 0.0 : (p.aftertouchOct > 4.0 ? 4.0 : p.aftertouchOct));   // the aftertouch depth glides live like the other filter values
+    mBendRange = p.bendRangeSemi < 0 ? 0 : (p.bendRangeSemi > 24 ? 24 : p.bendRangeSemi);   // whole semitones, taken over at once like the other selectors - no ramp slot
     Ramp(mF2Hz, p.filter2Hz < 30.0 ? 30.0 : (p.filter2Hz > 16000.0 ? 16000.0 : p.filter2Hz));
     Ramp(mF2Reso, Clamp01(p.filter2Reso)); Ramp(mF2Follow, Clamp01(p.filter2Follow));
     Ramp(mF2Morph, Clamp01(p.filter2Morph));   // the morph knob glides live like the resonance
@@ -2313,18 +2318,19 @@ private:
   int mRelTailN = 0;      // release tail BEYOND the note's event length (amp fades over this)
   int mTotalSamples = 0;  // voice lifetime = mDurSamples + mRelTailN
   static constexpr double kVibratoHz = 5.5, kVibratoSemi = 0.5;   // modulation wheel fully up: +/-50 cents
-  static constexpr double kPressureOctaves = 2.0;                 // full pressure: filter two octaves up
   static constexpr double kSlotCutoffCents = 4800.0;              // slot target Cutoff: amount 1.0 = +/-4 octaves, like the filter 2 cutoff
   static constexpr double kSlotVibratoCents = 1200.0;             // slot target Vibrato: amount 1.0 = +/-1 octave of raw cents, no pitch x5 factor
   static constexpr double kSlotPwWidth = 0.45;                    // slot target PW: amount 1.0 = +/-0.45 width, like the maximum of the fixed PWM depth
   static constexpr double kSlotWtPos = 1.0;                       // slot target WtPos: amount 1.0 = +/-1.0 of the morph position range, clamped to 0..1 in the read
   static constexpr double kControlSmooth8 = 0.036;                // per control step (8 samples), about 5 ms
   double mBend = 0.0, mBendTarget = 0.0, mWheel = 0.0, mWheelTarget = 0.0, mPress = 0.0, mPressTarget = 0.0, mVibPhase = 0.0;
+  double mPressOct = 2.0;   // aftertouch depth in octaves (parameter aftertouchOct); ramps live, 0 switches the effect off
+  int mBendRange = 2;       // pitch bend range in semitones (parameter bendRangeSemi); taken over per note and on live changes, 0 switches the bend off
   static constexpr double kSwapMs = 5.0, kEnvFixMs = 15.0;
   static constexpr double kRampK = 0.0045;   // per sample, about 5 ms
   static constexpr double kCutK = 0.03;     // cutoff: under 1 ms, so a filter sweep follows closely
   double mCutNow = 950.0, mResNow = 0.6, mDriveNow = 1.8;   // the live values, approached smoothly
-  // Must hold every ramp target of ApplyLive at once (49 since step 2), so that changing all parameters together on a
+  // Must hold every ramp target of ApplyLive at once (50), so that changing all parameters together on a
   // sounding note never drops a target; tools/cpp/new_dsp_test.cpp checks this.
   static constexpr int kMaxRamps = 64;
   struct Ramp1 { double* value = nullptr; double target = 0.0; };

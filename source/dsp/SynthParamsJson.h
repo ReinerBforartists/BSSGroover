@@ -224,6 +224,10 @@ inline bool SynthParamsFromJson(const nlohmann::json& j, SynthParams& p)
   p.filterMode        = static_cast<int>(num("filterMode", p.filterMode));
   p.keyTrack          = num("keyTrack", p.keyTrack);
   p.velToCutoffSemi   = num("velToCutoffSemi", p.velToCutoffSemi);
+  // Aftertouch depth in octaves (0..4): values beyond the range clamp into it, like the scale grid; a non-number keeps the current value.
+  if (j.contains("aftertouchOct") && j["aftertouchOct"].is_number()) { double a = j["aftertouchOct"].get<double>(); p.aftertouchOct = a < 0.0 ? 0.0 : (a > 4.0 ? 4.0 : a); }
+  // Pitch bend range in whole semitones (0..24): clamped like the scale grid, fractions truncate; a non-number keeps the current value.
+  if (j.contains("bendRangeSemi") && j["bendRangeSemi"].is_number()) { double b = j["bendRangeSemi"].get<double>(); p.bendRangeSemi = b < 0.0 ? 0 : (b > 24.0 ? 24 : static_cast<int>(b)); }
   // --- Modulation ---
   p.lfo1Shape         = static_cast<int>(num("lfo1Shape", p.lfo1Shape));
   p.lfo1SyncDiv       = static_cast<int>(num("lfo1SyncDiv", p.lfo1SyncDiv));

@@ -453,8 +453,6 @@ void Bss::OnReset()
 // MIDI keyboard input, on the audio thread right before ProcessBlock(), so voices need no locking. Held notes sound
 // until note-off (or CC 120 / 123) and then release. Stopping the playback does not end them.
 
-static constexpr double kBendRangeSemi = 2.0;   // pitch wheel fully up or down
-
 // Called before ProcessBlock: the message waits for its position inside the block (RenderVoices).
 void Bss::ProcessMidiMsg(const IMidiMsg& msg)
 {
@@ -483,7 +481,7 @@ void Bss::HandleMidi(const IMidiMsg& msg)
       break;
 
     case IMidiMsg::kPitchWheel:
-      for (auto& v : mVoices) v.SetBend(kBendRangeSemi * msg.PitchWheel());
+      for (auto& v : mVoices) v.SetBend(msg.PitchWheel());   // the bend range parameter scales it in the voice
       break;
 
     case IMidiMsg::kChannelAftertouch:

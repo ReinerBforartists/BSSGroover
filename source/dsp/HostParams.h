@@ -281,8 +281,10 @@ inline constexpr HostParam kHostParams[] = {
   { "synScaleType", "Scale", HostKind::Choice, 0, 4, 1, 0, false },
   { "synF2MorphOn", "Filter 2 Morph On", HostKind::Switch, 0, 1, 1, 0, false },
   { "synF2Morph", "Filter 2 Morph", HostKind::Knob, 0, 100, 1, 50, false },
+  { "synAftertouch", "Aftertouch Depth", HostKind::Knob, 0, 4, 0.01, 2, false },
+  { "synBendRange", "Bend Range", HostKind::Knob, 0, 24, 1, 2, false },
 };
-inline constexpr int kNumHostParams = 257;
+inline constexpr int kNumHostParams = 259;
 inline constexpr int kHostGate = 39;
 
 inline constexpr HostChoice kHostChoices[] = {
@@ -950,6 +952,8 @@ inline void ApplyHostParam(int i, double v, SynthParams& s, FxParams& f)
     case 254: s.scaleType = static_cast<int>(v); break;
     case 255: s.filter2MorphOn = v > 0.5; break;
     case 256: s.filter2Morph = v / 100.0; break;
+    case 257: s.aftertouchOct = v; break;
+    case 258: s.bendRangeSemi = static_cast<int>(v); break;
     default: break;
   }
 }
@@ -1215,6 +1219,8 @@ inline double HostParamFrom(int i, const SynthParams& s, const FxParams& f)
     case 254: return static_cast<double>(s.scaleType);
     case 255: return s.filter2MorphOn ? 1.0 : 0.0;
     case 256: return s.filter2Morph * 100.0;
+    case 257: return s.aftertouchOct;
+    case 258: return static_cast<double>(s.bendRangeSemi);
     default: return kHostParams[i].def;
   }
 }

@@ -17,6 +17,8 @@ const SYNTH_KNOBS = ['synGateOn','synGate1','synGate2','synGate3','synGate4','sy
   'synL4DestA','synL4AmtA','synL4DestB','synL4AmtB',   // LFO 4: a fourth slot source with its own state, no fixed depths
   'synE3Att','synE3Dec','synE3Sus','synE3Rel','synE3Inv','synE3DestA','synE3AmtA','synE3DestB','synE3AmtB',   // Env 3: a free ADSR with two slots; no switch of its own, an amount above 0 is what turns it on
   'synL1Quant','synL2Quant','synScaleRoot','synScaleType',   // Z2.4 quantized S&H: the switch per LFO and the global scale grid
+  'synAftertouch',                                            // channel pressure depth in octaves; 0 switches the effect off
+  'synBendRange',                                             // pitch bend range in semitones; 0 switches the bend off
   'synRingMix','synRingHz','synRingFine','synRingFollow',
   'synOsc3Fine','synOsc3Wt',   // osc 3 fine tuning and wavetable morph (visible row since D3.2)
   'synOsc3Detune',             // osc 3 detune in cents, like the detune of osc 2 (D3.3)
@@ -102,6 +104,8 @@ const SYNTH_FMT = {
   synNoise:    v => v + '%',
   synKeyTrack: v => v + '%',
   synVelCut:   v => '+' + v + ' ST',
+  synAftertouch: v => (+v === 0 ? 'off' : Number(v).toFixed(2) + ' oct'),
+  synBendRange: v => (+v === 0 ? 'off' : Math.round(v) + ' st'),
   synGlide:    v => (+v === 0 ? 'off' : _fmtMs(v)),
   synSlide:    _fmtMs,
   synL1Fade:   v => (+v === 0 ? 'off' : _fmtMs(v)),
@@ -299,6 +303,8 @@ function synthPayloadFromUI() {
     filterMode: sel('synFiltMode'),
     keyTrack: g('synKeyTrack') / 100,
     velToCutoffSemi: g('synVelCut'),
+    aftertouchOct: g('synAftertouch'),   // channel pressure opens the filter by this many octaves at full deflection
+    bendRangeSemi: g('synBendRange'),    // pitch bend moves by this many semitones at full wheel deflection
     glideMs: g('synGlide'),
     slideMs: g('synSlide') || 70,
     oscSync: document.getElementById('synSync').checked,

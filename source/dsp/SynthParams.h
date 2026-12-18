@@ -230,6 +230,8 @@ struct SynthParams
   int    filterMode = 0;            // 0 LP24, 1 LP12, 2 BP, 3 HP, 4 Wide (stretched-pole ladder)
   double keyTrack = 0.0;            // cutoff follows the note, 0..2 (1 = one octave per octave, centred on MIDI 60)
   double velToCutoffSemi = 0.0;     // cutoff shift in semitones per unit velocity (relative to vel 0.79)
+  double aftertouchOct = 2.0;       // channel pressure opens the main filter by this many octaves at full deflection (0..4); 0 switches the effect off
+  int    bendRangeSemi = 2;         // pitch bend moves by this many semitones at full wheel deflection (0..24); 0 switches the bend off
 
   // --- Modulation. LFO 1: lfoOn / lfoRateHz / lfoCents (cutoff depth) plus further shapes and targets. ---
   // shape: 0 sine, 1 triangle, 2 saw, 3 square, 4 sample & hold. syncDiv: 0 = free (rate in Hz), else one cycle per

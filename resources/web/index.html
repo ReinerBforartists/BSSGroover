@@ -695,6 +695,7 @@
           <div class="ctrl" data-tooltip="Level&#10;Output level of this sound, behind the effects. Presets use it to play equally loud."><div class="ctrl-label"><span class="lbl">Level</span><span class="val" id="fxLevelVal">0 dB</span></div><input type="range" id="fxLevel" min="-30" max="30" step="0.01" value="0"></div>
           <label class="ev-switch ev-mono" data-tooltip="Mono&#10;One voice: every new note ends the sounding one. Off = polyphonic."><input type="checkbox" id="synMono" checked><span class="ev-switch-ui"></span><span>Mono</span></label>
           <label class="ev-switch ev-mono" data-tooltip="Legato&#10;Mono, played over MIDI: a key pressed while another is held changes the pitch without restarting the envelopes."><input type="checkbox" id="synLegato"><span class="ev-switch-ui"></span><span>Legato</span></label>
+          <div class="ctrl" data-tooltip="Bend Range&#10;The pitch wheel moves the sound by this many semitones at full deflection (0 to 24). 0 = no bend."><div class="ctrl-label"><span class="lbl">Bend Range</span><span class="val" id="synBendRangeVal">2 st</span></div><input type="range" id="synBendRange" min="0" max="24" step="1" value="2"></div>
         </div>
           </div>
         </div>
@@ -721,6 +722,7 @@
           <div class="ctrl" data-tooltip="Clip -&#10;Hard clip limit of the negative half wave, in percent of a full oscillator. 0 = off."><div class="ctrl-label"><span class="lbl">Clip -</span><span class="val" id="synClipLowVal">116%</span></div><input type="range" id="synClipLow" min="0" max="200" step="1" value="116"></div>
           <div class="ctrl"><div class="ctrl-label"><span class="lbl">Vel &gt; Cut</span><span class="val" id="synVelCutVal">0 ST</span></div><input type="range" id="synVelCut" min="0" max="96" step="0.01" value="0"></div>
             <label class="ev-switch" data-tooltip="Moog Velocity&#10;As on the original: the velocity does not change the loudness; soft keys close the filter by up to Vel > Cut."><input type="checkbox" id="synVelMoog"><span class="ev-switch-ui"></span><span>Moog</span></label>
+          <div class="ctrl" data-tooltip="Aftertouch&#10;Channel pressure opens the main filter by this many octaves at full deflection (0 to 4). 0 = off."><div class="ctrl-label"><span class="lbl">Aftertouch</span><span class="val" id="synAftertouchVal">2.00 oct</span></div><input type="range" id="synAftertouch" min="0" max="4" step="0.01" value="2"></div>
         </div>
       </section>
       <section class="ev-card ev-f2 ev-fill" style="--acc:#72B01D"><h3>Filter 2</h3>
