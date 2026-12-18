@@ -276,7 +276,7 @@ struct SynthParams
   bool   lfo1Quantize = false;
   bool   lfo2Quantize = false;
   int    scaleRoot = 0;               // 0..11, pitch class of the tonic (C = 0)
-  int    scaleType = 0;               // 0 chromatic, 1 major, 2 natural minor, 3 major pentatonic
+  int    scaleType = 0;               // 0 chromatic, 1 major, 2 natural minor, 3 major pentatonic, 4 minor pentatonic
   // --- LFO 3: a third independent slot source next to LFO 1/2 - rate, shape, trigger and the two slots below, no fixed
   // depths. Default off = silent; on it runs like LFO 2 (transport-anchored phase, same retrigger). ---
   bool   lfo3On = false;

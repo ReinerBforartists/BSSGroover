@@ -871,7 +871,7 @@ private:
     // Quantized S&H: the per-LFO switches and the global scale grid; the grid is anchored to this note's pitch class.
     mLfo1Quantize = p.lfo1Quantize; mLfo2Quantize = p.lfo2Quantize;
     mScaleRoot = p.scaleRoot < 0 ? 0 : (p.scaleRoot > 11 ? 11 : p.scaleRoot);
-    mScaleType = p.scaleType < 0 ? 0 : (p.scaleType > 3 ? 3 : p.scaleType);
+    mScaleType = p.scaleType < 0 ? 0 : (p.scaleType > 4 ? 4 : p.scaleType);
     mScaleAnchorPc = ((midi + p.pitchSemi) % 12 + 12) % 12;
     // --- LFO free targets ---
     mHasDest = false;
@@ -1422,13 +1422,14 @@ private:
 
   // --- Quantized S&H: the scale grid in semitones above the root, repeated every 12 semitones - the same degree sets as
   // the note editor's scales (scales.js): chromatic, major, natural minor and major pentatonic. -1 = unused padding. ---
-  static constexpr int kScaleSteps[4][12] = {
+  static constexpr int kScaleSteps[5][12] = {
     {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11},        // chromatic
     {0, 2, 4, 5, 7, 9, 11, -1, -1, -1, -1, -1},    // major (Dur)
     {0, 2, 3, 5, 7, 8, 10, -1, -1, -1, -1, -1},    // natural minor (Moll)
-    {0, 2, 4, 7, 9, -1, -1, -1, -1, -1, -1, -1}    // major pentatonic
+    {0, 2, 4, 7, 9, -1, -1, -1, -1, -1, -1, -1},   // major pentatonic
+    {0, 3, 5, 7, 10, -1, -1, -1, -1, -1, -1, -1}   // minor pentatonic
   };
-  static constexpr int kScaleLen[4] = {12, 7, 7, 5};
+  static constexpr int kScaleLen[5] = {12, 7, 7, 5, 5};
 
   // Nearest scale degree to `semi` semitones; the degrees are t0 + steps[i] + 12n. Ties go to the lower degree.
   static double SnapSemi(double semi, int t0, const int* steps, int n)
@@ -1452,7 +1453,7 @@ private:
   double SnapSlotSemi(int dest, double amtTimesValue) const
   {
     const double semiPerUnit = dest == kDestVibrato ? kSlotVibratoCents / 100.0 : 12.0 * mPitchModScale;
-    const int type = mScaleType < 0 ? 0 : (mScaleType > 3 ? 3 : mScaleType);
+    const int type = mScaleType < 0 ? 0 : (mScaleType > 4 ? 4 : mScaleType);
     const int t0 = ((mScaleRoot - mScaleAnchorPc) % 12 + 12) % 12;
     return SnapSemi(semiPerUnit * amtTimesValue, t0, kScaleSteps[type], kScaleLen[type]) / semiPerUnit;
   }
@@ -1548,7 +1549,7 @@ public:
   // + steps[type] + 12n, ties go to the lower degree. Same clamping as SnapSlotSemi.
   static double SnapLaw(double semi, int root, int type, int anchorPc)
   {
-    const int t = type < 0 ? 0 : (type > 3 ? 3 : type);
+    const int t = type < 0 ? 0 : (type > 4 ? 4 : type);
     return SnapSemi(semi, ((root - anchorPc) % 12 + 12) % 12, kScaleSteps[t], kScaleLen[t]);
   }
 
@@ -2159,7 +2160,7 @@ private:
     // Quantized S&H: live like the other editor settings - no dip needed, the snap acts at the next control tick.
     mLfo1Quantize = p.lfo1Quantize; mLfo2Quantize = p.lfo2Quantize;
     mScaleRoot = p.scaleRoot < 0 ? 0 : (p.scaleRoot > 11 ? 11 : p.scaleRoot);
-    mScaleType = p.scaleType < 0 ? 0 : (p.scaleType > 3 ? 3 : p.scaleType);
+    mScaleType = p.scaleType < 0 ? 0 : (p.scaleType > 4 ? 4 : p.scaleType);
     Ramp(mLfoCents, p.lfoOn ? p.lfoCents : 0.0);
     Ramp(mLfo1Pitch, p.lfo1PitchCents); Ramp(mLfo1Amp, Clamp01(p.lfo1AmpDepth)); Ramp(mLfo1Pwm, p.lfo1PwmDepth);
     Ramp(mLfo2Cut, p.lfo2CutoffCents); Ramp(mLfo2Pitch, p.lfo2PitchCents); Ramp(mLfo2Amp, Clamp01(p.lfo2AmpDepth)); Ramp(mLfo2Pwm, p.lfo2PwmDepth);

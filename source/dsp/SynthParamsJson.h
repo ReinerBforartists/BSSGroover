@@ -265,7 +265,7 @@ inline bool SynthParamsFromJson(const nlohmann::json& j, SynthParams& p)
   if (j.contains("lfo1Quantize") && j["lfo1Quantize"].is_boolean()) p.lfo1Quantize = j["lfo1Quantize"].get<bool>();
   if (j.contains("lfo2Quantize") && j["lfo2Quantize"].is_boolean()) p.lfo2Quantize = j["lfo2Quantize"].get<bool>();
   if (j.contains("scaleRoot") && j["scaleRoot"].is_number_integer()) { int r = j["scaleRoot"].get<int>(); p.scaleRoot = r < 0 ? 0 : (r > 11 ? 11 : r); }
-  if (j.contains("scaleType") && j["scaleType"].is_number_integer()) { int t = j["scaleType"].get<int>(); p.scaleType = t < 0 ? 0 : (t > 3 ? 3 : t); }
+  if (j.contains("scaleType") && j["scaleType"].is_number_integer()) { int t = j["scaleType"].get<int>(); p.scaleType = t < 0 ? 0 : (t > 4 ? 4 : t); }
   // LFO 3: the same keys and rules as LFO 2, without the fixed depths.
   if (j.contains("lfo3On") && j["lfo3On"].is_boolean()) p.lfo3On = j["lfo3On"].get<bool>();
   p.lfo3RateHz        = num("lfo3RateHz", p.lfo3RateHz);

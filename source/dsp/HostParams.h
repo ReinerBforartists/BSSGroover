@@ -278,7 +278,7 @@ inline constexpr HostParam kHostParams[] = {
   { "synL1Quant", "LFO 1 Quantize", HostKind::Switch, 0, 1, 1, 0, false },
   { "synL2Quant", "LFO 2 Quantize", HostKind::Switch, 0, 1, 1, 0, false },
   { "synScaleRoot", "Scale Root", HostKind::Choice, 0, 11, 1, 0, false },
-  { "synScaleType", "Scale", HostKind::Choice, 0, 3, 1, 0, false },
+  { "synScaleType", "Scale", HostKind::Choice, 0, 4, 1, 0, false },
 };
 inline constexpr int kNumHostParams = 255;
 inline constexpr int kHostGate = 39;
@@ -681,7 +681,8 @@ inline constexpr HostChoice kHostChoices[] = {
   { 254, 0, "Chromatic" },
   { 254, 1, "Major" },
   { 254, 2, "Minor" },
-  { 254, 3, "Pentatonic" },
+  { 254, 3, "Major Pentatonic" },
+  { 254, 4, "Minor Pentatonic" },
 };
 
 inline bool IsFxHostParam(int i) { return kHostParams[i].id[0] == 'f'; }
