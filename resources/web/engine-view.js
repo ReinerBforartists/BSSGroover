@@ -472,7 +472,8 @@
       else if (el) el.classList.toggle('idle', idle);
     });
     const dests = ['synL1DestA', 'synL1DestB', 'synL2DestA', 'synL2DestB', 'synL3DestA', 'synL3DestB', 'synL4DestA', 'synL4DestB', 'synE3DestA', 'synE3DestB'].map(num);
-    dim(['synF2Hz', 'synF2Reso', 'synF2Follow', 'synF2Par'], num('synF2Mode') === 0);
+    dim(['synF2Hz', 'synF2Reso', 'synF2Follow', 'synF2Par', 'synF2MorphOn'], num('synF2Mode') === 0);
+    dim(['synF2Morph'], num('synF2Mode') === 0 || !on('synF2MorphOn'));   // the knob does nothing while Filter 2 is off or the morph switch is off
     dim(['synRingHz', 'synRingFine', 'synRingFollow'], num('synRingMix') === 0 && !dests.includes(10));
     dim(['synPitchRange5'], !dests.some((d) => d === 9 || d === 12 || d === 13));   // C2: nothing to scale while no pitch target is selected
     dim(['synUniDetune', 'synUniSpread', 'synOsc1Uni', 'synOsc2Uni', 'synOsc3Uni'], num('synUniVoices') < 2);

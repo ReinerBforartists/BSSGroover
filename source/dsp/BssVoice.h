@@ -787,6 +787,7 @@ private:
     mWt1Pos = Clamp01(p.osc1WtPos); mWt2Pos = Clamp01(p.osc2WtPos); mWt3Pos = Clamp01(p.osc3WtPos);
     mF2Mode = (p.filter2Mode >= 1 && p.filter2Mode <= 4) ? p.filter2Mode : 0;
     mF2Parallel = p.filter2Parallel;
+    mF2MorphOn = p.filter2MorphOn; mF2Morph = Clamp01(p.filter2Morph);
     mF2Hz = p.filter2Hz < 30.0 ? 30.0 : (p.filter2Hz > 16000.0 ? 16000.0 : p.filter2Hz);
     mF2Reso = Clamp01(p.filter2Reso); mF2Follow = Clamp01(p.filter2Follow);
     mSvfL.SetSampleRate(sr); mSvfR.SetSampleRate(sr); if (!keepFilter) { mSvfL.Reset(); mSvfR.Reset(); }
@@ -890,6 +891,10 @@ private:
     SetupLfoMod(mMod3, p.lfo3Trig, p.lfo3DelayMs, p.lfo3Smooth, p.lfo3Phase, p.lfo3Curve, sr, keepFilter, mLfo3Phase, mLfo3Sh);
     SetupLfoMod(mMod4, p.lfo4Trig, p.lfo4DelayMs, p.lfo4Smooth, p.lfo4Phase, p.lfo4Curve, sr, keepFilter, mLfo4Phase, mLfo4Sh);
   }
+
+  // The filter-2 output of one channel: the LP/HP crossfade while the morph switch is on, else the mode selected in
+  // filter2Mode. Either way exactly one state step per sample - the morph never steps the filter twice.
+  double F2Out(Svf& f, double x) { return mF2MorphOn ? f.ProcessMorph(x, mF2Morph) : f.Process(x, mF2Mode); }
 
   void Render(double* L, double* R, int nFrames)
   {
@@ -1261,8 +1266,8 @@ private:
       }
       if (mF2Mode != 0)
       {
-        if (mF2Parallel) { yL = 0.5 * (yL + mSvfL.Process(drive * xL, mF2Mode)); yR = stereo ? 0.5 * (yR + mSvfR.Process(drive * xR, mF2Mode)) : yL; }
-        else { yL = mSvfL.Process(yL, mF2Mode); yR = stereo ? mSvfR.Process(yR, mF2Mode) : yL; }
+        if (mF2Parallel) { yL = 0.5 * (yL + F2Out(mSvfL, drive * xL)); yR = stereo ? 0.5 * (yR + F2Out(mSvfR, drive * xR)) : yL; }
+        else { yL = F2Out(mSvfL, yL); yR = stereo ? F2Out(mSvfR, yR) : yL; }
       }
 
       // --- Amp envelope ---
@@ -1876,8 +1881,8 @@ private:
   // kEnvFixMs, and a change of a switch or selector dips the voice for 2 x kSwapMs. ---
   struct Shape   // the switches and selectors that cannot change without a jump
   {
-    int v[52] = {};
-    bool operator!=(const Shape& o) const { for (int i = 0; i < 52; ++i) if (v[i] != o.v[i]) return true; return false; }
+    int v[53] = {};
+    bool operator!=(const Shape& o) const { for (int i = 0; i < 53; ++i) if (v[i] != o.v[i]) return true; return false; }
   };
   static Shape ShapeOf(const SynthParams& p)
   {
@@ -1895,7 +1900,8 @@ private:
                static_cast<int>(p.osc1LowMode), static_cast<int>(p.osc2LowMode), static_cast<int>(p.osc1ModTrack), static_cast<int>(p.osc2ModTrack),
                static_cast<int>(p.osc1Kbd), static_cast<int>(p.osc2Kbd), static_cast<int>(p.osc3Kbd),
                static_cast<int>(p.modPitchWheel), static_cast<int>(p.osc3ModPitch > 0.0),   // step 2: "Own PW" routes width/PWM/rate
-               static_cast<int>(p.env3Invert), p.env3DestA * 32 + p.env3DestB } };   // Env 3: its switch and its two targets
+               static_cast<int>(p.env3Invert), p.env3DestA * 32 + p.env3DestB,   // Env 3: its switch and its two targets
+               static_cast<int>(p.filter2MorphOn) } };   // the filter-2 morph switch dips like the other selectors
   }
 
   void TakeLive()
@@ -1972,6 +1978,7 @@ private:
     if (mF2Mode == 0 && f2 != 0) { mSvfL.Reset(); mSvfR.Reset(); }
     mF2Mode = f2;
     mF2Parallel = p.filter2Parallel;
+    mF2MorphOn = p.filter2MorphOn;   // taken over at the bottom of the swap dip like the other switches
     mRingFollow = p.ringFollow;
     mEnv3Invert = p.env3Invert;
     mLfoOn = p.lfoOn; mLfo2On = p.lfo2On; mLfo3On = p.lfo3On; mLfo4On = p.lfo4On;
@@ -2137,6 +2144,7 @@ private:
     Ramp(mKeyTrackNow, ClampTrack(p.keyTrack)); Ramp(mVelCutNow, p.velToCutoffSemi);
     Ramp(mF2Hz, p.filter2Hz < 30.0 ? 30.0 : (p.filter2Hz > 16000.0 ? 16000.0 : p.filter2Hz));
     Ramp(mF2Reso, Clamp01(p.filter2Reso)); Ramp(mF2Follow, Clamp01(p.filter2Follow));
+    Ramp(mF2Morph, Clamp01(p.filter2Morph));   // the morph knob glides live like the resonance
     Ramp(mTrimAmt, Clamp01(p.resTrimAmt));   // D5/OQ7: the trim amount ramps like the other filter values
     // mixer clipper and dist are switches: taken over at once, not ramped
     mClipGain = ClipGainOf(p); mClipHigh = ClipHighOf(p); mClipLow = ClipLowOf(p);
@@ -2359,9 +2367,9 @@ private:
   double mUniNorm = 1.0;
   double mFix1 = 0.0, mFix2 = 0.0, mFix3 = 0.0;
   bool   mW1Pulse = false, mW2Pulse = false, mW3Pulse = false, mSync = false, mGliding = false;
-  bool   mW1Wt = false, mW2Wt = false, mW3Wt = false, mF2Parallel = false;
+  bool   mW1Wt = false, mW2Wt = false, mW3Wt = false, mF2Parallel = false, mF2MorphOn = false;
   int    mWtSet = 0, mWtLvl1 = 0, mWtLvl2 = 0, mWtLvl3 = 0, mF2Mode = 0;
-  double mWt1Pos = 0.0, mWt2Pos = 0.0, mWt3Pos = 0.0, mF2Hz = 1200.0, mF2Reso = 0.3, mF2Follow = 0.0;
+  double mWt1Pos = 0.0, mWt2Pos = 0.0, mWt3Pos = 0.0, mF2Hz = 1200.0, mF2Reso = 0.3, mF2Follow = 0.0, mF2Morph = 0.5;
   Svf    mSvfL, mSvfR, mMoog12L, mMoog12R;
   LinearLadder mMoog24L, mMoog24R;
   double mMoog12Out = kMoog12Gain, mMoog24Out = kMoog12Gain;

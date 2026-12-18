@@ -163,6 +163,8 @@ inline bool SynthParamsFromJson(const nlohmann::json& j, SynthParams& p)
   p.filter2Reso     = num("filter2Reso", p.filter2Reso);
   p.filter2Follow   = num("filter2Follow", p.filter2Follow);
   if (j.contains("filter2Parallel") && j["filter2Parallel"].is_boolean()) p.filter2Parallel = j["filter2Parallel"].get<bool>();
+  if (j.contains("filter2MorphOn") && j["filter2MorphOn"].is_boolean()) p.filter2MorphOn = j["filter2MorphOn"].get<bool>();
+  p.filter2Morph     = num("filter2Morph", p.filter2Morph);   // Clamp01 at the point of use
   p.osc2DetuneCents = num("osc2DetuneCents", p.osc2DetuneCents);
   // --- Pulse width, noise, unison, filter settings ---
   p.osc1Level         = num("osc1Level", p.osc1Level);

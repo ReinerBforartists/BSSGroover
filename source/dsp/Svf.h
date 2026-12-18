@@ -44,6 +44,20 @@ public:
       default: return v2;
     }
   }
+  // LP/HP crossfade of the same state step (the filter-2 morph): weights 1-m / m with the level compensation
+  // g = 1/max(1-m, m), so the dominant passband keeps unity gain over the whole range; at the midpoint the
+  // compensated sum equals the notch output (LP + HP). The blend law between the lowpass and highpass anchors
+  // is defined here - it is not measured from any source.
+  double ProcessMorph(double x, double m)
+  {
+    const double v3 = x - mIc2;
+    const double v1 = mA1 * mIc1 + mA2 * v3;
+    const double v2 = mIc2 + mA2 * mIc1 + mA3 * v3;
+    mIc1 = 2.0 * v1 - mIc1; mIc2 = 2.0 * v2 - mIc2;
+    const double w = m < 0.0 ? 0.0 : (m > 1.0 ? 1.0 : m);
+    const double g = 1.0 / ((1.0 - w) > w ? (1.0 - w) : w);
+    return g * ((1.0 - w) * v2 + w * (x - mK * v1 - v2));
+  }
 private:
   void Update()
   {

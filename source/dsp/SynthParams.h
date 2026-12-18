@@ -342,6 +342,8 @@ struct SynthParams
   double filter2Reso = 0.3;         // 0..1
   double filter2Follow = 0.0;       // 0..1: how much of the main cutoff's envelope / LFO movement it follows
   bool   filter2Parallel = false;   // false = in series after the ladder, true = in parallel (average)
+  bool   filter2MorphOn = false;    // morph switch: off = filter2Mode as before, filter2Morph ignored
+  double filter2Morph = 0.5;        // 0..1: 0 lowpass, 0.5 notch (equal LP/HP weights), 1 highpass
   double fEnvReleaseMs = 0.0;       // > 0: the filter envelope falls to zero over this time after the note (0 = it holds)
 };
 

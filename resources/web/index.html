@@ -724,12 +724,13 @@
         </div>
       </section>
       <section class="ev-card ev-f2 ev-fill" style="--acc:#72B01D"><h3>Filter 2</h3>
-        <div class="ev-moderow"><select id="synF2Mode" class="ev-sel" data-tooltip="Filter 2&#10;A second 12 dB filter behind (or beside) the ladder: lowpass, bandpass, highpass or notch. Off = bypassed."><option value="0" selected>Off</option><option value="1">Lowpass</option><option value="2">Bandpass</option><option value="3">Highpass</option><option value="4">Notch</option></select><label class="ev-switch"><input type="checkbox" id="synF2Par"><span class="ev-switch-ui"></span><span>Parallel</span></label></div>
+        <div class="ev-moderow"><select id="synF2Mode" class="ev-sel" data-tooltip="Filter 2&#10;A second 12 dB filter behind (or beside) the ladder: lowpass, bandpass, highpass or notch. Off = bypassed."><option value="0" selected>Off</option><option value="1">Lowpass</option><option value="2">Bandpass</option><option value="3">Highpass</option><option value="4">Notch</option></select><label class="ev-switch"><input type="checkbox" id="synF2Par"><span class="ev-switch-ui"></span><span>Parallel</span></label><label class="ev-switch" data-tooltip="Morph&#10;Blends Filter 2 continuously from lowpass over notch to highpass. Off = the mode selected above; the Morph knob is then ignored."><input type="checkbox" id="synF2MorphOn"><span class="ev-switch-ui"></span><span>Morph</span></label></div>
         <div class="ev-disp"><canvas id="engF2"></canvas></div>
         <div class="ev-knobs">
           <div class="ctrl t1"><div class="ctrl-label"><span class="lbl">Cutoff</span><span class="val" id="synF2HzVal">1200 Hz</span></div><input type="range" id="synF2Hz" min="30" max="16000" step="1" value="1200"></div>
           <div class="ctrl t1"><div class="ctrl-label"><span class="lbl">Reso</span><span class="val" id="synF2ResoVal">0.30</span></div><input type="range" id="synF2Reso" min="0" max="100" step="1" value="30"></div>
           <div class="ctrl"><div class="ctrl-label"><span class="lbl">Follow</span><span class="val" id="synF2FollowVal">0%</span></div><input type="range" id="synF2Follow" min="0" max="100" step="1" value="0"></div>
+          <div class="ctrl" data-tooltip="Morph&#10;0 % lowpass, 50 % notch, 100 % highpass. The passband keeps its level across the whole range."><div class="ctrl-label"><span class="lbl">Morph</span><span class="val" id="synF2MorphVal">50%</span></div><input type="range" id="synF2Morph" min="0" max="100" step="1" value="50"></div>
         </div>
         <div class="ev-grp ev-ring"><div class="ev-grpt">Ring Modulator</div>
           <div class="ev-knobs">
