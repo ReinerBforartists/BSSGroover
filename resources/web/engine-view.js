@@ -352,6 +352,20 @@
     const mvb = put('slotb', dest && +dest.value !== 0 ? (dTxt ? dTxt + ' ' : '') + ((+((amt || {}).value)) || 0) + '%' : '—');
     // LFO 3 and LFO 4 carry Slot B in their main row (they have no depth bar), so the strip does not mirror it.
     if (mvb && mvb.style) mvb.style.display = (n === 3 || n === 4) ? 'none' : '';
+    // Quantized S&H: the switch of an LFO shows only while its shape is sample & hold, and LFO 3 and LFO 4 carry no
+    // switch at all - for them the line entry stays hidden like Slot B does. The scale grid is global: it shows while
+    // either LFO 1 or LFO 2 runs sample & hold, so it does not depend on the tab that is open.
+    const qSw = $('synL' + n + 'Quant');
+    const shIsSH = num(LFO[n].shape) === 4;
+    const mvq = put('quant', qSw && qSw.checked ? 'on' : 'off');
+    if (mvq) {
+      if (mvq.classList) mvq.classList.toggle('on', !!(qSw && qSw.checked));
+      if (mvq.style) mvq.style.display = (!qSw || !shIsSH) ? 'none' : '';
+    }
+    const qBox = qSw && qSw.closest ? qSw.closest('.ev-switch') : null;
+    if (qBox) qBox.hidden = !shIsSH;
+    const grid = more.querySelector('.lm-qgrid');
+    if (grid) grid.hidden = !(num(LFO[1].shape) === 4 || num(LFO[2].shape) === 4);
     const x5 = $('synPitchRange5');
     const mvx = put('x5', x5 && x5.checked ? 'on' : 'off', 'on');
     if (mvx) {
