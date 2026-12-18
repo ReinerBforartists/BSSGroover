@@ -100,6 +100,14 @@
     else { nr = 1 - x * x; ni = 0; }                  // notch
     return [(nr * dr + ni * di) / d, (ni * dr - nr * di) / d];
   }
+  // The morph curve of Filter 2: the lowpass and highpass responses blended with the weights 1-m / m and the
+  // level compensation g = 1/max(1-m, m), as in Svf::ProcessMorph; m is clamped to 0..1 like in the DSP.
+  function svfMorphC(f, fc, reso, m) {
+    const w = Math.max(0, Math.min(1, m));
+    const gm = 1 / Math.max(1 - w, w);
+    const lp = svfC(f, fc, reso, 1), hp = svfC(f, fc, reso, 3);
+    return [gm * ((1 - w) * lp[0] + w * hp[0]), gm * ((1 - w) * lp[1] + w * hp[1])];
+  }
   const cmul = (p, q) => [p[0] * q[0] - p[1] * q[1], p[0] * q[1] + p[1] * q[0]];
   const cdb = (p) => 20 * Math.log10(Math.max(1e-6, Math.hypot(p[0], p[1])));
   const F_MIN = 20, F_MAX = 20000;
@@ -143,7 +151,9 @@
       g.fillStyle = '#D4D4D4'; g.font = '12px Inter, "Segoe UI", sans-serif'; g.textAlign = 'center'; g.fillText('Off', w / 2, y - 10); g.textAlign = 'start';
       return;
     }
-    const dbAt = (f) => cdb(svfC(f, f2, r2, mode));
+    // The morph switch overrides the mode selection (as in the DSP): the graph then shows the blended curve.
+    const morphOn = on('synF2MorphOn'), m = Math.max(0, Math.min(1, num('synF2Morph') / 100));
+    const dbAt = (f) => cdb(morphOn ? svfMorphC(f, f2, r2, m) : svfC(f, f2, r2, mode));
     curve(g, w, h, dbAt); g.strokeStyle = acc; g.lineWidth = 2.4; g.stroke();
     g.lineTo(w, h); g.lineTo(0, h); g.closePath(); g.fillStyle = fillGrad(g, h, acc, 0.5); g.fill();
     const cx = fToX(f2) * w, cy = dbToY(dbAt(f2), h);
