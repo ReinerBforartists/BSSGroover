@@ -271,6 +271,12 @@ struct SynthParams
   double lfo2AmtA = 0.0;              // 0..1
   int    lfo2DestB = 0;               // LfoDest
   double lfo2AmtB = 0.0;              // 0..1
+  // --- Quantized S&H: the switch per LFO (1 and 2) and the global scale grid. On, the held value of an S&H-shaped LFO
+  // snaps to a degree of the scale on the pitch targets only (Pitch 1/2/3 and Vibrato); off is the former sound exactly.
+  bool   lfo1Quantize = false;
+  bool   lfo2Quantize = false;
+  int    scaleRoot = 0;               // 0..11, pitch class of the tonic (C = 0)
+  int    scaleType = 0;               // 0 chromatic, 1 major, 2 natural minor, 3 major pentatonic
   // --- LFO 3: a third independent slot source next to LFO 1/2 - rate, shape, trigger and the two slots below, no fixed
   // depths. Default off = silent; on it runs like LFO 2 (transport-anchored phase, same retrigger). ---
   bool   lfo3On = false;

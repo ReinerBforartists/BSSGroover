@@ -275,8 +275,12 @@ inline constexpr HostParam kHostParams[] = {
   { "synE3AmtA", "Env 3 Amount A", HostKind::Knob, 0, 100, 0.01, 0, false },
   { "synE3DestB", "Env 3 Target B", HostKind::Choice, 0, 20, 1, 0, false },
   { "synE3AmtB", "Env 3 Amount B", HostKind::Knob, 0, 100, 0.01, 0, false },
+  { "synL1Quant", "LFO 1 Quantize", HostKind::Switch, 0, 1, 1, 0, false },
+  { "synL2Quant", "LFO 2 Quantize", HostKind::Switch, 0, 1, 1, 0, false },
+  { "synScaleRoot", "Scale Root", HostKind::Choice, 0, 11, 1, 0, false },
+  { "synScaleType", "Scale", HostKind::Choice, 0, 3, 1, 0, false },
 };
-inline constexpr int kNumHostParams = 251;
+inline constexpr int kNumHostParams = 255;
 inline constexpr int kHostGate = 39;
 
 inline constexpr HostChoice kHostChoices[] = {
@@ -662,6 +666,22 @@ inline constexpr HostChoice kHostChoices[] = {
   { 249, 18, "Vibrato" },
   { 249, 19, "PW" },
   { 249, 20, "WtPos" },
+  { 253, 0, "C" },
+  { 253, 1, "C#" },
+  { 253, 2, "D" },
+  { 253, 3, "D#" },
+  { 253, 4, "E" },
+  { 253, 5, "F" },
+  { 253, 6, "F#" },
+  { 253, 7, "G" },
+  { 253, 8, "G#" },
+  { 253, 9, "A" },
+  { 253, 10, "A#" },
+  { 253, 11, "B" },
+  { 254, 0, "Chromatic" },
+  { 254, 1, "Major" },
+  { 254, 2, "Minor" },
+  { 254, 3, "Pentatonic" },
 };
 
 inline bool IsFxHostParam(int i) { return kHostParams[i].id[0] == 'f'; }
@@ -921,6 +941,10 @@ inline void ApplyHostParam(int i, double v, SynthParams& s, FxParams& f)
     case 248: s.env3AmtA = v / 100.0; break;
     case 249: s.env3DestB = static_cast<int>(v); break;
     case 250: s.env3AmtB = v / 100.0; break;
+    case 251: s.lfo1Quantize = v > 0.5; break;
+    case 252: s.lfo2Quantize = v > 0.5; break;
+    case 253: s.scaleRoot = static_cast<int>(v); break;
+    case 254: s.scaleType = static_cast<int>(v); break;
     default: break;
   }
 }
@@ -1180,6 +1204,10 @@ inline double HostParamFrom(int i, const SynthParams& s, const FxParams& f)
     case 248: return s.env3AmtA * 100.0;
     case 249: return static_cast<double>(s.env3DestB);
     case 250: return s.env3AmtB * 100.0;
+    case 251: return s.lfo1Quantize ? 1.0 : 0.0;
+    case 252: return s.lfo2Quantize ? 1.0 : 0.0;
+    case 253: return static_cast<double>(s.scaleRoot);
+    case 254: return static_cast<double>(s.scaleType);
     default: return kHostParams[i].def;
   }
 }

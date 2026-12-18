@@ -60,6 +60,9 @@ const SYNTH_BASE = {
   // C2 (ARBEITSAUFTRAG Teil C): range of the pitch targets - off = amount 1.0 is +-1 octave (old behaviour),
   // on = a fixed factor 5, amount 1.0 is +-5 octaves (the original's depth at knob 10). Old sounds carry no key.
   synPitchRange5: 0,
+  // Z2.4 quantized S&H: the switch per LFO (off = former sound) and the global scale grid - root pitch class (C = 0)
+  // and scale type (0 chromatic, 1 major, 2 minor, 3 pentatonic). Old sounds carry no key: they keep these defaults.
+  synL1Quant: 0, synL2Quant: 0, synScaleRoot: 0, synScaleType: 0,
   fxDist: 0, fxDelayTime: 350, fxDelayFb: 45, fxDelayMix: 25, fxRevSize: 60, fxRevDamp: 50, fxRevMix: 20, fxChorusMix: 0,
   fxChorusRate: 60, fxChorusDepth: 30, fxDelaySync: 0, fxDelayPP: 0, fxDelayDamp: 30, fxRevPre: 0, fxRevWidth: 100,
   // Tape echo wow & flutter: depth in ms of the delay-time deviation, rate in Hz; depth 0 = off, old sounds keep this default.

@@ -868,6 +868,11 @@ private:
     mRingMix = Clamp01(p.ringMix);
     mRingHz = (p.ringHz < 1.0 ? 1.0 : (p.ringHz > 5000.0 ? 5000.0 : p.ringHz)) * std::exp2(p.ringFineCents / 1200.0);
     mRingFollow = p.ringFollow;
+    // Quantized S&H: the per-LFO switches and the global scale grid; the grid is anchored to this note's pitch class.
+    mLfo1Quantize = p.lfo1Quantize; mLfo2Quantize = p.lfo2Quantize;
+    mScaleRoot = p.scaleRoot < 0 ? 0 : (p.scaleRoot > 11 ? 11 : p.scaleRoot);
+    mScaleType = p.scaleType < 0 ? 0 : (p.scaleType > 3 ? 3 : p.scaleType);
+    mScaleAnchorPc = ((midi + p.pitchSemi) % 12 + 12) % 12;
     // --- LFO free targets ---
     mHasDest = false;
     mPitchModScale = p.pitchModRange5 ? 5.0 : 1.0;   // C2: range of the pitch targets (factor 5 when the switch is on)
@@ -941,7 +946,18 @@ private:
         {
           for (double& m : mMod) m = 0.0;
           const double e3 = E3FixAt(mSamplesSinceTrigger);
-          for (int s = 0; s < 10; ++s) mMod[mSlotDest[s]] += mSlotAmt[s] * (s < 2 ? lfoVal : (s < 4 ? l2 : (s < 6 ? l3 : (s < 8 ? l4 : e3))));
+          for (int s = 0; s < 10; ++s)
+          {
+            const int d = mSlotDest[s];
+            const double v = s < 2 ? lfoVal : (s < 4 ? l2 : (s < 6 ? l3 : (s < 8 ? l4 : e3)));
+            // A quantized S&H slot snaps its contribution to the scale grid on the pitch targets only - every other
+            // target, source and shape keeps the plain sum, so switch off is the exact former arithmetic.
+            if (s < 4 && (d == kDestPitch1 || d == kDestPitch2 || d == kDestPitch3 || d == kDestVibrato)
+                && (s < 2 ? mLfo1Shape : mLfo2Shape) == 4 && (s < 2 ? mLfo1Quantize : mLfo2Quantize))
+              mMod[d] += SnapSlotSemi(d, mSlotAmt[s] * v);
+            else
+              mMod[d] += mSlotAmt[s] * v;
+          }
           // C2: mPitchModScale is 5.0 while pitchModRange5 is on (amount 1.0 = ±5 octaves like the original at knob
           // 10) and 1.0 otherwise - ×1.0 is exact, so sounds without the key render bit-identically as before.
           mPitch1Mul = mMod[kDestPitch1] != 0.0 ? std::exp2(mPitchModScale * mMod[kDestPitch1]) : 1.0;
@@ -1404,6 +1420,43 @@ private:
     }
   }
 
+  // --- Quantized S&H: the scale grid in semitones above the root, repeated every 12 semitones - the same degree sets as
+  // the note editor's scales (scales.js): chromatic, major, natural minor and major pentatonic. -1 = unused padding. ---
+  static constexpr int kScaleSteps[4][12] = {
+    {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11},        // chromatic
+    {0, 2, 4, 5, 7, 9, 11, -1, -1, -1, -1, -1},    // major (Dur)
+    {0, 2, 3, 5, 7, 8, 10, -1, -1, -1, -1, -1},    // natural minor (Moll)
+    {0, 2, 4, 7, 9, -1, -1, -1, -1, -1, -1, -1}    // major pentatonic
+  };
+  static constexpr int kScaleLen[4] = {12, 7, 7, 5};
+
+  // Nearest scale degree to `semi` semitones; the degrees are t0 + steps[i] + 12n. Ties go to the lower degree.
+  static double SnapSemi(double semi, int t0, const int* steps, int n)
+  {
+    double r = std::fmod(semi - (double)t0, 12.0);
+    if (r < 0.0) r += 12.0;                          // position inside the octave window [0,12)
+    double dLo = 1e30, dHi = 1e30;                   // distance to the nearest degree below / above
+    for (int i = 0; i < n; ++i)
+    {
+      const double d = (double)steps[i];
+      if (d <= r) { dLo = std::min(dLo, r - d); dHi = std::min(dHi, d + 12.0 - r); }
+      else        { dLo = std::min(dLo, r + 12.0 - d); dHi = std::min(dHi, d - r); }
+    }
+    return semi - r + (dLo <= dHi ? r - dLo : r + dHi);
+  }
+
+  // A quantized S&H slot contribution snapped to the grid, back in the target's units. The grid is the selected scale
+  // above the root pitch class, anchored to this note's pitch class (latched at the note start), repeated every 12
+  // semitones; Pitch 1/2/3 spend 12 * mPitchModScale semitones per unit (their exp2 law), Vibrato kSlotVibratoCents / 100 -
+  // the pitch x5 switch never touches Vibrato, so its grid stays at 12 semitones per unit.
+  double SnapSlotSemi(int dest, double amtTimesValue) const
+  {
+    const double semiPerUnit = dest == kDestVibrato ? kSlotVibratoCents / 100.0 : 12.0 * mPitchModScale;
+    const int type = mScaleType < 0 ? 0 : (mScaleType > 3 ? 3 : mScaleType);
+    const int t0 = ((mScaleRoot - mScaleAnchorPc) % 12 + 12) % 12;
+    return SnapSemi(semiPerUnit * amtTimesValue, t0, kScaleSteps[type], kScaleLen[type]) / semiPerUnit;
+  }
+
   // Noise for the oscillator mix. Type 0 is white noise, the others are derived from it: pink = Paul Kellet's 7-pole filter
   // (-3 dB/oct), brown = leaky integrator (-6 dB/oct), crackle = sparse decaying clicks. Their levels roughly match white.
   double NoiseSample(int ch)
@@ -1486,6 +1539,18 @@ public:
   // morph position of every oscillator reading a wavetable before the 0..1 clamp in Read, beside the PWM side effect.
   // 0.0 when no slot selects WtPos.
   double WtPosOffset() const { return kSlotWtPos * mMod[kDestWtPos]; }
+
+  // Semitone offset the slot targets currently apply to a pitch target (test support): what the exp2 laws exponentiate -
+  // 12 * mPitchModScale * mMod for Pitch 1/2/3, kSlotVibratoCents / 100 * mMod for Vibrato.
+  double SlotSemitones(int dest) const { return (dest == kDestVibrato ? kSlotVibratoCents / 100.0 : 12.0 * mPitchModScale) * mMod[dest]; }
+
+  // Test support (Z2.4a): the scale grid law itself - nearest degree to `semi` semitones; the degrees are root - anchorPc
+  // + steps[type] + 12n, ties go to the lower degree. Same clamping as SnapSlotSemi.
+  static double SnapLaw(double semi, int root, int type, int anchorPc)
+  {
+    const int t = type < 0 ? 0 : (type > 3 ? 3 : type);
+    return SnapSemi(semi, ((root - anchorPc) % 12 + 12) % 12, kScaleSteps[t], kScaleLen[t]);
+  }
 
   // Env 3 level at note sample n (test support): unipolar 0..1, mirrored when its switch is on.
   double Env3Level(int n) const { return E3At(n); }
@@ -2091,6 +2156,10 @@ private:
     mLfo3Beats = LfoBeatsOf(p.lfo3SyncDiv, p.lfo3BeatsExt);
     mLfo4Beats = LfoBeatsOf(p.lfo4SyncDiv, p.lfo4BeatsExt);
     mLfo1FadeN = MsToSamples(p.lfo1FadeInMs, sr); mLfo2FadeN = MsToSamples(p.lfo2FadeInMs, sr); mLfo3FadeN = MsToSamples(p.lfo3FadeInMs, sr); mLfo4FadeN = MsToSamples(p.lfo4FadeInMs, sr);
+    // Quantized S&H: live like the other editor settings - no dip needed, the snap acts at the next control tick.
+    mLfo1Quantize = p.lfo1Quantize; mLfo2Quantize = p.lfo2Quantize;
+    mScaleRoot = p.scaleRoot < 0 ? 0 : (p.scaleRoot > 11 ? 11 : p.scaleRoot);
+    mScaleType = p.scaleType < 0 ? 0 : (p.scaleType > 3 ? 3 : p.scaleType);
     Ramp(mLfoCents, p.lfoOn ? p.lfoCents : 0.0);
     Ramp(mLfo1Pitch, p.lfo1PitchCents); Ramp(mLfo1Amp, Clamp01(p.lfo1AmpDepth)); Ramp(mLfo1Pwm, p.lfo1PwmDepth);
     Ramp(mLfo2Cut, p.lfo2CutoffCents); Ramp(mLfo2Pitch, p.lfo2PitchCents); Ramp(mLfo2Amp, Clamp01(p.lfo2AmpDepth)); Ramp(mLfo2Pwm, p.lfo2PwmDepth);
@@ -2329,6 +2398,8 @@ private:
   static constexpr double kGateGapSec = 0.0, kGateHoldSec = 0.0394;   // measured on the original (tools/mmva_gate_probe.py): 50 % width min(S - 5.2 ms, S/2 + 33.9 ms); the edges of this voice's envelope take ~5.5 ms off the width, so the gate itself is that much longer
   bool   mLfoOn = true, mLfo2On = false, mLfo3On = false, mLfo4On = false;
   int    mLfo1Shape = 0, mLfo2Shape = 0, mLfo3Shape = 0, mLfo4Shape = 0, mLfo1FadeN = 0, mLfo2FadeN = 0, mLfo3FadeN = 0, mLfo4FadeN = 0, mFRelN = 0;
+  bool   mLfo1Quantize = false, mLfo2Quantize = false;      // snap the held S&H value to the scale on the pitch targets
+  int    mScaleRoot = 0, mScaleType = 0, mScaleAnchorPc = 0;   // tonic pitch class, scale type and this note's pitch class (the grid anchor)
   // Env 3: its own ADSR breakpoints and switch, latched per note (see E3Hold/E3Raw).
   int    mE3AttN = 0, mE3DecN = 0, mE3RelN = 0;
   double mE3Sustain = 0.5, mE3Start = 0.0;
