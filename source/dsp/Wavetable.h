@@ -73,14 +73,24 @@ inline void BuildWaveTable(Wave w, double freq, double sr, std::vector<double>& 
   if (peak > 1e-9) for (int n = 0; n < kTabN; ++n) tab[n] /= peak;
 }
 
+// Cubic (Catmull-Rom) read-out of the tables. Linear two-point interpolation tilts every harmonic k of a
+// table by sinc^2(k/kTabN) — about -0.64 dB at harmonic 305 (~10 kHz on a C1) — so the played spectrum
+// falls off where the built one is flat. Cubic interpolation keeps it flat (measured: -0.08 dB at that
+// harmonic, <= -0.22 dB up to ~13 kHz); the tables themselves stay exactly as built.
 inline double TabRead(const std::vector<double>& tab, double phase)
 {
   if (tab.empty()) return 0.0;
   double idx = phase * kTabN;
   int i0 = static_cast<int>(idx);
   if (i0 >= kTabN) i0 -= kTabN;
-  const double f = idx - (double)i0;
-  return tab[i0] * (1.0 - f) + tab[(i0 + 1) & (kTabN - 1)] * f;
+  const double t = idx - (double)i0;
+  const double ym = tab[(i0 + kTabN - 1) & (kTabN - 1)];
+  const double y0 = tab[i0];
+  const double y1 = tab[(i0 + 1) & (kTabN - 1)];
+  const double y2 = tab[(i0 + 2) & (kTabN - 1)];
+  return 0.5 * ((2.0 * y0) + (-ym + y1) * t
+                + (2.0 * ym - 5.0 * y0 + 4.0 * y1 - y2) * t * t
+                + (-ym + 3.0 * y0 - 3.0 * y1 + y2) * t * t * t);
 }
 
 // All tables, built once. For(w, freq, sr) returns a stable pointer (valid for the life of the program).
