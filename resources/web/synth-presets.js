@@ -270,6 +270,36 @@ const SYNTH_PRESETS = {
     synL4Curve: '[[0,-0.6,0.5],[0.121,-0.6,0.5],[0.125,-0.2,0.5],[0.246,-0.2,0.5],[0.25,0.8,0.5],[0.371,0.8,0.5],[0.375,-0.4,0.5],[0.496,-0.4,0.5],[0.5,-0.6,0.5],[0.621,-0.6,0.5],[0.625,0.2,0.5],[0.746,0.2,0.5],[0.75,0.8,0.5],[0.871,0.8,0.5],[0.875,-0.2,0.5],[0.996,-0.2,0.5]]',
     synL4DestA: 1, synL4AmtA: 50,            // Resonance: resLive = 0.5 + 0.8*0.5*v -> 0.26..0.82, no self-oscillation
     fxLevel: 10 },                           // loudness matched like the other presets (level_presets.js procedure, target -10 LUFS short-term)
+  // Demo preset (Berlin School series "BS"): a polymeter - three step-sequencer curves of different length run against
+  // each other on one eighth-note grid, so their patterns keep shifting. Principle from Surge XT's "Sin sequencer 1"
+  // (only what modulates what and the loop lengths, no values; Surge is GPL-3). The extended division carries the cycle
+  // lengths (raw value = beats x 3): LFO 1 cycles every 4 beats over 8 steps, LFO 3 every 6 beats over 12 steps and LFO 4
+  // every 8 beats over 16 steps - one step is an eighth note in all three (250 ms at 120 BPM, inside the measured note-step
+  // band 90.9-680 ms), and the lengths stand as 2:3:4, so the whole figure only repeats after 24 beats. LFO 1 walks Pitch 1
+  // (amount 1.0 = +-1 octave) with its steps exactly on C minor-pentatonic degrees {0,3,5,7,10} as construction values of
+  // the curve (v = degree/12; the quantize switch snaps sample & hold only, so a drawn curve carries its grid in the
+  // values). LFO 3 steps the cutoff (amount 0.40 = +-1.6 octaves around 950 Hz, 4800 cents per unit of amount; the widest
+  // step reaches +-1.44) and ends on its first value so the cycle turns without a jump. LFO 4 accents the amp: unipolar
+  // tremolo (gain 1.0 at -1, 0.5 at +1), amount 0.50 and steps inside -1..+0.6 keep the gain inside 1.0..0.6 - strong on
+  // the downbeats, medium on beat 3 and a pickup on the last eighth; Smooth 8 rounds those amplitude steps (a hard step on
+  // Amp clicks). Fixed LFO depth and filter envelope are 0 so the three curves are the only movement; free trig lets the
+  // loops run across notes while the divisions lock their phase to the transport. It demonstrates the mechanism; it does
+  // not claim to "sound like Berlin School".
+  'BS Polymeter': {
+    synLfoDepth: 0,                          // fixed LFO cutoff depth off - the three step curves are the only movement
+    synFAmt: 0,                              // no filter envelope
+    synAAtt: 45, synADec: 600, synASus: 90,  // fast attack inside the measured note-attack band, long enough that the accents shape a held note
+    synL1BeatsExt: 12,                       // 4-beat cycle: 8 steps = eighth notes (raw value = beats x 3)
+    synL1Curve: '[[0.0,0.0,0.5],[0.121,0.0,0.5],[0.125,0.25,0.5],[0.246,0.25,0.5],[0.25,0.4167,0.5],[0.371,0.4167,0.5],[0.375,0.5833,0.5],[0.496,0.5833,0.5],[0.5,0.8333,0.5],[0.621,0.8333,0.5],[0.625,0.5833,0.5],[0.746,0.5833,0.5],[0.75,0.4167,0.5],[0.871,0.4167,0.5],[0.875,0.25,0.5],[0.996,0.25,0.5]]',
+    synL1DestA: 12, synL1AmtA: 100,          // Pitch 1: amount 1.0 = +-1 octave; the steps sit on C minor-pentatonic degrees
+    synL3On: 1, synL3BeatsExt: 18,           // LFO 3: 6-beat cycle = 12 eighth-note steps
+    synL3Curve: '[[0.0,-0.7,0.5],[0.079333,-0.7,0.5],[0.083333,-0.3,0.5],[0.162667,-0.3,0.5],[0.166667,0.1,0.5],[0.246,0.1,0.5],[0.25,0.5,0.5],[0.329333,0.5,0.5],[0.333333,0.8,0.5],[0.412667,0.8,0.5],[0.416667,0.9,0.5],[0.496,0.9,0.5],[0.5,0.4,0.5],[0.579333,0.4,0.5],[0.583333,-0.1,0.5],[0.662667,-0.1,0.5],[0.666667,-0.5,0.5],[0.746,-0.5,0.5],[0.75,-0.8,0.5],[0.829333,-0.8,0.5],[0.833333,-0.6,0.5],[0.912667,-0.6,0.5],[0.916667,-0.7,0.5],[0.996,-0.7,0.5]]',
+    synL3DestA: 16, synL3AmtA: 40,           // Cutoff: amount 0.40 = +-1.6 octaves; widest step +-1.44
+    synL4On: 1, synL4BeatsExt: 24,           // LFO 4: 8-beat cycle = 16 eighth-note steps
+    synL4Curve: '[[0.0,-1.0,0.5],[0.0585,-1.0,0.5],[0.0625,0.6,0.5],[0.125,0.6,0.5],[0.1875,0.6,0.5],[0.246,0.6,0.5],[0.25,0.0,0.5],[0.3085,0.0,0.5],[0.3125,0.6,0.5],[0.375,0.6,0.5],[0.4335,0.6,0.5],[0.4375,-0.5,0.5],[0.496,-0.5,0.5],[0.5,-1.0,0.5],[0.5585,-1.0,0.5],[0.5625,0.6,0.5],[0.621,0.6,0.5],[0.625,0.3,0.5],[0.6835,0.3,0.5],[0.6875,0.6,0.5],[0.746,0.6,0.5],[0.75,0.0,0.5],[0.8085,0.0,0.5],[0.8125,0.6,0.5],[0.875,0.6,0.5],[0.9335,0.6,0.5],[0.9375,-0.5,0.5],[0.996,-0.5,0.5]]',
+    synL4DestA: 17, synL4AmtA: 50,           // Amp: unipolar, amount 0.50 -> gain 1.0..0.6 (accents)
+    synL4Smooth: 8,                          // hard amplitude steps click without a smoother
+    fxLevel: 10 },                           // loudness matched like the other presets (level_presets.js procedure, target -10 LUFS short-term)
 };
 
 // Sets the Engine controls to a preset (all other controls back to SYNTH_BASE), refreshes knobs/graphs, sends to the engine.
