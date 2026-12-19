@@ -2755,10 +2755,7 @@ function presetGroupOf(name) {
     fxDistType: 0,
     fxDist: 0,
     fxChorusOn: 1,
-    fxChorusFb: 0,
     fxChorusMix: 60.3,
-    fxChorusRate: 60,
-    fxChorusDepth: 30,
     fxPhOn: 0,
     fxPhMix: 0,
     fxPhRate: 30,
@@ -2785,8 +2782,7 @@ function presetGroupOf(name) {
     fxRevMix: 20,
     fxRevPre: 0,
     fxRevWidth: 100,
-    fxLevel: 3.18
-  });
+    fxLevel: 3.18, fxChorusFb: 50, fxChorusRate: 200, fxChorusDepth: 2 });
   add('Minimoog', "Dunstwolke", {
     synOsc1: 0,
     synOsc2: 0,
@@ -2968,10 +2964,7 @@ function presetGroupOf(name) {
     fxDistType: 0,
     fxDist: 0,
     fxChorusOn: 1,
-    fxChorusFb: 0,
     fxChorusMix: 14,
-    fxChorusRate: 60,
-    fxChorusDepth: 30,
     fxPhOn: 0,
     fxPhMix: 0,
     fxPhRate: 30,
@@ -2998,8 +2991,7 @@ function presetGroupOf(name) {
     fxRevMix: 20,
     fxRevPre: 0,
     fxRevWidth: 100,
-    fxLevel: 3.3
-  });
+    fxLevel: 3.3, fxChorusFb: 50, fxChorusRate: 200, fxChorusDepth: 2 });
   add('Minimoog', "Echolot", {
     synOsc1: 2,
     synOsc2: 6,
@@ -3394,10 +3386,7 @@ function presetGroupOf(name) {
     fxDistType: 0,
     fxDist: 0,
     fxChorusOn: 1,
-    fxChorusFb: 0,
     fxChorusMix: 52.3,
-    fxChorusRate: 60,
-    fxChorusDepth: 30,
     fxPhOn: 0,
     fxPhMix: 0,
     fxPhRate: 30,
@@ -3424,8 +3413,7 @@ function presetGroupOf(name) {
     fxRevMix: 20,
     fxRevPre: 0,
     fxRevWidth: 100,
-    fxLevel: 2.13
-  });
+    fxLevel: 2.13, fxChorusFb: 50, fxChorusRate: 200, fxChorusDepth: 2 });
   add('Minimoog', "Endloslinie", {
     synOsc1: 1,
     synOsc2: 1,
@@ -5524,10 +5512,7 @@ function presetGroupOf(name) {
     fxDistType: 0,
     fxDist: 0,
     fxChorusOn: 1,
-    fxChorusFb: 0,
     fxChorusMix: 62,
-    fxChorusRate: 60,
-    fxChorusDepth: 30,
     fxPhOn: 0,
     fxPhMix: 0,
     fxPhRate: 30,
@@ -5554,8 +5539,7 @@ function presetGroupOf(name) {
     fxRevMix: 20,
     fxRevPre: 0,
     fxRevWidth: 100,
-    fxLevel: -3.58
-  });
+    fxLevel: -3.58, fxChorusFb: 50, fxChorusRate: 200, fxChorusDepth: 2 });
   add('Minimoog', "Granitton", {
     synOsc1: 4,
     synOsc2: 4,
@@ -5737,10 +5721,7 @@ function presetGroupOf(name) {
     fxDistType: 0,
     fxDist: 0,
     fxChorusOn: 1,
-    fxChorusFb: 0,
     fxChorusMix: 41.3,
-    fxChorusRate: 60,
-    fxChorusDepth: 30,
     fxPhOn: 0,
     fxPhMix: 0,
     fxPhRate: 30,
@@ -5767,8 +5748,7 @@ function presetGroupOf(name) {
     fxRevMix: 20,
     fxRevPre: 0,
     fxRevWidth: 100,
-    fxLevel: -0.83
-  });
+    fxLevel: -0.83, fxChorusFb: 50, fxChorusRate: 200, fxChorusDepth: 2 });
   add('Minimoog', "Grundlinie", {
     synOsc1: 7,
     synOsc2: 1,
@@ -8293,10 +8273,7 @@ function presetGroupOf(name) {
     fxDistType: 0,
     fxDist: 0,
     fxChorusOn: 1,
-    fxChorusFb: 0,
     fxChorusMix: 20,
-    fxChorusRate: 60,
-    fxChorusDepth: 30,
     fxPhOn: 0,
     fxPhMix: 0,
     fxPhRate: 30,
@@ -8323,8 +8300,7 @@ function presetGroupOf(name) {
     fxRevMix: 20,
     fxRevPre: 0,
     fxRevWidth: 100,
-    fxLevel: 9.34
-  });
+    fxLevel: 9.34, fxChorusFb: 50, fxChorusRate: 200, fxChorusDepth: 2 });
   add('Minimoog', "Laufrad", {
     synOsc1: 4,
     synOsc2: 4,
@@ -10423,10 +10399,7 @@ function presetGroupOf(name) {
     fxDistType: 0,
     fxDist: 0,
     fxChorusOn: 1,
-    fxChorusFb: 0,
     fxChorusMix: 46,
-    fxChorusRate: 60,
-    fxChorusDepth: 30,
     fxPhOn: 0,
     fxPhMix: 0,
     fxPhRate: 30,
@@ -10453,8 +10426,7 @@ function presetGroupOf(name) {
     fxRevMix: 20,
     fxRevPre: 0,
     fxRevWidth: 100,
-    fxLevel: -2.63
-  });
+    fxLevel: -2.63, fxChorusFb: 50, fxChorusRate: 200, fxChorusDepth: 2 });
   add('Minimoog', "Nebelhorn", {
     synOsc1: 6,
     synOsc2: 6,
@@ -12766,10 +12738,7 @@ function presetGroupOf(name) {
     fxDistType: 0,
     fxDist: 0,
     fxChorusOn: 1,
-    fxChorusFb: 0,
     fxChorusMix: 0,
-    fxChorusRate: 60,
-    fxChorusDepth: 30,
     fxPhOn: 0,
     fxPhMix: 0,
     fxPhRate: 30,
@@ -12796,8 +12765,7 @@ function presetGroupOf(name) {
     fxRevMix: 20,
     fxRevPre: 0,
     fxRevWidth: 100,
-    fxLevel: -4.7
-  });
+    fxLevel: -4.7, fxChorusFb: 50, fxChorusRate: 200, fxChorusDepth: 2 });
   add('Minimoog', "Schwebezeit", {
     synOsc1: 0,
     synOsc2: 6,
@@ -13618,10 +13586,7 @@ function presetGroupOf(name) {
     fxDistType: 0,
     fxDist: 0,
     fxChorusOn: 1,
-    fxChorusFb: 0,
     fxChorusMix: 51.5,
-    fxChorusRate: 60,
-    fxChorusDepth: 30,
     fxPhOn: 0,
     fxPhMix: 0,
     fxPhRate: 30,
@@ -13648,8 +13613,7 @@ function presetGroupOf(name) {
     fxRevMix: 20,
     fxRevPre: 0,
     fxRevWidth: 100,
-    fxLevel: 3.59
-  });
+    fxLevel: 3.59, fxChorusFb: 50, fxChorusRate: 200, fxChorusDepth: 2 });
   add('Minimoog', "Schwergrund", {
     synOsc1: 1,
     synOsc2: 6,
@@ -14044,10 +14008,7 @@ function presetGroupOf(name) {
     fxDistType: 0,
     fxDist: 0,
     fxChorusOn: 1,
-    fxChorusFb: 0,
     fxChorusMix: 21.6,
-    fxChorusRate: 60,
-    fxChorusDepth: 30,
     fxPhOn: 0,
     fxPhMix: 0,
     fxPhRate: 30,
@@ -14074,8 +14035,7 @@ function presetGroupOf(name) {
     fxRevMix: 20,
     fxRevPre: 0,
     fxRevWidth: 100,
-    fxLevel: 1.24
-  });
+    fxLevel: 1.24, fxChorusFb: 50, fxChorusRate: 200, fxChorusDepth: 2 });
   add('Minimoog', "Seidenhall", {
     synOsc1: 2,
     synOsc2: 2,
@@ -14896,10 +14856,7 @@ function presetGroupOf(name) {
     fxDistType: 0,
     fxDist: 0,
     fxChorusOn: 1,
-    fxChorusFb: 0,
     fxChorusMix: 25,
-    fxChorusRate: 60,
-    fxChorusDepth: 30,
     fxPhOn: 0,
     fxPhMix: 0,
     fxPhRate: 30,
@@ -14926,8 +14883,7 @@ function presetGroupOf(name) {
     fxRevMix: 20,
     fxRevPre: 0,
     fxRevWidth: 100,
-    fxLevel: 6.23
-  });
+    fxLevel: 6.23, fxChorusFb: 50, fxChorusRate: 200, fxChorusDepth: 2 });
   add('Minimoog', "Silberhauch", {
     synOsc1: 1,
     synOsc2: 3,
@@ -16174,10 +16130,7 @@ function presetGroupOf(name) {
     fxDistType: 0,
     fxDist: 0,
     fxChorusOn: 1,
-    fxChorusFb: 0,
     fxChorusMix: 37.7,
-    fxChorusRate: 60,
-    fxChorusDepth: 30,
     fxPhOn: 0,
     fxPhMix: 0,
     fxPhRate: 30,
@@ -16204,8 +16157,7 @@ function presetGroupOf(name) {
     fxRevMix: 20,
     fxRevPre: 0,
     fxRevWidth: 100,
-    fxLevel: -8.16
-  });
+    fxLevel: -8.16, fxChorusFb: 50, fxChorusRate: 200, fxChorusDepth: 2 });
   add('Minimoog', "Stillstand", {
     synOsc1: 1,
     synOsc2: 1,
@@ -16387,10 +16339,7 @@ function presetGroupOf(name) {
     fxDistType: 0,
     fxDist: 0,
     fxChorusOn: 1,
-    fxChorusFb: 0,
     fxChorusMix: 50.5,
-    fxChorusRate: 60,
-    fxChorusDepth: 30,
     fxPhOn: 0,
     fxPhMix: 0,
     fxPhRate: 30,
@@ -16417,8 +16366,7 @@ function presetGroupOf(name) {
     fxRevMix: 20,
     fxRevPre: 0,
     fxRevWidth: 100,
-    fxLevel: 3.18
-  });
+    fxLevel: 3.18, fxChorusFb: 50, fxChorusRate: 200, fxChorusDepth: 2 });
   add('Minimoog', "Stimmengewebe", {
     synOsc1: 1,
     synOsc2: 1,
@@ -20221,10 +20169,7 @@ function presetGroupOf(name) {
     fxDistType: 0,
     fxDist: 0,
     fxChorusOn: 1,
-    fxChorusFb: 0,
     fxChorusMix: 31.7,
-    fxChorusRate: 60,
-    fxChorusDepth: 30,
     fxPhOn: 0,
     fxPhMix: 0,
     fxPhRate: 30,
@@ -20251,8 +20196,7 @@ function presetGroupOf(name) {
     fxRevMix: 20,
     fxRevPre: 0,
     fxRevWidth: 100,
-    fxLevel: 8.02
-  });
+    fxLevel: 8.02, fxChorusFb: 50, fxChorusRate: 200, fxChorusDepth: 2 });
   add('Minimoog', "Wendekreis", {
     synOsc1: 1,
     synOsc2: 1,
@@ -20860,10 +20804,7 @@ function presetGroupOf(name) {
     fxDistType: 0,
     fxDist: 0,
     fxChorusOn: 1,
-    fxChorusFb: 0,
     fxChorusMix: 48.1,
-    fxChorusRate: 60,
-    fxChorusDepth: 30,
     fxPhOn: 0,
     fxPhMix: 0,
     fxPhRate: 30,
@@ -20890,8 +20831,7 @@ function presetGroupOf(name) {
     fxRevMix: 20,
     fxRevPre: 0,
     fxRevWidth: 100,
-    fxLevel: 6.49
-  });
+    fxLevel: 6.49, fxChorusFb: 50, fxChorusRate: 200, fxChorusDepth: 2 });
   add('Minimoog', "Wolkenzug", {
     synOsc1: 3,
     synOsc2: 7,

@@ -1710,7 +1710,7 @@ public:
   static double KeyMul(double track, int midi, bool moog)
   {
     const double t = ClampTrack(track);
-    if (moog) return Pow2(t * (midi - kMoogTrackPivot) / 12.0);
+    if (moog) return Pow2((t * (midi - kMoogTrackPivot) - 1.0) / 12.0);   // the measured law of the original, with its constant offset of one semitone
     return t > 0.0 ? Pow2(t * (midi - 60) / 12.0) : 1.0;
   }
   // Moog filter: the measured upper end; otherwise the limit of the model itself.
