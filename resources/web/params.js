@@ -35,6 +35,9 @@ const SYNTH_KNOBS = ['synGateOn','synGate1','synGate2','synGate3','synGate4','sy
   'synOsc3Width','synOsc3PwmDepth','synOsc3PwmRate'];
 
 function _fmtMs(v) { v = +v; return v >= 1000 ? String(+((v / 1000).toFixed(3))) + ' s' : v + ' ms'; }
+// L1: the extended-division stores (raw value = beats x 3, step 0.25 = 1/12 beat) show their cycle length in beats:
+// whole beats as "6 beats", thirds as "20/3 beats", anything else rounded to two decimals; 0 = off.
+function _fmtBeats(v) { v = +v || 0; if (v === 0) return 'off'; if (v % 3 === 0) return (v / 3) + ' beats'; if (Number.isInteger(v)) return v + '/3 beats'; return Math.round((v / 3) * 100) / 100 + ' beats'; }
 
 const SYNTH_FMT = {
   synCutoff:   v => (v < 100 ? Math.round(v * 10) / 10 : Math.round(v)) + ' Hz',
@@ -58,6 +61,8 @@ const SYNTH_FMT = {
   synGate:     v => v + '%',
   synLfoRate:  v => (+v / 100).toFixed(2) + ' Hz',
   synLfoDepth: v => v + ' ct',
+  synL1BeatsExt: _fmtBeats, synL2BeatsExt: _fmtBeats,   // L1: extended divisions read out as beats ("6 beats", "20/3 beats", "off")
+  synL3BeatsExt: _fmtBeats, synL4BeatsExt: _fmtBeats,
   synOsc3Level: v => v + '%',
   synDetune:   v => (v > 0 ? '+' : '') + v + ' ct',
   synPitch:    v => (v > 0 ? '+' : '') + v + ' ST',

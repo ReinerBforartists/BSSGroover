@@ -289,11 +289,12 @@
   /** Cycle length in beats of the effective state (0 = free). */
   function lfoRateBeats(n) { const s = lfoRateState(n); return s.mode === 'free' ? 0 : (s.kind === 'ext' ? s.raw / 3 : SYNC_BEATS_UI[s.div]); }
   /** Value line of the rate unit in Sync mode: the division name, or the cycle length when the stores hold a value
-   *  the list does not carry (a host value outside the option lists). */
+   *  the list does not carry (a host value outside the option lists). Since L1 the extended branch formats through
+   *  SYNTH_FMT like the other numeric controls; the label map stays as the fallback for contexts without params.js. */
   function lfoRateText(n) {
     const s = lfoRateState(n);
     if (s.mode === 'free') return '';
-    if (s.kind === 'ext') return RATE_EXT_LABEL[s.raw] || String(Math.round(lfoRateBeats(n) * 100) / 100) + ' beats';
+    if (s.kind === 'ext') { const f = typeof SYNTH_FMT !== 'undefined' && SYNTH_FMT[LFO[n].beats]; if (f) return f(s.raw); return RATE_EXT_LABEL[s.raw] || String(Math.round(lfoRateBeats(n) * 100) / 100) + ' beats'; }
     return RATE_LIST_LABEL[s.div] || '';
   }
   /** An edit of the rate unit: 'free' resets both divisions, 'sync' enters Sync (1/4 when coming from Free), a division
