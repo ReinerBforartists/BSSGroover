@@ -1264,7 +1264,20 @@ private:
       }
       if (mF2Mode != 0)
       {
-        if (mF2Parallel) { yL = 0.5 * (yL + F2Out(mSvfL, drive * xL)); yR = stereo ? 0.5 * (yR + F2Out(mSvfR, drive * xR)) : yL; }
+        if (mF2Parallel)
+        {
+          // The decimated ladder output is delayed by MoogLadder::kAADelayOut samples; delay the parallel branch by
+          // the same amount so the mix stays coherent. Only needed while that delayed output is actually used - the
+          // tap modes and the measured types take their signal from elsewhere.
+          const double f2L = F2Out(mSvfL, drive * xL);
+          const double f2R = stereo ? F2Out(mSvfR, drive * xR) : 0.0;
+          mF2CompL[mF2CompPos] = f2L; mF2CompR[mF2CompPos] = f2R;
+          const int oldSlot = (mF2CompPos + 16 - MoogLadder::kAADelayOut) & 15;
+          mF2CompPos = (mF2CompPos + 1) & 15;
+          const bool decimOut = !(mFilterMode == 1 || mFilterMode == 2 || mFilterMode == 3) && !moog24 && !moog12;
+          yL = 0.5 * (yL + (decimOut ? mF2CompL[oldSlot] : f2L));
+          yR = stereo ? 0.5 * (yR + (decimOut ? mF2CompR[oldSlot] : f2R)) : yL;
+        }
         else { yL = F2Out(mSvfL, yL); yR = stereo ? F2Out(mSvfR, yR) : yL; }
       }
 
@@ -2396,6 +2409,9 @@ private:
   int    mWtSet = 0, mWtLvl1 = 0, mWtLvl2 = 0, mWtLvl3 = 0, mF2Mode = 0;
   double mWt1Pos = 0.0, mWt2Pos = 0.0, mWt3Pos = 0.0, mF2Hz = 1200.0, mF2Reso = 0.3, mF2Follow = 0.0, mF2Morph = 0.5;
   Svf    mSvfL, mSvfR, mMoog12L, mMoog12R;
+  // Delay line matching the ladder's anti-alias filter delay for the parallel filter-2 branch (see render loop).
+  double mF2CompL[16] = {}, mF2CompR[16] = {};
+  int    mF2CompPos = 0;
   LinearLadder mMoog24L, mMoog24R;
   double mMoog12Out = kMoog12Gain, mMoog24Out = kMoog12Gain;
   double mPulseW = 0.5, mPwmDepth = 0.0, mPwmInc = 0.0, mPwmPhase = 0.0, mPwShared = 0.5;

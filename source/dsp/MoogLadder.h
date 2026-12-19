@@ -29,6 +29,9 @@ public:
   {
     p0 = p1 = p2 = p3 = p32 = p33 = p34 = mStageIn = 0.0;
     q0 = q1 = q2 = q3 = mStageInPrev = mLeakState = 0.0;
+    mPrevIn = 0.0; mHavePrev = false;
+    for (int i = 0; i < 64; ++i) mHist[i] = 0.0;
+    mHistPos = 0;
   }
 
   void SetSampleRate(double sr)
@@ -59,19 +62,35 @@ public:
   // circuit noise). Used by the test harness to kick a boundary system; harmless in the audio path.
   void Seed(double v = 1e-3) { p0 = p1 = p2 = p3 = v; }
 
+  // Output-sample delay of ProcessSample (the anti-alias decimation filter is linear phase with this group delay);
+  // anything that mixes the filtered output with an undelayed signal has to match it.
+  static constexpr int kAADelayOut = 8;
+
   // Wide mode: the same four tanh stages, but every stage gets its own pre-warp coefficient, so the poles are spread
   // around the cutoff instead of sitting on it. The transition band widens (shallower near-band slope, later
   // steepening) and the stopband keeps a higher residual — the shape the measured reference curves show.
   // Off = the classic ladder, bit-identical.
   void SetWideMode(bool on) { if (mWide != on) { mWide = on; Recompute(); UpdateFeedback(); } }
 
-  // One input sample in, one filtered sample out. The core runs kOversample (2) times per sample with the input held and
-  // the outputs averaged, which lets the cutoff open up to about 11 kHz at 44.1 kHz.
+  // One input sample in, one filtered sample out. The core runs kOversample (2) times per sample; the input is
+  // linearly interpolated between the sub-steps instead of held - a held input creates spectral images at multiples
+  // of the sample rate, and the tanh stages mix those images back into the audio band before any decimation filter
+  // can see them. The first sub-step takes the midpoint to the previous input, the second takes the current one,
+  // so the timing is unchanged. The two sub-step outputs are decimated by the anti-alias filter below, which lets
+  // the cutoff open up to about 11 kHz at 44.1 kHz without folding the tanh harmonics back into the audible band.
   double ProcessSample(double in)
   {
-    const double first = Step(in);
+    const double firstIn = mHavePrev ? 0.5 * (mPrevIn + in) : in;
+    const double first = Step(firstIn);
     q0 = p0; q1 = p1; q2 = p2; q3 = p3; mStageInPrev = mStageIn;   // first sub-step, for Tap()
-    return 0.5 * (first + Step(in));
+    const double second = Step(in);
+    mPrevIn = in; mHavePrev = true;
+    mHist[mHistPos] = first;  mHistPos = (mHistPos + 1) & 63;
+    mHist[mHistPos] = second; mHistPos = (mHistPos + 1) & 63;
+    double y = 0.0;
+    int slot = (mHistPos + 64 - kAaTaps) & 63;   // oldest of the last kAaTaps core outputs
+    for (int j = 0; j < kAaTaps; ++j) { y += kAA[j] * mHist[slot]; slot = (slot + 1) & 63; }
+    return y;
   }
 
   // Filter-mode taps (call right after ProcessSample with the same input): the stage states are a cascade of one-pole
@@ -91,6 +110,29 @@ public:
 
 private:
   static constexpr double kOversample = 2.0;
+
+  // Anti-alias decimation filter for the output stage. The core runs at twice the sample rate and its tanh stages
+  // generate harmonics above the audio band; a plain two-point average as decimation would leave those harmonics to
+  // fold back into the audible band (its first null sits exactly at the sample rate). This filter is a two-point
+  // average convolved with a least-squares lowpass (22 kHz passband edge, 26 kHz stopband start): it keeps the cosine
+  // droop of the average in the passband (<= 0.15 dB deviation up to 21 kHz, DC gain exactly 1) and adds >= ~27 dB of
+  // attenuation across the fold zone; being the average times a lowpass, it can never attenuate less than the average
+  // alone at any frequency. Length 33 (odd): linear phase with group delay 16 core steps = exactly kAADelayOut output
+  // samples - BssVoice.h matches that delay in the parallel filter-2 branch so both stay coherent. The coefficients
+  // are rate-independent: the design is referenced to the core rate, which tracks the sample rate.
+  static constexpr int kAaTaps = 33;
+  static constexpr double kAA[kAaTaps] =
+  {
+      1.34310463707911832e-03, -3.69445090936208797e-03, -3.70330650364875374e-03, 8.12635170544168811e-03,
+      3.48343899454385325e-03, -1.24947249530103464e-02, -3.35108576400398482e-03, 1.83215653890814942e-02,
+      2.96697511432527598e-03, -2.69242777403269906e-02, -1.81411897588640834e-03, 4.15769687690663373e-02,
+      -2.01031513469904569e-03, -7.49140198928995443e-02, 2.48150438049796092e-02, 3.00002587632009432e-01,
+      4.56540527654620665e-01, 3.00002587632009432e-01, 2.48150438049796092e-02, -7.49140198928995443e-02,
+      -2.01031513469904569e-03, 4.15769687690663373e-02, -1.81411897588640834e-03, -2.69242777403269906e-02,
+      2.96697511432527598e-03, 1.83215653890814942e-02, -3.35108576400398482e-03, -1.24947249530103464e-02,
+      3.48343899454385325e-03, 8.12635170544168811e-03, -3.70330650364875374e-03, -3.69445090936208797e-03,
+      1.34310463707911832e-03
+  };
 
   // Wide mode (filterMode 4): per-stage pole scaling relative to the cutoff — calibrated against the measured
   // target curves of the reference filter — and the floor below which wide mode does not close any more.
@@ -182,6 +224,10 @@ private:
   double mWideLeak = kWideLeak;   // T3 share in use (default = the calibration constant above)
   double mLeakState = 0.0;   // T3 one-pole branch state (wide mode only)
   double p0, p1, p2, p3, p32, p33, p34, mStageIn = 0.0;
+  double mPrevIn = 0.0;    // previous input sample, for the linear interpolation between sub-steps
+  bool   mHavePrev = false;
+  double mHist[64] = {};   // ring of recent core outputs (the last kAaTaps of them are used)
+  int mHistPos = 0;        // next write slot
   double q0 = 0.0, q1 = 0.0, q2 = 0.0, q3 = 0.0, mStageInPrev = 0.0;
 };
 
