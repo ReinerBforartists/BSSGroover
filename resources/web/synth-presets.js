@@ -238,6 +238,38 @@ const SYNTH_PRESETS = {
     synL1DestA: 2, synL1AmtA: 40,                                   // F2 Cut: amount 0.40 = +-1.6 octaves
     synAAtt: 400, synASus: 100, synRel: 1500,                       // pad swell and ring-out
     fxLevel: 9 },                                                   // loudness matched like the other presets (level_presets.js procedure, target -10 LUFS short-term)
+  // Demo preset P8 (Berlin School series "BS"): a step sequence on three targets - three drawn 8-step curves with hard
+  // steps run in time: LFO 1 walks Pitch 1 over a minor-pentatonic grid, LFO 3 steps the cutoff and LFO 4 steps the
+  // resonance. Principle from Surge XT's "Acid Seq 1" (S1 table, tools/out/surge_rezepte.txt): three step-sequencer
+  // LFOs with 8-step loops on pitch, cutoff and resonance - only what modulates what and the loop length, no values
+  // (Surge is GPL-3). "Tempo-synced to eighths" means steps on the eighth-note grid: every LFO cycle is one bar (Sync
+  // 3), so each of the 8 steps lasts an eighth note - 250 ms at 120 BPM, inside the Teil B step-width band 90.9-680 ms
+  // (min/median/max over the 26 excerpts); the bank's "Accent Pattern" and "Gate Pattern Eight" use the same scheme.
+  // The pitch curve places its steps exactly on C minor-pentatonic degrees {0,3,5,7,10} semitones above the played note
+  // (v = st/12 at amount 1.0 = +-1 octave, law of the Pitch-1 target): the Z2.4a quantize switch only snaps S&H
+  // (shape 4), so a drawn curve carries its grid in the values. Cutoff amount 0.40 = +-1.6 octaves around 950 Hz
+  // (law of Z1.1b, kSlotCutoffCents = 4800); the widest step reaches +-1.2 octaves. Resonance: resLive = base +
+  // 0.8 * amount * v (BssVoice.h), so base 0.5 with amount 0.50 keeps it inside 0.26..0.82 - below the ~1.0 where the
+  // ladder self-oscillates, as the task asks. Smooth stays 0: the curve's own landing ramps (0.004 of a cycle, ~8 ms)
+  // are the steep edges; hard steps need no smoother (the bank's step presets add 8 for a glide). Filter envelope off
+  // and fixed LFO depth 0 so the three curves are the only movement; free trig lets the sequence run across notes while
+  // the divisions lock their phase to the transport. It demonstrates the mechanism; it does not claim to "sound like
+  // Berlin School".
+  'BS Step Sequence': {
+    synLfoDepth: 0,                          // fixed LFO cutoff depth off - LFO 1 drives the Pitch-1 slot alone
+    synFAmt: 0,                              // no filter envelope: the three step curves are the only movement
+    synReso: 50,                             // resonance base 0.5; amount 0.50 keeps resLive inside 0.26..0.82 (< 1.0)
+    synAAtt: 40, synADec: 240, synRel: 150,  // step articulation: fast attack inside the Teil B band, decay over one eighth
+    synL1Sync: 3,                            // 1 bar cycle: 8 steps = eighth notes, phase locked to the transport
+    synL1Curve: '[[0,0,0.5],[0.121,0,0.5],[0.125,0.25,0.5],[0.246,0.25,0.5],[0.25,0.5833333333,0.5],[0.371,0.5833333333,0.5],[0.375,0.8333333333,0.5],[0.496,0.8333333333,0.5],[0.5,1,0.5],[0.621,1,0.5],[0.625,0.8333333333,0.5],[0.746,0.8333333333,0.5],[0.75,0.5833333333,0.5],[0.871,0.5833333333,0.5],[0.875,0.25,0.5],[0.996,0.25,0.5]]',
+    synL1DestA: 12, synL1AmtA: 100,          // Pitch 1: amount 1.0 = +-1 octave; highest step +12 st on the grid
+    synL3On: 1, synL3Sync: 3,                // LFO 3: second curve source, same bar cycle
+    synL3Curve: '[[0,0.75,0.5],[0.121,0.75,0.5],[0.125,-0.75,0.5],[0.246,-0.75,0.5],[0.25,0.25,0.5],[0.371,0.25,0.5],[0.375,-0.25,0.5],[0.496,-0.25,0.5],[0.5,0.75,0.5],[0.621,0.75,0.5],[0.625,-0.75,0.5],[0.746,-0.75,0.5],[0.75,0.5,0.5],[0.871,0.5,0.5],[0.875,-0.5,0.5],[0.996,-0.5,0.5]]',
+    synL3DestA: 16, synL3AmtA: 40,           // Cutoff: amount 0.40 = +-1.6 octaves (law of Z1.1b)
+    synL4On: 1, synL4Sync: 3,                // LFO 4: third curve source, same bar cycle
+    synL4Curve: '[[0,-0.6,0.5],[0.121,-0.6,0.5],[0.125,-0.2,0.5],[0.246,-0.2,0.5],[0.25,0.8,0.5],[0.371,0.8,0.5],[0.375,-0.4,0.5],[0.496,-0.4,0.5],[0.5,-0.6,0.5],[0.621,-0.6,0.5],[0.625,0.2,0.5],[0.746,0.2,0.5],[0.75,0.8,0.5],[0.871,0.8,0.5],[0.875,-0.2,0.5],[0.996,-0.2,0.5]]',
+    synL4DestA: 1, synL4AmtA: 50,            // Resonance: resLive = 0.5 + 0.8*0.5*v -> 0.26..0.82, no self-oscillation
+    fxLevel: 10 },                           // loudness matched like the other presets (level_presets.js procedure, target -10 LUFS short-term)
 };
 
 // Sets the Engine controls to a preset (all other controls back to SYNTH_BASE), refreshes knobs/graphs, sends to the engine.
