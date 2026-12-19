@@ -9,7 +9,7 @@ const SYNTH_BASE = {
   synRingMix: 0, synRingHz: 220, synRingFine: 0, synRingFollow: 1,
   synL1DestA: 0, synL1AmtA: 0, synL1DestB: 0, synL1AmtB: 0, synL2DestA: 0, synL2AmtA: 0, synL2DestB: 0, synL2AmtB: 0,
   synL1Trig: 0, synL1Delay: 0, synL1Smooth: 0, synL1Phase: 0, synL1Curve: '', synL2Trig: 0, synL2Delay: 0, synL2Smooth: 0, synL2Phase: 0, synL2Curve: '',
-  synOsc1: 1, synOsc2: 1, synCutoff: 950, synReso: 60, synDrive: 180, synResTrim: 100, synOsc1Inv: 0, synOsc2Inv: 0, synOsc3Inv: 0, synClipDist: 0, synEnvMoog: 0, synCutLimit: 0, synMoogVol: 5, synGlideMoog: 0, synVelMoog: 0, synRectMoog: 0, synClipGain: 100, synClipHigh: 116, synClipLow: 116, synFAmt: 12, synFAtt: 350,
+  synOsc1: 1, synOsc2: 1, synCutoff: 950, synReso: 60, synDrive: 180, synResTrim: 100, synOsc1Inv: 0, synOsc2Inv: 0, synOsc3Inv: 0, synClipDist: 0, synEnvCurve: 0, synGlideCurve: 0, synVelAmpCurve: 100, synVelCutAnchor: 79, synRectCurve: 0, synClipGain: 100, synClipHigh: 116, synClipLow: 116, synFAmt: 12, synFAtt: 350,
   // Osc 3: off by default. The uni flag (switch in the row since D3.2) decides whether osc 3 joins the unison voices;
   // it persists through project files and user sounds like every other value.
   synOsc3On: 0, synOsc3Wave: 1, synOsc3Oct: 0, synOsc3Level: 0, synOsc3Fine: 0, synOsc3Wt: 0, synOsc3Uni: 1,
@@ -17,7 +17,7 @@ const SYNTH_BASE = {
   // follows the note exactly (D4.1); off = fixed pitch at middle C plus the osc 3 octave/fine.
   synOsc3LowMode: 0, synOsc3ModFilter: 0, synOsc3ModTrack: 1,
   synOsc1LowMode: 0, synOsc1ModFilter: 0, synOsc1ModTrack: 1, synOsc2LowMode: 0, synOsc2ModFilter: 0, synOsc2ModTrack: 1,
-  synOsc1Kbd: 1, synOsc2Kbd: 1, synOsc3Kbd: 1, synOsc1ModPitch: 0, synOsc2ModPitch: 0, synOsc3ModPitch: 0, synModPitchWheel: 0,
+  synOsc1Kbd: 1, synOsc2Kbd: 1, synOsc3Kbd: 1, synOsc1ModPitch: 0, synOsc2ModPitch: 0, synOsc3ModPitch: 0, synWheelDepth: 0,
   // Osc 1/2 octave and fine tuning (D1): 0 = as before; they persist through project files and user sounds like every other value.
   synOsc1Fine: 0, synOsc1Oct: 0, synOsc2Fine: 0, synOsc2Oct: 0,
   // Osc 1/2 on-off switches (D3.3): on by default, so a sound saved before they existed keeps sounding; off takes the
@@ -59,7 +59,7 @@ const SYNTH_BASE = {
   synE3DestA: 0, synE3AmtA: 0, synE3DestB: 0, synE3AmtB: 0,
   // C2 (ARBEITSAUFTRAG Teil C): range of the pitch targets - off = amount 1.0 is +-1 octave (old behaviour),
   // on = a fixed factor 5, amount 1.0 is +-5 octaves (the original's depth at knob 10). Old sounds carry no key.
-  synPitchRange5: 0,
+  synPitchRange: 1,
   // Z2.4 quantized S&H: the switch per LFO (off = former sound) and the global scale grid - root pitch class (C = 0)
   // and scale type (0 chromatic, 1 major, 2 minor, 3 pentatonic). Old sounds carry no key: they keep these defaults.
   synL1Quant: 0, synL2Quant: 0, synScaleRoot: 0, synScaleType: 0,
@@ -70,7 +70,7 @@ const SYNTH_BASE = {
   // Tape echo saturation: soft tanh on every pass through the echo loop; 0 = off, old sounds keep this default.
   fxDelaySat: 0,
   fxDistType: 0, fxPhMix: 0, fxPhRate: 30, fxPhDepth: 60, fxPhFb: 40, fxFlMix: 0, fxFlRate: 20, fxFlDepth: 20, fxFlFb: 50,
-  fxDistOn: 1, fxChorusOn: 1, fxChorusMoog: 0, fxDelayMoog: 0, fxDelayDouble: 0, fxDelayTone: 20000, fxPhOn: 1, fxFlOn: 1, fxDelayOn: 1, fxRevOn: 1, fxLevel: 0
+  fxDistOn: 1, fxChorusOn: 1, fxChorusFb: 0, fxDelayFeed: 0, fxDelayDouble: 0, fxDelayTone: 20000, fxPhOn: 1, fxFlOn: 1, fxDelayOn: 1, fxRevOn: 1, fxLevel: 0
 };
 
 // Waves: 0 sine, 1 saw, 2 square, 3 triangle, 4 pulse. Filter mode: 0 LP24, 1 LP12, 2 BP, 3 HP. LFO shape: 0 sine, 1 tri, 2 saw,
@@ -87,7 +87,7 @@ const SYNTH_PRESETS = {
     synOsc1: 2, synOsc2: 1, synDetune: 6, synOsc3On: 1, synOsc3Wave: 0, synOsc3Oct: -1, synOsc3Level: 30, synCutoff: 1260, synReso: 20, synDrive: 160,
     synFAmt: 10, synFAtt: 20, synFDec: 400, synFSus: 40, synAAtt: 10, synADec: 100, synASus: 100, synRel: 150,
     synLfoDepth: 0, synL1Shape: 3, synL1Smooth: 8, synL1Sync: 6, synL1Amp: 80,
-    fxDelaySync: 3, fxDelayMix: 30, fxDelayFb: 45, fxDelayPP: 70, fxRevSize: 55, fxRevMix: 18, fxChorusMix: 20, fxLevel: -1 },
+    fxDelaySync: 3, fxDelayMix: 30, fxDelayFb: 45, fxDelayPP: 70, fxRevSize: 55, fxRevMix: 18, fxChorusMix: 20, fxLevel: 5 },
   // Demo preset P1 (Berliner-Schule series "BS"): Env 3 as a pitch zap and a slow filter journey - one ADSR curve drives
   // two slots. The fast attack is the short pitch accent on Vibrato (amount 0.15 = +180 cents at full envelope, law of
   // Z1.1d), the multi-second decay is the slow cutoff movement (amount 0.30 = +1.2 octaves at full envelope, law of
@@ -101,7 +101,7 @@ const SYNTH_PRESETS = {
     synE3Att: 30, synE3Dec: 2600, synE3Sus: 0, synE3Rel: 700,
     synE3DestA: 16, synE3AmtA: 30,   // Cutoff: amount 0.30 = +4 octaves x 0.30 at full envelope
     synE3DestB: 18, synE3AmtB: 15,   // Vibrato: amount 0.15 = +1 octave of raw cents x 0.15 at full envelope
-    fxLevel: 6 },                     // loudness matched like the other presets (level_presets.js procedure, target -10 LUFS short-term)
+    fxLevel: 6, fxLevel: 5 },                     // loudness matched like the other presets (level_presets.js procedure, target -10 LUFS short-term)
   // Demo preset P2 (Berlin School series "BS"): quantized S&H random sequence - LFO 1 as sample & hold, tempo-synced to
   // eighth notes, a new value drawn every cycle; with Quantize the held value snaps to the scale grid on Pitch 1 (Z2.4a):
   // root C, minor pentatonic, amount 1.0 = +-1 octave of raw range, so the sequence wanders over two octaves of C minor
@@ -118,7 +118,7 @@ const SYNTH_PRESETS = {
     synL1Sync: 6,                       // 1/8 note: one draw per eighth, tempo-synced
     synL1DestA: 12, synL1AmtA: 100,     // Pitch 1, amount 1.0 = +-1 octave raw range -> grid offsets within +-12 semitones
     synL1Quant: 1,                      // quantize on (Z2.4a)
-    synScaleRoot: 0, synScaleType: 4,   // C, minor pentatonic {0,3,5,7,10}
+    synScaleRoot: 0, synScaleType: 4,   // C, minor pentatonic {0,3,5,7,10, fxLevel: 6}
     synL1Smooth: 10,                    // ~5 ms glide between the steps
     fxLevel: 8 },                       // loudness matched like the other presets (level_presets.js procedure, target -10 LUFS short-term)
   // Demo preset P3 (Berlin School series "BS"): a held tone into a long tape echo - the movement comes from the echo loop,
@@ -147,7 +147,7 @@ const SYNTH_PRESETS = {
     fxDelayWowDepth: 45,                // 0.45 ms peak deviation of the read time (audible band, below the EP-3 figure)
     fxDelayFlutterDepth: 20,            // 0.20 ms - the smaller, faster wobble
     fxDelaySat: 45,                     // tanh stage in the loop on every pass
-    fxLevel: 8 },                       // loudness matched like the other presets (level_presets.js procedure, target -10 LUFS short-term)
+    fxLevel: 8, fxLevel: -6 },                       // loudness matched like the other presets (level_presets.js procedure, target -10 LUFS short-term)
   // Demo preset P4 (Berlin School series "BS"): slow wavetable journey - LFO 1 as a free-running sine sweeps the morph
   // position through the table (slot A = WtPos, law of Z1.1f: amount 1.0 = +-1.0 of the position range), so the timbre
   // travels frame by frame like a PPG scan; slot B = Cutoff rides along on the same sine at a quarter of that depth
@@ -171,7 +171,7 @@ const SYNTH_PRESETS = {
     synL1DestB: 16, synL1AmtB: 25,      // Cutoff: amount 0.25 = +-1 octave, following the same sine
     synFAmt: 0,                         // no filter envelope: a steady base for the journey
     synRel: 1000,                       // longer ring-out so the scan does not stop abruptly
-    fxLevel: 12 },                       // loudness matched like the other presets (level_presets.js procedure, target -10 LUFS short-term)
+    fxLevel: 12, fxLevel: 11 },                       // loudness matched like the other presets (level_presets.js procedure, target -10 LUFS short-term)
   // Demo preset P5 (Berlin School series "BS"): a polyphonic pad with three independent slow movements - LFO 1 sweeps
   // the filter cutoff (slot A = Cutoff, amount 0.30 = ±1.2 octaves at full depth, law of Z1.1b), LFO 2 breathes the level
   // as a unipolar tremolo (slot A = Amp, amount 0.30: gain from 1.0 down to 0.7 at the LFO peak, law of Z1.1c) and LFO 3
@@ -201,7 +201,7 @@ const SYNTH_PRESETS = {
     synL2DestA: 17, synL2AmtA: 30,        // Amp: unipolar, amount 0.30 = gain 1.0..0.7 (law of Z1.1c)
     synL3On: 1, synL3Rate: 13,            // 0.13 Hz free: one width cycle per ~7.7 s
     synL3DestA: 19, synL3AmtA: 20,        // PW: amount 0.20 = ±0.09 width (law of Z1.1e)
-    fxLevel: 9 },                         // loudness matched like the other presets (level_presets.js procedure, target -10 LUFS short-term)
+    fxLevel: 9, fxLevel: 8 },                         // loudness matched like the other presets (level_presets.js procedure, target -10 LUFS short-term)
   // Demo preset P6 (Berlin School series "BS"): a sequencer bass whose filter opens per note by velocity. With the Moog
   // velocity switch on, the loudness stays fixed (BssVoice.h:352, Z0.1a) and Vel > Cut moves only the cutoff: the
   // multiplier is 2^(semi * (vel - 1) / 12), so velocity 1.0 plays the written cutoff and a soft note is darker -
@@ -214,10 +214,10 @@ const SYNTH_PRESETS = {
   'BS Velocity Sequence Bass': {
     synOsc1: 1, synOsc2: 1, synOsc2Pitch: -12, synOsc2Lvl: 80,   // saw + saw one octave below
     synCutoff: 1500, synReso: 40, synKeyTrack: 40,                 // cutoff at velocity 1.0; key tracking like the sequencer voice
-    synVelMoog: 1, synVelCut: 24,                                  // fixed loudness, velocity opens the filter over 2 octaves
+    synVelAmpCurve: 0, synVelCutAnchor: 100, synVelCut: 24,                                  // fixed loudness, velocity opens the filter over 2 octaves
     synFAmt: 14, synFAtt: 2, synFDec: 160, synFSus: 10,            // short filter pluck per note
     synAAtt: 3, synADec: 220, synASus: 70, synRel: 90,
-    fxLevel: 10 },                                                  // loudness matched like the other presets (level_presets.js procedure, target -10 LUFS short-term)
+    fxLevel: 10, fxLevel: 9 },                                                  // loudness matched like the other presets (level_presets.js procedure, target -10 LUFS short-term)
   // Demo preset P7 (Berlin School series "BS"): a notch that wanders through the spectrum - Filter 2 with the morph switch
   // on and the morph knob on the middle (50 % = notch anchor, Z4.1: lowpass + highpass in parallel), its cutoff moved by
   // LFO 1 through the F2 Cut slot (slot A, amount 0.40 = +-1.6 octaves around 1200 Hz = ~400..3640 Hz at full depth, law
@@ -237,7 +237,7 @@ const SYNTH_PRESETS = {
     synLfoDepth: 0, synLfoRate: 12,                                 // 0.12 Hz free; fixed LFO cutoff depth off
     synL1DestA: 2, synL1AmtA: 40,                                   // F2 Cut: amount 0.40 = +-1.6 octaves
     synAAtt: 400, synASus: 100, synRel: 1500,                       // pad swell and ring-out
-    fxLevel: 9 },                                                   // loudness matched like the other presets (level_presets.js procedure, target -10 LUFS short-term)
+    fxLevel: 9, fxLevel: 8 },                                                   // loudness matched like the other presets (level_presets.js procedure, target -10 LUFS short-term)
   // Demo preset P8 (Berlin School series "BS"): a step sequence on three targets - three drawn 8-step curves with hard
   // steps run in time: LFO 1 walks Pitch 1 over a minor-pentatonic grid, LFO 3 steps the cutoff and LFO 4 steps the
   // resonance. Principle from Surge XT's "Acid Seq 1" (S1 table, tools/out/surge_rezepte.txt): three step-sequencer
@@ -269,7 +269,7 @@ const SYNTH_PRESETS = {
     synL4On: 1, synL4Sync: 3,                // LFO 4: third curve source, same bar cycle
     synL4Curve: '[[0,-0.6,0.5],[0.121,-0.6,0.5],[0.125,-0.2,0.5],[0.246,-0.2,0.5],[0.25,0.8,0.5],[0.371,0.8,0.5],[0.375,-0.4,0.5],[0.496,-0.4,0.5],[0.5,-0.6,0.5],[0.621,-0.6,0.5],[0.625,0.2,0.5],[0.746,0.2,0.5],[0.75,0.8,0.5],[0.871,0.8,0.5],[0.875,-0.2,0.5],[0.996,-0.2,0.5]]',
     synL4DestA: 1, synL4AmtA: 50,            // Resonance: resLive = 0.5 + 0.8*0.5*v -> 0.26..0.82, no self-oscillation
-    fxLevel: 10 },                           // loudness matched like the other presets (level_presets.js procedure, target -10 LUFS short-term)
+    fxLevel: 10, fxLevel: 9 },                           // loudness matched like the other presets (level_presets.js procedure, target -10 LUFS short-term)
   // Demo preset (Berlin School series "BS"): a polymeter - three step-sequencer curves of different length run against
   // each other on one eighth-note grid, so their patterns keep shifting. Principle from Surge XT's "Sin sequencer 1"
   // (only what modulates what and the loop lengths, no values; Surge is GPL-3). The extended division carries the cycle
@@ -299,7 +299,7 @@ const SYNTH_PRESETS = {
     synL4Curve: '[[0.0,-1.0,0.5],[0.0585,-1.0,0.5],[0.0625,0.6,0.5],[0.125,0.6,0.5],[0.1875,0.6,0.5],[0.246,0.6,0.5],[0.25,0.0,0.5],[0.3085,0.0,0.5],[0.3125,0.6,0.5],[0.375,0.6,0.5],[0.4335,0.6,0.5],[0.4375,-0.5,0.5],[0.496,-0.5,0.5],[0.5,-1.0,0.5],[0.5585,-1.0,0.5],[0.5625,0.6,0.5],[0.621,0.6,0.5],[0.625,0.3,0.5],[0.6835,0.3,0.5],[0.6875,0.6,0.5],[0.746,0.6,0.5],[0.75,0.0,0.5],[0.8085,0.0,0.5],[0.8125,0.6,0.5],[0.875,0.6,0.5],[0.9335,0.6,0.5],[0.9375,-0.5,0.5],[0.996,-0.5,0.5]]',
     synL4DestA: 17, synL4AmtA: 50,           // Amp: unipolar, amount 0.50 -> gain 1.0..0.6 (accents)
     synL4Smooth: 8,                          // hard amplitude steps click without a smoother
-    fxLevel: 10 },                           // loudness matched like the other presets (level_presets.js procedure, target -10 LUFS short-term)
+    fxLevel: 10, fxLevel: 9 },                           // loudness matched like the other presets (level_presets.js procedure, target -10 LUFS short-term)
 };
 
 // Sets the Engine controls to a preset (all other controls back to SYNTH_BASE), refreshes knobs/graphs, sends to the engine.
@@ -335,7 +335,7 @@ function applySynthValues(vals) {
 // A random sound is bred from two sounds of the same category. Oscillators, filter and level always come from the same
 // parent (together they decide how loud a sound is); envelope, modulation and effects may come from the other one.
 const RANDOM_TONE = /^(syn(Osc|Detune|Pitch|PulseW|Pwm|Uni|WtSet|Noise|Ring|Sync|Cutoff|Reso|Drive|FiltMode|KeyTrack|F2)|fxLevel|fxDist)/;
-const RANDOM_SECTIONS = [/^syn(AAtt|ADec|ASus|ACurve|Rel|FAmt|FAtt|FDec|FSus|FRel|VelCut)/, /^syn(Lfo|L1|L2|Drift)/, /^fx(?!Level|Dist)/];
+const RANDOM_SECTIONS = [/^syn(AAtt|ADec|ASus|ACurve|Rel|FAmt|FAtt|FDec|FSus|FRel|VelCut(?!Anchor))/, /^syn(Lfo|L1|L2|Drift)/, /^fx(?!Level|Dist)/];
 
 // R1 (decision of the user 2026-12-18): the modulation modules (LFO 1-4, Env 3) are randomized only when they are ACTIVE in
 // the parent sound, and only inside their knob limits: a value scatters around the parent value (log scale for the
@@ -430,7 +430,7 @@ function exploreSound(out, rnd) {
   }
 }
 
-/** Parents of a new sound: the sounds of the category; with fewer than 4 the sounds of its group (Simple / Moog / Berlin School). */
+/** Parents of a new sound: the sounds of the category; with fewer than 4 the sounds of its group (Simple / Moog / Complex). */
 function randomPool(category) {
   const own = (n) => !(typeof USER_SOUNDS !== 'undefined' && USER_SOUNDS.has(n));
   let names = Object.keys(SYNTH_PRESETS).filter((n) => SYNTH_PRESET_CAT[n] === category && own(n));

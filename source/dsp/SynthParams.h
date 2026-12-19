@@ -8,9 +8,8 @@ namespace bss {
 
 // Free targets of the LFO slots (LFO 1..4). Full amount: resonance +/-0.8, main cutoff +/-4 octaves, filter 2 cutoff +/-4 octaves, drive +/-2 octaves,
 // levels, filter 2 resonance and ring mix +/-1 of their range, oscillator pitch +/-12 semitones, ring carrier +/-4 octaves.
-// Pitch targets (C2): with pitchModRange5 on, the amount of the three pitch targets is scaled by a fixed factor 5 -
-// amount 1.0 = ±60 semitones, the depth range of the original at knob 10 (6000 ct * vca(level/10), sections 10/23).
-// Off (default, old sounds) stays ±12 semitones; the input range of the amount knobs remains 0..1 in both modes.
+// Pitch targets (C2): pitchModRange sets the octaves the three pitch targets span at amount 1.0 (default 1 = ±12 semitones, 5 = ±60 semitones,
+// the depth range of the original at knob 10, 6000 ct * vca(level/10), sections 10/23). The amount knobs stay 0..1.
 // Slot 8 used to be the sub oscillator; it is now osc 3 (same slot, saved target values keep pointing at it).
 // Amp Decay / Flt Decay (A3): stretch the time axis of the decay stage by the factor S of the measured original model
 // (tools/MMVA_ORIGINALVERHALTEN.md section 16.7) - the amount is the level L/10 of that law, NOT an oscillating deflection:
@@ -98,7 +97,7 @@ struct SynthParams
   double osc1ModPitch = 0.0;        // pitch modulation by this oscillator 0..1 (curve: 1 = +/-6000 cents), moves the other two
   double osc2ModPitch = 0.0;
   double osc3ModPitch = 0.0;
-  bool   modPitchWheel = false;     // on: the depth follows the mod wheel, as on the original
+  double wheelDepth = 0.0;          // 0..1: how far the Pitch Mod depth follows the mod wheel (0 = constant, 1 = the wheel scales it by PitchModCurve, wheel down = none)
   double osc3WtPos = 0.0;           // kWavetable: morph position across the 5 frames (like osc1WtPos/osc2WtPos)
 
   // --- Rectify je Oszillator (D2): asymmetrische Soft-Formung vor Level/Mix, 0..1,
@@ -136,12 +135,11 @@ struct SynthParams
   // Mixer clipper before drive and filter: gain, then a hard clip with separate positive and negative limits, in
   // oscillator level units. A limit of 0 means no clip on that side; gain 1 with both limits 0 = bypassed.
   bool   clipDist = false;          // dist switch: clipGain and the two limits below take effect
-  bool   cutoffLimit = false;       // Moog filter: the original's linear filter (both slopes), 24 dB up to 14.08 kHz, its key tracking
-  double moogVol = 5.0;             // master position 0..10 of the original: the Moog Filter takes its resonance level from it
-  bool   rectMoog = false;          // Rectify follows the "osc offset" of the original instead of the soft curve
-  bool   velMoog = false;           // velocity as on the original: loudness fixed, cutoff down by velToCutoffSemi towards 0
-  bool   glideMoog = false;         // glide as on the original: linear in pitch over glideMs, mono only, first note from note 9
-  bool   envMoog = false;           // measured envelope shapes and VCA law instead of the classic envelopes
+  double rectCurve = 0.0;           // Rectify shape 0..1: 0 = soft clipper, 1 = the "osc offset" curve, between = a blend of both
+  double velAmpCurve = 1.0;         // 0..1: loudness follows velocity^curve (1 = linear, 0 = fixed loudness)
+  double velCutAnchor = 0.79;       // 0..1: the velocity at which velToCutoffSemi leaves the cutoff unchanged (the original anchors at 1)
+  double glideCurve = 0.0;          // 0..1: glide shape, 0 = exponential approach, 1 = linear in pitch over glideMs
+  double envCurve = 0.0;            // 0..1: envelope shapes, 0 = classic, 1 = the measured shapes with the VCA law, in between a mix (Amp, Filter and Env 3)
   double clipGain = 1.0;            // 0..5
   double clipHigh = 1.16;           // 0..2; used with clipDist
   double clipLow = 1.16;             // 0..2; used with clipDist
@@ -227,7 +225,7 @@ struct SynthParams
   bool   legato = false;            // mono, MIDI keyboard: a key played while another is down does not restart the envelopes
   double glideMs = 0.0;             // portamento time (0 = off)
   double slideMs = 70.0;            // glide time of notes marked "slide" in the sequence (legato slide)
-  int    filterMode = 0;            // 0 LP24, 1 LP12, 2 BP, 3 HP, 4 Wide (stretched-pole ladder)
+  int    filterMode = 0;            // 0 LP24, 1 LP12, 2 BP, 3 HP, 4 Wide (stretched-pole ladder), 5 LP24 measured, 6 LP12 measured (the original's filter)
   double keyTrack = 0.0;            // cutoff follows the note, 0..2 (1 = one octave per octave, centred on MIDI 60)
   double velToCutoffSemi = 0.0;     // cutoff shift in semitones per unit velocity (relative to vel 0.79)
   double aftertouchOct = 2.0;       // channel pressure opens the main filter by this many octaves at full deflection (0..4); 0 switches the effect off
@@ -326,7 +324,7 @@ struct SynthParams
   // C2 (ARBEITSAUFTRAG Teil C): range of the three pitch targets (kDestPitch1/2/3). Off = former behaviour, amount
   // 1.0 = ±1 octave; on = fixed factor 5, amount 1.0 = ±5 octaves (linear), like the original at knob 10. The
   // translator sets it for MiniMogue presets; sounds saved before C2 carry no key and keep the default.
-  bool   pitchModRange5 = false;
+  double pitchModRange = 1.0;       // range of the three pitch targets in octaves at amount 1.0 (0..8); the original at knob 10 is 5
   LfoCurve lfo1Curve, lfo2Curve, lfo3Curve, lfo4Curve;      // drawn shape; ignored for sample & hold
   // --- Ring modulator: the oscillator mix times a sine carrier, before the filters. ringMix 0 = off. ---
   double ringMix = 0.0;             // 0..1 dry -> ring

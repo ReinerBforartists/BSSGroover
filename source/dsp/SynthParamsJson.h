@@ -73,7 +73,7 @@ inline bool SynthParamsFromJson(const nlohmann::json& j, SynthParams& p)
   if (j.contains("osc1ModPitch") && j["osc1ModPitch"].is_number()) p.osc1ModPitch = j["osc1ModPitch"].get<double>();
   if (j.contains("osc2ModPitch") && j["osc2ModPitch"].is_number()) p.osc2ModPitch = j["osc2ModPitch"].get<double>();
   if (j.contains("osc3ModPitch") && j["osc3ModPitch"].is_number()) p.osc3ModPitch = j["osc3ModPitch"].get<double>();
-  if (j.contains("modPitchWheel") && j["modPitchWheel"].is_boolean()) p.modPitchWheel = j["modPitchWheel"].get<bool>();
+  if (j.contains("wheelDepth") && j["wheelDepth"].is_number()) p.wheelDepth = j["wheelDepth"].get<double>();
   if (j.contains("osc1LowMode") && j["osc1LowMode"].is_boolean()) p.osc1LowMode = j["osc1LowMode"].get<bool>();
   if (j.contains("osc2LowMode") && j["osc2LowMode"].is_boolean()) p.osc2LowMode = j["osc2LowMode"].get<bool>();
   if (j.contains("osc1ModTrack") && j["osc1ModTrack"].is_boolean()) p.osc1ModTrack = j["osc1ModTrack"].get<bool>();
@@ -92,15 +92,14 @@ inline bool SynthParamsFromJson(const nlohmann::json& j, SynthParams& p)
   p.resonance       = num("resonance", p.resonance);
   p.drive           = num("drive", p.drive);
   if (j.contains("clipDist") && j["clipDist"].is_boolean()) p.clipDist = j["clipDist"].get<bool>();
-  if (j.contains("cutoffLimit") && j["cutoffLimit"].is_boolean()) p.cutoffLimit = j["cutoffLimit"].get<bool>();
-  if (j.contains("rectMoog") && j["rectMoog"].is_boolean()) p.rectMoog = j["rectMoog"].get<bool>();
-  if (j.contains("velMoog") && j["velMoog"].is_boolean()) p.velMoog = j["velMoog"].get<bool>();
-  if (j.contains("glideMoog") && j["glideMoog"].is_boolean()) p.glideMoog = j["glideMoog"].get<bool>();
+  if (j.contains("rectCurve") && j["rectCurve"].is_number()) p.rectCurve = j["rectCurve"].get<double>();
+  if (j.contains("velAmpCurve") && j["velAmpCurve"].is_number()) p.velAmpCurve = j["velAmpCurve"].get<double>();
+  if (j.contains("velCutAnchor") && j["velCutAnchor"].is_number()) p.velCutAnchor = j["velCutAnchor"].get<double>();
+  if (j.contains("glideCurve") && j["glideCurve"].is_number()) p.glideCurve = j["glideCurve"].get<double>();
   if (j.contains("osc1Invert") && j["osc1Invert"].is_boolean()) p.osc1Invert = j["osc1Invert"].get<bool>();
   if (j.contains("osc2Invert") && j["osc2Invert"].is_boolean()) p.osc2Invert = j["osc2Invert"].get<bool>();
   if (j.contains("osc3Invert") && j["osc3Invert"].is_boolean()) p.osc3Invert = j["osc3Invert"].get<bool>();
-  if (j.contains("envMoog") && j["envMoog"].is_boolean()) p.envMoog = j["envMoog"].get<bool>();
-  p.moogVol         = num("moogVol", p.moogVol);
+  if (j.contains("envCurve") && j["envCurve"].is_number()) p.envCurve = j["envCurve"].get<double>();
   p.clipGain        = num("clipGain", p.clipGain);
   p.clipHigh        = num("clipHigh", p.clipHigh);
   p.clipLow         = num("clipLow", p.clipLow);
@@ -314,7 +313,7 @@ inline bool SynthParamsFromJson(const nlohmann::json& j, SynthParams& p)
   if (j.contains("env3DestB") && j["env3DestB"].is_number_integer()) { int d = j["env3DestB"].get<int>(); if (d >= kDestOff && d < kDestCount) p.env3DestB = d; }
   p.env3AmtB          = num("env3AmtB", p.env3AmtB);
   // C2: range of the pitch targets - a boolean like the other switches; non-boolean values keep the current value
-  if (j.contains("pitchModRange5") && j["pitchModRange5"].is_boolean()) p.pitchModRange5 = j["pitchModRange5"].get<bool>();
+  if (j.contains("pitchModRange") && j["pitchModRange"].is_number()) p.pitchModRange = j["pitchModRange"].get<double>();
   p.ringMix           = num("ringMix", p.ringMix);
   p.ringHz            = num("ringHz", p.ringHz);
   p.ringFineCents     = num("ringFineCents", p.ringFineCents);

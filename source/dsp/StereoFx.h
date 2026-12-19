@@ -129,11 +129,12 @@ public:
   }
   void SetRate(double hz) { mInc = (hz < 0.01 ? 0.01 : (hz > 8.0 ? 8.0 : hz)) / mSr; }
   void SetDepthMs(double ms) { mDepth = (ms < 0.0 ? 0.0 : (ms > 12.0 ? 12.0 : ms)) * mSr / 1000.0; }
-  void Clear() { mL.Clear(); mR.Clear(); }
+  void SetFeedback(double g) { mFb = g < 0.0 ? 0.0 : (g > 0.8 ? 0.8 : g); }   // wet signal fed back into the lines; 0 = none (exact identity)
+  void Clear() { mL.Clear(); mR.Clear(); mLastL = mLastR = 0.0; }
 
   void Process(double x, double& wetL, double& wetR)
   {
-    mL.Write(x); mR.Write(x);
+    mL.Write(x + mFb * mLastL); mR.Write(x + mFb * mLastR);
     const double base = 0.014 * mSr;   // 14 ms centre delay
     double l = 0.0, r = 0.0;
     for (int v = 0; v < 3; ++v)
@@ -147,86 +148,12 @@ public:
     mPhase += mInc; if (mPhase >= 1.0) mPhase -= 1.0;
     wetL = l * (1.0 / 3.0);
     wetR = r * (1.0 / 3.0);
+    mLastL = wetL; mLastR = wetR;
   }
 
 private:
-  double mSr = 44100.0, mInc = 0.6 / 44100.0, mDepth = 3.0 * 44.1, mPhase = 0.0;
+  double mSr = 44100.0, mInc = 0.6 / 44100.0, mDepth = 3.0 * 44.1, mPhase = 0.0, mFb = 0.0, mLastL = 0.0, mLastR = 0.0;
   FracLine mL, mR;
-};
-
-// The chorus of the measured original (switchable): per side a delay line with feedback, swept at 2 Hz, and an
-// equal-power blend with the direct signal. amount 0..1 is the original's level control.
-class MoogChorus
-{
-public:
-  void SetSampleRate(double sr)
-  {
-    mSr = sr > 0.0 ? sr : 44100.0;
-    mL.Resize(static_cast<size_t>(0.02 * mSr));
-    mR.Resize(static_cast<size_t>(0.02 * mSr));
-  }
-  void Clear() { mL.Clear(); mR.Clear(); mPhase = kStart; }
-  void Process(double x, double amount, double& outL, double& outR, double dryL, double dryR)
-  {
-    constexpr double kPi4 = 0.78539816339744830962;
-    const double c = std::cos(8.0 * kPi4 * mPhase);
-    const double wl = mL.Read((1.6776 + 0.1172 * c) * 0.001 * mSr), wr = mR.Read((8.1479 + 0.2095 * c) * 0.001 * mSr);
-    mL.Write(x + kFeedback * wl); mR.Write(x + kFeedback * wr);
-    mPhase += 2.0 / mSr; if (mPhase >= 1.0) mPhase -= 1.0;
-    const double dry = std::cos(amount * kPi4), wet = kWet * std::sin(amount * kPi4);
-    outL = dryL * dry + wl * wet;
-    outR = dryR * dry + wr * wet;
-  }
-
-private:
-  static constexpr double kStart = 0.2067;   // position of the sweep at the start, as in the original
-  static constexpr double kFeedback = 0.499, kWet = 0.997;
-  double mSr = 44100.0, mPhase = kStart;
-  FracLine mL, mR;
-};
-
-// The delay of the measured original (switchable): per side its own line and feedback, the right side at twice the time
-// when asked for, and a 6 dB low-pass on the echoes behind the feedback loop. Both sides are fed with the input.
-class MoogDelay
-{
-public:
-  void SetSampleRate(double sr)
-  {
-    mSr = sr > 0.0 ? sr : 44100.0;
-    mL.Resize(static_cast<size_t>(kMaxSec * mSr));
-    mR.Resize(static_cast<size_t>(2.0 * kMaxSec * mSr));
-    mLpL = mLpR = 0.0;
-    mWob.SetSampleRate(mSr);
-  }
-  void Set(double sec, bool rightDouble, double feedback, double toneHz)
-  {
-    const double t = sec < 0.001 ? 0.001 : (sec > kMaxSec ? kMaxSec : sec);
-    mDl = t * mSr; mDr = (rightDouble ? 2.0 : 1.0) * mDl;
-    mFb = feedback < 0.0 ? 0.0 : (feedback > 1.0 ? 1.0 : feedback);   // the Moog delay may run at feedback 1.0; the regular echo stays limited to 0.95
-    const double hz = toneHz < 20.0 ? 20.0 : (toneHz > 0.45 * mSr ? 0.45 * mSr : toneHz);
-    mLpK = 1.0 - std::exp(-2.0 * 3.14159265358979323846 * hz / mSr);
-  }
-  void Clear() { mL.Clear(); mR.Clear(); mLpL = mLpR = 0.0; }
-  // Wow & flutter of the tape transport on the read position (both sides share one transport).
-  void SetWobble(double wowMs, double wowHz, double flutMs, double flutHz) { mWob.SetWow(wowMs, wowHz); mWob.SetFlutter(flutMs, flutHz); }
-  // Tape saturation of the repeats on the read side (one stage for both sides); amount 0 = off (exact identity).
-  void SetSaturation(double a) { mSat.SetAmount(a); }
-  void Process(double x, double& wetL, double& wetR)
-  {
-    double dl = mDl, dr = mDr;
-    if (mWob.Active()) { const double w = mWob.Step(); dl += w; dr += w; }
-    const double l = mSat.Process(mL.Read(dl)), r = mSat.Process(mR.Read(dr));   // playback through the saturation stage
-    mL.Write(x + mFb * l); mR.Write(x + mFb * r);
-    mLpL += mLpK * (l - mLpL); mLpR += mLpK * (r - mLpR);
-    wetL = mLpL; wetR = mLpR;
-  }
-
-private:
-  static constexpr double kMaxSec = 12.0;   // 4 beats at 20 BPM; the original has no limit at 5 s
-  double mSr = 44100.0, mDl = 24000.0, mDr = 48000.0, mFb = 0.0, mLpK = 1.0, mLpL = 0.0, mLpR = 0.0;
-  FracLine mL, mR;
-  TapeWobble mWob;
-  TapeSat mSat;
 };
 
 // --- Waveshaper with four characters; amount 0 bypasses. Type 0: soft clip tanh(kx)/tanh(k), k = 1..3.
@@ -345,49 +272,56 @@ private:
 class PingPongEcho
 {
 public:
-  static constexpr double kMaxSec = 4.0;
+  static constexpr double kMaxSec = 12.0;   // per side; the right side may run at twice the time (24 s of line)
 
   void SetSampleRate(double sr)
   {
     mSr = sr > 0.0 ? sr : 44100.0;
     mL.Resize(static_cast<size_t>(kMaxSec * mSr));
-    mR.Resize(static_cast<size_t>(kMaxSec * mSr));
+    mR.Resize(static_cast<size_t>(2.0 * kMaxSec * mSr));
     mCur = mTarget = Clamp(mTimeSec * mSr);
     mLpL = mLpR = 0.0;
     mWob.SetSampleRate(mSr);
   }
   void SetTimeSec(double sec) { mTimeSec = sec; mTarget = Clamp(sec * mSr); }
-  void SetFeedback(double g) { mFb = g < 0.0 ? 0.0 : (g > 0.95 ? 0.95 : g); }   // regular echo: limited to 0.95; only the Moog delay runs up to 1.0
+  void SetFeedback(double g) { mFb = g < 0.0 ? 0.0 : (g > 1.0 ? 1.0 : g); }
+  void SetDouble(bool on) { mDouble = on; }   // right side at twice the time
+  // Low-pass on the echoes behind the feedback loop (6 dB); 20 kHz and above = off (exact identity).
+  void SetTone(double hz)
+  {
+    mToneK = hz >= 20000.0 ? 0.0 : 1.0 - std::exp(-2.0 * 3.14159265358979323846 * (hz < 20.0 ? 20.0 : (hz > 0.45 * mSr ? 0.45 * mSr : hz)) / mSr);
+  }
   void SetPingPong(double p) { mPP = Clamped01(p); }
   void SetDamp(double d) { mDamp = Clamped01(d); }
   // Wow & flutter of the tape transport on the read position (both channels read the same position).
   void SetWobble(double wowMs, double wowHz, double flutMs, double flutHz) { mWob.SetWow(wowMs, wowHz); mWob.SetFlutter(flutMs, flutHz); }
   // Tape saturation of the repeats on the read side; amount 0 = off (exact identity).
   void SetSaturation(double a) { mSat.SetAmount(a); }
-  void Clear() { mL.Clear(); mR.Clear(); mLpL = mLpR = 0.0; }
+  void Clear() { mL.Clear(); mR.Clear(); mLpL = mLpR = mTnL = mTnR = 0.0; }
 
-  // x = mono input; returns the wet-only stereo signal (normalised by 1 - feedback, so the
-  // low-frequency resonance gain stays ~1 for any feedback setting).
+  // x = mono input; returns the wet-only stereo signal: the first echo has the level of the input, the repeats follow
+  // the feedback.
   void Process(double x, double& wetL, double& wetR)
   {
     mCur += (mTarget - mCur) * 0.0008;   // tape-style glide when the time changes
-    double d = mCur;
-    if (mWob.Active()) d += mWob.Step();   // wow & flutter on the read position; depth 0 keeps the plain mCur (exact identity)
-    const double oL = mSat.Process(mL.Read(d)), oR = mSat.Process(mR.Read(d));   // playback through the saturation stage
+    double dl = mCur, dr = mDouble ? 2.0 * mCur : mCur;
+    if (mWob.Active()) { const double w = mWob.Step(); dl += w; dr += w; }   // wow & flutter on the read position; depth 0 keeps the plain mCur (exact identity)
+    const double oL = mSat.Process(mL.Read(dl)), oR = mSat.Process(mR.Read(dr));   // playback through the saturation stage
     const double a = 1.0 - mDamp * 0.85;   // one-pole lowpass in the feedback path
     mLpL += a * (oL - mLpL);
     mLpR += a * (oR - mLpR);
     // pp = 0: two parallel mono echoes; pp = 1: the repeat alternates between the channels (input enters left).
     mL.Write(x + mFb * ((1.0 - mPP) * mLpL + mPP * mLpR));
     mR.Write(mFb * ((1.0 - mPP) * mLpR + mPP * mLpL) + (1.0 - mPP) * x);
-    const double n = 1.0 - mFb;
-    wetL = oL * n; wetR = oR * n;
+    if (mToneK > 0.0) { mTnL += mToneK * (oL - mTnL); mTnR += mToneK * (oR - mTnR); wetL = mTnL; wetR = mTnR; }
+    else { wetL = oL; wetR = oR; }
   }
 
 private:
   double Clamp(double d) const { const double mx = kMaxSec * mSr - 8.0; return d < 8.0 ? 8.0 : (d > mx ? mx : d); }
   double mSr = 44100.0, mTimeSec = 0.35, mCur = 15000.0, mTarget = 15000.0;
-  double mFb = 0.45, mPP = 0.0, mDamp = 0.3, mLpL = 0.0, mLpR = 0.0;
+  double mFb = 0.45, mPP = 0.0, mDamp = 0.3, mLpL = 0.0, mLpR = 0.0, mToneK = 0.0, mTnL = 0.0, mTnR = 0.0;
+  bool mDouble = false;
   FracLine mL, mR;
   TapeWobble mWob;
   TapeSat mSat;
@@ -513,7 +447,7 @@ public:
   void SetSampleRate(double sr)
   {
     mSr = sr;
-    mChorus.SetSampleRate(sr); mMoogChorus.SetSampleRate(sr); mMoogDelay.SetSampleRate(sr); mEcho.SetSampleRate(sr); mHall.SetSampleRate(sr); mPhaser.SetSampleRate(sr); mFlanger.SetSampleRate(sr);
+    mChorus.SetSampleRate(sr); mEcho.SetSampleRate(sr); mHall.SetSampleRate(sr); mPhaser.SetSampleRate(sr); mFlanger.SetSampleRate(sr);
     Apply();
   }
 
@@ -557,29 +491,25 @@ public:
     const double chorusMix = mChorusMix * mGate[kChorus], delayMix = mDelayMix * mGate[kDelay], revMix = mRevMix * mGate[kRev];
     // chorus: dry stays centred, wet is the decorrelated stereo ensemble
     double cl = dL, cr = dR;
-    if (chorusMix > 0.0 && mP.chorusMoog) mMoogChorus.Process(d, chorusMix, cl, cr, dL, dR);
-    else if (chorusMix > 0.0)
+    if (chorusMix > 0.0)
     {
+      // equal-power blend: the level stays steady over the whole mix range
       double wl, wr; mChorus.Process(d, wl, wr);
-      cl = dL * (1.0 - 0.5 * chorusMix) + wl * chorusMix;
-      cr = dR * (1.0 - 0.5 * chorusMix) + wr * chorusMix;
+      const double ang = chorusMix * 0.78539816339744830962, dry = std::cos(ang), wet = std::sin(ang);
+      cl = dL * dry + wl * wet;
+      cr = dR * dry + wr * wet;
     }
     // phaser, flanger (in place, mix 0 = bypass)
     mPhaser.Process(cl, cr, cl, cr);
     mFlanger.Process(cl, cr, cl, cr);
     // echo (wet adds to the stereo signal)
     double el = cl, er = cr;
-    if (delayMix > 0.0 && mP.delayMoog)
+    if (delayMix > 0.0)
     {
-      // as in the original: the delay is fed from before the chorus (its echoes are the same with the chorus on or off)
-      double wl, wr; mMoogDelay.Process(d, wl, wr);
-      el = cl + wl * delayMix; er = cr + wr * delayMix;   // the direct signal stays, the mix is the first echo
-    }
-    else if (delayMix > 0.0)
-    {
-      double wl, wr; mEcho.Process(0.5 * (cl + cr), wl, wr);
-      el = cl * (1.0 - 0.5 * delayMix) + wl * delayMix;
-      er = cr * (1.0 - 0.5 * delayMix) + wr * delayMix;
+      // Echo Feed: 0 = fed from the sum after chorus, phaser and flanger, 1 = from before the chorus (the echoes then do not
+      // depend on the chorus); the direct signal stays, the mix is the level of the first echo
+      double wl, wr; mEcho.Process((1.0 - mDelayFeed) * 0.5 * (cl + cr) + mDelayFeed * d, wl, wr);
+      el = cl + wl * delayMix; er = cr + wr * delayMix;
     }
     // hall
     double rl = el, rr = er;
@@ -617,10 +547,10 @@ private:
   }
   void ClearFx(int i)
   {
-    if (i == kChorus) { mChorus.Clear(); mMoogChorus.Clear(); }
+    if (i == kChorus) mChorus.Clear();
     else if (i == kPhaser) mPhaser.Clear();
     else if (i == kFlanger) mFlanger.Clear();
-    else if (i == kDelay) { mEcho.Clear(); mMoogDelay.Clear(); }
+    else if (i == kDelay) mEcho.Clear();
     else if (i == kRev) mHall.Clear();
   }
 
@@ -637,14 +567,13 @@ private:
     mPhaser.SetRate(mP.phaserRateHz); mPhaser.SetDepth(mP.phaserDepth); mPhaser.SetFeedback(mP.phaserFeedback); mPhaser.SetMix(mP.phaserMix * mGate[kPhaser]);
     mFlanger.SetRate(mP.flangerRateHz); mFlanger.SetDepthMs(mP.flangerDepthMs); mFlanger.SetFeedback(mP.flangerFeedback); mFlanger.SetMix(mP.flangerMix * mGate[kFlanger]);
     mChorusMix = Clamped01(mP.chorusMix);
-    mChorus.SetRate(mP.chorusRateHz); mChorus.SetDepthMs(mP.chorusDepthMs);
+    mChorus.SetRate(mP.chorusRateHz); mChorus.SetDepthMs(mP.chorusDepthMs); mChorus.SetFeedback(mP.chorusFeedback);
     const double beats = DelaySyncBeats(mP.delaySyncDiv);
     mEcho.SetTimeSec(beats > 0.0 ? beats * 60.0 / mBpm : mP.delayTimeMs / 1000.0);
-    mMoogDelay.Set(beats > 0.0 ? beats * 60.0 / mBpm : mP.delayTimeMs / 1000.0, mP.delayDouble, mP.delayFeedback, mP.delayToneHz);
+    mEcho.SetDouble(mP.delayDouble); mEcho.SetTone(mP.delayToneHz); mDelayFeed = Clamped01(mP.delayFeed);
     mEcho.SetFeedback(mP.delayFeedback); mEcho.SetPingPong(mP.delayPingPong); mEcho.SetDamp(mP.delayDamp);
     mEcho.SetWobble(mP.delayWowDepthMs, mP.delayWowRateHz, mP.delayFlutterDepthMs, mP.delayFlutterRateHz);
-    mMoogDelay.SetWobble(mP.delayWowDepthMs, mP.delayWowRateHz, mP.delayFlutterDepthMs, mP.delayFlutterRateHz);
-    mEcho.SetSaturation(mP.delaySaturate); mMoogDelay.SetSaturation(mP.delaySaturate);
+    mEcho.SetSaturation(mP.delaySaturate);
     mDelayMix = Clamped01(mP.delayMix);
     mHall.SetSize(mP.revSize); mHall.SetDamping(mP.revDamp); mHall.SetWidth(mP.revWidth); mHall.SetPreDelayMs(mP.revPreDelayMs);
     mRevMix = Clamped01(mP.revMix);
@@ -652,7 +581,7 @@ private:
     if (!mRunning) mOutGain = mOutGainTarget;
   }
 
-  double mSr = 44100.0, mBpm = 120.0, mChorusMix = 0.0, mDelayMix = 0.0, mRevMix = 0.0;
+  double mSr = 44100.0, mBpm = 120.0, mChorusMix = 0.0, mDelayMix = 0.0, mDelayFeed = 0.0, mRevMix = 0.0;
   double mGate[kFxCount] = { 1.0, 1.0, 1.0, 1.0, 1.0, 1.0 }, mGateTarget[kFxCount] = { 1.0, 1.0, 1.0, 1.0, 1.0, 1.0 };
   bool mRunning = false, mFading = false;
   double mOutGain = 1.0, mOutGainTarget = 1.0;
@@ -661,9 +590,7 @@ private:
   Phaser mPhaser;
   Flanger mFlanger;
   EnsembleChorus mChorus;
-  MoogChorus mMoogChorus;
   PingPongEcho mEcho;
-  MoogDelay mMoogDelay;
   StereoHall mHall;
 };
 

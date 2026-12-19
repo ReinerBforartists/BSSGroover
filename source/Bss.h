@@ -220,7 +220,7 @@ private:
   std::atomic<bool> mMono{true};   // UI thread writes in HandleSynthParams, audio thread reads
   std::atomic<bool> mLegato{false};
   std::atomic<double> mReleaseMs{400.0};   // amp release, part of the tail told to the host
-  std::atomic<bool> mDcSilenceBleed{false};   // Moog mode (envMoog/cutoffLimit): DC blocker bleeds its charge during exact silence (D7 Ausklang)
+  std::atomic<bool> mDcSilenceBleed{false};   // measured shapes (envCurve > 0) or measured filter type (filterMode >= 5): DC blocker bleeds its charge during exact silence (D7 Ausklang)
 
   // --- Host parameters (dsp/HostParams.h): one per Engine control, so the host can automate every one. ---
   void InitHostParams();

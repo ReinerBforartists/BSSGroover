@@ -43,7 +43,7 @@ inline constexpr HostParam kHostParams[] = {
   { "synOsc3Level", "Osc 3 Level", HostKind::Knob, 0, 100, 0.1, 0, false },
   { "synNoise", "Noise Level", HostKind::Knob, 0, 100, 1, 0, false },
   { "synNoiseType", "Noise Type", HostKind::Choice, 0, 3, 1, 0, false },
-  { "synFiltMode", "VCF Mode", HostKind::Choice, 0, 4, 1, 0, false },
+  { "synFiltMode", "VCF Mode", HostKind::Choice, 0, 6, 1, 0, false },
   { "synCutoff", "VCF Cutoff", HostKind::Knob, 10, 16000, 0.1, 950, true },
   { "synReso", "VCF Resonance", HostKind::Knob, 0, 160, 0.1, 60, false },
   { "synDrive", "VCF Drive", HostKind::Knob, 50, 400, 0.1, 180, false },
@@ -162,19 +162,19 @@ inline constexpr HostParam kHostParams[] = {
   { "synClipHigh", "VCF Clip Plus", HostKind::Knob, 0, 200, 1, 116, false },
   { "synClipLow", "VCF Clip Minus", HostKind::Knob, 0, 200, 1, 116, false },
   { "synClipDist", "Out Dist", HostKind::Switch, 0, 1, 1, 0, false },
-  { "synEnvMoog", "Moog Envelopes", HostKind::Switch, 0, 1, 1, 0, false },
+  { "synEnvCurve", "Env Curve", HostKind::Knob, 0, 100, 0.1, 0, false },
   { "synOsc1Inv", "Osc 1 Invert", HostKind::Switch, 0, 1, 1, 0, false },
   { "synOsc2Inv", "Osc 2 Invert", HostKind::Switch, 0, 1, 1, 0, false },
   { "synOsc3Inv", "Osc 3 Invert", HostKind::Switch, 0, 1, 1, 0, false },
-  { "fxChorusMoog", "Chorus Moog", HostKind::Switch, 0, 1, 1, 0, false },
-  { "fxDelayMoog", "Echo Moog", HostKind::Switch, 0, 1, 1, 0, false },
+  { "fxChorusFb", "Chorus Feedback", HostKind::Knob, 0, 80, 1, 0, false },
+  { "fxDelayFeed", "Echo Feed", HostKind::Knob, 0, 100, 1, 0, false },
   { "fxDelayDouble", "Echo Right Double", HostKind::Switch, 0, 1, 1, 0, false },
   { "fxDelayTone", "Echo Tone", HostKind::Knob, 200, 20000, 1, 20000, true },
-  { "synCutLimit", "VCF Moog Filter", HostKind::Switch, 0, 1, 1, 0, false },
-  { "synGlideMoog", "Moog Glide", HostKind::Switch, 0, 1, 1, 0, false },
-  { "synVelMoog", "Moog Velocity", HostKind::Switch, 0, 1, 1, 0, false },
-  { "synRectMoog", "Moog Rectify", HostKind::Switch, 0, 1, 1, 0, false },
-  { "synMoogVol", "Moog Vol", HostKind::Knob, 0, 10, 0.01, 5, false },
+  { "synReserved1", "Reserved 1", HostKind::Knob, 0, 1, 0.01, 0, false },
+  { "synGlideCurve", "Glide Curve", HostKind::Knob, 0, 100, 0.1, 0, false },
+  { "synVelAmpCurve", "Vel Amp Curve", HostKind::Knob, 0, 100, 0.1, 100, false },
+  { "synRectCurve", "Rectify Curve", HostKind::Knob, 0, 100, 0.1, 0, false },
+  { "synReserved2", "Reserved 2", HostKind::Knob, 0, 1, 0.01, 0, false },
   { "synOsc3Detune", "Osc 3 Detune", HostKind::Knob, -2400, 2400, 0.1, 0, false },
   { "synOsc1On", "Osc 1 On", HostKind::Switch, 0, 1, 1, 1, false },
   { "synOsc2On", "Osc 2 On", HostKind::Switch, 0, 1, 1, 1, false },
@@ -210,7 +210,7 @@ inline constexpr HostParam kHostParams[] = {
   { "synOsc1ModPitch", "Osc 1 Pitch Mod", HostKind::Knob, 0, 100, 0.01, 0, false },
   { "synOsc2ModPitch", "Osc 2 Pitch Mod", HostKind::Knob, 0, 100, 0.01, 0, false },
   { "synOsc3ModPitch", "Osc 3 Pitch Mod", HostKind::Knob, 0, 100, 0.01, 0, false },
-  { "synModPitchWheel", "Mod by Wheel", HostKind::Switch, 0, 1, 1, 0, false },
+  { "synWheelDepth", "Wheel Depth", HostKind::Knob, 0, 100, 0.1, 0, false },
   { "synGateOn", "Step Gate On", HostKind::Switch, 0, 1, 1, 0, false },
   { "synGateRate", "Step Gate Rate", HostKind::Choice, 0, 3, 1, 2, false },
   { "synGate1", "Step Gate 1", HostKind::Switch, 0, 1, 1, 1, false },
@@ -232,7 +232,7 @@ inline constexpr HostParam kHostParams[] = {
   { "synOsc3Special", "Osc 3 Special Wave", HostKind::Choice, 0, 3, 1, 0, false },
   { "synL1BeatsExt", "LFO 1 Beats", HostKind::Knob, 0, 1536, 0.25, 0, true },
   { "synL2BeatsExt", "LFO 2 Beats", HostKind::Knob, 0, 1536, 0.25, 0, true },
-  { "synPitchRange5", "Pitch Range x5", HostKind::Switch, 0, 1, 1, 0, false },
+  { "synPitchRange", "Pitch Mod Range", HostKind::Knob, 0, 8, 0.25, 1, false },
   { "fxDelayWowDepth", "Echo Wow Depth", HostKind::Knob, 0, 200, 1, 0, false },
   { "fxDelayWowRate", "Echo Wow Rate", HostKind::Knob, 10, 200, 1, 50, false },
   { "fxDelayFlutterDepth", "Echo Flutter Depth", HostKind::Knob, 0, 100, 1, 0, false },
@@ -283,8 +283,9 @@ inline constexpr HostParam kHostParams[] = {
   { "synF2Morph", "Filter 2 Morph", HostKind::Knob, 0, 100, 1, 50, false },
   { "synAftertouch", "Aftertouch Depth", HostKind::Knob, 0, 4, 0.01, 2, false },
   { "synBendRange", "Bend Range", HostKind::Knob, 0, 24, 1, 2, false },
+  { "synVelCutAnchor", "Vel Cut Anchor", HostKind::Knob, 0, 100, 0.1, 79, false },
 };
-inline constexpr int kNumHostParams = 259;
+inline constexpr int kNumHostParams = 260;
 inline constexpr int kHostGate = 39;
 
 inline constexpr HostChoice kHostChoices[] = {
@@ -327,6 +328,8 @@ inline constexpr HostChoice kHostChoices[] = {
   { 19, 2, "Bandpass" },
   { 19, 3, "Highpass" },
   { 19, 4, "Wide" },
+  { 19, 5, "Lowpass 24 dB measured" },
+  { 19, 6, "Lowpass 12 dB measured" },
   { 25, 0, "Off" },
   { 25, 1, "Lowpass" },
   { 25, 2, "Bandpass" },
@@ -813,19 +816,17 @@ inline void ApplyHostParam(int i, double v, SynthParams& s, FxParams& f)
     case 135: s.clipHigh = v / 100.0; break;
     case 136: s.clipLow = v / 100.0; break;
     case 137: s.clipDist = v > 0.5; break;
-    case 138: s.envMoog = v > 0.5; break;
+    case 138: s.envCurve = v / 100.0; break;
     case 139: s.osc1Invert = v > 0.5; break;
     case 140: s.osc2Invert = v > 0.5; break;
     case 141: s.osc3Invert = v > 0.5; break;
-    case 142: f.chorusMoog = v > 0.5; break;
-    case 143: f.delayMoog = v > 0.5; break;
+    case 142: f.chorusFeedback = v / 100.0; break;
+    case 143: f.delayFeed = v / 100.0; break;
     case 144: f.delayDouble = v > 0.5; break;
     case 145: f.delayToneHz = v; break;
-    case 146: s.cutoffLimit = v > 0.5; break;
-    case 147: s.glideMoog = v > 0.5; break;
-    case 148: s.velMoog = v > 0.5; break;
-    case 149: s.rectMoog = v > 0.5; break;
-    case 150: s.moogVol = v; break;
+    case 147: s.glideCurve = v / 100.0; break;
+    case 148: s.velAmpCurve = v / 100.0; break;
+    case 149: s.rectCurve = v / 100.0; break;
     case 151: s.osc3DetuneCents = v; break;
     case 152: s.osc1On = v > 0.5; break;
     case 153: s.osc2On = v > 0.5; break;
@@ -861,7 +862,7 @@ inline void ApplyHostParam(int i, double v, SynthParams& s, FxParams& f)
     case 183: s.osc1ModPitch = v / 100.0; break;
     case 184: s.osc2ModPitch = v / 100.0; break;
     case 185: s.osc3ModPitch = v / 100.0; break;
-    case 186: s.modPitchWheel = v > 0.5; break;
+    case 186: s.wheelDepth = v / 100.0; break;
     case 187: s.gateOn = v > 0.5; break;
     case 188: s.gateRate = v; break;
     case 189: s.gateStep1 = v > 0.5; break;
@@ -883,7 +884,7 @@ inline void ApplyHostParam(int i, double v, SynthParams& s, FxParams& f)
     case 205: s.osc3Special = static_cast<int>(v); break;
     case 206: s.lfo1BeatsExt = v / 3.0; break;
     case 207: s.lfo2BeatsExt = v / 3.0; break;
-    case 208: s.pitchModRange5 = v > 0.5; break;
+    case 208: s.pitchModRange = v; break;
     case 209: f.delayWowDepthMs = v / 100.0; break;
     case 210: f.delayWowRateHz = v / 100.0; break;
     case 211: f.delayFlutterDepthMs = v / 100.0; break;
@@ -934,6 +935,7 @@ inline void ApplyHostParam(int i, double v, SynthParams& s, FxParams& f)
     case 256: s.filter2Morph = v / 100.0; break;
     case 257: s.aftertouchOct = v; break;
     case 258: s.bendRangeSemi = static_cast<int>(v); break;
+    case 259: s.velCutAnchor = v / 100.0; break;
     default: break;
   }
 }
@@ -1080,19 +1082,17 @@ inline double HostParamFrom(int i, const SynthParams& s, const FxParams& f)
     case 135: return s.clipHigh * 100.0;
     case 136: return s.clipLow * 100.0;
     case 137: return s.clipDist ? 1.0 : 0.0;
-    case 138: return s.envMoog ? 1.0 : 0.0;
+    case 138: return s.envCurve * 100.0;
     case 139: return s.osc1Invert ? 1.0 : 0.0;
     case 140: return s.osc2Invert ? 1.0 : 0.0;
     case 141: return s.osc3Invert ? 1.0 : 0.0;
-    case 142: return f.chorusMoog ? 1.0 : 0.0;
-    case 143: return f.delayMoog ? 1.0 : 0.0;
+    case 142: return f.chorusFeedback * 100.0;
+    case 143: return f.delayFeed * 100.0;
     case 144: return f.delayDouble ? 1.0 : 0.0;
     case 145: return f.delayToneHz;
-    case 146: return s.cutoffLimit ? 1.0 : 0.0;
-    case 147: return s.glideMoog ? 1.0 : 0.0;
-    case 148: return s.velMoog ? 1.0 : 0.0;
-    case 149: return s.rectMoog ? 1.0 : 0.0;
-    case 150: return s.moogVol;
+    case 147: return s.glideCurve * 100.0;
+    case 148: return s.velAmpCurve * 100.0;
+    case 149: return s.rectCurve * 100.0;
     case 151: return s.osc3DetuneCents;
     case 152: return s.osc1On ? 1.0 : 0.0;
     case 153: return s.osc2On ? 1.0 : 0.0;
@@ -1128,7 +1128,7 @@ inline double HostParamFrom(int i, const SynthParams& s, const FxParams& f)
     case 183: return s.osc1ModPitch * 100.0;
     case 184: return s.osc2ModPitch * 100.0;
     case 185: return s.osc3ModPitch * 100.0;
-    case 186: return s.modPitchWheel ? 1.0 : 0.0;
+    case 186: return s.wheelDepth * 100.0;
     case 187: return s.gateOn ? 1.0 : 0.0;
     case 188: return s.gateRate;
     case 189: return s.gateStep1 ? 1.0 : 0.0;
@@ -1150,7 +1150,7 @@ inline double HostParamFrom(int i, const SynthParams& s, const FxParams& f)
     case 205: return static_cast<double>(s.osc3Special);
     case 206: return s.lfo1BeatsExt * 3.0;
     case 207: return s.lfo2BeatsExt * 3.0;
-    case 208: return s.pitchModRange5 ? 1.0 : 0.0;
+    case 208: return s.pitchModRange;
     case 209: return f.delayWowDepthMs * 100.0;
     case 210: return f.delayWowRateHz * 100.0;
     case 211: return f.delayFlutterDepthMs * 100.0;
@@ -1201,6 +1201,7 @@ inline double HostParamFrom(int i, const SynthParams& s, const FxParams& f)
     case 256: return s.filter2Morph * 100.0;
     case 257: return s.aftertouchOct;
     case 258: return static_cast<double>(s.bendRangeSemi);
+    case 259: return s.velCutAnchor * 100.0;
     default: return kHostParams[i].def;
   }
 }

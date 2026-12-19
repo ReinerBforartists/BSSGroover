@@ -58,10 +58,10 @@ inline bool FxParamsFromJson(const nlohmann::json& j, FxParams& p)
     return fallback;
   };
   p.distOn    = flag("distOn", p.distOn);
-  p.delayMoog   = flag("delayMoog", p.delayMoog);
+  p.delayFeed   = num("delayFeed", p.delayFeed);
   p.delayDouble = flag("delayDouble", p.delayDouble);
   p.delayToneHz = num("delayToneHz", p.delayToneHz);
-  p.chorusMoog = flag("chorusMoog", p.chorusMoog);
+  p.chorusFeedback = num("chorusFeedback", p.chorusFeedback);
   p.chorusOn  = flag("chorusOn", p.chorusOn);
   p.phaserOn  = flag("phaserOn", p.phaserOn);
   p.flangerOn = flag("flangerOn", p.flangerOn);

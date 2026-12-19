@@ -120,7 +120,7 @@
   function drawVcf() {
     const s = setup('engVcf'); if (!s) return;
     const { g, w, h, acc } = s;
-    const fc = Math.max(30, num('synCutoff')), k = num('synReso') / 100, mode = num('synFiltMode');
+    const fc = Math.max(30, num('synCutoff')), k = num('synReso') / 100, mode = num('synFiltMode') % 5;
     const m2 = num('synF2Mode'), f2 = Math.max(30, num('synF2Hz')), r2 = num('synF2Reso') / 100, par = on('synF2Par');
     const alone = (f) => cdb(ladderC(f, fc, k, mode));
     const dbAt = (f) => {
@@ -193,11 +193,10 @@
   const envFall = (x) => (Math.exp(-3.30 * x) - Math.exp(-3.30)) / (1 - Math.exp(-3.30));
   const vcaGain = (v) => (Math.exp(3 * v) - 1) / (Math.exp(3) - 1);
   const vcaCv = (g) => Math.log(1 + g * (Math.exp(3) - 1)) / 3;
-  function envShape(k, ax) {
+  function envShapeOf(k, ax, moog) {
     const v = envVals(k), hold = (k === 'filt' || k === 'env3') && v.R === 0;
     const end = hold ? [ax.T, v.S] : [ax.gate + v.R, 0];
     const amp = k === 'amp', e = amp ? Math.pow(4, num('synACurve') / 100) : 1;
-    const moog = !!($('synEnvMoog') && $('synEnvMoog').checked);
     const out = moog && amp ? vcaGain : (x) => x, sus = moog && amp ? vcaCv(v.S) : v.S;
     const up = moog ? envRise : (x) => x;
     const down = moog ? envFall : (x) => Math.pow(1 - x, 1.25);
@@ -216,6 +215,24 @@
       return { v, pts: pts.map(mir), nodes: nodes.map(mir) };
     }
     return { v, pts, nodes };
+  }
+  // Env Curve: the drawn curve is the mix of the classic and the measured shape, like the engine mixes the two levels.
+  function envShape(k, ax) {
+    const m = Math.max(0, Math.min(1, num('synEnvCurve') / 100));
+    if (m <= 0) return envShapeOf(k, ax, false);
+    if (m >= 1) return envShapeOf(k, ax, true);
+    const a = envShapeOf(k, ax, false), b = envShapeOf(k, ax, true);
+    const at = (pts, t) => {
+      for (let i = 1; i < pts.length; i++) {
+        const [t0, v0] = pts[i - 1], [t1, v1] = pts[i];
+        if (t >= t0 && t <= t1 && t1 > t0) return v0 + (v1 - v0) * (t - t0) / (t1 - t0);
+      }
+      return pts[pts.length - 1][1];
+    };
+    const T = Math.max(a.pts[a.pts.length - 1][0], b.pts[b.pts.length - 1][0]);
+    const pts = Array.from({ length: 97 }, (_, i) => { const t = T * i / 96; return [t, (1 - m) * at(a.pts, t) + m * at(b.pts, t)]; });
+    const nodes = a.nodes.map((p, i) => [(1 - m) * p[0] + m * b.nodes[i][0], (1 - m) * p[1] + m * b.nodes[i][1]]);
+    return { v: a.v, pts, nodes };
   }
   const envX = (t, ax, w) => t / ax.T * (w - 16) + 8;
   const envY = (val, h) => h - 9 - val * (h - 18);
@@ -377,10 +394,10 @@
     if (qBox) qBox.hidden = !shIsSH;
     const grid = more.querySelector('.lm-qgrid');
     if (grid) grid.hidden = !(num(LFO[1].shape) === 4 || num(LFO[2].shape) === 4);
-    const x5 = $('synPitchRange5');
-    const mvx = put('x5', x5 && x5.checked ? 'on' : 'off', 'on');
+    const x5 = $('synPitchRange');
+    const mvx = put('x5', (x5 ? +x5.value : 1) + ' oct', 'on');
     if (mvx) {
-      const box = x5 && x5.closest ? x5.closest('.ev-switch') : null;
+      const box = x5 && x5.closest ? x5.closest('.ctrl') : null;
       mvx.classList.toggle('idle', !!(box && box.classList && box.classList.contains('idle')));
     }
   }
@@ -486,16 +503,15 @@
     dim(['synF2Hz', 'synF2Reso', 'synF2Follow', 'synF2Par', 'synF2MorphOn'], num('synF2Mode') === 0);
     dim(['synF2Morph'], num('synF2Mode') === 0 || !on('synF2MorphOn'));   // the knob does nothing while Filter 2 is off or the morph switch is off
     dim(['synRingHz', 'synRingFine', 'synRingFollow'], num('synRingMix') === 0 && !dests.includes(10));
-    dim(['synPitchRange5'], !dests.some((d) => d === 9 || d === 12 || d === 13));   // C2: nothing to scale while no pitch target is selected
+    dim(['synPitchRange'], !dests.some((d) => d === 9 || d === 12 || d === 13));   // C2: nothing to scale while no pitch target is selected
     dim(['synUniDetune', 'synUniSpread', 'synOsc1Uni', 'synOsc2Uni', 'synOsc3Uni'], num('synUniVoices') < 2);
     // a synced echo takes its time from the tempo; the LFO rate unit shows its own mode instead of dimming
     const waves = [num('synOsc1'), num('synOsc2'), num('synOsc3Wave')];
     dim(['synL1Pwm', 'synL2Pwm'], !waves.includes(4) && !waves.includes(5));
     dim(['synClipGain', 'synClipHigh', 'synClipLow'], !on('synClipDist'));
-    dim(['synMoogVol'], !on('synCutLimit') || num('synReso') < 75);   // the original's level law only acts at high resonance
-    dim(['synResTrim'], on('synCutLimit'));
+    dim(['synResTrim'], num('synFiltMode') >= 5);
     dim(['synNoiseType'], num('synNoise') === 0);
-    dim(['synRectMoog'], num('synOsc1Rect') === 0 && num('synOsc2Rect') === 0 && num('synOsc3Rectify') === 0);
+    dim(['synRectCurve'], num('synOsc1Rect') === 0 && num('synOsc2Rect') === 0 && num('synOsc3Rectify') === 0);
     const rows = [['synOsc1', 'synOsc1OwnPw'], ['synOsc2', 'synOsc2OwnPw'], ['synOsc3Wave', 'synOsc3OwnPw']];
     rows.forEach((r) => dim([r[1]], num(r[0]) !== 4 && num(r[0]) !== 5));
     // the shared pulse knobs are idle once every oscillator that could use them has its own
@@ -504,21 +520,18 @@
     dim(['synPwmDepth', 'synPwmRate'], !shared.includes(4) && !shared.includes(5));
     [1, 2, 3].forEach((n) => dim(['synOsc' + n + 'ModTrack'], !on('synOsc' + n + 'Kbd') || (num('synOsc' + n + 'ModFilter') === 0 && num('synOsc' + n + 'ModPitch') === 0)));
     dim(['synLegato'], !on('synMono'));
-    dim(['synGlideMoog'], num('synGlide') === 0);
-    dim(['synModPitchWheel'], num('synOsc1ModPitch') === 0 && num('synOsc2ModPitch') === 0 && num('synOsc3ModPitch') === 0);
+    dim(['synGlideCurve'], num('synGlide') === 0);
+    dim(['synWheelDepth'], num('synOsc1ModPitch') === 0 && num('synOsc2ModPitch') === 0 && num('synOsc3ModPitch') === 0);
     // effects: at a mix of zero the switch and the rest of the group do nothing
     dim(['fxDistType', 'fxDistOn'], num('fxDist') === 0);
     [['fxChorusOn', 'fxChorusMix'], ['fxPhOn', 'fxPhMix'], ['fxFlOn', 'fxFlMix'], ['fxDelayOn', 'fxDelayMix'], ['fxRevOn', 'fxRevMix']].forEach((p) => dim([p[0]], on(p[0]) && num(p[1]) === 0));
-    const chorus = num('fxChorusMix') === 0, moogChorus = on('fxChorusMoog');
-    dim(['fxChorusMoog'], chorus);
-    dim(['fxChorusRate', 'fxChorusDepth'], chorus || moogChorus);   // the Moog chorus has its own fixed sweep
+    dim(['fxChorusRate', 'fxChorusDepth', 'fxChorusFb'], num('fxChorusMix') === 0);
     dim(['fxPhRate', 'fxPhDepth', 'fxPhFb'], num('fxPhMix') === 0);
     dim(['fxFlRate', 'fxFlDepth', 'fxFlFb'], num('fxFlMix') === 0);
-    const echo = num('fxDelayMix') === 0, moogEcho = on('fxDelayMoog');
-    dim(['fxDelayFb', 'fxDelaySync', 'fxDelayMoog'], echo);
+    const echo = num('fxDelayMix') === 0;
+    dim(['fxDelayFb', 'fxDelaySync', 'fxDelayFeed'], echo);
     dim(['fxDelayTime'], echo || num('fxDelaySync') !== 0);
-    dim(['fxDelayPP', 'fxDelayDamp'], echo || moogEcho);
-    dim(['fxDelayDouble', 'fxDelayTone'], echo || !moogEcho);
+    dim(['fxDelayPP', 'fxDelayDamp', 'fxDelayDouble', 'fxDelayTone'], echo);
     dim(['fxRevSize', 'fxRevDamp', 'fxRevPre', 'fxRevWidth'], num('fxRevMix') === 0);
   }
 

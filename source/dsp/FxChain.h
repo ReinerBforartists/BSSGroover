@@ -12,7 +12,7 @@ struct FxParams
 {
   double distAmount = 0.0;      // 0..1 — soft-clip drive; 0 = bypass
   double delayTimeMs = 350.0;   // echo time in ms (StereoFx clamps it)
-  double delayFeedback = 0.45;  // 0..0.95; the Moog delay runs up to 1.0
+  double delayFeedback = 0.45;  // 0..1
   double delayMix = 0.25;       // wet amount, 0..1
   double revSize = 0.6;         // 0..1 — comb lengths / decay time
   double revDamp = 0.5;         // 0..1 — high-frequency damping inside the combs
@@ -21,10 +21,10 @@ struct FxParams
   double chorusMix = 0.0;       // ensemble chorus wet amount, 0..1
   double chorusRateHz = 0.6;    // 0.01..8
   double chorusDepthMs = 3.0;   // 0..12
-  bool   delayMoog = false;     // the delay of the measured original; delayMix is then the level of the first echo
-  bool   delayDouble = false;   // delayMoog: right side at twice the time
-  double delayToneHz = 20000.0; // delayMoog: low-pass of the echoes
-  bool   chorusMoog = false;    // the chorus of the measured original; chorusMix is then its level
+  double delayFeed = 0.0;       // 0..1: the echo is fed from after the chorus/phaser/flanger (0) or from before the chorus (1)
+  bool   delayDouble = false;   // right side at twice the time
+  double delayToneHz = 20000.0; // low-pass of the echoes behind the feedback loop; 20000 = off
+  double chorusFeedback = 0.0;  // 0..0.8: the chorus wet fed back into its lines; 0 = none
   int    delaySyncDiv = 0;      // 0 = free time (delayTimeMs); 1=1/2 2=1/4 3=dotted 1/8 4=1/8 5=1/8T 6=1/16 7=dotted 1/4
   double delayPingPong = 0.0;   // 0 = parallel L/R, 1 = repeats alternate between the channels
   double delayDamp = 0.3;       // 0..1 — darkening of the repeats

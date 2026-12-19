@@ -162,13 +162,14 @@ section('Synthesizer: oscillators, voice, noise', `
 <p><b>Drift</b> adds the unsteadiness of analog hardware: the two oscillators wander slowly and independently in pitch, and every note differs a little in brightness. Low values are enough for life, high values sound like an old machine that is still warming up.</p>
 <p><b>Mono</b> on: one voice, each note ends the one before, filter and LFOs run on — the tight sequencer character. Off: notes overlap, for pads and chords. Playing mono over MIDI, releasing a key returns to the one still held; with <b>Legato</b> on, tied keys change the pitch without restarting the envelopes.</p>
 <p><b>Glide</b> lets every note slide from the previous pitch. <b>Slide</b> is the glide time only for notes marked as slide in the sequence. <b>Level</b> is the output level of the sound.</p>
-<p><b>Noise</b>: White (hiss), Pink (wind, sea), Brown (rumble), Crackle (vinyl, fire). With a moving filter this makes wind and surf.</p>`);
+<p><b>Noise</b>: White (hiss), Pink (wind, sea), Brown (rumble). With a moving filter this makes wind and surf. A sound that was made with the Crackle type still plays it, but it is not offered in the list.</p>`);
 
 section('Synthesizer: filters &amp; ring modulator', `
-<p><b>VCF.</b> <b>LP24</b> is the thick ladder lowpass, <b>LP12</b> is more open, <b>BP</b> thin and vocal, <b>HP</b> removes the body, <b>Wide</b> stretches the transition band for a broader, softer shoulder.</p>
+<p><b>VCF.</b> <b>LP24</b> is the thick ladder lowpass, <b>LP12</b> is more open, <b>BP</b> thin and vocal, <b>HP</b> removes the body, <b>Wide</b> stretches the transition band for a broader, softer shoulder. <b>Lowpass 24 dB measured</b> and <b>Lowpass 12 dB measured</b> are the filter of a measured vintage synthesizer: own slope, own resonance law and own key tracking (anchored at MIDI note 9), selected like any other type.</p>
 <p><b>Cutoff</b> is the most expressive knob of the instrument: low is dark, high is bright. <b>Reso</b> emphasises the cutoff frequency; the line starts to "talk", and from about 1.00 the filter whistles by itself. <b>Drive</b> pushes the signal into the filter for warmth and grit.</p>
 <p><b>Key Track</b> opens the filter for higher notes so they do not become dull. <b>Vel &gt; Cut</b> makes loud notes brighter — program accents in the velocity lane and hear them.</p>
 <p><b>Filter 2</b> is a second filter after the VCF, or beside it with <b>Parallel</b> (two resonant peaks, vowel-like sounds). <b>Follow</b> lets it move together with the VCF.</p>
+<p><b>Filter 2 Morph.</b> With the <b>Morph</b> switch on, a slider moves Filter 2 continuously: lowpass at one end, a notch in the middle (50 %), highpass at the other end, and the notch moves with the slider. The level is balanced along the way. The path between the three anchors is defined by the instrument, it is not copied from a source. The curve display shows the morph. The mode must not be Off (Lowpass is enough).</p>
 <p><b>Ring Modulator</b> multiplies the oscillators with a sine: bells, gongs, metal. <b>Mix</b> brings it in, <b>Freq</b> and <b>Fine</b> tune it; with <b>Follow</b> it tracks the keyboard and stays musical.</p>`);
 
 section('Synthesizer: envelopes', `
@@ -181,18 +182,22 @@ section('Synthesizer: envelopes', `
 <p><b>Filter envelope.</b> <b>Amount</b> says how far the cutoff is opened, in semitones. Short decay and high amount give the typical "wow" of each sequencer step; a slow attack makes a note bloom. With Release at 0 the filter stays where it is when the note ends.</p>`);
 
 section('Synthesizer: LFOs', `
-<p>Two slow oscillators that turn knobs for you. A sounding note keeps its settings; changes apply from the next note.</p>
+<p>Four slow oscillators (LFO 1 to 4) turn knobs for you; LFO 3 and 4 work like LFO 1 and 2 and have two free targets each. A sounding note keeps its settings; changes apply from the next note.</p>
 <p><b>Shape</b>: Sine, Triangle, Saw, Square, Sample &amp; Hold — or your own curve. Drag points, double-click to add or remove, bend with the small rings, <b>Shift+drag</b> draws steps (a little step sequencer for the filter). <b>Grid</b> and <b>Snap</b> help, <b>Ctrl</b> inverts snapping, <b>Ctrl+Z</b> undoes.</p>
 <p><b>Speed.</b> <b>Rate</b> in Hz, or <b>Sync</b> to 4 bars … 1/16 of the tempo.</p>
 <p><b>Trigger.</b> <b>Free</b> runs on (slow sweeps across the whole sequence), <b>Retrig</b> starts again with each note, <b>Envelope</b> runs once and holds. <b>Delay</b>, <b>Rise</b>, <b>Smooth</b> and <b>Phase</b> decide when and how it comes in.</p>
 <p><b>Targets.</b> Fixed: Cutoff (sweep), Pitch (vibrato), Amp (tremolo, gating), PWM. Two free targets per LFO: resonance, Filter 2, drive, oscillator and noise levels, pitch of oscillator 2, ring modulator.</p>
+<p><b>New targets</b> (free target lists of the LFOs and of Env 3; amount 0 to 1): <b>Cutoff</b> (1.0 = four octaves up or down), <b>Amp</b> (only downward, 1.0 = silence at the peak), <b>Vibrato</b> (all oscillators together, 1.0 = one octave in cents), <b>PW</b> (pulse width, 1.0 = 45 %), <b>WtPos</b> (wavetable position, 1.0 = the whole table). <b>Pitch 1/2/3</b> act on one oscillator each; their range is set by <b>Pitch Range</b> (octaves at amount 1.0).</p>
+<p><b>Quantized Sample &amp; Hold.</b> With the Sample &amp; Hold shape, <b>Quantize</b> snaps the random steps of the Pitch targets to a scale: pick <b>Root</b> and <b>Scale</b>. Only pitch targets are quantized; the fixed offsets of the oscillators come on top afterwards.</p>
+<p><b>Env 3</b> is a free envelope (Attack, Decay, Sustain, Release, <b>Invert</b>) with two targets, started with every note. With Sustain at 1 it runs once per note up to a plateau: a trapezoid. The same shape can be drawn as an LFO curve with <b>Retrig</b> or <b>Envelope</b> trigger. (The curve editor was not checked for steep flanks in this pass.)</p>
 <p><b>Gating.</b> A square or stepped LFO on Amp switches the level at once, which clicks. <b>Smooth</b> therefore goes to 8 % when you choose such a shape or draw steps; you can turn it down again if you want the click.</p>`);
 
 section('Synthesizer: effects', `
 <p>Each effect has its own switch; switched off it keeps its settings.</p>
-<p><b>Distortion</b>: Soft (warm), Tube (adds even harmonics), Fold (metallic), Crush (digital grain).</p>
-<p><b>Chorus</b> thickens and widens — the string machine. <b>Phaser</b> and <b>Flanger</b> sweep notches through the sound; Feedback makes them sharper.</p>
-<p><b>Echo</b> is half of the Berlin School sound. Sync it to a <b>dotted eighth</b> and the repeats fall between the notes of a sixteenth sequence, so one line sounds like two. <b>Feedback</b> number of repeats, <b>Ping-Pong</b> left and right, <b>Damp</b> darker repeats.</p>
+<p><b>Distortion</b>: Soft (warm), Tube (adds even harmonics). A sound that was made with Fold (metallic) or Crush (digital grain) still plays it, but these two are not offered in the list.</p>
+<p><b>Chorus</b> thickens and widens — the string machine; <b>Feedback</b> sends part of the chorus back into its delay lines for a stronger sweep. Mix is equal-power, so the level stays steady. <b>Phaser</b> and <b>Flanger</b> sweep notches through the sound; Feedback makes them sharper.</p>
+<p><b>Echo</b> is half of the Berlin School sound. Sync it to a <b>dotted eighth</b> and the repeats fall between the notes of a sixteenth sequence, so one line sounds like two. <b>Feedback</b> number of repeats, <b>Ping-Pong</b> left and right, <b>Damp</b> darker repeats, <b>Tone</b> a low-pass on the echoes (20000 Hz = off), <b>R x2</b> runs the right side at twice the time. <b>Feed</b> chooses where the echo takes its signal: 0 % after chorus, phaser and flanger, 100 % before the chorus. The direct sound always stays; <b>Mix</b> is the level of the first echo, and Feedback may go up to 100 %.</p>
+<p><b>Tape echo.</b> <b>Wow</b> and <b>Flutter</b> (depth and rate each) wobble the read position of the echo like a tape transport, <b>Saturation</b> runs every repeat through a soft tape stage. All of them act only while the echo is on and its Mix is above 0; at 0 the echo is unchanged.</p>
 <p><b>Reverb</b>: <b>Size</b>, <b>Damp</b>, <b>Mix</b>, <b>Pre-Delay</b> (keeps the attack clear), <b>Width</b>.</p>`);
 
 section('Make your own sounds', `

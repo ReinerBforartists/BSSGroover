@@ -69,7 +69,6 @@ inline double Moog24Input(double x) { return kMoog24Sat * std::tanh(kMoog24PreGa
 // Key tracking of the Moog Filter: the shift is (track * (note - 9) - 1) / 12 octaves. So without tracking the cutoff sits
 // one semitone below the set value, and at track 1/3 the set value belongs to MIDI note 12.
 inline constexpr int kMoogTrackPivot = 9;
-inline constexpr int kMoogGlideStartNote = 9;
 inline constexpr double kMoogGlideTailSec = 0.0073;
 inline constexpr double kOsc3LowHz = 3.4375;   // osc 3 in low mode at octave 0 (440 / 128 Hz)
 inline constexpr double kVcaK = 3.0;
@@ -78,7 +77,7 @@ inline constexpr double kVcaK = 3.0;
 // S = time stretch of the decay stage (the fall runs with constant speed S; measured phase-independent, no wobble).
 // BSS mapping: amount 0..1 = level L/10 of the original knob; f = tempo-synced or free LFO frequency in Hz;
 // K_g group by cycle length (original rate index >= 5 = cycles <= 4 beats -> fast group, Pin 4 gate / phase reset).
-// The rate-0 waveform factor (x1.12) of the original is not mapped: no BSS setting identifies "rate 0" yet (part B).
+// The rate-0 waveform factor (x1.12) of the original is not mapped: rate 0 can be set with lfo1BeatsExt = 128 (since B2), but no waveform factor follows from it.
 inline constexpr double kDecayKgSlow = 3.48;    // K_g [s] for cycles >= 8 beats and free-running LFOs
 inline constexpr double kDecayKgFast = 0.183;   // K_g [s] for cycles <= 4 beats (original rate index 5-9)
 // The curves are read from tables (built once at load): no exp or log per sample.
@@ -186,7 +185,7 @@ public:
     mParams = p;
     mVersion.fetch_add(1, std::memory_order_release);
     const double maxCut = mSampleRate * 0.45;
-    mLiveCutoff.store(p.cutoffHz < MinCutoff(p.cutoffLimit) ? MinCutoff(p.cutoffLimit) : (p.cutoffHz > maxCut ? maxCut : p.cutoffHz), std::memory_order_relaxed);
+    mLiveCutoff.store(p.cutoffHz < kMinCutoffHz ? kMinCutoffHz : (p.cutoffHz > maxCut ? maxCut : p.cutoffHz), std::memory_order_relaxed);
     mLiveResonance.store(p.resonance < 0.0 ? 0.0 : (p.resonance > 1.6 ? 1.6 : p.resonance), std::memory_order_relaxed);
     mLiveDrive.store(p.drive > 0.5 ? p.drive : 0.5, std::memory_order_relaxed);
     // Live pitch: publish the desired transpose; the audio thread applies it in ApplyPendingRetune()
@@ -318,9 +317,8 @@ public:
     mRect1 = Clamp01(p.osc1Rectify);
     mRect2 = Clamp01(p.osc2Rectify);
     mRect3 = Clamp01(p.osc3Rectify);
-    mRectMoog = p.rectMoog;
+    mRectCurve = p.rectCurve < 0.0 ? 0.0 : (p.rectCurve > 1.0 ? 1.0 : p.rectCurve);
     mRampAmp1 = RampAmp(p.osc1Wave); mRampAmp2 = RampAmp(p.osc2Wave); mRampAmp3 = RampAmp(p.Osc3Wave());
-    mMoogVol = std::min(10.0, std::max(0.0, p.moogVol));
     mSat1 = Clamp01(p.osc1Sat);   // D5: saturation per oscillator, 0 = linear
     mSat2 = Clamp01(p.osc2Sat);
     mSat3 = Clamp01(p.osc3Sat);
@@ -334,7 +332,7 @@ public:
     mOsc2ModCents = Clamp01(p.osc2ModFilter) * kOsc3ModMaxCents;
     mModPhase = mModPhase1 = mModPhase2 = 0.0;
     mPm1 = PitchModCents(p.osc1ModPitch); mPm2 = PitchModCents(p.osc2ModPitch); mPm3 = PitchModCents(p.osc3ModPitch);
-    mModPitchWheel = p.modPitchWheel; mFm1 = mFm2 = mFm3 = 1.0;
+    mWheelDepth = p.wheelDepth < 0.0 ? 0.0 : (p.wheelDepth > 1.0 ? 1.0 : p.wheelDepth); mFm1 = mFm2 = mFm3 = 1.0;
     mPwCur = mOwnPw3 ? mPulseW3 : mPulseW;   // step 2: a modulator reads its own width when Own PW is on
     mPwCur1 = mOwnPw1 ? mPulseW1 : mPulseW; mPwCur2 = mOwnPw2 ? mPulseW2 : mPulseW;
     UpdateModInc();
@@ -343,13 +341,13 @@ public:
     mClipGain = ClipGainOf(p); mClipHigh = ClipHighOf(p); mClipLow = ClipLowOf(p);
     if (!keepFilter) mClipX1L = mClipX1R = 0.0;
     mResonance = p.resonance < 0.0 ? 0.0 : (p.resonance > 1.6 ? 1.6 : p.resonance);   // ~0..1 sings; >~1.2 self-osc
-    mCutoff  = p.cutoffHz < MinCutoff(p.cutoffLimit) ? MinCutoff(p.cutoffLimit) : (p.cutoffHz > sr * 0.45 ? sr * 0.45 : p.cutoffHz);
+    mCutoff  = p.cutoffHz < kMinCutoffHz ? kMinCutoffHz : (p.cutoffHz > sr * 0.45 ? sr * 0.45 : p.cutoffHz);
     mFEnvAmtSemi = p.fEnvAmtSemi;
     mLfoCents    = p.lfoOn ? p.lfoCents : 0.0;
 
     const double vel = velocity01 < 0.0 ? 0.0 : (velocity01 > 1.0 ? 1.0 : velocity01);
     const double vol = masterVol < 0.0 ? 0.0 : (masterVol > 1.0 ? 1.0 : masterVol);
-    mPeak = 0.25 * (p.velMoog ? 1.0 : vel) * vol;   // the original's loudness does not depend on the velocity   // headroom for the polyphonic mix
+    mPeak = 0.25 * VelAmp(vel, p.velAmpCurve) * vol;   // headroom for the polyphonic mix
     mClipRef = 0.208 * vol;     // one oscillator at full level and full envelope, the unit of the output limits
 
     // --- Envelope breakpoints (sample indices). The note EVENT lasts mDurSamples; the release
@@ -360,9 +358,9 @@ public:
     mAttN = MsToSamples(p.aAttackMs, sr);
     if (ampNow > 0.0) mAttN = std::max(mAttN, MsToSamples(1.0, sr));   // from a sounding level: never a step
     mAttExp = std::pow(4.0, p.aAttackCurve < -1.0 ? -1.0 : (p.aAttackCurve > 1.0 ? 1.0 : p.aAttackCurve));
-    mEnvMoog = p.envMoog;
+    mEnvCurve = Clamp01(p.envCurve);
     mSign1 = p.osc1Invert ? -1.0 : 1.0; mSign2 = p.osc2Invert ? -1.0 : 1.0; mSign3 = p.osc3Invert ? -1.0 : 1.0;
-    mCutLimit = p.cutoffLimit;
+    mCutLimit = MeasuredType(p.filterMode);
     mAttStart = ampNow;
     mFStart = fenvNow;
     mE3Start = e3Now;
@@ -401,7 +399,7 @@ public:
     mPrimed = true;
     mLfoRunsIdle = p.mono;
     mDetuneCents = p.osc2DetuneCents;
-    mKeyTrackNow = ClampTrack(p.keyTrack); mVelCutNow = p.velToCutoffSemi; mVelMoog = p.velMoog;
+    mKeyTrackNow = ClampTrack(p.keyTrack); mVelCutNow = p.velToCutoffSemi; mVelAnchor = Clamp01(p.velCutAnchor);
     mPressOct = p.aftertouchOct < 0.0 ? 0.0 : (p.aftertouchOct > 4.0 ? 4.0 : p.aftertouchOct);
     mBendRange = p.bendRangeSemi < 0 ? 0 : (p.bendRangeSemi > 24 ? 24 : p.bendRangeSemi);   // the bend range is taken over per note like the other selectors
     mUniDetNow = p.unisonDetuneCents < 0.0 ? 0.0 : p.unisonDetuneCents; mUniSpreadNow = Clamp01(p.unisonSpread);
@@ -434,12 +432,13 @@ public:
     mWtLvl1 = WtBank::LevelFor(HzOf(mKbd1) * mOsc1Ratio, sr); mWtLvl2 = WtBank::LevelFor(HzOf(mKbd2) * mOsc2Ratio, sr);
     mLogTgt = std::log2(mFreq);
     mGlideLin = false;
-    if (p.glideMoog)
+    mGlideCurve = Clamp01(p.glideCurve);
+    mGliding = p.glideMs > 0.0 && glideFromMidi >= 0;
+    if (mGliding)
     {
-      mGliding = false;
-      if (p.mono && p.glideMs > 0.0 && glideFromMidi >= 0) StartLinearGlide(fromLog, p.glideMs, sr);
+      mGlideK = 1.0 - std::exp(-1.0 / std::max(1.0, p.glideMs * 0.001 * sr / 3.0));
+      if (mGlideCurve > 0.0) StartLinearGlide(fromLog, p.glideMs, sr);   // curve > 0: the constant step takes part
     }
-    else mGliding = p.glideMs > 0.0 && glideFromMidi >= 0;
     if (mGliding && !mGlideLin)
     {
       mLogCur = fromLog;
@@ -552,7 +551,12 @@ private:
     const double th = r * 0.5 * kPi;
     return std::cos(th) * x + std::sin(th) * std::min(0.4 * a, std::max(-0.8 * a, x));
   }
-  double Rectified(double x, double r, double a) const { return mRectMoog ? MoogOffsetShape(x, r, a) : RectifyShape(x, r); }
+  double Rectified(double x, double r, double a) const
+  {
+    if (mRectCurve <= 0.0) return RectifyShape(x, r);
+    if (mRectCurve >= 1.0) return MoogOffsetShape(x, r, a);
+    return (1.0 - mRectCurve) * RectifyShape(x, r) + mRectCurve * MoogOffsetShape(x, r, a);
+  }
   static double RectifyShape(double x, double r)
   {
     double kp, cp;
@@ -622,8 +626,8 @@ private:
   double mKeyVelMulTmp(int midi, double velocity01, const SynthParams& p) const
   {
     double m = 1.0;
-    m *= KeyMul(p.keyTrack, midi, p.cutoffLimit);
-    if (p.velToCutoffSemi != 0.0) m *= VelMul(p.velToCutoffSemi, velocity01, p.velMoog);
+    m *= KeyMul(p.keyTrack, midi, MeasuredType(p.filterMode));
+    if (p.velToCutoffSemi != 0.0) m *= VelMul(p.velToCutoffSemi, velocity01, Clamp01(p.velCutAnchor));
     return m;
   }
 
@@ -713,8 +717,10 @@ private:
   {
     if (mGlideLin)
     {
-      mLogCur += mGlideStep;
+      // glide curve: 0 = exponential approach, 1 = constant step in pitch, in between the sum of both parts
+      mLogCur += mGlideCurve >= 1.0 ? mGlideStep : (1.0 - mGlideCurve) * (mLogTgt - mLogCur) * mGlideK + mGlideCurve * mGlideStep;
       if (mGlideStep > 0.0 ? mLogCur >= mLogTgt : mLogCur <= mLogTgt) { mLogCur = mLogTgt; mGliding = false; }
+      else if (mGlideCurve < 1.0 && std::fabs(mLogTgt - mLogCur) < 1e-5) { mLogCur = mLogTgt; mGliding = false; }
     }
     else
     {
@@ -816,34 +822,25 @@ private:
     // The noise sources (generator and colour filters) run on from note to note.
     if (mNoiseState == 0) mNoiseState = 0x9E3779B9u;
     mSync = p.oscSync; mSync3 = p.osc3Sync;
-    mFilterMode = p.filterMode < 0 ? 0 : (p.filterMode > 4 ? 4 : p.filterMode);
+    { const int fm = p.filterMode < 0 ? 0 : (p.filterMode > 6 ? 6 : p.filterMode); mFilterMode = BaseType(fm); mCutLimit = MeasuredType(fm); }
     mFilter.SetWideMode(mFilterMode == 4);
     mFilterR.SetWideMode(mFilterMode == 4);
     mKeyVelMul = 1.0;
-    mKeyVelMul *= KeyMul(p.keyTrack, midi, p.cutoffLimit);
-    if (p.velToCutoffSemi != 0.0) mKeyVelMul *= VelMul(p.velToCutoffSemi, velocity01, p.velMoog);
+    mKeyVelMul *= KeyMul(p.keyTrack, midi, MeasuredType(p.filterMode));
+    if (p.velToCutoffSemi != 0.0) mKeyVelMul *= VelMul(p.velToCutoffSemi, velocity01, Clamp01(p.velCutAnchor));
     // glide
-    const bool wasGliding = mGliding;
     mGliding = false;
     mGlideLin = false;
     mLogTgt = std::log2(mFreq);
     const double glideTime = slide ? p.slideMs : p.glideMs;   // a note marked "slide" always glides, whatever the global glide is
-    if (p.glideMoog && !slide)
-    {
-      // As measured on the original: mono only, linear in pitch over the glide time whatever the interval; the very first
-      // note comes from MIDI note 9; an unfinished glide goes on from where it is.
-      if (p.mono && glideTime > 0.0)
-      {
-        const int from = glideFromMidi >= 0 ? glideFromMidi : kMoogGlideStartNote;
-        StartLinearGlide(wasGliding && glideFromMidi >= 0 ? mLogCur : std::log2(440.0 * std::pow(2.0, (from - 69 + p.pitchSemi) / 12.0)), glideTime, sr);
-      }
-    }
-    else if (glideTime > 0.0 && glideFromMidi >= 0 && glideFromMidi != midi)
+    mGlideCurve = Clamp01(p.glideCurve);
+    if (glideTime > 0.0 && glideFromMidi >= 0 && glideFromMidi != midi)
     {
       mLogCur = std::log2(440.0 * std::pow(2.0, (glideFromMidi - 69 + p.pitchSemi) / 12.0));
       const double tau = std::max(1.0, glideTime * 0.001 * sr / 3.0);
       mGlideK = 1.0 - std::exp(-1.0 / tau);
       mGliding = true;
+      if (mGlideCurve > 0.0) StartLinearGlide(mLogCur, glideTime, sr);
     }
     // --- Modulation ---
     mLfoOn = p.lfoOn;
@@ -879,7 +876,7 @@ private:
     mScaleAnchorPc = ((midi + p.pitchSemi) % 12 + 12) % 12;
     // --- LFO free targets ---
     mHasDest = false;
-    mPitchModScale = p.pitchModRange5 ? 5.0 : 1.0;   // C2: range of the pitch targets (factor 5 when the switch is on)
+    mPitchModScale = p.pitchModRange < 0.0 ? 0.0 : (p.pitchModRange > 8.0 ? 8.0 : p.pitchModRange);   // C2: range of the pitch targets (factor 5 when the switch is on)
     SetSlot(0, p.lfo1DestA, p.lfo1AmtA); SetSlot(1, p.lfo1DestB, p.lfo1AmtB);
     SetSlot(2, p.lfo2DestA, p.lfo2AmtA); SetSlot(3, p.lfo2DestB, p.lfo2AmtB);
     SetSlot(4, p.lfo3DestA, p.lfo3AmtA); SetSlot(5, p.lfo3DestB, p.lfo3AmtB);
@@ -966,7 +963,7 @@ private:
             else
               mMod[d] += mSlotAmt[s] * v;
           }
-          // C2: mPitchModScale is 5.0 while pitchModRange5 is on (amount 1.0 = ±5 octaves like the original at knob
+          // C2: mPitchModScale = pitchModRange (5 = ±5 octaves like the original at knob
           // 10) and 1.0 otherwise - ×1.0 is exact, so sounds without the key render bit-identically as before.
           mPitch1Mul = mMod[kDestPitch1] != 0.0 ? std::exp2(mPitchModScale * mMod[kDestPitch1]) : 1.0;
           mPitch2Mul = mMod[kDestPitch2] != 0.0 ? std::exp2(mPitchModScale * mMod[kDestPitch2]) : 1.0;
@@ -981,10 +978,9 @@ private:
         double fenv = FEnvAt(mSamplesSinceTrigger);
         if (mEnvFixLeft > 0) fenv += mFEnvFix * mEnvFixLeft / mEnvFixLen;
         double baseCut = mCutNow * mKeyVelMul;
-        if (mCutLimit && mGliding && mGlideLin) baseCut *= std::exp2(mKeyTrackNow * (mLogCur - mLogTgt));   // tracking follows the gliding pitch
         double cutoff = baseCut * std::exp2(mFEnvAmtSemi * fenv / 12.0 + (mLfoCents * lfoVal + mLfo2Cut * l2 + kSlotCutoffCents * mMod[kDestCutoff]) / 1200.0);
         if (mPress > 0.0 && mPressOct != 0.0) cutoff *= std::exp2(mPressOct * mPress);   // the depth comes from the parameter; 0 is an exact no-op
-        if (cutoff < MinCutoff(mCutLimit)) cutoff = MinCutoff(mCutLimit);
+        if (cutoff < kMinCutoffHz) cutoff = kMinCutoffHz;
         const double maxCutoff = MaxCutoff();
         if (cutoff > maxCutoff) cutoff = maxCutoff;
         mCtlCutoff = cutoff;
@@ -995,7 +991,6 @@ private:
         if (mF2Mode != 0)
         {
           double f2 = mF2Hz * mKeyVelMul;
-          if (mCutLimit) f2 *= std::exp2((1.0 - 51.0 * mKeyTrackNow) / 12.0);   // filter 2 keeps its own tracking (pivot 60)
           if (mHasDest && mMod[kDestF2Cut] != 0.0) f2 *= std::exp2(4.0 * mMod[kDestF2Cut]);
           if (mF2Follow > 0.0 && baseCut > 0.0) f2 *= std::pow(cutoff / baseCut, mF2Follow);
           const double q2 = mHasDest ? Clamp01(mF2Reso + mMod[kDestF2Reso]) : mF2Reso;
@@ -1054,7 +1049,7 @@ private:
         {
         double c = mCtlCutoff * std::exp2(cents / 1200.0);
         const double maxC = MaxCutoff();
-        c = c < MinCutoff(mCutLimit) ? MinCutoff(mCutLimit) : (c > maxC ? maxC : c);
+        c = c < kMinCutoffHz ? kMinCutoffHz : (c > maxC ? maxC : c);
         mFilter.SetCutoffHz(c);
         if (stereo) mFilterR.SetCutoffHz(c);
         if (mCutLimit && mFilterMode == 1) { mMoog12L.SetDamping(Moog12Hz(c), Moog12Damping(mResNow)); if (stereo) mMoog12R.SetDamping(Moog12Hz(c), Moog12Damping(mResNow)); mMoog12Out = Moog12Gain(mResNow, c, mMoogVol); }
@@ -1066,7 +1061,7 @@ private:
       // level and On of the source do not matter. With "via wheel" the depth follows the mod wheel by the same curve.
       if (mPm1 != 0.0 || mPm2 != 0.0 || mPm3 != 0.0)
       {
-        const double w = mModPitchWheel ? PitchModCurve(mWheel) : 1.0;
+        const double w = mWheelDepth > 0.0 ? (1.0 - mWheelDepth) + mWheelDepth * PitchModCurve(mWheel) : 1.0;
         const double c1 = m1 * mPm1 * w, c2 = m2 * mPm2 * w, c3 = m3 * mPm3 * w;
         mFm1 = FmFactor(c2 + c3, Inc1()); mFm2 = FmFactor(c1 + c3, Inc2()); mFm3 = FmFactor(c1 + c2, Inc3());
       }
@@ -1525,7 +1520,7 @@ public:
   {
     const double fenv = FEnvAt(n);
     double c = mCutoff * std::pow(2.0, (mFEnvAmtSemi * fenv) / 12.0);
-    if (c < MinCutoff(mCutLimit)) c = MinCutoff(mCutLimit);
+    if (c < kMinCutoffHz) c = kMinCutoffHz;
     return c;
   }
 
@@ -1583,9 +1578,17 @@ public:
   // sustain, fall to zero over the tail) through the VCA law. aAttackCurve warps the attack time (0 = original).
   // Peak-scaled by velocity/master. n is 0..mTotalSamples-1. ---
   double AmpHold(int n) const { return AmpHoldFrom(n, mAttStart); }
-  double AmpHoldFrom(int n, double attStart) const
+  // Env Curve: 0 = the classic shapes, 1 = the measured shapes through the VCA law, in between the mix of both results.
+  template <class F> double EnvMix(F f) const
   {
-    if (!mEnvMoog)
+    if (mEnvCurve <= 0.0) return f(false);
+    if (mEnvCurve >= 1.0) return f(true);
+    return (1.0 - mEnvCurve) * f(false) + mEnvCurve * f(true);
+  }
+  double AmpHoldFrom(int n, double attStart) const { return EnvMix([&](bool moog) { return AmpHoldShape(n, attStart, moog); }); }
+  double AmpHoldShape(int n, double attStart, bool moog) const
+  {
+    if (!moog)
     {
       if (n < mAttN)
       {
@@ -1616,7 +1619,11 @@ public:
   {
     if (n < 0 || n >= mTotalSamples) return 0.0;
     if (n < mDurSamples) return AmpHold(n);
-    if (!mEnvMoog)
+    return EnvMix([&](bool moog) { return AmpTailAt(n, moog); });
+  }
+  double AmpTailAt(int n, bool moog) const
+  {
+    if (!moog)
     {
       // Release tail beyond the note event: curved fade, level = start level * frac^1.25 (CurvePow).
       const double frac = ((double)(mTotalSamples - 1 - n) / (double)std::max(1, mRelTailN));
@@ -1632,9 +1639,10 @@ public:
   }
 
   // Release tail from a given level, k samples after the gate closed (same laws as the tail of AmpAt).
-  double AmpTailFrom(double relStart, int k) const
+  double AmpTailFrom(double relStart, int k) const { return EnvMix([&](bool moog) { return AmpTailFromShape(relStart, k, moog); }); }
+  double AmpTailFromShape(double relStart, int k, bool moog) const
   {
-    if (!mEnvMoog)
+    if (!moog)
     {
       const double frac = (double)(mRelTailN - 1 - k) / (double)std::max(1, mRelTailN);
       const double fr = frac > 0.0 ? (frac > 1.0 ? 1.0 : frac) : 0.0;
@@ -1689,18 +1697,28 @@ public:
     return tab[i] + (tab[i + 1] - tab[i]) * f;
   }
   // Velocity on the cutoff. Original (measured): semi semitones down at velocity 0, nothing at full velocity; BSS: around 0.79.
-  static double VelMul(double semi, double vel01, bool moog)
+  static double VelMul(double semi, double vel01, double anchor)
   {
-    return Pow2(semi * (moog ? vel01 - 1.0 : vel01 - 0.79) / 12.0);
+    return Pow2(semi * (vel01 - anchor) / 12.0);
+  }
+  // loudness from velocity: vel^curve (curve 1 = linear and exact, curve 0 = fixed loudness)
+  static double VelAmp(double vel, double curve)
+  {
+    const double c = Clamp01(curve);
+    return c >= 1.0 ? vel : std::pow(std::max(0.0, vel), c);
   }
   static double KeyMul(double track, int midi, bool moog)
   {
     const double t = ClampTrack(track);
-    if (moog) return Pow2((t * (midi - kMoogTrackPivot) - 1.0) / 12.0);
+    if (moog) return Pow2(t * (midi - kMoogTrackPivot) / 12.0);
     return t > 0.0 ? Pow2(t * (midi - 60) / 12.0) : 1.0;
   }
   // Moog filter: the measured upper end; otherwise the limit of the model itself.
-  static double MinCutoff(bool moog) { return moog ? 10.0 : 30.0; }   // the original's knob goes below 30 Hz
+  static constexpr double kMinCutoffHz = 10.0;   // lowest cutoff of every filter type
+  // The filter types 5 and 6 (LP24 / LP12 measured) are the measured model of the original: its own motor, its own slope
+  // and its own key tracking law; they play inside the one VCF like the other types and switch nothing else.
+  static bool MeasuredType(int filterMode) { return filterMode >= 5; }
+  static int  BaseType(int filterMode) { return filterMode == 5 ? 0 : (filterMode == 6 ? 1 : filterMode); }
   double MaxCutoff() const
   {
     if (mCutLimit && mFilterMode == 1) return mSampleRate * 0.499;   // the original's 12 dB filter opens up to the top
@@ -1727,18 +1745,19 @@ public:
   }
 
   // Attack/decay/sustain part of the filter envelope (held level beyond the decay).
-  double FEnvHold(int n) const
+  double FEnvHold(int n) const { return EnvMix([&](bool moog) { return FEnvHoldShape(n, moog); }); }
+  double FEnvHoldShape(int n, bool moog) const
   {
     if (n < mFAttN)
     {
       const double x = (double)n / (double)std::max(1, mFAttN);
-      return mFStart + (1.0 - mFStart) * (mEnvMoog ? EnvRise(x) : x);
+      return mFStart + (1.0 - mFStart) * (moog ? EnvRise(x) : x);
     }
     // A3: as in the amp envelope, the decay stage runs on a time axis stretched by mFDecS (progress variable).
     const double t = (mFDecN > 0) ? ((double)(n - mFAttN) / ((double)mFDecN * mFDecS)) : 1.0;
     const double r = t < 1.0 ? (1.0 - t) : 0.0;   // classic: curved decay, exponent 1.25 (CurvePow)
     const double span = mFDecN * (1.0 - mFSustain) * mFDecS;
-    double v = mFSustain + (1.0 - mFSustain) * (mEnvMoog ? EnvFall(span > 0.0 ? (n - mFAttN) / span : 1.0) : CurvePow(r));
+    double v = mFSustain + (1.0 - mFSustain) * (moog ? EnvFall(span > 0.0 ? (n - mFAttN) / span : 1.0) : CurvePow(r));
     return v < 0.0 ? 0.0 : (v > 1.0 ? 1.0 : v);
   }
 
@@ -1754,8 +1773,8 @@ public:
       // release: fall from the level at note end to zero over mFRelN samples
       const double endLevel = FEnvHold(mDurSamples - 1);
       const double x = (double)(n - mDurSamples) / (double)mFRelN;
-      if (mEnvMoog) return endLevel > 0.0 ? endLevel * EnvFall(x / endLevel) : 0.0;
-      return x < 1.0 ? endLevel * (1.0 - x) : 0.0;
+      const double lin = x < 1.0 ? endLevel * (1.0 - x) : 0.0, mg = endLevel > 0.0 ? endLevel * EnvFall(x / endLevel) : 0.0;
+      return mEnvCurve <= 0.0 ? lin : (mEnvCurve >= 1.0 ? mg : (1.0 - mEnvCurve) * lin + mEnvCurve * mg);
     }
     return FEnvHold(std::min(n, mDurSamples - 1));
   }
@@ -1764,17 +1783,18 @@ public:
   // own times, retriggered per note and released at the end of the note like it. Unipolar 0..1; "inverted" mirrors the
   // whole curve (1 - v), release included. Its decay stage is not stretched by the LFO decay targets: those two belong
   // to the LFOs alone (see SetSlot). ---
-  double E3Hold(int n) const
+  double E3Hold(int n) const { return EnvMix([&](bool moog) { return E3HoldShape(n, moog); }); }
+  double E3HoldShape(int n, bool moog) const
   {
     if (n < mE3AttN)
     {
       const double x = (double)n / (double)std::max(1, mE3AttN);
-      return mE3Start + (1.0 - mE3Start) * (mEnvMoog ? EnvRise(x) : x);
+      return mE3Start + (1.0 - mE3Start) * (moog ? EnvRise(x) : x);
     }
     const double t = (mE3DecN > 0) ? ((double)(n - mE3AttN) / (double)mE3DecN) : 1.0;
     const double r = t < 1.0 ? (1.0 - t) : 0.0;
     const double span = mE3DecN * (1.0 - mE3Sustain);
-    double v = mE3Sustain + (1.0 - mE3Sustain) * (mEnvMoog ? EnvFall(span > 0.0 ? (double)(n - mE3AttN) / span : 1.0) : CurvePow(r));
+    double v = mE3Sustain + (1.0 - mE3Sustain) * (moog ? EnvFall(span > 0.0 ? (double)(n - mE3AttN) / span : 1.0) : CurvePow(r));
     return v < 0.0 ? 0.0 : (v > 1.0 ? 1.0 : v);
   }
 
@@ -1786,8 +1806,8 @@ public:
     {
       const double endLevel = E3Hold(mDurSamples - 1);
       const double x = (double)(n - mDurSamples) / (double)mE3RelN;
-      if (mEnvMoog) return endLevel > 0.0 ? endLevel * EnvFall(x / endLevel) : 0.0;
-      return x < 1.0 ? endLevel * (1.0 - x) : 0.0;
+      const double lin = x < 1.0 ? endLevel * (1.0 - x) : 0.0, mg = endLevel > 0.0 ? endLevel * EnvFall(x / endLevel) : 0.0;
+      return mEnvCurve <= 0.0 ? lin : (mEnvCurve >= 1.0 ? mg : (1.0 - mEnvCurve) * lin + mEnvCurve * mg);
     }
     return E3Hold(std::min(n, mDurSamples - 1));
   }
@@ -1872,7 +1892,7 @@ private:
     Approach(mBend, mBendTarget, k);
     Approach(mWheel, mWheelTarget, k);
     double semi = mBend;
-    if (mWheel > 0.0 && !(mModPitchWheel && (mPm1 != 0.0 || mPm2 != 0.0 || mPm3 != 0.0)))   // then the wheel sets that depth, not the vibrato
+    if (mWheel > 0.0)
     {
       mVibPhase += kVibratoHz / mSampleRate; if (mVibPhase >= 1.0) mVibPhase -= 1.0;
       semi += kVibratoSemi * mWheel * std::sin(2.0 * kPi * mVibPhase);
@@ -1884,8 +1904,8 @@ private:
   // kEnvFixMs, and a change of a switch or selector dips the voice for 2 x kSwapMs. ---
   struct Shape   // the switches and selectors that cannot change without a jump
   {
-    int v[53] = {};
-    bool operator!=(const Shape& o) const { for (int i = 0; i < 53; ++i) if (v[i] != o.v[i]) return true; return false; }
+    int v[51] = {};
+    bool operator!=(const Shape& o) const { for (int i = 0; i < 51; ++i) if (v[i] != o.v[i]) return true; return false; }
   };
   static Shape ShapeOf(const SynthParams& p)
   {
@@ -1895,14 +1915,14 @@ private:
                static_cast<int>(p.lfo4On), p.lfo4Shape, p.lfo4DestA * 32 + p.lfo4DestB,
                static_cast<int>(p.osc3On), static_cast<int>(p.Osc3Wave()), p.osc3Octave,
                p.osc1Octave, p.osc2Octave, static_cast<int>(p.osc3LowMode), static_cast<int>(p.osc3ModTrack),
-               static_cast<int>(p.rectMoog), static_cast<int>(p.osc1On), static_cast<int>(p.osc2On),
+               static_cast<int>(p.osc1On), static_cast<int>(p.osc2On),
                p.osc1Semi, p.osc2Semi, p.osc3Semi,   // tuning step 1: the pitch of each oscillator is a selector like its octave
                p.osc1WtSet, p.osc2WtSet, p.osc3WtSet,   // step 2: the table selection of each oscillator is a selector like wtSet
                static_cast<int>(p.osc1OwnPw), static_cast<int>(p.osc2OwnPw), static_cast<int>(p.osc3OwnPw),
                static_cast<int>(p.osc3Sync),
                static_cast<int>(p.osc1LowMode), static_cast<int>(p.osc2LowMode), static_cast<int>(p.osc1ModTrack), static_cast<int>(p.osc2ModTrack),
                static_cast<int>(p.osc1Kbd), static_cast<int>(p.osc2Kbd), static_cast<int>(p.osc3Kbd),
-               static_cast<int>(p.modPitchWheel), static_cast<int>(p.osc3ModPitch > 0.0),   // step 2: "Own PW" routes width/PWM/rate
+               static_cast<int>(p.osc3ModPitch > 0.0),   // step 2: "Own PW" routes width/PWM/rate
                static_cast<int>(p.env3Invert), p.env3DestA * 32 + p.env3DestB,   // Env 3: its switch and its two targets
                static_cast<int>(p.filter2MorphOn) } };   // the filter-2 morph switch dips like the other selectors
   }
@@ -1958,8 +1978,7 @@ private:
     mOsc3ModTrack = p.osc3ModTrack;
     mOsc1LowMode = p.osc1LowMode; mOsc2LowMode = p.osc2LowMode; mOsc1ModTrack = p.osc1ModTrack; mOsc2ModTrack = p.osc2ModTrack;
     mKbd1 = p.osc1Kbd; mKbd2 = p.osc2Kbd; mKbd3 = p.osc3Kbd;   // the tables follow in RebuildOscillators
-    mModPitchWheel = p.modPitchWheel;
-    mRectMoog = p.rectMoog;
+    mWheelDepth = p.wheelDepth < 0.0 ? 0.0 : (p.wheelDepth > 1.0 ? 1.0 : p.wheelDepth);
     mRampAmp1 = RampAmp(p.osc1Wave); mRampAmp2 = RampAmp(p.osc2Wave); mRampAmp3 = RampAmp(p.Osc3Wave());
     mW1Pulse = (p.osc1Wave == kPulse); mW2Pulse = (p.osc2Wave == kPulse); mW3Pulse = (p.Osc3Wave() == kPulse);
     mFix1 = FixedPulse(p.osc1Wave); mFix2 = FixedPulse(p.osc2Wave); mFix3 = FixedPulse(p.Osc3Wave());
@@ -1974,7 +1993,7 @@ private:
     mSync = p.oscSync;
     if (p.osc3Sync && !mSync3) AlignForSync3();
     mSync3 = p.osc3Sync;
-    mFilterMode = p.filterMode < 0 ? 0 : (p.filterMode > 4 ? 4 : p.filterMode);
+    { const int fm = p.filterMode < 0 ? 0 : (p.filterMode > 6 ? 6 : p.filterMode); mFilterMode = BaseType(fm); mCutLimit = MeasuredType(fm); }
     mFilter.SetWideMode(mFilterMode == 4);
     mFilterR.SetWideMode(mFilterMode == 4);
     const int f2 = (p.filter2Mode >= 1 && p.filter2Mode <= 4) ? p.filter2Mode : 0;
@@ -2008,7 +2027,7 @@ private:
   void SetupSlots(const SynthParams& p)
   {
     mHasDest = false;
-    mPitchModScale = p.pitchModRange5 ? 5.0 : 1.0;   // C2: live path (ApplyLive), same as SetupP2
+    mPitchModScale = p.pitchModRange < 0.0 ? 0.0 : (p.pitchModRange > 8.0 ? 8.0 : p.pitchModRange);   // C2: live path (ApplyLive), same as SetupP2
     SetSlot(0, p.lfo1DestA, p.lfo1AmtA); SetSlot(1, p.lfo1DestB, p.lfo1AmtB);
     SetSlot(2, p.lfo2DestA, p.lfo2AmtA); SetSlot(3, p.lfo2DestB, p.lfo2AmtB);
     SetSlot(4, p.lfo3DestA, p.lfo3AmtA); SetSlot(5, p.lfo3DestB, p.lfo3AmtB);
@@ -2080,7 +2099,7 @@ private:
   {
     mKeyVelMul = mDriftScatter;
     mKeyVelMul *= KeyMul(mKeyTrackNow, mNoteMidi, mCutLimit);
-    if (mVelCutNow != 0.0) mKeyVelMul *= VelMul(mVelCutNow, mVelocity, mVelMoog);
+    if (mVelCutNow != 0.0) mKeyVelMul *= VelMul(mVelCutNow, mVelocity, mVelAnchor);
     const double ratio = std::pow(2.0, (double)mOsc2Oct + mOsc2Semi / 12.0 + mOsc2FineCents / 1200.0 + mDetuneCents / 1200.0);
     if (ratio != mOsc2Ratio)
     {
@@ -2112,7 +2131,6 @@ private:
     // levels and tone
     Ramp(mOsc1Lvl, Clamp01(p.osc1Level)); Ramp(mOsc2Lvl, Clamp01(p.osc2Level));
     Ramp(mOsc3Lvl, Clamp01(p.osc3Level));
-    Ramp(mMoogVol, std::min(10.0, std::max(0.0, p.moogVol)));
     Ramp(mRect1, Clamp01(p.osc1Rectify)); Ramp(mRect2, Clamp01(p.osc2Rectify)); Ramp(mRect3, Clamp01(p.osc3Rectify));
     Ramp(mSat1, Clamp01(p.osc1Sat)); Ramp(mSat2, Clamp01(p.osc2Sat)); Ramp(mSat3, Clamp01(p.osc3Sat));   // D5
     Ramp(mOsc3ModCents, Clamp01(p.osc3ModFilter) * kOsc3ModMaxCents);   // D4: ramps like the LFO depths
@@ -2143,7 +2161,7 @@ private:
     Ramp(mUniSpreadNow, Clamp01(p.unisonSpread));
     // filters, ring modulator, drift
     Ramp(mFEnvAmtSemi, p.fEnvAmtSemi);
-    mVelMoog = p.velMoog;
+    mVelAnchor = Clamp01(p.velCutAnchor);
     Ramp(mKeyTrackNow, ClampTrack(p.keyTrack)); Ramp(mVelCutNow, p.velToCutoffSemi);
     Ramp(mPressOct, p.aftertouchOct < 0.0 ? 0.0 : (p.aftertouchOct > 4.0 ? 4.0 : p.aftertouchOct));   // the aftertouch depth glides live like the other filter values
     mBendRange = p.bendRangeSemi < 0 ? 0 : (p.bendRangeSemi > 24 ? 24 : p.bendRangeSemi);   // whole semitones, taken over at once like the other selectors - no ramp slot
@@ -2265,7 +2283,7 @@ private:
   bool   mOsc1On = true, mOsc2On = true;   // D3.3: osc 1 / osc 2 leave the mix when off; their phases keep running so
                                         // that osc sync still restarts osc 2 at every wrap of osc 1
   double mOsc1Lvl = 1.0, mOsc2Lvl = 1.0, mOsc3Lvl = 0.0;
-  bool   mRectMoog = false;
+  double mRectCurve = 0.0;   // 0 = soft clipper family, 1 = the "osc offset" family; in between a blend of both shapes
   double mMoogVol = 5.0;
   double mRampAmp1 = 1.0, mRampAmp2 = 1.0, mRampAmp3 = 1.0;
   double mRect1 = 0.0, mRect2 = 0.0, mRect3 = 0.0;   // rectify amount per oscillator (D2), 0 = clean
@@ -2284,7 +2302,7 @@ private:
   double mFixedInc1 = 0.0, mFixedInc2 = 0.0, mFixedInc3 = 0.0;
   // pitch modulation: depth per source in cents, factor on the increment of each oscillator
   double mPm1 = 0.0, mPm2 = 0.0, mPm3 = 0.0, mFm1 = 1.0, mFm2 = 1.0, mFm3 = 1.0;
-  bool   mModPitchWheel = false;
+  double mWheelDepth = 0.0;
   double mPwCur = 0.5;                     // pulse width of the last sample, for the control-rate modulator read
   static constexpr double kOsc3ModMaxCents = 2400.0;   // full amount = +/- two octaves of cutoff deflection (like LFO 1 depth)
 
@@ -2299,7 +2317,8 @@ private:
   std::atomic<double> mLiveDrive{1.8};
   double mTrimRes = -1.0, mTrimVal = 1.0;   // cache of the resonance input trim (see ProcessStereo / Process)
   bool mOsc3Run = false;
-  bool mEnvMoog = false, mCutLimit = false;
+  double mEnvCurve = 0.0;   // 0 = classic envelope shapes, 1 = measured shapes + VCA law
+  bool mCutLimit = false;
   double mSign1 = 1.0, mSign2 = 1.0, mSign3 = 1.0;   // waveform polarity per oscillator
   double mClipRef = 0.208;
   double mCtlCutoff = 950.0, mPitchFactor = 1.0, mAmpFactor = 1.0;
@@ -2343,7 +2362,7 @@ private:
   int mSwapLeft = 0, mSwapLen = 1, mEnvFixLeft = 0, mEnvFixLen = 1;
   bool mSwapDown = false;
   double mAmpFix = 0.0, mFEnvFix = 0.0, mE3Fix = 0.0;
-  bool   mVelMoog = false;
+  double mVelAnchor = 0.79;
   double mVelocity = 0.79, mDriftScatter = 1.0, mDetuneCents = 0.0, mKeyTrackNow = 0.0, mVelCutNow = 0.0, mUniDetNow = 0.0, mUniSpreadNow = 0.0;
   int mNoteMidi = 60;
   static constexpr double kChokeMs = 3.0;
@@ -2394,7 +2413,8 @@ private:
   int    mFilterMode = 0;
   double mKeyVelMul = 1.0;
   double mLogCur = 0.0, mLogTgt = 0.0, mGlideK = 0.0, mGlideStep = 0.0;
-  bool   mGlideLin = false;   // Moog glide: linear in pitch
+  double mGlideCurve = 0.0;   // 0 = exponential glide, 1 = linear in pitch
+  bool   mGlideLin = false;   // the constant-step part of the glide is on (glide curve > 0)
   unsigned mCtlTick = 0;   // control-rate counter (cutoff update every 8th sample)
   MoogLadder mFilterR{48000.0};   // right-channel filter (only used when unison is active)
 
@@ -2405,7 +2425,7 @@ private:
   bool   mHasDest = false;
   int    mSlotDest[10] = {};
   double mSlotAmt[10] = {}, mMod[kDestCount] = {}, mAmpSlotMul = 1.0, mPitch1Mul = 1.0, mPitch2Mul = 1.0, mPitch3Mul = 1.0;
-  double mPitchModScale = 1.0;        // C2: factor for the three pitch targets - 5.0 while pitchModRange5 is on, else 1.0 (former behaviour)
+  double mPitchModScale = 1.0;        // C2: factor for the three pitch targets - the octaves per unit amount, pitchModRange (default 1.0)
   std::atomic<double> mLiveBpm{120.0};
   // Gate steps (see SynthParams): clock position in beats, pattern, rate, and the state of the gate envelope
   bool mGateOn = false, mGOpen = false; int mGateSteps = 0xFFFF, mGateRate = 2, mGN = 0, mGRelN = 0;

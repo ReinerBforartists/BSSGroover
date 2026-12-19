@@ -1134,7 +1134,7 @@ void Bss::SetVoiceParams()
   mLegato.store(mSynthParams.legato, std::memory_order_relaxed);
   mReleaseMs.store(mSynthParams.aReleaseMs, std::memory_order_relaxed);
   // Moog mode (D7 Ausklang): the DC blocker may bleed its stored charge during exact silence; classic sounds keep ringing.
-  mDcSilenceBleed.store(mSynthParams.envMoog || mSynthParams.cutoffLimit, std::memory_order_relaxed);
+  mDcSilenceBleed.store(mSynthParams.envCurve > 0.0 || mSynthParams.filterMode >= 5, std::memory_order_relaxed);
 }
 
 void Bss::InitHostParams()
