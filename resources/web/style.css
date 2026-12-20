@@ -1298,8 +1298,12 @@ input:disabled, select:disabled, textarea:disabled { opacity:1; color:#D4D4D4; }
 .ev-speclbl { font-size:11px; color:#D0D5DB; white-space:nowrap; }
 .ev-oscrow .ev-knobs, .ev-modcol .ev-knobs { flex-wrap:nowrap; }
 .ev-oscrow .ev-knobs > .ev-switch { margin-top:24px; }   /* toggle centred on the knob row (Own PW in the Pulse group), like the mockup */
-.ev-modcols { display:flex; align-items:stretch; min-width:0; }
-.ev-modcol { flex:1 1 0; padding:0 12px; border-left:1px solid #3A3E47; min-width:0; }
+/* step 6 v6 (Nutzer-Wunsch): die drei Mod-Blöcke bleiben linksbündig bei ihrer natürlichen Breite —
+   früher zog flex:1 1 0 sie zu gleichen Dritteln, und die Blockgrenzen tanzten mit, sobald sich die
+   Breite des Oszillatorbereichs darüber änderte. Wie die Sektionen der Zeilen oben: kein Wachsen,
+   links gepackt; das Schrumpfen bleibt in engen Zuständen möglich. */
+.ev-modcols { display:flex; align-items:stretch; justify-content:flex-start; min-width:0; }
+.ev-modcol { flex:0 1 auto; padding:0 12px; border-left:1px solid #3A3E47; min-width:0; }
 .ev-modcol:first-child { border-left:0; padding-left:0; }
 .ev-btnrow { display:flex; gap:6px; align-items:center; margin:5px 0 7px; }   /* v4b: modulation toggles between the column label and the knobs */
 /* step 6 v5: the .ev-behav row is gone - Wheel Depth moved into the card head (tr-head, like Transpose) */
