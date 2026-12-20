@@ -485,13 +485,8 @@
     });
   }
 
-  // Mod Key Track says nothing about an oscillator that does not follow the keyboard anyway.
-  function syncKbd() {
-    [1, 2, 3].forEach((n) => {
-      const el = $('synOsc' + n + 'ModTrack'), box = el && el.closest('.ev-switch');
-      if (box) box.classList.toggle('own-off', !on('synOsc' + n + 'Kbd'));
-    });
-  }
+  // step 6 v5b: syncKbd is gone - it greyed the MKT buttons out while Kbd was off, and its own-off class never
+  // matched a style rule inside the modulation columns anyway. The MKT buttons are pure status buttons now.
 
   // Controls that do nothing in the current setting are dimmed (they stay operable).
   function syncIdle() {
@@ -515,10 +510,12 @@
     dim(['synRectCurve'], num('synOsc1Rect') === 0 && num('synOsc2Rect') === 0 && num('synOsc3Rectify') === 0);
     // Step 6: Own PW switches and the shared pulse knobs are hidden with their groups (syncOwnPw / syncPulse),
     // not dimmed here.
-    [1, 2, 3].forEach((n) => dim(['synOsc' + n + 'ModTrack'], !on('synOsc' + n + 'Kbd') || (num('synOsc' + n + 'ModFilter') === 0 && num('synOsc' + n + 'ModPitch') === 0)));
+    // step 6 v5b: no dim rule for the MKT buttons - like Wheel Depth (v5) they exist at every setting; greying them
+    // out while Filter/Pitch Mod sit at 0 (or Kbd is off) reads as "broken", not as "no effect".
     dim(['synLegato'], !on('synMono'));
     dim(['synGlideCurve'], num('synGlide') === 0);
-    dim(['synWheelDepth'], num('synOsc1ModPitch') === 0 && num('synOsc2ModPitch') === 0 && num('synOsc3ModPitch') === 0);
+    // step 6 v5: no dim rule for synWheelDepth - the knob exists at every setting (it only has an effect while a
+    // Pitch Mod amount is above 0), and it now sits in the card head like Transpose.
     // effects: at a mix of zero the switch and the rest of the group do nothing
     dim(['fxDistType', 'fxDistOn'], num('fxDist') === 0);
     [['fxChorusOn', 'fxChorusMix'], ['fxPhOn', 'fxPhMix'], ['fxFlOn', 'fxFlMix'], ['fxDelayOn', 'fxDelayMix'], ['fxRevOn', 'fxRevMix']].forEach((p) => dim([p[0]], on(p[0]) && num(p[1]) === 0));
@@ -564,7 +561,7 @@
     scheduled = false;
     const sec = $('synthSection');
     if (!sec || sec.hidden) return;
-    syncWavetable(); syncPulse(); syncOwnPw(); syncKbd(); syncIdle(); syncLfoUi(); syncFxSwitches();
+    syncWavetable(); syncPulse(); syncOwnPw(); syncIdle(); syncLfoUi(); syncFxSwitches();
     drawVcf(); drawF2(); drawEnv(); if (window.lfoEditorDraw) window.lfoEditorDraw();
   }
   function schedule() { if (scheduled) return; scheduled = true; requestAnimationFrame(drawAll); }

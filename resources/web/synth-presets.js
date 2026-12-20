@@ -17,7 +17,11 @@ const SYNTH_BASE = {
   // follows the note exactly (D4.1); off = fixed pitch at middle C plus the osc 3 octave/fine.
   synOsc3LowMode: 0, synOsc3ModFilter: 0, synOsc3ModTrack: 1,
   synOsc1LowMode: 0, synOsc1ModFilter: 0, synOsc1ModTrack: 1, synOsc2LowMode: 0, synOsc2ModFilter: 0, synOsc2ModTrack: 1,
-  synOsc1Kbd: 1, synOsc2Kbd: 1, synOsc3Kbd: 1, synOsc1ModPitch: 0, synOsc2ModPitch: 0, synOsc3ModPitch: 0, synWheelDepth: 0,
+  // Wheel Depth (step 6 v5c, decision of the user 2026-12-20 after consultation): default 50 % - half depth while the
+  // wheel rests so Pitch Mod sounds immediately, the wheel sweeps from half to full; 0 % stays available for the classic
+  // constant depth and 100 % for the full original scaling. No bank sound changes: every preset without the key has all
+  // three Pitch Mod at 0 (measured), where the wheel depth does nothing.
+  synOsc1Kbd: 1, synOsc2Kbd: 1, synOsc3Kbd: 1, synOsc1ModPitch: 0, synOsc2ModPitch: 0, synOsc3ModPitch: 0, synWheelDepth: 50,
   // Osc 1/2 octave and fine tuning (D1): 0 = as before; they persist through project files and user sounds like every other value.
   synOsc1Fine: 0, synOsc1Oct: 0, synOsc2Fine: 0, synOsc2Oct: 0,
   // Osc 1/2 on-off switches (D3.3): on by default, so a sound saved before they existed keeps sounding; off takes the

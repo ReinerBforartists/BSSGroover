@@ -210,7 +210,7 @@ inline constexpr HostParam kHostParams[] = {
   { "synOsc1ModPitch", "Osc 1 Pitch Mod", HostKind::Knob, 0, 100, 0.01, 0, false },
   { "synOsc2ModPitch", "Osc 2 Pitch Mod", HostKind::Knob, 0, 100, 0.01, 0, false },
   { "synOsc3ModPitch", "Osc 3 Pitch Mod", HostKind::Knob, 0, 100, 0.01, 0, false },
-  { "synWheelDepth", "Wheel Depth", HostKind::Knob, 0, 100, 0.1, 0, false },
+  { "synWheelDepth", "Wheel Depth", HostKind::Knob, 0, 100, 0.1, 50, false },
   { "synGateOn", "Step Gate On", HostKind::Switch, 0, 1, 1, 0, false },
   { "synGateRate", "Step Gate Rate", HostKind::Choice, 0, 3, 1, 2, false },
   { "synGate1", "Step Gate 1", HostKind::Switch, 0, 1, 1, 1, false },

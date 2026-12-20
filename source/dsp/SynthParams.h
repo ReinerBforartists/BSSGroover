@@ -97,7 +97,7 @@ struct SynthParams
   double osc1ModPitch = 0.0;        // pitch modulation by this oscillator 0..1 (curve: 1 = +/-6000 cents), moves the other two
   double osc2ModPitch = 0.0;
   double osc3ModPitch = 0.0;
-  double wheelDepth = 0.0;          // 0..1: how far the Pitch Mod depth follows the mod wheel (0 = constant, 1 = the wheel scales it by PitchModCurve, wheel down = none)
+  double wheelDepth = 0.5;          // 0..1: how far the Pitch Mod depth follows the mod wheel (0 = constant, 1 = the wheel scales it by PitchModCurve, wheel down = none). Default 0.5 since step 6 v5c (user decision 2026-12-20): half depth at wheel rest, the wheel sweeps to full; SYNTH_BASE and DefaultSound.h carry the same default
   double osc3WtPos = 0.0;           // kWavetable: morph position across the 5 frames (like osc1WtPos/osc2WtPos)
 
   // --- Rectify je Oszillator (D2): asymmetrische Soft-Formung vor Level/Mix, 0..1,

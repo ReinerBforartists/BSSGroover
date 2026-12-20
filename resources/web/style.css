@@ -1301,10 +1301,8 @@ input:disabled, select:disabled, textarea:disabled { opacity:1; color:#D4D4D4; }
 .ev-modcols { display:flex; align-items:stretch; min-width:0; }
 .ev-modcol { flex:1 1 0; padding:0 12px; border-left:1px solid #3A3E47; min-width:0; }
 .ev-modcol:first-child { border-left:0; padding-left:0; }
-.ev-behav { display:flex; gap:16px; align-items:center; flex-wrap:wrap; justify-content:flex-end; border-top:1px solid #3A3E47; margin-top:6px; padding-top:6px; }   /* v4b: holds only Wheel Depth, right-aligned */
-.ev-bgrp { display:flex; gap:10px; align-items:center; }
 .ev-btnrow { display:flex; gap:6px; align-items:center; margin:5px 0 7px; }   /* v4b: modulation toggles between the column label and the knobs */
-.ev-behav .ctrl { width:auto; min-width:48px; }   /* long labels (Wheel Depth) define the box instead of spilling over the card edge */
+/* step 6 v5: the .ev-behav row is gone - Wheel Depth moved into the card head (tr-head, like Transpose) */
 .ev-bname { font-size:11px; font-weight:700; color:var(--muted); }
 .ev-selbox { display:flex; flex-direction:column; gap:2px; align-items:flex-start; }
 .ev-selbox .lbl { font-size:11px; color:#D0D5DB; }
@@ -1312,12 +1310,13 @@ input:disabled, select:disabled, textarea:disabled { opacity:1; color:#D4D4D4; }
 .ev-wtrow { display:flex; gap:14px; align-items:flex-start; padding:6px 0; border-top:1px dashed #3A3E47; }
 .ev-wtrow:first-of-type { border-top:0; }
 .ev-wtname { font-weight:700; width:44px; padding-top:16px; }
-#synthPanel .ev-osc .ctrl.own-off, #synthPanel .ev-oscrow .ctrl.own-off, #synthPanel .ev-oscrow .ev-switch.own-off, #synthPanel .ev-behav .ev-switch.own-off { opacity:.4; }
+#synthPanel .ev-osc .ctrl.own-off, #synthPanel .ev-oscrow .ctrl.own-off, #synthPanel .ev-oscrow .ev-switch.own-off { opacity:.4; }
 #synthPanel .idle { opacity:.4; }
-#synthPanel .ev-oscs > h3 > .tr-head { flex-direction:row; align-items:center; width:auto; height:15px; gap:5px; margin:0; }
-#synthPanel .ev-oscs > h3 > .tr-head > .lbl { font-size:11px; letter-spacing:.02em; text-transform:none; color:#D0D5DB; white-space:nowrap; }
-#synthPanel .ev-oscs > h3 > .tr-head > .val { width:auto; min-width:34px; height:13px; line-height:13px; font-size:11px; color:var(--text); text-align:left; }
-#synthPanel .ev-oscs > h3 > .tr-head .ev-knob { --ks:16px; }
+/* step 6 v5: the head-control pattern (Transpose, Wheel Depth) is shared by the Oscillators and the Osc Modulation card */
+#synthPanel .ev-oscs > h3 > .tr-head, #synthPanel .ev-oscmod > h3 > .tr-head { flex-direction:row; align-items:center; width:auto; height:15px; gap:5px; margin:0; }
+#synthPanel .ev-oscs > h3 > .tr-head > .lbl, #synthPanel .ev-oscmod > h3 > .tr-head > .lbl { font-size:11px; letter-spacing:.02em; text-transform:none; color:#D0D5DB; white-space:nowrap; }
+#synthPanel .ev-oscs > h3 > .tr-head > .val, #synthPanel .ev-oscmod > h3 > .tr-head > .val { width:auto; min-width:34px; height:13px; line-height:13px; font-size:11px; color:var(--text); text-align:left; }
+#synthPanel .ev-oscs > h3 > .tr-head .ev-knob, #synthPanel .ev-oscmod > h3 > .tr-head .ev-knob { --ks:16px; }
 
 /* voice, noise */
 .ev-voicerow { display:flex; flex-direction:column; gap:6px; flex:1; }
