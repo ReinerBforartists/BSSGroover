@@ -1297,12 +1297,15 @@ input:disabled, select:disabled, textarea:disabled { opacity:1; color:#D4D4D4; }
 /* step 6 v9: per-oscillator tabs under the head line (Tuning / Pulse / Wavetable). Like the top tabs, no
    frame - only a golden underline under the active label. Level stays visible on every tab. */
 .ev-osctabs { --rgb:255,215,86; margin-bottom:4px; }
+/* step 6 v11 (Nutzer-Feedback): tabs and knob rows are indented a little under the head line, so the
+   On pill of the head line stands out to the left of them. The section labels under the tabs are gone
+   (the tab names already say Tuning / Pulse / Wavetable), so no header offset is needed any more. */
+.ev-oscrow .ev-osctabs, .ev-oscrow .ev-oscbody { margin-left:16px; }
 .ev-oscpanel { display:flex; align-items:stretch; min-width:0; }
 .ev-oscname { width:46px; flex:none; font-weight:700; font-size:15px; line-height:18px; color:var(--text); padding-top:26px; white-space:nowrap; }
 .ev-sec { display:flex; flex-direction:column; gap:5px; padding:0 12px; border-left:1px solid #3A3E47; min-width:0; }
 .ev-sec:first-of-type { border-left:0; padding-left:0; }
 .ev-sech { font-size:10px; letter-spacing:.12em; text-transform:uppercase; color:#FFD756; line-height:12px; flex:none; }
-.ev-lvlend .ev-knobs { margin-top:17px; }   /* Level has no section header: 12px header + 5px gap keep the knob aligned with the labelled sections */
 .ev-specwrap { display:inline-flex; align-items:center; gap:6px; min-width:0; }
 .ev-speclbl { font-size:11px; color:#D0D5DB; white-space:nowrap; }
 .ev-oscrow .ev-knobs, .ev-modcol .ev-knobs { flex-wrap:nowrap; }
@@ -1554,6 +1557,11 @@ input:disabled, select:disabled, textarea:disabled { opacity:1; color:#D4D4D4; }
 /* Tabs inside the Engine cards (Amp/Filter, LFO 1/2): like the top tabs, no frame, only the underline. */
 .ev-tabs button, .ev-tabs button.on { background:none !important; border:0 !important; border-bottom:2px solid transparent !important; border-radius:0 !important; }
 .ev-tabs button.on { border-bottom-color:rgb(var(--rgb)) !important; }
+/* Hover feedback (step 6 v12): inactive tabs light up in their accent colour - a brighter label, a
+   faint tint and a dimmed underline - so they read as clickable. The active tab keeps its full underline. */
+.ev-tabs button { transition:color .12s, background .12s, border-color .12s; }
+.ev-tabs button:not(.on):hover { color:#fff !important; background:rgba(var(--rgb),.18) !important; border-bottom-color:rgba(var(--rgb),.55) !important; }
+.ev-tabs button:focus-visible { outline:1px solid rgb(var(--rgb)); outline-offset:2px; }
 :is(.btn.danger, #k#k#k#k).btn.danger { color:#FAC5C0 !important; }
 :is(.btn.danger, #k#k#k#k).btn.danger:hover:not(:disabled) { background:rgba(231,76,60,.18) !important; color:#FFC3BD !important; }
 input[type="checkbox"] { accent-color:var(--green); }   /* like the switches */
