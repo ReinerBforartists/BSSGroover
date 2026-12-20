@@ -32,10 +32,9 @@ const SYNTH_BASE = {
   // Tuning step 1 (ARCHITEKTUR_OSZILLATOREN): pitch in whole semitones per oscillator and the detune of osc 1;
   // 0 = as before. They persist through project files and user sounds like every other value.
   synOsc1Pitch: 0, synOsc2Pitch: 0, synOsc3Pitch: 0, synOsc1Detune: 0,
-  // Step 2 (ARCHITEKTUR_OSZILLATOREN 5.2): table selection per oscillator and "Own PW" with its own
-  // width/PWM/rate; the defaults are Monster for every oscillator and Own PW off. They persist like every other value.
+  // Table selection and pulse width/PWM/rate per oscillator; the defaults are Monster for every oscillator. They persist
+  // like every other value.
   synOsc1WtSet: 0, synOsc2WtSet: 0, synOsc3WtSet: 0,
-  synOsc1OwnPw: 0, synOsc2OwnPw: 0, synOsc3OwnPw: 0,
   synOsc1Width: 50, synOsc1PwmDepth: 0, synOsc1PwmRate: 30,
   synOsc2Width: 50, synOsc2PwmDepth: 0, synOsc2PwmRate: 30,
   synOsc3Width: 50, synOsc3PwmDepth: 0, synOsc3PwmRate: 30,
@@ -44,7 +43,7 @@ const SYNTH_BASE = {
   // Saturation per oscillator (D5): 0 = linear = today's behaviour; all three have a knob in their oscillator row.
   synOsc1Sat: 0, synOsc2Sat: 0, synOsc3Sat: 0,
   synFDec: 2500, synFSus: 30, synAAtt: 250, synACurve: 0, synDrift: 0, synADec: 2000, synASus: 70, synRel: 400, synLfoRate: 70, synLfoDepth: 300,
-  synDetune: 7, synPitch: 0, synOsc1Lvl: 100, synOsc2Lvl: 100, synUniVoices: 1, synUniDetune: 12, synUniSpread: 80, synPulseW: 50, synPwmDepth: 0, synPwmRate: 30,
+  synDetune: 7, synPitch: 0, synOsc1Lvl: 100, synOsc2Lvl: 100, synUniVoices: 1, synUniDetune: 12, synUniSpread: 80,
   synNoise: 0, synFiltMode: 0, synKeyTrack: 0, synVelCut: 0, synAftertouch: 2, synBendRange: 2, synGlide: 0, synSlide: 70, synSync: 0, synOsc3Sync: 0, synOsc1Uni: 1, synOsc2Uni: 1, synL1Shape: 0, synL1Sync: 0, synL1Fade: 0,
   synL1Pitch: 0, synL1Amp: 0, synL1Pwm: 0, synL2On: 0, synL2Rate: 20, synL2Shape: 0, synL2Sync: 0, synL2Fade: 0, synL2Cut: 0,
   synL2Pitch: 0, synL2Amp: 0, synL2Pwm: 0, synFRel: 0, synL1On: 1, synNoiseType: 0, synOsc1Wt: 0, synOsc2Wt: 0, synF2Mode: 0, synF2Hz: 1200, synF2Reso: 30, synF2Follow: 0, synF2Par: 0, synF2MorphOn: 0, synF2Morph: 50, synMono: 1, synLegato: 0, synGate: 90,
@@ -192,7 +191,7 @@ const SYNTH_PRESETS = {
   // range. It demonstrates the mechanism; it does not claim to "sound like Berlin School".
   'BS Triple Drift Pad': {
     synOsc1: 4, synOsc2: 4,               // both pulse (PWM) - the PW slot only moves pulse oscillators
-    synPulseW: 40,                        // centre width; the ±0.09 sweep spans 0.31..0.49
+    synOsc1Width: 40, synOsc2Width: 40, synOsc3Width: 40,   // centre width; the ±0.09 sweep spans 0.31..0.49
     synUniVoices: 3,                      // unison with detune (the base ±12 cents stays)
     synMono: 0,                           // polyphonic pad: notes overlap and ring like the bank's Pad presets
     synCutoff: 1200, synReso: 25,         // journey base; ±1.2 octaves sweeps ~517..2785 Hz

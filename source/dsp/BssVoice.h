@@ -333,8 +333,7 @@ public:
     mModPhase = mModPhase1 = mModPhase2 = 0.0;
     mPm1 = PitchModCents(p.osc1ModPitch); mPm2 = PitchModCents(p.osc2ModPitch); mPm3 = PitchModCents(p.osc3ModPitch);
     mWheelDepth = p.wheelDepth < 0.0 ? 0.0 : (p.wheelDepth > 1.0 ? 1.0 : p.wheelDepth); mFm1 = mFm2 = mFm3 = 1.0;
-    mPwCur = mOwnPw3 ? mPulseW3 : mPulseW;   // step 2: a modulator reads its own width when Own PW is on
-    mPwCur1 = mOwnPw1 ? mPulseW1 : mPulseW; mPwCur2 = mOwnPw2 ? mPulseW2 : mPulseW;
+    mPwCur = mPulseW3; mPwCur1 = mPulseW1; mPwCur2 = mPulseW2;   // a modulator reads the width of its own oscillator
     UpdateModInc();
     mDrive   = p.drive > 0.5 ? p.drive : 0.5;
     mTrimAmt = Clamp01(p.resTrimAmt);   // D5/OQ7: scale of the ladder input trim; 1 = today's curve
@@ -595,7 +594,7 @@ private:
 
   double Osc1Raw(double ph, double pw) const
   {
-    return mW1Wt ? WtBank::Get().Read(mWtSet1, mWtLvl1, mWt1Pos + (pw - (mOwnPw1 ? mPulseW1 : mPulseW)) * 2.0 + kSlotWtPos * mMod[kDestWtPos], ph)
+    return mW1Wt ? WtBank::Get().Read(mWtSet1, mWtLvl1, mWt1Pos + (pw - mPulseW1) * 2.0 + kSlotWtPos * mMod[kDestWtPos], ph)
                            : OscRead(*mTab1, ph, mW1Pulse, pw, mFix1);
   }
   double Osc1(double ph, double pw) const
@@ -605,7 +604,7 @@ private:
   }
   double Osc2Raw(double ph, double pw) const
   {
-    return mW2Wt ? WtBank::Get().Read(mWtSet2, mWtLvl2, mWt2Pos + (pw - (mOwnPw2 ? mPulseW2 : mPulseW)) * 2.0 + kSlotWtPos * mMod[kDestWtPos], ph)
+    return mW2Wt ? WtBank::Get().Read(mWtSet2, mWtLvl2, mWt2Pos + (pw - mPulseW2) * 2.0 + kSlotWtPos * mMod[kDestWtPos], ph)
                            : OscRead(*mTab2, ph, mW2Pulse, pw, mFix2);
   }
   double Osc2(double ph, double pw) const
@@ -616,7 +615,7 @@ private:
   double Osc3Raw(double ph, double pw) const
   {
     if (mNz3.on) return mNz3.now;   // noise waves: the value of this sample, shared by the audio path and the modulator
-    return mW3Wt ? WtBank::Get().Read(mWtSet3, mWtLvl3, mWt3Pos + (pw - (mOwnPw3 ? mPulseW3 : mPulseW)) * 2.0 + kSlotWtPos * mMod[kDestWtPos], ph) : OscRead(*mTabOsc3, ph, mW3Pulse, pw, mFix3);
+    return mW3Wt ? WtBank::Get().Read(mWtSet3, mWtLvl3, mWt3Pos + (pw - mPulseW3) * 2.0 + kSlotWtPos * mMod[kDestWtPos], ph) : OscRead(*mTabOsc3, ph, mW3Pulse, pw, mFix3);
   }
   double Osc3(double ph, double pw) const
   {
@@ -802,11 +801,7 @@ private:
     mMoog12L.SetSampleRate(sr); mMoog12R.SetSampleRate(sr); if (!keepFilter) { mMoog12L.Reset(); mMoog12R.Reset(); }
     mMoog24L.SetSampleRate(sr); mMoog24R.SetSampleRate(sr); if (!keepFilter) { mMoog24L.Reset(); mMoog24R.Reset(); }
     mSvfL.Set(mF2Hz * mKeyVelMulTmp(midi, velocity01, p), mF2Reso); mSvfR.Set(mF2Hz * mKeyVelMulTmp(midi, velocity01, p), mF2Reso);
-    mPulseW = p.pulseWidth < 0.05 ? 0.05 : (p.pulseWidth > 0.95 ? 0.95 : p.pulseWidth);
-    mPwmDepth = p.pwmDepth < 0.0 ? 0.0 : (p.pwmDepth > 0.45 ? 0.45 : p.pwmDepth);
-    mPwmInc = std::min(0.49, std::max(0.0, p.pwmRateHz) / sr);
-    // Step 2 (ARCHITEKTUR_OSZILLATOREN 5.2): "Own PW" and the own width/PWM/rate, latched per note like the other switches.
-    mOwnPw1 = p.osc1OwnPw; mOwnPw2 = p.osc2OwnPw; mOwnPw3 = p.osc3OwnPw;
+    // Width, PWM depth and rate of each oscillator (each runs on its own PWM clock).
     mPulseW1 = p.osc1PulseWidth < 0.05 ? 0.05 : (p.osc1PulseWidth > 0.95 ? 0.95 : p.osc1PulseWidth);
     mPwmDepth1 = p.osc1PwmDepth < 0.0 ? 0.0 : (p.osc1PwmDepth > 0.45 ? 0.45 : p.osc1PwmDepth);
     mPwmInc1 = std::min(0.49, std::max(0.0, p.osc1PwmRateHz) / sr);
@@ -1069,50 +1064,29 @@ private:
       if (mGliding) StepGlide();
       if (mRampCount > 0) StepRamps();
 
-      // --- PWM --- Width = centre width + internal PWM sine + the fixed LFO PWM depths + the PW slot target, clamped
-      // to 0.05..0.95 as before; while no slot selects PW the extra term adds exactly +0.0.
-      double pw = mPulseW;
-      if ((mW1Pulse || mW2Pulse || mW3Pulse || mW1Wt || mW2Wt || mW3Wt) && (mPwmDepth > 0.0 || mLfo1Pwm != 0.0 || mLfo2Pwm != 0.0 || mMod[kDestPw] != 0.0))
+      // --- PWM --- Width of each oscillator = its centre width + its own PWM sine + the fixed LFO PWM depths + the PW slot
+      // target, clamped to 0.05..0.95; each oscillator runs on its own PWM clock, and a PWM clock only runs while its
+      // oscillator reads a pulse or wavetable wave and something modulates the width.
+      double pw1 = mPulseW1, pw2 = mPulseW2, pw3 = mPulseW3;
+      if ((mW1Pulse || mW1Wt) && (mPwmDepth1 > 0.0 || mLfo1Pwm != 0.0 || mLfo2Pwm != 0.0 || mMod[kDestPw] != 0.0))
       {
-        mPwmPhase += mPwmInc; if (mPwmPhase >= 1.0) mPwmPhase -= 1.0;
-        pw = mPulseW + mPwmDepth * std::sin(2.0 * kPi * mPwmPhase) + mLfo1Pwm * lfoVal + mLfo2Pwm * l2 + kSlotPwWidth * mMod[kDestPw];
-        pw = pw < 0.05 ? 0.05 : (pw > 0.95 ? 0.95 : pw);
+        mPwmPhase1 += mPwmInc1; if (mPwmPhase1 >= 1.0) mPwmPhase1 -= 1.0;
+        pw1 = mPulseW1 + mPwmDepth1 * std::sin(2.0 * kPi * mPwmPhase1) + mLfo1Pwm * lfoVal + mLfo2Pwm * l2 + kSlotPwWidth * mMod[kDestPw];
+        pw1 = pw1 < 0.05 ? 0.05 : (pw1 > 0.95 ? 0.95 : pw1);
       }
-      mPwShared = pw;   // effective shared width of this sample (test support)
-      // Step 2 (ARCHITEKTUR_OSZILLATOREN 5.2): an oscillator with "Own PW" runs on its own centre width, depth and rate -
-      // on its own PWM clock; the LFO PWM depths stay shared and move all three. Off = the shared pw above.
-      double pw1 = pw, pw2 = pw, pw3 = pw;
-      if (mOwnPw1)
+      if ((mW2Pulse || mW2Wt) && (mPwmDepth2 > 0.0 || mLfo1Pwm != 0.0 || mLfo2Pwm != 0.0 || mMod[kDestPw] != 0.0))
       {
-        pw1 = mPulseW1;
-        if ((mW1Pulse || mW1Wt) && (mPwmDepth1 > 0.0 || mLfo1Pwm != 0.0 || mLfo2Pwm != 0.0 || mMod[kDestPw] != 0.0))
-        {
-          mPwmPhase1 += mPwmInc1; if (mPwmPhase1 >= 1.0) mPwmPhase1 -= 1.0;
-          pw1 = mPulseW1 + mPwmDepth1 * std::sin(2.0 * kPi * mPwmPhase1) + mLfo1Pwm * lfoVal + mLfo2Pwm * l2 + kSlotPwWidth * mMod[kDestPw];
-          pw1 = pw1 < 0.05 ? 0.05 : (pw1 > 0.95 ? 0.95 : pw1);
-        }
+        mPwmPhase2 += mPwmInc2; if (mPwmPhase2 >= 1.0) mPwmPhase2 -= 1.0;
+        pw2 = mPulseW2 + mPwmDepth2 * std::sin(2.0 * kPi * mPwmPhase2) + mLfo1Pwm * lfoVal + mLfo2Pwm * l2 + kSlotPwWidth * mMod[kDestPw];
+        pw2 = pw2 < 0.05 ? 0.05 : (pw2 > 0.95 ? 0.95 : pw2);
       }
-      if (mOwnPw2)
+      if ((mW3Pulse || mW3Wt) && (mPwmDepth3 > 0.0 || mLfo1Pwm != 0.0 || mLfo2Pwm != 0.0 || mMod[kDestPw] != 0.0))
       {
-        pw2 = mPulseW2;
-        if ((mW2Pulse || mW2Wt) && (mPwmDepth2 > 0.0 || mLfo1Pwm != 0.0 || mLfo2Pwm != 0.0 || mMod[kDestPw] != 0.0))
-        {
-          mPwmPhase2 += mPwmInc2; if (mPwmPhase2 >= 1.0) mPwmPhase2 -= 1.0;
-          pw2 = mPulseW2 + mPwmDepth2 * std::sin(2.0 * kPi * mPwmPhase2) + mLfo1Pwm * lfoVal + mLfo2Pwm * l2 + kSlotPwWidth * mMod[kDestPw];
-          pw2 = pw2 < 0.05 ? 0.05 : (pw2 > 0.95 ? 0.95 : pw2);
-        }
+        mPwmPhase3 += mPwmInc3; if (mPwmPhase3 >= 1.0) mPwmPhase3 -= 1.0;
+        pw3 = mPulseW3 + mPwmDepth3 * std::sin(2.0 * kPi * mPwmPhase3) + mLfo1Pwm * lfoVal + mLfo2Pwm * l2 + kSlotPwWidth * mMod[kDestPw];
+        pw3 = pw3 < 0.05 ? 0.05 : (pw3 > 0.95 ? 0.95 : pw3);
       }
-      if (mOwnPw3)
-      {
-        pw3 = mPulseW3;
-        if ((mW3Pulse || mW3Wt) && (mPwmDepth3 > 0.0 || mLfo1Pwm != 0.0 || mLfo2Pwm != 0.0 || mMod[kDestPw] != 0.0))
-        {
-          mPwmPhase3 += mPwmInc3; if (mPwmPhase3 >= 1.0) mPwmPhase3 -= 1.0;
-          pw3 = mPulseW3 + mPwmDepth3 * std::sin(2.0 * kPi * mPwmPhase3) + mLfo1Pwm * lfoVal + mLfo2Pwm * l2 + kSlotPwWidth * mMod[kDestPw];
-          pw3 = pw3 < 0.05 ? 0.05 : (pw3 > 0.95 ? 0.95 : pw3);
-        }
-      }
-      mPwCur = pw3; mPwCur1 = pw1; mPwCur2 = pw2;   // for the modulator reads (D4); step 2: the own width when Own PW is on
+      mPwCur = pw3; mPwCur1 = pw1; mPwCur2 = pw2;   // for the modulator reads
 
       // Levels with the free LFO targets added (unchanged values while no slot is in use). Each source is
       // saturated after its level multiplication (D5/OQ5); SatShape passes through at an amount of 0.
@@ -1549,7 +1523,7 @@ public:
 
   // Effective shared pulse width this sample (test support): centre width plus the internal PWM sine, the fixed LFO PWM
   // depths and the PW slot target, clamped to 0.05..0.95 like before. Own-PW oscillators run their own copy of the law.
-  double PwShared() const { return mPwShared; }
+  double PwCur1() const { return mPwCur1; }   // effective width of oscillator 1 at the last sample (test support)
 
   // Wavetable position offset of the slot target this sample (test support): amount times the LFO value, added to the
   // morph position of every oscillator reading a wavetable before the 0..1 clamp in Read, beside the PWM side effect.
@@ -1930,11 +1904,10 @@ private:
                static_cast<int>(p.osc1On), static_cast<int>(p.osc2On),
                p.osc1Semi, p.osc2Semi, p.osc3Semi,   // tuning step 1: the pitch of each oscillator is a selector like its octave
                p.osc1WtSet, p.osc2WtSet, p.osc3WtSet,   // step 2: the table selection of each oscillator is a selector
-               static_cast<int>(p.osc1OwnPw), static_cast<int>(p.osc2OwnPw), static_cast<int>(p.osc3OwnPw),
                static_cast<int>(p.osc3Sync),
                static_cast<int>(p.osc1LowMode), static_cast<int>(p.osc2LowMode), static_cast<int>(p.osc1ModTrack), static_cast<int>(p.osc2ModTrack),
                static_cast<int>(p.osc1Kbd), static_cast<int>(p.osc2Kbd), static_cast<int>(p.osc3Kbd),
-               static_cast<int>(p.osc3ModPitch > 0.0),   // step 2: "Own PW" routes width/PWM/rate
+               static_cast<int>(p.osc3ModPitch > 0.0),
                static_cast<int>(p.env3Invert), p.env3DestA * 32 + p.env3DestB,   // Env 3: its switch and its two targets
                static_cast<int>(p.filter2MorphOn) } };   // the filter-2 morph switch dips like the other selectors
   }
@@ -1998,7 +1971,6 @@ private:
     mNz3.Set(p.Osc3Wave());
     mGateOn = p.gateOn; mGateSteps = p.GateMask(); mGateRate = p.gateRate < 0 ? 0 : (p.gateRate > 3 ? 3 : p.gateRate);
     mWtSet1 = ClampWtSet(p.osc1WtSet); mWtSet2 = ClampWtSet(p.osc2WtSet); mWtSet3 = ClampWtSet(p.osc3WtSet);   // step 2: each oscillator reads its own table
-    mOwnPw1 = p.osc1OwnPw; mOwnPw2 = p.osc2OwnPw; mOwnPw3 = p.osc3OwnPw;   // step 2: at the bottom of the swap dip like the other switches
     mNoiseType = (p.noiseType >= 0 && p.noiseType <= 3) ? p.noiseType : 0;
     if (p.oscSync && !mSync) AlignForSync();
     mSync = p.oscSync;
@@ -2148,10 +2120,7 @@ private:
     Ramp(mPm1, PitchModCents(p.osc1ModPitch)); Ramp(mPm2, PitchModCents(p.osc2ModPitch)); Ramp(mPm3, PitchModCents(p.osc3ModPitch));
     Ramp(mOsc1ModCents, Clamp01(p.osc1ModFilter) * kOsc3ModMaxCents); Ramp(mOsc2ModCents, Clamp01(p.osc2ModFilter) * kOsc3ModMaxCents);
     Ramp(mNoiseLvl, Clamp01(p.noiseLevel) * 0.5);
-    Ramp(mPulseW, p.pulseWidth < 0.05 ? 0.05 : (p.pulseWidth > 0.95 ? 0.95 : p.pulseWidth));
-    Ramp(mPwmDepth, p.pwmDepth < 0.0 ? 0.0 : (p.pwmDepth > 0.45 ? 0.45 : p.pwmDepth));
-    mPwmInc = std::min(0.49, std::max(0.0, p.pwmRateHz) / sr);
-    // Step 2: the own width and depth ramp like the shared ones; the own rate is taken over like the shared one.
+    // The width and depth of each oscillator ramp live; the rate is taken over directly.
     Ramp(mPulseW1, p.osc1PulseWidth < 0.05 ? 0.05 : (p.osc1PulseWidth > 0.95 ? 0.95 : p.osc1PulseWidth));
     Ramp(mPwmDepth1, p.osc1PwmDepth < 0.0 ? 0.0 : (p.osc1PwmDepth > 0.45 ? 0.45 : p.osc1PwmDepth));
     mPwmInc1 = std::min(0.49, std::max(0.0, p.osc1PwmRateHz) / sr);
@@ -2412,11 +2381,8 @@ private:
   int    mF2CompPos = 0;
   LinearLadder mMoog24L, mMoog24R;
   double mMoog12Out = kMoog12Gain, mMoog24Out = kMoog12Gain;
-  double mPulseW = 0.5, mPwmDepth = 0.0, mPwmInc = 0.0, mPwmPhase = 0.0, mPwShared = 0.5;
-  // Step 2 (ARCHITEKTUR_OSZILLATOREN 5.2): per-oscillator table selection (clamped to a valid set) and
-  // "Own PW" with its own width, depth, rate and PWM clock; off = the shared members above.
+  // Per-oscillator table selection (clamped to a valid set) and width, depth, rate and PWM clock.
   int    mWtSet1 = 0, mWtSet2 = 0, mWtSet3 = 0;
-  bool   mOwnPw1 = false, mOwnPw2 = false, mOwnPw3 = false;
   double mPulseW1 = 0.5, mPulseW2 = 0.5, mPulseW3 = 0.5;
   double mPwmDepth1 = 0.0, mPwmDepth2 = 0.0, mPwmDepth3 = 0.0;
   double mPwmInc1 = 0.0, mPwmInc2 = 0.0, mPwmInc3 = 0.0;

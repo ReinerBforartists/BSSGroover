@@ -493,19 +493,18 @@
   }
 
   // Step 6 v9: the Pulse panel is shown by the row's tab (syncOscTabs), only for pulse / wavetable waves.
-  // Inside it the own Width/PWM/Rate stay dimmed while Own PW is off, or while the wave cannot use them -
+  // Inside it Width/PWM/Rate stay dimmed while the wave cannot use them -
   // Width only for the pulse wave, PWM and Rate also for the wavetable morph.
-  function syncOwnPw() {
-    [['synOsc1', 'synOsc1OwnPw', ['synOsc1Width', 'synOsc1PwmDepth', 'synOsc1PwmRate']],
-     ['synOsc2', 'synOsc2OwnPw', ['synOsc2Width', 'synOsc2PwmDepth', 'synOsc2PwmRate']],
-     ['synOsc3Wave', 'synOsc3OwnPw', ['synOsc3Width', 'synOsc3PwmDepth', 'synOsc3PwmRate']]].forEach((row, idx) => {
-      const ownOn = on(row[1]), wave = num(row[0]);
-      // step 6 v9: the Pulse panel itself is shown by the row's tab (syncOscTabs), not hidden here any more.
-      row[2].forEach((id) => {
+  function syncPulseUse() {
+    [['synOsc1', ['synOsc1Width', 'synOsc1PwmDepth', 'synOsc1PwmRate']],
+     ['synOsc2', ['synOsc2Width', 'synOsc2PwmDepth', 'synOsc2PwmRate']],
+     ['synOsc3Wave', ['synOsc3Width', 'synOsc3PwmDepth', 'synOsc3PwmRate']]].forEach((row) => {
+      const wave = num(row[0]);
+      row[1].forEach((id) => {
         const el = $(id), box = el && el.closest('.ctrl');
         if (!box) return;
         const uses = id.endsWith('Width') ? wave === 4 : (wave === 4 || wave === 5);
-        box.classList.toggle('own-off', !ownOn || !uses);
+        box.classList.toggle('own-off', !uses);
       });
     });
   }
@@ -533,8 +532,6 @@
     dim(['synResTrim'], num('synFiltMode') >= 5);
     dim(['synNoiseType'], num('synNoise') === 0);
     dim(['synRectCurve'], num('synOsc1Rect') === 0 && num('synOsc2Rect') === 0 && num('synOsc3Rectify') === 0);
-    // Step 6: Own PW switches and the shared pulse knobs are hidden with their groups (syncOwnPw / syncPulse),
-    // not dimmed here.
     // step 6 v5b: no dim rule for the MKT buttons - like Wheel Depth (v5) they exist at every setting; greying them
     // out while Filter/Pitch Mod sit at 0 (or Kbd is off) reads as "broken", not as "no effect".
     dim(['synLegato'], !on('synMono'));
@@ -552,14 +549,6 @@
     dim(['fxDelayTime'], echo || num('fxDelaySync') !== 0);
     dim(['fxDelayPP', 'fxDelayDamp', 'fxDelayDouble', 'fxDelayTone'], echo);
     dim(['fxRevSize', 'fxRevDamp', 'fxRevPre', 'fxRevWidth'], num('fxRevMix') === 0);
-  }
-
-  // Step 6: Pulse Shared only appears while an oscillator with a pulse / wavetable wave takes its values
-  // from the shared ones (Own PW off); hidden, not dimmed.
-  function syncPulse() {
-    const g = $('engPulseShared'); if (!g) return;
-    const rows = [['synOsc1', 'synOsc1OwnPw'], ['synOsc2', 'synOsc2OwnPw'], ['synOsc3Wave', 'synOsc3OwnPw']];
-    g.hidden = !rows.some((r) => !on(r[1]) && (num(r[0]) === 4 || num(r[0]) === 5));
   }
 
   // An effect that is switched off stays open and editable, only dimmed.
@@ -586,7 +575,7 @@
     scheduled = false;
     const sec = $('synthSection');
     if (!sec || sec.hidden) return;
-    syncOscTabs(); syncPulse(); syncOwnPw(); syncIdle(); syncLfoUi(); syncFxSwitches();
+    syncOscTabs(); syncPulseUse(); syncIdle(); syncLfoUi(); syncFxSwitches();
     drawVcf(); drawF2(); drawEnv(); if (window.lfoEditorDraw) window.lfoEditorDraw();
   }
   function schedule() { if (scheduled) return; scheduled = true; requestAnimationFrame(drawAll); }

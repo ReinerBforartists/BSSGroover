@@ -167,22 +167,14 @@ struct SynthParams
   double lfoCents = 300.0;          // +/- depth on the cutoff, in cents
 
   // --- Pulse width, noise, unison, sync, mono, glide, filter mode (defaults: off) ---
-  double pulseWidth = 0.5;          // kPulse: centre width 0.05..0.95
-  double pwmDepth = 0.0;            // kPulse: width modulation depth 0..0.45
-  double pwmRateHz = 0.3;           // kPulse: PWM LFO rate
-  // --- Step 2 (ARCHITEKTUR_OSZILLATOREN 5.2): table and pulse per oscillator. The four values above stay the shared
-  // ones; "Own PW" on makes one oscillator run on its own width, PWM depth and rate below (its own PWM clock), off it
-  // runs on the shared ones. Every oscillator picks its own wavetable table (0..5). The PWM depths of the LFOs stay
-  // shared and move all three oscillators. ---
+  // --- Table and pulse per oscillator: every oscillator picks its own wavetable table (0..5) and runs on its own pulse
+  // width, PWM depth and rate (its own PWM clock). The PWM depths of the LFOs are shared and move all three oscillators. ---
   int    osc1WtSet = 0;             // wavetable selection of osc 1: 0 Monster, 1 Drift, 2 Vocal, 3 Bells, 4 Organ, 5 FM
   int    osc2WtSet = 0;
   int    osc3WtSet = 0;
-  bool   osc1OwnPw = false;         // "Own PW": on = this oscillator takes width/PWM/rate from its own fields below
-  bool   osc2OwnPw = false;
-  bool   osc3OwnPw = false;
-  double osc1PulseWidth = 0.5;      // own centre width 0.05..0.95, clamped at the point of use like pulseWidth
-  double osc1PwmDepth = 0.0;        // own PWM depth 0..0.45, clamped like pwmDepth
-  double osc1PwmRateHz = 0.3;       // own PWM rate in Hz, clamped like pwmRateHz
+  double osc1PulseWidth = 0.5;      // centre width 0.05..0.95, clamped at the point of use
+  double osc1PwmDepth = 0.0;        // PWM depth 0..0.45, clamped at the point of use
+  double osc1PwmRateHz = 0.3;       // PWM rate in Hz, clamped at the point of use
   double osc2PulseWidth = 0.5;
   double osc2PwmDepth = 0.0;
   double osc2PwmRateHz = 0.3;

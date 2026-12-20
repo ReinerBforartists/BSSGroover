@@ -68,6 +68,7 @@ function userSoundsLoad(list) {
     if (!p || !p.name || !p.values || userSoundFind(p.name)) return;
     if (typeof migrateLegacySubKeys === 'function') migrateLegacySubKeys(p.values);   // sounds saved before osc 3 replaced the sub
     if (typeof migrateSharedTable === 'function') migrateSharedTable(p.values);       // sounds saved with the shared wavetable table
+    if (typeof migrateSharedPulse === 'function') migrateSharedPulse(p.values);       // sounds saved with shared pulse values and Own PW
     SYNTH_PRESETS[p.name] = p.values;
     SYNTH_PRESET_CAT[p.name] = USER_SOUND_CATS.includes(p.cat) ? p.cat : 'Other';
     USER_SOUNDS.add(p.name);

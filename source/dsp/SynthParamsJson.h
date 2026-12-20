@@ -167,9 +167,6 @@ inline bool SynthParamsFromJson(const nlohmann::json& j, SynthParams& p)
   // --- Pulse width, noise, unison, filter settings ---
   p.osc1Level         = num("osc1Level", p.osc1Level);
   p.osc2Level         = num("osc2Level", p.osc2Level);
-  p.pulseWidth        = num("pulseWidth", p.pulseWidth);
-  p.pwmDepth          = num("pwmDepth", p.pwmDepth);
-  p.pwmRateHz         = num("pwmRateHz", p.pwmRateHz);
   // Step 2 (ARCHITEKTUR_OSZILLATOREN 5.2): table selection per oscillator (0..5), the "Own PW" switches and their own
   // width/PWM/rate; out of range or wrong type keeps the current value, like the octaves. Sounds saved while the table
   // was shared carry "wtSet" and -1 ("Shared") for the oscillators: those take the old shared value.
@@ -183,18 +180,20 @@ inline bool SynthParamsFromJson(const nlohmann::json& j, SynthParams& p)
   if (j.contains("osc3WtSet") && j["osc3WtSet"].is_number_integer())
   { int s = j["osc3WtSet"].get<int>(); if (s >= 0 && s <= 5) p.osc3WtSet = s; else if (s < 0 && legacyWt >= 0 && legacyWt <= 5) p.osc3WtSet = legacyWt; }
   else if (legacyWt >= 0 && legacyWt <= 5) p.osc3WtSet = legacyWt;
-  if (j.contains("osc1OwnPw") && j["osc1OwnPw"].is_boolean()) p.osc1OwnPw = j["osc1OwnPw"].get<bool>();
-  if (j.contains("osc2OwnPw") && j["osc2OwnPw"].is_boolean()) p.osc2OwnPw = j["osc2OwnPw"].get<bool>();
-  if (j.contains("osc3OwnPw") && j["osc3OwnPw"].is_boolean()) p.osc3OwnPw = j["osc3OwnPw"].get<bool>();
-  p.osc1PulseWidth    = num("osc1PulseWidth", p.osc1PulseWidth);   // clamped at the point of use like pulseWidth
-  p.osc1PwmDepth      = num("osc1PwmDepth", p.osc1PwmDepth);
-  p.osc1PwmRateHz     = num("osc1PwmRateHz", p.osc1PwmRateHz);
-  p.osc2PulseWidth    = num("osc2PulseWidth", p.osc2PulseWidth);
-  p.osc2PwmDepth      = num("osc2PwmDepth", p.osc2PwmDepth);
-  p.osc2PwmRateHz     = num("osc2PwmRateHz", p.osc2PwmRateHz);
-  p.osc3PulseWidth    = num("osc3PulseWidth", p.osc3PulseWidth);
-  p.osc3PwmDepth      = num("osc3PwmDepth", p.osc3PwmDepth);
-  p.osc3PwmRateHz     = num("osc3PwmRateHz", p.osc3PwmRateHz);
+  // Pulse per oscillator. Sounds saved while shared values and "Own PW" existed carry "pulseWidth"/"pwmDepth"/"pwmRateHz"
+  // and the switches: an oscillator whose switch was off (or missing) takes the old shared values, one with the switch
+  // on keeps its own. Data without any of the old keys passes through unchanged.
+  const bool legacyPulse = j.contains("pulseWidth") || j.contains("pwmDepth") || j.contains("pwmRateHz")
+                        || j.contains("osc1OwnPw") || j.contains("osc2OwnPw") || j.contains("osc3OwnPw");
+  const double shW = num("pulseWidth", 0.5), shD = num("pwmDepth", 0.0), shR = num("pwmRateHz", 0.3);
+  const auto ownOn = [&](const char* k) { return j.contains(k) && j[k].is_boolean() && j[k].get<bool>(); };
+  const bool own1 = ownOn("osc1OwnPw"), own2 = ownOn("osc2OwnPw"), own3 = ownOn("osc3OwnPw");
+  if (legacyPulse && !own1) { p.osc1PulseWidth = shW; p.osc1PwmDepth = shD; p.osc1PwmRateHz = shR; }
+  if (legacyPulse && !own2) { p.osc2PulseWidth = shW; p.osc2PwmDepth = shD; p.osc2PwmRateHz = shR; }
+  if (legacyPulse && !own3) { p.osc3PulseWidth = shW; p.osc3PwmDepth = shD; p.osc3PwmRateHz = shR; }
+  if (!legacyPulse || own1) { p.osc1PulseWidth = num("osc1PulseWidth", p.osc1PulseWidth); p.osc1PwmDepth = num("osc1PwmDepth", p.osc1PwmDepth); p.osc1PwmRateHz = num("osc1PwmRateHz", p.osc1PwmRateHz); }   // clamped at the point of use
+  if (!legacyPulse || own2) { p.osc2PulseWidth = num("osc2PulseWidth", p.osc2PulseWidth); p.osc2PwmDepth = num("osc2PwmDepth", p.osc2PwmDepth); p.osc2PwmRateHz = num("osc2PwmRateHz", p.osc2PwmRateHz); }
+  if (!legacyPulse || own3) { p.osc3PulseWidth = num("osc3PulseWidth", p.osc3PulseWidth); p.osc3PwmDepth = num("osc3PwmDepth", p.osc3PwmDepth); p.osc3PwmRateHz = num("osc3PwmRateHz", p.osc3PwmRateHz); }
   p.noiseLevel        = num("noiseLevel", p.noiseLevel);
   p.noiseType         = static_cast<int>(num("noiseType", p.noiseType));
   p.unisonVoices      = static_cast<int>(num("unisonVoices", p.unisonVoices));

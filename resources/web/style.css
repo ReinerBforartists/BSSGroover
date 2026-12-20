@@ -1223,8 +1223,8 @@ input:disabled, select:disabled, textarea:disabled { opacity:1; color:#D4D4D4; }
 .ev-c1 { min-width:327px; } .ev-c2 { min-width:346px; } .ev-c3 { min-width:346px; } .ev-c4 { min-width:346px; } .ev-c5 { min-width:382px; }
 #synthPanel .ev-osc { width:max-content; }
 #synthPanel .ev-c1 > .ev-card { flex-shrink:0; }
-/* step 6 v7 (user request): Shared, Voice and Noise live in their own column (ev-c2) beside the oscillator
-   column - there was no room left under the oscillators for them. Its cards keep natural height too;
+/* step 6 v7 (user request): Voice and Noise live in their own column (ev-c2) beside the oscillator
+   column - there was no room left under the oscillators for them. (The Shared card is gone: Moogify (the rectify shape) sits in the Oscillators head.) Its cards keep natural height too;
    when the space is tight the panel scrolls instead of clipping the cards.
    step 6 v8 (user request): Voice and Noise no longer carry ev-grow - they must be as high as their
    content really is, not stretched to fill the gap down to the bottom of the column. */
@@ -1287,7 +1287,7 @@ input:disabled, select:disabled, textarea:disabled { opacity:1; color:#D4D4D4; }
    Conditional groups are hidden, not dimmed. Step 6 v4: every switch except the On pills is a status
    button (.ev-btnsw, see above); the modulation switches keep their own row below the knob columns. */
 #synthPanel [hidden] { display:none !important; }
-.ev-oscs .ev-knobs, .ev-oscmod .ev-knobs, .ev-shared .ev-knobs { gap:8px 10px; align-items:flex-start; }
+.ev-oscs .ev-knobs, .ev-oscmod .ev-knobs { gap:8px 10px; align-items:flex-start; }
 .ev-oscrows { display:flex; flex-direction:column; min-width:0; }
 .ev-oscrow { display:flex; flex-direction:column; border-top:1px solid #3A3E47; padding:6px 0; }
 .ev-oscrow:first-child { border-top:0; padding-top:2px; }

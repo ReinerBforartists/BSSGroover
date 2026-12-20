@@ -33,9 +33,6 @@ inline constexpr HostParam kHostParams[] = {
   { "synSync", "Osc Sync", HostKind::Switch, 0, 1, 1, 0, false },
   { "synOsc1Wt", "Osc 1 Morph", HostKind::Knob, 0, 100, 1, 0, false },
   { "synOsc2Wt", "Osc 2 Morph", HostKind::Knob, 0, 100, 1, 0, false },
-  { "synPulseW", "Pulse Width", HostKind::Knob, 5, 95, 1, 50, false },
-  { "synPwmDepth", "PWM Depth", HostKind::Knob, 0, 45, 1, 0, false },
-  { "synPwmRate", "PWM Rate", HostKind::Knob, 1, 300, 1, 30, false },
   { "synOsc3On", "Osc 3 On", HostKind::Switch, 0, 1, 1, 0, false },
   { "synOsc3Wave", "Osc 3 Wave", HostKind::Choice, 0, 7, 1, 1, false },
   { "synOsc3Oct", "Osc 3 Octave", HostKind::Knob, -2, 2, 1, 0, false },
@@ -172,7 +169,7 @@ inline constexpr HostParam kHostParams[] = {
   { "synReserved1", "Reserved 1", HostKind::Knob, 0, 1, 0.01, 0, false },
   { "synGlideCurve", "Glide Curve", HostKind::Knob, 0, 100, 0.1, 0, false },
   { "synVelAmpCurve", "Vel Amp Curve", HostKind::Knob, 0, 100, 0.1, 100, false },
-  { "synRectCurve", "Rectify Curve", HostKind::Knob, 0, 100, 0.1, 0, false },
+  { "synRectCurve", "Moogify", HostKind::Knob, 0, 100, 0.1, 0, false },
   { "synReserved2", "Reserved 2", HostKind::Knob, 0, 1, 0.01, 0, false },
   { "synOsc3Detune", "Osc 3 Detune", HostKind::Knob, -2400, 2400, 0.1, 0, false },
   { "synOsc1On", "Osc 1 On", HostKind::Switch, 0, 1, 1, 1, false },
@@ -184,9 +181,6 @@ inline constexpr HostParam kHostParams[] = {
   { "synOsc1WtSet", "Osc 1 Table", HostKind::Choice, 0, 5, 1, 0, false },
   { "synOsc2WtSet", "Osc 2 Table", HostKind::Choice, 0, 5, 1, 0, false },
   { "synOsc3WtSet", "Osc 3 Table", HostKind::Choice, 0, 5, 1, 0, false },
-  { "synOsc1OwnPw", "Osc 1 Own PW", HostKind::Switch, 0, 1, 1, 0, false },
-  { "synOsc2OwnPw", "Osc 2 Own PW", HostKind::Switch, 0, 1, 1, 0, false },
-  { "synOsc3OwnPw", "Osc 3 Own PW", HostKind::Switch, 0, 1, 1, 0, false },
   { "synOsc1Width", "Osc 1 Width", HostKind::Knob, 5, 95, 1, 50, false },
   { "synOsc1PwmDepth", "Osc 1 PWM Depth", HostKind::Knob, 0, 45, 1, 0, false },
   { "synOsc1PwmRate", "Osc 1 PWM Rate", HostKind::Knob, 1, 300, 1, 30, false },
@@ -284,8 +278,8 @@ inline constexpr HostParam kHostParams[] = {
   { "synBendRange", "Bend Range", HostKind::Knob, 0, 24, 1, 2, false },
   { "synVelCutAnchor", "Vel Cut Anchor", HostKind::Knob, 0, 100, 0.1, 79, false },
 };
-inline constexpr int kNumHostParams = 259;
-inline constexpr int kHostGate = 38;
+inline constexpr int kNumHostParams = 253;
+inline constexpr int kHostGate = 35;
 
 inline constexpr HostChoice kHostChoices[] = {
   { 0, 0, "Sine" },
@@ -304,362 +298,362 @@ inline constexpr HostChoice kHostChoices[] = {
   { 1, 5, "Wavetable" },
   { 1, 6, "Pulse 35 %" },
   { 1, 7, "Pulse 15 %" },
-  { 13, 0, "Sine" },
-  { 13, 1, "Saw" },
-  { 13, 2, "Square" },
-  { 13, 3, "Triangle" },
-  { 13, 4, "Pulse (PWM)" },
-  { 13, 5, "Wavetable" },
-  { 13, 6, "Pulse 35 %" },
-  { 13, 7, "Pulse 15 %" },
-  { 17, 0, "White" },
-  { 17, 1, "Pink" },
-  { 17, 2, "Brown" },
-  { 17, 3, "Crackle" },
-  { 18, 0, "Lowpass 24 dB" },
-  { 18, 1, "Lowpass 12 dB" },
-  { 18, 2, "Bandpass" },
-  { 18, 3, "Highpass" },
-  { 18, 4, "Wide" },
-  { 18, 5, "Lowpass 24 dB measured" },
-  { 18, 6, "Lowpass 12 dB measured" },
-  { 24, 0, "Off" },
-  { 24, 1, "Lowpass" },
-  { 24, 2, "Bandpass" },
-  { 24, 3, "Highpass" },
-  { 24, 4, "Notch" },
-  { 45, 0, "Sine" },
-  { 45, 1, "Triangle" },
-  { 45, 2, "Saw" },
-  { 45, 3, "Square" },
-  { 45, 4, "S & H" },
-  { 46, 0, "Free" },
-  { 46, 1, "Retrig" },
-  { 46, 2, "Envelope" },
-  { 47, 0, "Free" },
-  { 47, 1, "4 bars" },
-  { 47, 2, "2 bars" },
-  { 47, 3, "1 bar" },
-  { 47, 4, "1/2" },
-  { 47, 5, "1/4" },
-  { 47, 6, "1/8" },
-  { 47, 7, "1/16" },
-  { 57, 0, "-" },
-  { 57, 1, "Reso" },
-  { 57, 2, "F2 Cut" },
-  { 57, 3, "F2 Res" },
-  { 57, 4, "Drive" },
-  { 57, 5, "Osc 1" },
-  { 57, 6, "Osc 2" },
-  { 57, 7, "Noise" },
-  { 57, 8, "Osc 3" },
-  { 57, 9, "Pitch 2" },
-  { 57, 10, "Ring Mix" },
-  { 57, 11, "Ring Hz" },
-  { 57, 12, "Pitch 1" },
-  { 57, 13, "Pitch 3" },
-  { 57, 14, "Amp Decay" },
-  { 57, 15, "Flt Decay" },
-  { 57, 16, "Cutoff" },
-  { 57, 17, "Amp" },
-  { 57, 18, "Vibrato" },
-  { 57, 19, "PW" },
-  { 57, 20, "WtPos" },
-  { 59, 0, "-" },
-  { 59, 1, "Reso" },
-  { 59, 2, "F2 Cut" },
-  { 59, 3, "F2 Res" },
-  { 59, 4, "Drive" },
-  { 59, 5, "Osc 1" },
-  { 59, 6, "Osc 2" },
-  { 59, 7, "Noise" },
-  { 59, 8, "Osc 3" },
-  { 59, 9, "Pitch 2" },
-  { 59, 10, "Ring Mix" },
-  { 59, 11, "Ring Hz" },
-  { 59, 12, "Pitch 1" },
-  { 59, 13, "Pitch 3" },
-  { 59, 14, "Amp Decay" },
-  { 59, 15, "Flt Decay" },
-  { 59, 16, "Cutoff" },
-  { 59, 17, "Amp" },
-  { 59, 18, "Vibrato" },
-  { 59, 19, "PW" },
-  { 59, 20, "WtPos" },
-  { 62, 0, "Sine" },
-  { 62, 1, "Triangle" },
-  { 62, 2, "Saw" },
-  { 62, 3, "Square" },
-  { 62, 4, "S & H" },
-  { 63, 0, "Free" },
-  { 63, 1, "Retrig" },
-  { 63, 2, "Envelope" },
-  { 64, 0, "Free" },
-  { 64, 1, "4 bars" },
-  { 64, 2, "2 bars" },
-  { 64, 3, "1 bar" },
-  { 64, 4, "1/2" },
-  { 64, 5, "1/4" },
-  { 64, 6, "1/8" },
-  { 64, 7, "1/16" },
-  { 74, 0, "-" },
-  { 74, 1, "Reso" },
-  { 74, 2, "F2 Cut" },
-  { 74, 3, "F2 Res" },
-  { 74, 4, "Drive" },
-  { 74, 5, "Osc 1" },
-  { 74, 6, "Osc 2" },
-  { 74, 7, "Noise" },
-  { 74, 8, "Osc 3" },
-  { 74, 9, "Pitch 2" },
-  { 74, 10, "Ring Mix" },
-  { 74, 11, "Ring Hz" },
-  { 74, 12, "Pitch 1" },
-  { 74, 13, "Pitch 3" },
-  { 74, 14, "Amp Decay" },
-  { 74, 15, "Flt Decay" },
-  { 74, 16, "Cutoff" },
-  { 74, 17, "Amp" },
-  { 74, 18, "Vibrato" },
-  { 74, 19, "PW" },
-  { 74, 20, "WtPos" },
-  { 76, 0, "-" },
-  { 76, 1, "Reso" },
-  { 76, 2, "F2 Cut" },
-  { 76, 3, "F2 Res" },
-  { 76, 4, "Drive" },
-  { 76, 5, "Osc 1" },
-  { 76, 6, "Osc 2" },
-  { 76, 7, "Noise" },
-  { 76, 8, "Osc 3" },
-  { 76, 9, "Pitch 2" },
-  { 76, 10, "Ring Mix" },
-  { 76, 11, "Ring Hz" },
-  { 76, 12, "Pitch 1" },
-  { 76, 13, "Pitch 3" },
-  { 76, 14, "Amp Decay" },
-  { 76, 15, "Flt Decay" },
-  { 76, 16, "Cutoff" },
-  { 76, 17, "Amp" },
-  { 76, 18, "Vibrato" },
-  { 76, 19, "PW" },
-  { 76, 20, "WtPos" },
-  { 88, 0, "Soft" },
-  { 88, 1, "Tube" },
-  { 88, 2, "Fold" },
-  { 88, 3, "Crush" },
-  { 105, 0, "Free" },
-  { 105, 1, "1/2" },
-  { 105, 2, "1/4" },
-  { 105, 3, "1/8 dotted" },
-  { 105, 4, "1/8" },
-  { 105, 5, "1/8 triplet" },
-  { 105, 6, "1/16" },
-  { 105, 7, "1/4 dotted" },
-  { 105, 8, "1/1" },
-  { 105, 9, "1/32" },
-  { 105, 10, "1/64" },
-  { 157, 0, "Monster" },
-  { 157, 1, "Drift" },
-  { 157, 2, "Vocal" },
-  { 157, 3, "Bells" },
-  { 157, 4, "Organ" },
-  { 157, 5, "FM" },
-  { 158, 0, "Monster" },
-  { 158, 1, "Drift" },
-  { 158, 2, "Vocal" },
-  { 158, 3, "Bells" },
-  { 158, 4, "Organ" },
-  { 158, 5, "FM" },
-  { 159, 0, "Monster" },
-  { 159, 1, "Drift" },
-  { 159, 2, "Vocal" },
-  { 159, 3, "Bells" },
-  { 159, 4, "Organ" },
-  { 159, 5, "FM" },
-  { 187, 0, "1/8" },
-  { 187, 1, "1/4T" },
-  { 187, 2, "1/16" },
-  { 187, 3, "1/32" },
-  { 204, 0, "Off" },
-  { 204, 1, "Pulse 25 %" },
-  { 204, 2, "Noise (white)" },
-  { 204, 3, "Noise (pink)" },
-  { 215, 0, "Sine" },
-  { 215, 1, "Triangle" },
-  { 215, 2, "Saw" },
-  { 215, 3, "Square" },
-  { 215, 4, "S & H" },
-  { 216, 0, "Free" },
-  { 216, 1, "Retrig" },
-  { 216, 2, "Envelope" },
-  { 217, 0, "Free" },
-  { 217, 1, "4 bars" },
-  { 217, 2, "2 bars" },
-  { 217, 3, "1 bar" },
-  { 217, 4, "1/2" },
-  { 217, 5, "1/4" },
-  { 217, 6, "1/8" },
-  { 217, 7, "1/16" },
-  { 223, 0, "-" },
-  { 223, 1, "Reso" },
-  { 223, 2, "F2 Cut" },
-  { 223, 3, "F2 Res" },
-  { 223, 4, "Drive" },
-  { 223, 5, "Osc 1" },
-  { 223, 6, "Osc 2" },
-  { 223, 7, "Noise" },
-  { 223, 8, "Osc 3" },
-  { 223, 9, "Pitch 2" },
-  { 223, 10, "Ring Mix" },
-  { 223, 11, "Ring Hz" },
-  { 223, 12, "Pitch 1" },
-  { 223, 13, "Pitch 3" },
-  { 223, 14, "Amp Decay" },
-  { 223, 15, "Flt Decay" },
-  { 223, 16, "Cutoff" },
-  { 223, 17, "Amp" },
-  { 223, 18, "Vibrato" },
-  { 223, 19, "PW" },
-  { 223, 20, "WtPos" },
-  { 225, 0, "-" },
-  { 225, 1, "Reso" },
-  { 225, 2, "F2 Cut" },
-  { 225, 3, "F2 Res" },
-  { 225, 4, "Drive" },
-  { 225, 5, "Osc 1" },
-  { 225, 6, "Osc 2" },
-  { 225, 7, "Noise" },
-  { 225, 8, "Osc 3" },
-  { 225, 9, "Pitch 2" },
-  { 225, 10, "Ring Mix" },
-  { 225, 11, "Ring Hz" },
-  { 225, 12, "Pitch 1" },
-  { 225, 13, "Pitch 3" },
-  { 225, 14, "Amp Decay" },
-  { 225, 15, "Flt Decay" },
-  { 225, 16, "Cutoff" },
-  { 225, 17, "Amp" },
-  { 225, 18, "Vibrato" },
-  { 225, 19, "PW" },
-  { 225, 20, "WtPos" },
-  { 229, 0, "Sine" },
-  { 229, 1, "Triangle" },
-  { 229, 2, "Saw" },
-  { 229, 3, "Square" },
-  { 229, 4, "S & H" },
-  { 230, 0, "Free" },
-  { 230, 1, "Retrig" },
-  { 230, 2, "Envelope" },
-  { 231, 0, "Free" },
-  { 231, 1, "4 bars" },
-  { 231, 2, "2 bars" },
-  { 231, 3, "1 bar" },
-  { 231, 4, "1/2" },
-  { 231, 5, "1/4" },
-  { 231, 6, "1/8" },
-  { 231, 7, "1/16" },
-  { 237, 0, "-" },
-  { 237, 1, "Reso" },
-  { 237, 2, "F2 Cut" },
-  { 237, 3, "F2 Res" },
-  { 237, 4, "Drive" },
-  { 237, 5, "Osc 1" },
-  { 237, 6, "Osc 2" },
-  { 237, 7, "Noise" },
-  { 237, 8, "Osc 3" },
-  { 237, 9, "Pitch 2" },
-  { 237, 10, "Ring Mix" },
-  { 237, 11, "Ring Hz" },
-  { 237, 12, "Pitch 1" },
-  { 237, 13, "Pitch 3" },
-  { 237, 14, "Amp Decay" },
-  { 237, 15, "Flt Decay" },
-  { 237, 16, "Cutoff" },
-  { 237, 17, "Amp" },
-  { 237, 18, "Vibrato" },
-  { 237, 19, "PW" },
-  { 237, 20, "WtPos" },
-  { 239, 0, "-" },
-  { 239, 1, "Reso" },
-  { 239, 2, "F2 Cut" },
-  { 239, 3, "F2 Res" },
-  { 239, 4, "Drive" },
-  { 239, 5, "Osc 1" },
-  { 239, 6, "Osc 2" },
-  { 239, 7, "Noise" },
-  { 239, 8, "Osc 3" },
-  { 239, 9, "Pitch 2" },
-  { 239, 10, "Ring Mix" },
-  { 239, 11, "Ring Hz" },
-  { 239, 12, "Pitch 1" },
-  { 239, 13, "Pitch 3" },
-  { 239, 14, "Amp Decay" },
-  { 239, 15, "Flt Decay" },
-  { 239, 16, "Cutoff" },
-  { 239, 17, "Amp" },
-  { 239, 18, "Vibrato" },
-  { 239, 19, "PW" },
-  { 239, 20, "WtPos" },
-  { 246, 0, "-" },
-  { 246, 1, "Reso" },
-  { 246, 2, "F2 Cut" },
-  { 246, 3, "F2 Res" },
-  { 246, 4, "Drive" },
-  { 246, 5, "Osc 1" },
-  { 246, 6, "Osc 2" },
-  { 246, 7, "Noise" },
-  { 246, 8, "Osc 3" },
-  { 246, 9, "Pitch 2" },
-  { 246, 10, "Ring Mix" },
-  { 246, 11, "Ring Hz" },
-  { 246, 12, "Pitch 1" },
-  { 246, 13, "Pitch 3" },
-  { 246, 14, "Amp Decay" },
-  { 246, 15, "Flt Decay" },
-  { 246, 16, "Cutoff" },
-  { 246, 17, "Amp" },
-  { 246, 18, "Vibrato" },
-  { 246, 19, "PW" },
-  { 246, 20, "WtPos" },
-  { 248, 0, "-" },
-  { 248, 1, "Reso" },
-  { 248, 2, "F2 Cut" },
-  { 248, 3, "F2 Res" },
-  { 248, 4, "Drive" },
-  { 248, 5, "Osc 1" },
-  { 248, 6, "Osc 2" },
-  { 248, 7, "Noise" },
-  { 248, 8, "Osc 3" },
-  { 248, 9, "Pitch 2" },
-  { 248, 10, "Ring Mix" },
-  { 248, 11, "Ring Hz" },
-  { 248, 12, "Pitch 1" },
-  { 248, 13, "Pitch 3" },
-  { 248, 14, "Amp Decay" },
-  { 248, 15, "Flt Decay" },
-  { 248, 16, "Cutoff" },
-  { 248, 17, "Amp" },
-  { 248, 18, "Vibrato" },
-  { 248, 19, "PW" },
-  { 248, 20, "WtPos" },
-  { 252, 0, "C" },
-  { 252, 1, "C#" },
-  { 252, 2, "D" },
-  { 252, 3, "D#" },
-  { 252, 4, "E" },
-  { 252, 5, "F" },
-  { 252, 6, "F#" },
-  { 252, 7, "G" },
-  { 252, 8, "G#" },
-  { 252, 9, "A" },
-  { 252, 10, "A#" },
-  { 252, 11, "B" },
-  { 253, 0, "Chromatic" },
-  { 253, 1, "Major" },
-  { 253, 2, "Minor" },
-  { 253, 3, "Major Pentatonic" },
-  { 253, 4, "Minor Pentatonic" },
+  { 10, 0, "Sine" },
+  { 10, 1, "Saw" },
+  { 10, 2, "Square" },
+  { 10, 3, "Triangle" },
+  { 10, 4, "Pulse (PWM)" },
+  { 10, 5, "Wavetable" },
+  { 10, 6, "Pulse 35 %" },
+  { 10, 7, "Pulse 15 %" },
+  { 14, 0, "White" },
+  { 14, 1, "Pink" },
+  { 14, 2, "Brown" },
+  { 14, 3, "Crackle" },
+  { 15, 0, "Lowpass 24 dB" },
+  { 15, 1, "Lowpass 12 dB" },
+  { 15, 2, "Bandpass" },
+  { 15, 3, "Highpass" },
+  { 15, 4, "Wide" },
+  { 15, 5, "Lowpass 24 dB measured" },
+  { 15, 6, "Lowpass 12 dB measured" },
+  { 21, 0, "Off" },
+  { 21, 1, "Lowpass" },
+  { 21, 2, "Bandpass" },
+  { 21, 3, "Highpass" },
+  { 21, 4, "Notch" },
+  { 42, 0, "Sine" },
+  { 42, 1, "Triangle" },
+  { 42, 2, "Saw" },
+  { 42, 3, "Square" },
+  { 42, 4, "S & H" },
+  { 43, 0, "Free" },
+  { 43, 1, "Retrig" },
+  { 43, 2, "Envelope" },
+  { 44, 0, "Free" },
+  { 44, 1, "4 bars" },
+  { 44, 2, "2 bars" },
+  { 44, 3, "1 bar" },
+  { 44, 4, "1/2" },
+  { 44, 5, "1/4" },
+  { 44, 6, "1/8" },
+  { 44, 7, "1/16" },
+  { 54, 0, "-" },
+  { 54, 1, "Reso" },
+  { 54, 2, "F2 Cut" },
+  { 54, 3, "F2 Res" },
+  { 54, 4, "Drive" },
+  { 54, 5, "Osc 1" },
+  { 54, 6, "Osc 2" },
+  { 54, 7, "Noise" },
+  { 54, 8, "Osc 3" },
+  { 54, 9, "Pitch 2" },
+  { 54, 10, "Ring Mix" },
+  { 54, 11, "Ring Hz" },
+  { 54, 12, "Pitch 1" },
+  { 54, 13, "Pitch 3" },
+  { 54, 14, "Amp Decay" },
+  { 54, 15, "Flt Decay" },
+  { 54, 16, "Cutoff" },
+  { 54, 17, "Amp" },
+  { 54, 18, "Vibrato" },
+  { 54, 19, "PW" },
+  { 54, 20, "WtPos" },
+  { 56, 0, "-" },
+  { 56, 1, "Reso" },
+  { 56, 2, "F2 Cut" },
+  { 56, 3, "F2 Res" },
+  { 56, 4, "Drive" },
+  { 56, 5, "Osc 1" },
+  { 56, 6, "Osc 2" },
+  { 56, 7, "Noise" },
+  { 56, 8, "Osc 3" },
+  { 56, 9, "Pitch 2" },
+  { 56, 10, "Ring Mix" },
+  { 56, 11, "Ring Hz" },
+  { 56, 12, "Pitch 1" },
+  { 56, 13, "Pitch 3" },
+  { 56, 14, "Amp Decay" },
+  { 56, 15, "Flt Decay" },
+  { 56, 16, "Cutoff" },
+  { 56, 17, "Amp" },
+  { 56, 18, "Vibrato" },
+  { 56, 19, "PW" },
+  { 56, 20, "WtPos" },
+  { 59, 0, "Sine" },
+  { 59, 1, "Triangle" },
+  { 59, 2, "Saw" },
+  { 59, 3, "Square" },
+  { 59, 4, "S & H" },
+  { 60, 0, "Free" },
+  { 60, 1, "Retrig" },
+  { 60, 2, "Envelope" },
+  { 61, 0, "Free" },
+  { 61, 1, "4 bars" },
+  { 61, 2, "2 bars" },
+  { 61, 3, "1 bar" },
+  { 61, 4, "1/2" },
+  { 61, 5, "1/4" },
+  { 61, 6, "1/8" },
+  { 61, 7, "1/16" },
+  { 71, 0, "-" },
+  { 71, 1, "Reso" },
+  { 71, 2, "F2 Cut" },
+  { 71, 3, "F2 Res" },
+  { 71, 4, "Drive" },
+  { 71, 5, "Osc 1" },
+  { 71, 6, "Osc 2" },
+  { 71, 7, "Noise" },
+  { 71, 8, "Osc 3" },
+  { 71, 9, "Pitch 2" },
+  { 71, 10, "Ring Mix" },
+  { 71, 11, "Ring Hz" },
+  { 71, 12, "Pitch 1" },
+  { 71, 13, "Pitch 3" },
+  { 71, 14, "Amp Decay" },
+  { 71, 15, "Flt Decay" },
+  { 71, 16, "Cutoff" },
+  { 71, 17, "Amp" },
+  { 71, 18, "Vibrato" },
+  { 71, 19, "PW" },
+  { 71, 20, "WtPos" },
+  { 73, 0, "-" },
+  { 73, 1, "Reso" },
+  { 73, 2, "F2 Cut" },
+  { 73, 3, "F2 Res" },
+  { 73, 4, "Drive" },
+  { 73, 5, "Osc 1" },
+  { 73, 6, "Osc 2" },
+  { 73, 7, "Noise" },
+  { 73, 8, "Osc 3" },
+  { 73, 9, "Pitch 2" },
+  { 73, 10, "Ring Mix" },
+  { 73, 11, "Ring Hz" },
+  { 73, 12, "Pitch 1" },
+  { 73, 13, "Pitch 3" },
+  { 73, 14, "Amp Decay" },
+  { 73, 15, "Flt Decay" },
+  { 73, 16, "Cutoff" },
+  { 73, 17, "Amp" },
+  { 73, 18, "Vibrato" },
+  { 73, 19, "PW" },
+  { 73, 20, "WtPos" },
+  { 85, 0, "Soft" },
+  { 85, 1, "Tube" },
+  { 85, 2, "Fold" },
+  { 85, 3, "Crush" },
+  { 102, 0, "Free" },
+  { 102, 1, "1/2" },
+  { 102, 2, "1/4" },
+  { 102, 3, "1/8 dotted" },
+  { 102, 4, "1/8" },
+  { 102, 5, "1/8 triplet" },
+  { 102, 6, "1/16" },
+  { 102, 7, "1/4 dotted" },
+  { 102, 8, "1/1" },
+  { 102, 9, "1/32" },
+  { 102, 10, "1/64" },
+  { 154, 0, "Monster" },
+  { 154, 1, "Drift" },
+  { 154, 2, "Vocal" },
+  { 154, 3, "Bells" },
+  { 154, 4, "Organ" },
+  { 154, 5, "FM" },
+  { 155, 0, "Monster" },
+  { 155, 1, "Drift" },
+  { 155, 2, "Vocal" },
+  { 155, 3, "Bells" },
+  { 155, 4, "Organ" },
+  { 155, 5, "FM" },
+  { 156, 0, "Monster" },
+  { 156, 1, "Drift" },
+  { 156, 2, "Vocal" },
+  { 156, 3, "Bells" },
+  { 156, 4, "Organ" },
+  { 156, 5, "FM" },
+  { 181, 0, "1/8" },
+  { 181, 1, "1/4T" },
+  { 181, 2, "1/16" },
+  { 181, 3, "1/32" },
+  { 198, 0, "Off" },
+  { 198, 1, "Pulse 25 %" },
+  { 198, 2, "Noise (white)" },
+  { 198, 3, "Noise (pink)" },
+  { 209, 0, "Sine" },
+  { 209, 1, "Triangle" },
+  { 209, 2, "Saw" },
+  { 209, 3, "Square" },
+  { 209, 4, "S & H" },
+  { 210, 0, "Free" },
+  { 210, 1, "Retrig" },
+  { 210, 2, "Envelope" },
+  { 211, 0, "Free" },
+  { 211, 1, "4 bars" },
+  { 211, 2, "2 bars" },
+  { 211, 3, "1 bar" },
+  { 211, 4, "1/2" },
+  { 211, 5, "1/4" },
+  { 211, 6, "1/8" },
+  { 211, 7, "1/16" },
+  { 217, 0, "-" },
+  { 217, 1, "Reso" },
+  { 217, 2, "F2 Cut" },
+  { 217, 3, "F2 Res" },
+  { 217, 4, "Drive" },
+  { 217, 5, "Osc 1" },
+  { 217, 6, "Osc 2" },
+  { 217, 7, "Noise" },
+  { 217, 8, "Osc 3" },
+  { 217, 9, "Pitch 2" },
+  { 217, 10, "Ring Mix" },
+  { 217, 11, "Ring Hz" },
+  { 217, 12, "Pitch 1" },
+  { 217, 13, "Pitch 3" },
+  { 217, 14, "Amp Decay" },
+  { 217, 15, "Flt Decay" },
+  { 217, 16, "Cutoff" },
+  { 217, 17, "Amp" },
+  { 217, 18, "Vibrato" },
+  { 217, 19, "PW" },
+  { 217, 20, "WtPos" },
+  { 219, 0, "-" },
+  { 219, 1, "Reso" },
+  { 219, 2, "F2 Cut" },
+  { 219, 3, "F2 Res" },
+  { 219, 4, "Drive" },
+  { 219, 5, "Osc 1" },
+  { 219, 6, "Osc 2" },
+  { 219, 7, "Noise" },
+  { 219, 8, "Osc 3" },
+  { 219, 9, "Pitch 2" },
+  { 219, 10, "Ring Mix" },
+  { 219, 11, "Ring Hz" },
+  { 219, 12, "Pitch 1" },
+  { 219, 13, "Pitch 3" },
+  { 219, 14, "Amp Decay" },
+  { 219, 15, "Flt Decay" },
+  { 219, 16, "Cutoff" },
+  { 219, 17, "Amp" },
+  { 219, 18, "Vibrato" },
+  { 219, 19, "PW" },
+  { 219, 20, "WtPos" },
+  { 223, 0, "Sine" },
+  { 223, 1, "Triangle" },
+  { 223, 2, "Saw" },
+  { 223, 3, "Square" },
+  { 223, 4, "S & H" },
+  { 224, 0, "Free" },
+  { 224, 1, "Retrig" },
+  { 224, 2, "Envelope" },
+  { 225, 0, "Free" },
+  { 225, 1, "4 bars" },
+  { 225, 2, "2 bars" },
+  { 225, 3, "1 bar" },
+  { 225, 4, "1/2" },
+  { 225, 5, "1/4" },
+  { 225, 6, "1/8" },
+  { 225, 7, "1/16" },
+  { 231, 0, "-" },
+  { 231, 1, "Reso" },
+  { 231, 2, "F2 Cut" },
+  { 231, 3, "F2 Res" },
+  { 231, 4, "Drive" },
+  { 231, 5, "Osc 1" },
+  { 231, 6, "Osc 2" },
+  { 231, 7, "Noise" },
+  { 231, 8, "Osc 3" },
+  { 231, 9, "Pitch 2" },
+  { 231, 10, "Ring Mix" },
+  { 231, 11, "Ring Hz" },
+  { 231, 12, "Pitch 1" },
+  { 231, 13, "Pitch 3" },
+  { 231, 14, "Amp Decay" },
+  { 231, 15, "Flt Decay" },
+  { 231, 16, "Cutoff" },
+  { 231, 17, "Amp" },
+  { 231, 18, "Vibrato" },
+  { 231, 19, "PW" },
+  { 231, 20, "WtPos" },
+  { 233, 0, "-" },
+  { 233, 1, "Reso" },
+  { 233, 2, "F2 Cut" },
+  { 233, 3, "F2 Res" },
+  { 233, 4, "Drive" },
+  { 233, 5, "Osc 1" },
+  { 233, 6, "Osc 2" },
+  { 233, 7, "Noise" },
+  { 233, 8, "Osc 3" },
+  { 233, 9, "Pitch 2" },
+  { 233, 10, "Ring Mix" },
+  { 233, 11, "Ring Hz" },
+  { 233, 12, "Pitch 1" },
+  { 233, 13, "Pitch 3" },
+  { 233, 14, "Amp Decay" },
+  { 233, 15, "Flt Decay" },
+  { 233, 16, "Cutoff" },
+  { 233, 17, "Amp" },
+  { 233, 18, "Vibrato" },
+  { 233, 19, "PW" },
+  { 233, 20, "WtPos" },
+  { 240, 0, "-" },
+  { 240, 1, "Reso" },
+  { 240, 2, "F2 Cut" },
+  { 240, 3, "F2 Res" },
+  { 240, 4, "Drive" },
+  { 240, 5, "Osc 1" },
+  { 240, 6, "Osc 2" },
+  { 240, 7, "Noise" },
+  { 240, 8, "Osc 3" },
+  { 240, 9, "Pitch 2" },
+  { 240, 10, "Ring Mix" },
+  { 240, 11, "Ring Hz" },
+  { 240, 12, "Pitch 1" },
+  { 240, 13, "Pitch 3" },
+  { 240, 14, "Amp Decay" },
+  { 240, 15, "Flt Decay" },
+  { 240, 16, "Cutoff" },
+  { 240, 17, "Amp" },
+  { 240, 18, "Vibrato" },
+  { 240, 19, "PW" },
+  { 240, 20, "WtPos" },
+  { 242, 0, "-" },
+  { 242, 1, "Reso" },
+  { 242, 2, "F2 Cut" },
+  { 242, 3, "F2 Res" },
+  { 242, 4, "Drive" },
+  { 242, 5, "Osc 1" },
+  { 242, 6, "Osc 2" },
+  { 242, 7, "Noise" },
+  { 242, 8, "Osc 3" },
+  { 242, 9, "Pitch 2" },
+  { 242, 10, "Ring Mix" },
+  { 242, 11, "Ring Hz" },
+  { 242, 12, "Pitch 1" },
+  { 242, 13, "Pitch 3" },
+  { 242, 14, "Amp Decay" },
+  { 242, 15, "Flt Decay" },
+  { 242, 16, "Cutoff" },
+  { 242, 17, "Amp" },
+  { 242, 18, "Vibrato" },
+  { 242, 19, "PW" },
+  { 242, 20, "WtPos" },
+  { 246, 0, "C" },
+  { 246, 1, "C#" },
+  { 246, 2, "D" },
+  { 246, 3, "D#" },
+  { 246, 4, "E" },
+  { 246, 5, "F" },
+  { 246, 6, "F#" },
+  { 246, 7, "G" },
+  { 246, 8, "G#" },
+  { 246, 9, "A" },
+  { 246, 10, "A#" },
+  { 246, 11, "B" },
+  { 247, 0, "Chromatic" },
+  { 247, 1, "Major" },
+  { 247, 2, "Minor" },
+  { 247, 3, "Major Pentatonic" },
+  { 247, 4, "Minor Pentatonic" },
 };
 
 inline bool IsFxHostParam(int i) { return kHostParams[i].id[0] == 'f'; }
@@ -678,253 +672,247 @@ inline void ApplyHostParam(int i, double v, SynthParams& s, FxParams& f)
     case 6: s.oscSync = v > 0.5; break;
     case 7: s.osc1WtPos = v / 100.0; break;
     case 8: s.osc2WtPos = v / 100.0; break;
-    case 9: s.pulseWidth = v / 100.0; break;
-    case 10: s.pwmDepth = v / 100.0; break;
-    case 11: s.pwmRateHz = v / 100.0; break;
-    case 12: s.osc3On = v > 0.5; break;
-    case 13: s.osc3Wave = static_cast<Wave>(static_cast<int>(v)); break;
-    case 14: s.osc3Octave = static_cast<int>(v); break;
-    case 15: s.osc3Level = v / 100.0; break;
-    case 16: s.noiseLevel = v / 100.0; break;
-    case 17: s.noiseType = static_cast<int>(v); break;
-    case 18: s.filterMode = static_cast<int>(v); break;
-    case 19: s.cutoffHz = v; break;
-    case 20: s.resonance = v / 100.0; break;
-    case 21: s.drive = v / 100.0; break;
-    case 22: s.keyTrack = v / 100.0; break;
-    case 23: s.velToCutoffSemi = v; break;
-    case 24: s.filter2Mode = static_cast<int>(v); break;
-    case 25: s.filter2Hz = v; break;
-    case 26: s.filter2Reso = v / 100.0; break;
-    case 27: s.filter2Follow = v / 100.0; break;
-    case 28: s.filter2Parallel = v > 0.5; break;
-    case 29: s.ringMix = v / 100.0; break;
-    case 30: s.ringHz = v; break;
-    case 31: s.ringFineCents = v; break;
-    case 32: s.ringFollow = v > 0.5; break;
-    case 33: s.aAttackMs = v; break;
-    case 34: s.aAttackCurve = v / 100.0; break;
-    case 35: s.aDecayMs = v; break;
-    case 36: s.aSustain = v / 100.0; break;
-    case 37: s.aReleaseMs = v; break;
-    case 39: s.fEnvAttackMs = v; break;
-    case 40: s.fEnvDecayMs = v; break;
-    case 41: s.fEnvSustain = v / 100.0; break;
-    case 42: s.fEnvReleaseMs = v; break;
-    case 43: s.fEnvAmtSemi = v; break;
-    case 44: s.lfoOn = v > 0.5; break;
-    case 45: s.lfo1Shape = static_cast<int>(v); break;
-    case 46: s.lfo1Trig = static_cast<int>(v); break;
-    case 47: s.lfo1SyncDiv = static_cast<int>(v); break;
-    case 48: s.lfoRateHz = v / 100.0; break;
-    case 49: s.lfo1DelayMs = v; break;
-    case 50: s.lfo1FadeInMs = v; break;
-    case 51: s.lfo1Smooth = v / 100.0; break;
-    case 52: s.lfo1Phase = v / 360.0; break;
-    case 53: s.lfoCents = v; break;
-    case 54: s.lfo1PitchCents = v; break;
-    case 55: s.lfo1AmpDepth = v / 100.0; break;
-    case 56: s.lfo1PwmDepth = v / 100.0; break;
-    case 57: s.lfo1DestA = static_cast<int>(v); break;
-    case 58: s.lfo1AmtA = v / 100.0; break;
-    case 59: s.lfo1DestB = static_cast<int>(v); break;
-    case 60: s.lfo1AmtB = v / 100.0; break;
-    case 61: s.lfo2On = v > 0.5; break;
-    case 62: s.lfo2Shape = static_cast<int>(v); break;
-    case 63: s.lfo2Trig = static_cast<int>(v); break;
-    case 64: s.lfo2SyncDiv = static_cast<int>(v); break;
-    case 65: s.lfo2RateHz = v / 100.0; break;
-    case 66: s.lfo2DelayMs = v; break;
-    case 67: s.lfo2FadeInMs = v; break;
-    case 68: s.lfo2Smooth = v / 100.0; break;
-    case 69: s.lfo2Phase = v / 360.0; break;
-    case 70: s.lfo2CutoffCents = v; break;
-    case 71: s.lfo2PitchCents = v; break;
-    case 72: s.lfo2AmpDepth = v / 100.0; break;
-    case 73: s.lfo2PwmDepth = v / 100.0; break;
-    case 74: s.lfo2DestA = static_cast<int>(v); break;
-    case 75: s.lfo2AmtA = v / 100.0; break;
-    case 76: s.lfo2DestB = static_cast<int>(v); break;
-    case 77: s.lfo2AmtB = v / 100.0; break;
-    case 78: s.unisonVoices = static_cast<int>(v); break;
-    case 79: s.unisonDetuneCents = v; break;
-    case 80: s.unisonSpread = v / 100.0; break;
-    case 81: s.glideMs = v; break;
-    case 82: s.slideMs = v; break;
-    case 83: s.drift = v / 100.0; break;
-    case 84: s.mono = v > 0.5; break;
-    case 85: s.legato = v > 0.5; break;
-    case 86: f.outGainDb = v; break;
-    case 87: f.distOn = v > 0.5; break;
-    case 88: f.distType = static_cast<int>(v); break;
-    case 89: f.distAmount = v / 100.0; break;
-    case 90: f.chorusOn = v > 0.5; break;
-    case 91: f.chorusMix = v / 100.0; break;
-    case 92: f.chorusRateHz = v / 100.0; break;
-    case 93: f.chorusDepthMs = v / 10.0; break;
-    case 94: f.phaserOn = v > 0.5; break;
-    case 95: f.phaserMix = v / 100.0; break;
-    case 96: f.phaserRateHz = v / 100.0; break;
-    case 97: f.phaserDepth = v / 100.0; break;
-    case 98: f.phaserFeedback = v / 100.0; break;
-    case 99: f.flangerOn = v > 0.5; break;
-    case 100: f.flangerMix = v / 100.0; break;
-    case 101: f.flangerRateHz = v / 100.0; break;
-    case 102: f.flangerDepthMs = v / 10.0; break;
-    case 103: f.flangerFeedback = v / 100.0; break;
-    case 104: f.delayOn = v > 0.5; break;
-    case 105: f.delaySyncDiv = static_cast<int>(v); break;
-    case 106: f.delayTimeMs = v; break;
-    case 107: f.delayFeedback = v / 100.0; break;
-    case 108: f.delayMix = v / 100.0; break;
-    case 109: f.delayPingPong = v / 100.0; break;
-    case 110: f.delayDamp = v / 100.0; break;
-    case 111: f.revOn = v > 0.5; break;
-    case 112: f.revSize = v / 100.0; break;
-    case 113: f.revDamp = v / 100.0; break;
-    case 114: f.revMix = v / 100.0; break;
-    case 115: f.revPreDelayMs = v; break;
-    case 116: f.revWidth = v / 100.0; break;
-    case 117: s.osc3FineCents = v; break;
-    case 118: s.osc3WtPos = v / 100.0; break;
-    case 119: s.osc1FineCents = v; break;
-    case 120: s.osc1Octave = static_cast<int>(v); break;
-    case 121: s.osc2FineCents = v; break;
-    case 122: s.osc2Octave = static_cast<int>(v); break;
-    case 123: s.osc1Rectify = v / 100.0; break;
-    case 124: s.osc2Rectify = v / 100.0; break;
-    case 125: s.osc3Rectify = v / 100.0; break;
-    case 126: s.osc3LowMode = v > 0.5; break;
-    case 127: s.osc3ModFilter = v / 100.0; break;
-    case 128: s.osc3ModTrack = v > 0.5; break;
-    case 129: s.osc1Sat = v / 100.0; break;
-    case 130: s.osc2Sat = v / 100.0; break;
-    case 131: s.osc3Sat = v / 100.0; break;
-    case 132: s.resTrimAmt = v / 100.0; break;
-    case 133: s.clipGain = v / 100.0; break;
-    case 134: s.clipHigh = v / 100.0; break;
-    case 135: s.clipLow = v / 100.0; break;
-    case 136: s.clipDist = v > 0.5; break;
-    case 137: s.envCurve = v / 100.0; break;
-    case 138: s.osc1Invert = v > 0.5; break;
-    case 139: s.osc2Invert = v > 0.5; break;
-    case 140: s.osc3Invert = v > 0.5; break;
-    case 141: f.chorusFeedback = v / 100.0; break;
-    case 142: f.delayFeed = v / 100.0; break;
-    case 143: f.delayDouble = v > 0.5; break;
-    case 144: f.delayToneHz = v; break;
-    case 146: s.glideCurve = v / 100.0; break;
-    case 147: s.velAmpCurve = v / 100.0; break;
-    case 148: s.rectCurve = v / 100.0; break;
-    case 150: s.osc3DetuneCents = v; break;
-    case 151: s.osc1On = v > 0.5; break;
-    case 152: s.osc2On = v > 0.5; break;
-    case 153: s.osc1Semi = static_cast<int>(v); break;
-    case 154: s.osc2Semi = static_cast<int>(v); break;
-    case 155: s.osc3Semi = static_cast<int>(v); break;
-    case 156: s.osc1DetuneCents = v; break;
-    case 157: s.osc1WtSet = static_cast<int>(v); break;
-    case 158: s.osc2WtSet = static_cast<int>(v); break;
-    case 159: s.osc3WtSet = static_cast<int>(v); break;
-    case 160: s.osc1OwnPw = v > 0.5; break;
-    case 161: s.osc2OwnPw = v > 0.5; break;
-    case 162: s.osc3OwnPw = v > 0.5; break;
-    case 163: s.osc1PulseWidth = v / 100.0; break;
-    case 164: s.osc1PwmDepth = v / 100.0; break;
-    case 165: s.osc1PwmRateHz = v / 100.0; break;
-    case 166: s.osc2PulseWidth = v / 100.0; break;
-    case 167: s.osc2PwmDepth = v / 100.0; break;
-    case 168: s.osc2PwmRateHz = v / 100.0; break;
-    case 169: s.osc3PulseWidth = v / 100.0; break;
-    case 170: s.osc3PwmDepth = v / 100.0; break;
-    case 171: s.osc3PwmRateHz = v / 100.0; break;
-    case 172: s.osc3Sync = v > 0.5; break;
-    case 173: s.osc1LowMode = v > 0.5; break;
-    case 174: s.osc1ModFilter = v / 100.0; break;
-    case 175: s.osc1ModTrack = v > 0.5; break;
-    case 176: s.osc2LowMode = v > 0.5; break;
-    case 177: s.osc2ModFilter = v / 100.0; break;
-    case 178: s.osc2ModTrack = v > 0.5; break;
-    case 179: s.osc1Kbd = v > 0.5; break;
-    case 180: s.osc2Kbd = v > 0.5; break;
-    case 181: s.osc3Kbd = v > 0.5; break;
-    case 182: s.osc1ModPitch = v / 100.0; break;
-    case 183: s.osc2ModPitch = v / 100.0; break;
-    case 184: s.osc3ModPitch = v / 100.0; break;
-    case 185: s.wheelDepth = v / 100.0; break;
-    case 186: s.gateOn = v > 0.5; break;
-    case 187: s.gateRate = v; break;
-    case 188: s.gateStep1 = v > 0.5; break;
-    case 189: s.gateStep2 = v > 0.5; break;
-    case 190: s.gateStep3 = v > 0.5; break;
-    case 191: s.gateStep4 = v > 0.5; break;
-    case 192: s.gateStep5 = v > 0.5; break;
-    case 193: s.gateStep6 = v > 0.5; break;
-    case 194: s.gateStep7 = v > 0.5; break;
-    case 195: s.gateStep8 = v > 0.5; break;
-    case 196: s.gateStep9 = v > 0.5; break;
-    case 197: s.gateStep10 = v > 0.5; break;
-    case 198: s.gateStep11 = v > 0.5; break;
-    case 199: s.gateStep12 = v > 0.5; break;
-    case 200: s.gateStep13 = v > 0.5; break;
-    case 201: s.gateStep14 = v > 0.5; break;
-    case 202: s.gateStep15 = v > 0.5; break;
-    case 203: s.gateStep16 = v > 0.5; break;
-    case 204: s.osc3Special = static_cast<int>(v); break;
-    case 205: s.lfo1BeatsExt = v / 3.0; break;
-    case 206: s.lfo2BeatsExt = v / 3.0; break;
-    case 207: s.pitchModRange = v; break;
-    case 208: f.delayWowDepthMs = v / 100.0; break;
-    case 209: f.delayWowRateHz = v / 100.0; break;
-    case 210: f.delayFlutterDepthMs = v / 100.0; break;
-    case 211: f.delayFlutterRateHz = v / 100.0; break;
-    case 212: f.delaySaturate = v / 100.0; break;
-    case 213: s.lfo3On = v > 0.5; break;
-    case 214: s.lfo3RateHz = v / 100.0; break;
-    case 215: s.lfo3Shape = static_cast<int>(v); break;
-    case 216: s.lfo3Trig = static_cast<int>(v); break;
-    case 217: s.lfo3SyncDiv = static_cast<int>(v); break;
-    case 218: s.lfo3BeatsExt = v / 3.0; break;
-    case 219: s.lfo3DelayMs = v; break;
-    case 220: s.lfo3FadeInMs = v; break;
-    case 221: s.lfo3Smooth = v / 100.0; break;
-    case 222: s.lfo3Phase = v / 360.0; break;
-    case 223: s.lfo3DestA = static_cast<int>(v); break;
-    case 224: s.lfo3AmtA = v / 100.0; break;
-    case 225: s.lfo3DestB = static_cast<int>(v); break;
-    case 226: s.lfo3AmtB = v / 100.0; break;
-    case 227: s.lfo4On = v > 0.5; break;
-    case 228: s.lfo4RateHz = v / 100.0; break;
-    case 229: s.lfo4Shape = static_cast<int>(v); break;
-    case 230: s.lfo4Trig = static_cast<int>(v); break;
-    case 231: s.lfo4SyncDiv = static_cast<int>(v); break;
-    case 232: s.lfo4BeatsExt = v / 3.0; break;
-    case 233: s.lfo4DelayMs = v; break;
-    case 234: s.lfo4FadeInMs = v; break;
-    case 235: s.lfo4Smooth = v / 100.0; break;
-    case 236: s.lfo4Phase = v / 360.0; break;
-    case 237: s.lfo4DestA = static_cast<int>(v); break;
-    case 238: s.lfo4AmtA = v / 100.0; break;
-    case 239: s.lfo4DestB = static_cast<int>(v); break;
-    case 240: s.lfo4AmtB = v / 100.0; break;
-    case 241: s.env3AttackMs = v; break;
-    case 242: s.env3DecayMs = v; break;
-    case 243: s.env3Sustain = v / 100.0; break;
-    case 244: s.env3ReleaseMs = v; break;
-    case 245: s.env3Invert = v > 0.5; break;
-    case 246: s.env3DestA = static_cast<int>(v); break;
-    case 247: s.env3AmtA = v / 100.0; break;
-    case 248: s.env3DestB = static_cast<int>(v); break;
-    case 249: s.env3AmtB = v / 100.0; break;
-    case 250: s.lfo1Quantize = v > 0.5; break;
-    case 251: s.lfo2Quantize = v > 0.5; break;
-    case 252: s.scaleRoot = static_cast<int>(v); break;
-    case 253: s.scaleType = static_cast<int>(v); break;
-    case 254: s.filter2MorphOn = v > 0.5; break;
-    case 255: s.filter2Morph = v / 100.0; break;
-    case 256: s.aftertouchOct = v; break;
-    case 257: s.bendRangeSemi = static_cast<int>(v); break;
-    case 258: s.velCutAnchor = v / 100.0; break;
+    case 9: s.osc3On = v > 0.5; break;
+    case 10: s.osc3Wave = static_cast<Wave>(static_cast<int>(v)); break;
+    case 11: s.osc3Octave = static_cast<int>(v); break;
+    case 12: s.osc3Level = v / 100.0; break;
+    case 13: s.noiseLevel = v / 100.0; break;
+    case 14: s.noiseType = static_cast<int>(v); break;
+    case 15: s.filterMode = static_cast<int>(v); break;
+    case 16: s.cutoffHz = v; break;
+    case 17: s.resonance = v / 100.0; break;
+    case 18: s.drive = v / 100.0; break;
+    case 19: s.keyTrack = v / 100.0; break;
+    case 20: s.velToCutoffSemi = v; break;
+    case 21: s.filter2Mode = static_cast<int>(v); break;
+    case 22: s.filter2Hz = v; break;
+    case 23: s.filter2Reso = v / 100.0; break;
+    case 24: s.filter2Follow = v / 100.0; break;
+    case 25: s.filter2Parallel = v > 0.5; break;
+    case 26: s.ringMix = v / 100.0; break;
+    case 27: s.ringHz = v; break;
+    case 28: s.ringFineCents = v; break;
+    case 29: s.ringFollow = v > 0.5; break;
+    case 30: s.aAttackMs = v; break;
+    case 31: s.aAttackCurve = v / 100.0; break;
+    case 32: s.aDecayMs = v; break;
+    case 33: s.aSustain = v / 100.0; break;
+    case 34: s.aReleaseMs = v; break;
+    case 36: s.fEnvAttackMs = v; break;
+    case 37: s.fEnvDecayMs = v; break;
+    case 38: s.fEnvSustain = v / 100.0; break;
+    case 39: s.fEnvReleaseMs = v; break;
+    case 40: s.fEnvAmtSemi = v; break;
+    case 41: s.lfoOn = v > 0.5; break;
+    case 42: s.lfo1Shape = static_cast<int>(v); break;
+    case 43: s.lfo1Trig = static_cast<int>(v); break;
+    case 44: s.lfo1SyncDiv = static_cast<int>(v); break;
+    case 45: s.lfoRateHz = v / 100.0; break;
+    case 46: s.lfo1DelayMs = v; break;
+    case 47: s.lfo1FadeInMs = v; break;
+    case 48: s.lfo1Smooth = v / 100.0; break;
+    case 49: s.lfo1Phase = v / 360.0; break;
+    case 50: s.lfoCents = v; break;
+    case 51: s.lfo1PitchCents = v; break;
+    case 52: s.lfo1AmpDepth = v / 100.0; break;
+    case 53: s.lfo1PwmDepth = v / 100.0; break;
+    case 54: s.lfo1DestA = static_cast<int>(v); break;
+    case 55: s.lfo1AmtA = v / 100.0; break;
+    case 56: s.lfo1DestB = static_cast<int>(v); break;
+    case 57: s.lfo1AmtB = v / 100.0; break;
+    case 58: s.lfo2On = v > 0.5; break;
+    case 59: s.lfo2Shape = static_cast<int>(v); break;
+    case 60: s.lfo2Trig = static_cast<int>(v); break;
+    case 61: s.lfo2SyncDiv = static_cast<int>(v); break;
+    case 62: s.lfo2RateHz = v / 100.0; break;
+    case 63: s.lfo2DelayMs = v; break;
+    case 64: s.lfo2FadeInMs = v; break;
+    case 65: s.lfo2Smooth = v / 100.0; break;
+    case 66: s.lfo2Phase = v / 360.0; break;
+    case 67: s.lfo2CutoffCents = v; break;
+    case 68: s.lfo2PitchCents = v; break;
+    case 69: s.lfo2AmpDepth = v / 100.0; break;
+    case 70: s.lfo2PwmDepth = v / 100.0; break;
+    case 71: s.lfo2DestA = static_cast<int>(v); break;
+    case 72: s.lfo2AmtA = v / 100.0; break;
+    case 73: s.lfo2DestB = static_cast<int>(v); break;
+    case 74: s.lfo2AmtB = v / 100.0; break;
+    case 75: s.unisonVoices = static_cast<int>(v); break;
+    case 76: s.unisonDetuneCents = v; break;
+    case 77: s.unisonSpread = v / 100.0; break;
+    case 78: s.glideMs = v; break;
+    case 79: s.slideMs = v; break;
+    case 80: s.drift = v / 100.0; break;
+    case 81: s.mono = v > 0.5; break;
+    case 82: s.legato = v > 0.5; break;
+    case 83: f.outGainDb = v; break;
+    case 84: f.distOn = v > 0.5; break;
+    case 85: f.distType = static_cast<int>(v); break;
+    case 86: f.distAmount = v / 100.0; break;
+    case 87: f.chorusOn = v > 0.5; break;
+    case 88: f.chorusMix = v / 100.0; break;
+    case 89: f.chorusRateHz = v / 100.0; break;
+    case 90: f.chorusDepthMs = v / 10.0; break;
+    case 91: f.phaserOn = v > 0.5; break;
+    case 92: f.phaserMix = v / 100.0; break;
+    case 93: f.phaserRateHz = v / 100.0; break;
+    case 94: f.phaserDepth = v / 100.0; break;
+    case 95: f.phaserFeedback = v / 100.0; break;
+    case 96: f.flangerOn = v > 0.5; break;
+    case 97: f.flangerMix = v / 100.0; break;
+    case 98: f.flangerRateHz = v / 100.0; break;
+    case 99: f.flangerDepthMs = v / 10.0; break;
+    case 100: f.flangerFeedback = v / 100.0; break;
+    case 101: f.delayOn = v > 0.5; break;
+    case 102: f.delaySyncDiv = static_cast<int>(v); break;
+    case 103: f.delayTimeMs = v; break;
+    case 104: f.delayFeedback = v / 100.0; break;
+    case 105: f.delayMix = v / 100.0; break;
+    case 106: f.delayPingPong = v / 100.0; break;
+    case 107: f.delayDamp = v / 100.0; break;
+    case 108: f.revOn = v > 0.5; break;
+    case 109: f.revSize = v / 100.0; break;
+    case 110: f.revDamp = v / 100.0; break;
+    case 111: f.revMix = v / 100.0; break;
+    case 112: f.revPreDelayMs = v; break;
+    case 113: f.revWidth = v / 100.0; break;
+    case 114: s.osc3FineCents = v; break;
+    case 115: s.osc3WtPos = v / 100.0; break;
+    case 116: s.osc1FineCents = v; break;
+    case 117: s.osc1Octave = static_cast<int>(v); break;
+    case 118: s.osc2FineCents = v; break;
+    case 119: s.osc2Octave = static_cast<int>(v); break;
+    case 120: s.osc1Rectify = v / 100.0; break;
+    case 121: s.osc2Rectify = v / 100.0; break;
+    case 122: s.osc3Rectify = v / 100.0; break;
+    case 123: s.osc3LowMode = v > 0.5; break;
+    case 124: s.osc3ModFilter = v / 100.0; break;
+    case 125: s.osc3ModTrack = v > 0.5; break;
+    case 126: s.osc1Sat = v / 100.0; break;
+    case 127: s.osc2Sat = v / 100.0; break;
+    case 128: s.osc3Sat = v / 100.0; break;
+    case 129: s.resTrimAmt = v / 100.0; break;
+    case 130: s.clipGain = v / 100.0; break;
+    case 131: s.clipHigh = v / 100.0; break;
+    case 132: s.clipLow = v / 100.0; break;
+    case 133: s.clipDist = v > 0.5; break;
+    case 134: s.envCurve = v / 100.0; break;
+    case 135: s.osc1Invert = v > 0.5; break;
+    case 136: s.osc2Invert = v > 0.5; break;
+    case 137: s.osc3Invert = v > 0.5; break;
+    case 138: f.chorusFeedback = v / 100.0; break;
+    case 139: f.delayFeed = v / 100.0; break;
+    case 140: f.delayDouble = v > 0.5; break;
+    case 141: f.delayToneHz = v; break;
+    case 143: s.glideCurve = v / 100.0; break;
+    case 144: s.velAmpCurve = v / 100.0; break;
+    case 145: s.rectCurve = v / 100.0; break;
+    case 147: s.osc3DetuneCents = v; break;
+    case 148: s.osc1On = v > 0.5; break;
+    case 149: s.osc2On = v > 0.5; break;
+    case 150: s.osc1Semi = static_cast<int>(v); break;
+    case 151: s.osc2Semi = static_cast<int>(v); break;
+    case 152: s.osc3Semi = static_cast<int>(v); break;
+    case 153: s.osc1DetuneCents = v; break;
+    case 154: s.osc1WtSet = static_cast<int>(v); break;
+    case 155: s.osc2WtSet = static_cast<int>(v); break;
+    case 156: s.osc3WtSet = static_cast<int>(v); break;
+    case 157: s.osc1PulseWidth = v / 100.0; break;
+    case 158: s.osc1PwmDepth = v / 100.0; break;
+    case 159: s.osc1PwmRateHz = v / 100.0; break;
+    case 160: s.osc2PulseWidth = v / 100.0; break;
+    case 161: s.osc2PwmDepth = v / 100.0; break;
+    case 162: s.osc2PwmRateHz = v / 100.0; break;
+    case 163: s.osc3PulseWidth = v / 100.0; break;
+    case 164: s.osc3PwmDepth = v / 100.0; break;
+    case 165: s.osc3PwmRateHz = v / 100.0; break;
+    case 166: s.osc3Sync = v > 0.5; break;
+    case 167: s.osc1LowMode = v > 0.5; break;
+    case 168: s.osc1ModFilter = v / 100.0; break;
+    case 169: s.osc1ModTrack = v > 0.5; break;
+    case 170: s.osc2LowMode = v > 0.5; break;
+    case 171: s.osc2ModFilter = v / 100.0; break;
+    case 172: s.osc2ModTrack = v > 0.5; break;
+    case 173: s.osc1Kbd = v > 0.5; break;
+    case 174: s.osc2Kbd = v > 0.5; break;
+    case 175: s.osc3Kbd = v > 0.5; break;
+    case 176: s.osc1ModPitch = v / 100.0; break;
+    case 177: s.osc2ModPitch = v / 100.0; break;
+    case 178: s.osc3ModPitch = v / 100.0; break;
+    case 179: s.wheelDepth = v / 100.0; break;
+    case 180: s.gateOn = v > 0.5; break;
+    case 181: s.gateRate = v; break;
+    case 182: s.gateStep1 = v > 0.5; break;
+    case 183: s.gateStep2 = v > 0.5; break;
+    case 184: s.gateStep3 = v > 0.5; break;
+    case 185: s.gateStep4 = v > 0.5; break;
+    case 186: s.gateStep5 = v > 0.5; break;
+    case 187: s.gateStep6 = v > 0.5; break;
+    case 188: s.gateStep7 = v > 0.5; break;
+    case 189: s.gateStep8 = v > 0.5; break;
+    case 190: s.gateStep9 = v > 0.5; break;
+    case 191: s.gateStep10 = v > 0.5; break;
+    case 192: s.gateStep11 = v > 0.5; break;
+    case 193: s.gateStep12 = v > 0.5; break;
+    case 194: s.gateStep13 = v > 0.5; break;
+    case 195: s.gateStep14 = v > 0.5; break;
+    case 196: s.gateStep15 = v > 0.5; break;
+    case 197: s.gateStep16 = v > 0.5; break;
+    case 198: s.osc3Special = static_cast<int>(v); break;
+    case 199: s.lfo1BeatsExt = v / 3.0; break;
+    case 200: s.lfo2BeatsExt = v / 3.0; break;
+    case 201: s.pitchModRange = v; break;
+    case 202: f.delayWowDepthMs = v / 100.0; break;
+    case 203: f.delayWowRateHz = v / 100.0; break;
+    case 204: f.delayFlutterDepthMs = v / 100.0; break;
+    case 205: f.delayFlutterRateHz = v / 100.0; break;
+    case 206: f.delaySaturate = v / 100.0; break;
+    case 207: s.lfo3On = v > 0.5; break;
+    case 208: s.lfo3RateHz = v / 100.0; break;
+    case 209: s.lfo3Shape = static_cast<int>(v); break;
+    case 210: s.lfo3Trig = static_cast<int>(v); break;
+    case 211: s.lfo3SyncDiv = static_cast<int>(v); break;
+    case 212: s.lfo3BeatsExt = v / 3.0; break;
+    case 213: s.lfo3DelayMs = v; break;
+    case 214: s.lfo3FadeInMs = v; break;
+    case 215: s.lfo3Smooth = v / 100.0; break;
+    case 216: s.lfo3Phase = v / 360.0; break;
+    case 217: s.lfo3DestA = static_cast<int>(v); break;
+    case 218: s.lfo3AmtA = v / 100.0; break;
+    case 219: s.lfo3DestB = static_cast<int>(v); break;
+    case 220: s.lfo3AmtB = v / 100.0; break;
+    case 221: s.lfo4On = v > 0.5; break;
+    case 222: s.lfo4RateHz = v / 100.0; break;
+    case 223: s.lfo4Shape = static_cast<int>(v); break;
+    case 224: s.lfo4Trig = static_cast<int>(v); break;
+    case 225: s.lfo4SyncDiv = static_cast<int>(v); break;
+    case 226: s.lfo4BeatsExt = v / 3.0; break;
+    case 227: s.lfo4DelayMs = v; break;
+    case 228: s.lfo4FadeInMs = v; break;
+    case 229: s.lfo4Smooth = v / 100.0; break;
+    case 230: s.lfo4Phase = v / 360.0; break;
+    case 231: s.lfo4DestA = static_cast<int>(v); break;
+    case 232: s.lfo4AmtA = v / 100.0; break;
+    case 233: s.lfo4DestB = static_cast<int>(v); break;
+    case 234: s.lfo4AmtB = v / 100.0; break;
+    case 235: s.env3AttackMs = v; break;
+    case 236: s.env3DecayMs = v; break;
+    case 237: s.env3Sustain = v / 100.0; break;
+    case 238: s.env3ReleaseMs = v; break;
+    case 239: s.env3Invert = v > 0.5; break;
+    case 240: s.env3DestA = static_cast<int>(v); break;
+    case 241: s.env3AmtA = v / 100.0; break;
+    case 242: s.env3DestB = static_cast<int>(v); break;
+    case 243: s.env3AmtB = v / 100.0; break;
+    case 244: s.lfo1Quantize = v > 0.5; break;
+    case 245: s.lfo2Quantize = v > 0.5; break;
+    case 246: s.scaleRoot = static_cast<int>(v); break;
+    case 247: s.scaleType = static_cast<int>(v); break;
+    case 248: s.filter2MorphOn = v > 0.5; break;
+    case 249: s.filter2Morph = v / 100.0; break;
+    case 250: s.aftertouchOct = v; break;
+    case 251: s.bendRangeSemi = static_cast<int>(v); break;
+    case 252: s.velCutAnchor = v / 100.0; break;
     default: break;
   }
 }
@@ -943,253 +931,247 @@ inline double HostParamFrom(int i, const SynthParams& s, const FxParams& f)
     case 6: return s.oscSync ? 1.0 : 0.0;
     case 7: return s.osc1WtPos * 100.0;
     case 8: return s.osc2WtPos * 100.0;
-    case 9: return s.pulseWidth * 100.0;
-    case 10: return s.pwmDepth * 100.0;
-    case 11: return s.pwmRateHz * 100.0;
-    case 12: return s.osc3On ? 1.0 : 0.0;
-    case 13: return static_cast<double>(s.osc3Wave);
-    case 14: return static_cast<double>(s.osc3Octave);
-    case 15: return s.osc3Level * 100.0;
-    case 16: return s.noiseLevel * 100.0;
-    case 17: return static_cast<double>(s.noiseType);
-    case 18: return static_cast<double>(s.filterMode);
-    case 19: return s.cutoffHz;
-    case 20: return s.resonance * 100.0;
-    case 21: return s.drive * 100.0;
-    case 22: return s.keyTrack * 100.0;
-    case 23: return s.velToCutoffSemi;
-    case 24: return static_cast<double>(s.filter2Mode);
-    case 25: return s.filter2Hz;
-    case 26: return s.filter2Reso * 100.0;
-    case 27: return s.filter2Follow * 100.0;
-    case 28: return s.filter2Parallel ? 1.0 : 0.0;
-    case 29: return s.ringMix * 100.0;
-    case 30: return s.ringHz;
-    case 31: return s.ringFineCents;
-    case 32: return s.ringFollow ? 1.0 : 0.0;
-    case 33: return s.aAttackMs;
-    case 34: return s.aAttackCurve * 100.0;
-    case 35: return s.aDecayMs;
-    case 36: return s.aSustain * 100.0;
-    case 37: return s.aReleaseMs;
-    case 39: return s.fEnvAttackMs;
-    case 40: return s.fEnvDecayMs;
-    case 41: return s.fEnvSustain * 100.0;
-    case 42: return s.fEnvReleaseMs;
-    case 43: return s.fEnvAmtSemi;
-    case 44: return s.lfoOn ? 1.0 : 0.0;
-    case 45: return static_cast<double>(s.lfo1Shape);
-    case 46: return static_cast<double>(s.lfo1Trig);
-    case 47: return static_cast<double>(s.lfo1SyncDiv);
-    case 48: return s.lfoRateHz * 100.0;
-    case 49: return s.lfo1DelayMs;
-    case 50: return s.lfo1FadeInMs;
-    case 51: return s.lfo1Smooth * 100.0;
-    case 52: return s.lfo1Phase * 360.0;
-    case 53: return s.lfoCents;
-    case 54: return s.lfo1PitchCents;
-    case 55: return s.lfo1AmpDepth * 100.0;
-    case 56: return s.lfo1PwmDepth * 100.0;
-    case 57: return static_cast<double>(s.lfo1DestA);
-    case 58: return s.lfo1AmtA * 100.0;
-    case 59: return static_cast<double>(s.lfo1DestB);
-    case 60: return s.lfo1AmtB * 100.0;
-    case 61: return s.lfo2On ? 1.0 : 0.0;
-    case 62: return static_cast<double>(s.lfo2Shape);
-    case 63: return static_cast<double>(s.lfo2Trig);
-    case 64: return static_cast<double>(s.lfo2SyncDiv);
-    case 65: return s.lfo2RateHz * 100.0;
-    case 66: return s.lfo2DelayMs;
-    case 67: return s.lfo2FadeInMs;
-    case 68: return s.lfo2Smooth * 100.0;
-    case 69: return s.lfo2Phase * 360.0;
-    case 70: return s.lfo2CutoffCents;
-    case 71: return s.lfo2PitchCents;
-    case 72: return s.lfo2AmpDepth * 100.0;
-    case 73: return s.lfo2PwmDepth * 100.0;
-    case 74: return static_cast<double>(s.lfo2DestA);
-    case 75: return s.lfo2AmtA * 100.0;
-    case 76: return static_cast<double>(s.lfo2DestB);
-    case 77: return s.lfo2AmtB * 100.0;
-    case 78: return static_cast<double>(s.unisonVoices);
-    case 79: return s.unisonDetuneCents;
-    case 80: return s.unisonSpread * 100.0;
-    case 81: return s.glideMs;
-    case 82: return s.slideMs;
-    case 83: return s.drift * 100.0;
-    case 84: return s.mono ? 1.0 : 0.0;
-    case 85: return s.legato ? 1.0 : 0.0;
-    case 86: return f.outGainDb;
-    case 87: return f.distOn ? 1.0 : 0.0;
-    case 88: return static_cast<double>(f.distType);
-    case 89: return f.distAmount * 100.0;
-    case 90: return f.chorusOn ? 1.0 : 0.0;
-    case 91: return f.chorusMix * 100.0;
-    case 92: return f.chorusRateHz * 100.0;
-    case 93: return f.chorusDepthMs * 10.0;
-    case 94: return f.phaserOn ? 1.0 : 0.0;
-    case 95: return f.phaserMix * 100.0;
-    case 96: return f.phaserRateHz * 100.0;
-    case 97: return f.phaserDepth * 100.0;
-    case 98: return f.phaserFeedback * 100.0;
-    case 99: return f.flangerOn ? 1.0 : 0.0;
-    case 100: return f.flangerMix * 100.0;
-    case 101: return f.flangerRateHz * 100.0;
-    case 102: return f.flangerDepthMs * 10.0;
-    case 103: return f.flangerFeedback * 100.0;
-    case 104: return f.delayOn ? 1.0 : 0.0;
-    case 105: return static_cast<double>(f.delaySyncDiv);
-    case 106: return f.delayTimeMs;
-    case 107: return f.delayFeedback * 100.0;
-    case 108: return f.delayMix * 100.0;
-    case 109: return f.delayPingPong * 100.0;
-    case 110: return f.delayDamp * 100.0;
-    case 111: return f.revOn ? 1.0 : 0.0;
-    case 112: return f.revSize * 100.0;
-    case 113: return f.revDamp * 100.0;
-    case 114: return f.revMix * 100.0;
-    case 115: return f.revPreDelayMs;
-    case 116: return f.revWidth * 100.0;
-    case 117: return s.osc3FineCents;
-    case 118: return s.osc3WtPos * 100.0;
-    case 119: return s.osc1FineCents;
-    case 120: return static_cast<double>(s.osc1Octave);
-    case 121: return s.osc2FineCents;
-    case 122: return static_cast<double>(s.osc2Octave);
-    case 123: return s.osc1Rectify * 100.0;
-    case 124: return s.osc2Rectify * 100.0;
-    case 125: return s.osc3Rectify * 100.0;
-    case 126: return s.osc3LowMode ? 1.0 : 0.0;
-    case 127: return s.osc3ModFilter * 100.0;
-    case 128: return s.osc3ModTrack ? 1.0 : 0.0;
-    case 129: return s.osc1Sat * 100.0;
-    case 130: return s.osc2Sat * 100.0;
-    case 131: return s.osc3Sat * 100.0;
-    case 132: return s.resTrimAmt * 100.0;
-    case 133: return s.clipGain * 100.0;
-    case 134: return s.clipHigh * 100.0;
-    case 135: return s.clipLow * 100.0;
-    case 136: return s.clipDist ? 1.0 : 0.0;
-    case 137: return s.envCurve * 100.0;
-    case 138: return s.osc1Invert ? 1.0 : 0.0;
-    case 139: return s.osc2Invert ? 1.0 : 0.0;
-    case 140: return s.osc3Invert ? 1.0 : 0.0;
-    case 141: return f.chorusFeedback * 100.0;
-    case 142: return f.delayFeed * 100.0;
-    case 143: return f.delayDouble ? 1.0 : 0.0;
-    case 144: return f.delayToneHz;
-    case 146: return s.glideCurve * 100.0;
-    case 147: return s.velAmpCurve * 100.0;
-    case 148: return s.rectCurve * 100.0;
-    case 150: return s.osc3DetuneCents;
-    case 151: return s.osc1On ? 1.0 : 0.0;
-    case 152: return s.osc2On ? 1.0 : 0.0;
-    case 153: return static_cast<double>(s.osc1Semi);
-    case 154: return static_cast<double>(s.osc2Semi);
-    case 155: return static_cast<double>(s.osc3Semi);
-    case 156: return s.osc1DetuneCents;
-    case 157: return static_cast<double>(s.osc1WtSet);
-    case 158: return static_cast<double>(s.osc2WtSet);
-    case 159: return static_cast<double>(s.osc3WtSet);
-    case 160: return s.osc1OwnPw ? 1.0 : 0.0;
-    case 161: return s.osc2OwnPw ? 1.0 : 0.0;
-    case 162: return s.osc3OwnPw ? 1.0 : 0.0;
-    case 163: return s.osc1PulseWidth * 100.0;
-    case 164: return s.osc1PwmDepth * 100.0;
-    case 165: return s.osc1PwmRateHz * 100.0;
-    case 166: return s.osc2PulseWidth * 100.0;
-    case 167: return s.osc2PwmDepth * 100.0;
-    case 168: return s.osc2PwmRateHz * 100.0;
-    case 169: return s.osc3PulseWidth * 100.0;
-    case 170: return s.osc3PwmDepth * 100.0;
-    case 171: return s.osc3PwmRateHz * 100.0;
-    case 172: return s.osc3Sync ? 1.0 : 0.0;
-    case 173: return s.osc1LowMode ? 1.0 : 0.0;
-    case 174: return s.osc1ModFilter * 100.0;
-    case 175: return s.osc1ModTrack ? 1.0 : 0.0;
-    case 176: return s.osc2LowMode ? 1.0 : 0.0;
-    case 177: return s.osc2ModFilter * 100.0;
-    case 178: return s.osc2ModTrack ? 1.0 : 0.0;
-    case 179: return s.osc1Kbd ? 1.0 : 0.0;
-    case 180: return s.osc2Kbd ? 1.0 : 0.0;
-    case 181: return s.osc3Kbd ? 1.0 : 0.0;
-    case 182: return s.osc1ModPitch * 100.0;
-    case 183: return s.osc2ModPitch * 100.0;
-    case 184: return s.osc3ModPitch * 100.0;
-    case 185: return s.wheelDepth * 100.0;
-    case 186: return s.gateOn ? 1.0 : 0.0;
-    case 187: return s.gateRate;
-    case 188: return s.gateStep1 ? 1.0 : 0.0;
-    case 189: return s.gateStep2 ? 1.0 : 0.0;
-    case 190: return s.gateStep3 ? 1.0 : 0.0;
-    case 191: return s.gateStep4 ? 1.0 : 0.0;
-    case 192: return s.gateStep5 ? 1.0 : 0.0;
-    case 193: return s.gateStep6 ? 1.0 : 0.0;
-    case 194: return s.gateStep7 ? 1.0 : 0.0;
-    case 195: return s.gateStep8 ? 1.0 : 0.0;
-    case 196: return s.gateStep9 ? 1.0 : 0.0;
-    case 197: return s.gateStep10 ? 1.0 : 0.0;
-    case 198: return s.gateStep11 ? 1.0 : 0.0;
-    case 199: return s.gateStep12 ? 1.0 : 0.0;
-    case 200: return s.gateStep13 ? 1.0 : 0.0;
-    case 201: return s.gateStep14 ? 1.0 : 0.0;
-    case 202: return s.gateStep15 ? 1.0 : 0.0;
-    case 203: return s.gateStep16 ? 1.0 : 0.0;
-    case 204: return static_cast<double>(s.osc3Special);
-    case 205: return s.lfo1BeatsExt * 3.0;
-    case 206: return s.lfo2BeatsExt * 3.0;
-    case 207: return s.pitchModRange;
-    case 208: return f.delayWowDepthMs * 100.0;
-    case 209: return f.delayWowRateHz * 100.0;
-    case 210: return f.delayFlutterDepthMs * 100.0;
-    case 211: return f.delayFlutterRateHz * 100.0;
-    case 212: return f.delaySaturate * 100.0;
-    case 213: return s.lfo3On ? 1.0 : 0.0;
-    case 214: return s.lfo3RateHz * 100.0;
-    case 215: return static_cast<double>(s.lfo3Shape);
-    case 216: return static_cast<double>(s.lfo3Trig);
-    case 217: return static_cast<double>(s.lfo3SyncDiv);
-    case 218: return s.lfo3BeatsExt * 3.0;
-    case 219: return s.lfo3DelayMs;
-    case 220: return s.lfo3FadeInMs;
-    case 221: return s.lfo3Smooth * 100.0;
-    case 222: return s.lfo3Phase * 360.0;
-    case 223: return static_cast<double>(s.lfo3DestA);
-    case 224: return s.lfo3AmtA * 100.0;
-    case 225: return static_cast<double>(s.lfo3DestB);
-    case 226: return s.lfo3AmtB * 100.0;
-    case 227: return s.lfo4On ? 1.0 : 0.0;
-    case 228: return s.lfo4RateHz * 100.0;
-    case 229: return static_cast<double>(s.lfo4Shape);
-    case 230: return static_cast<double>(s.lfo4Trig);
-    case 231: return static_cast<double>(s.lfo4SyncDiv);
-    case 232: return s.lfo4BeatsExt * 3.0;
-    case 233: return s.lfo4DelayMs;
-    case 234: return s.lfo4FadeInMs;
-    case 235: return s.lfo4Smooth * 100.0;
-    case 236: return s.lfo4Phase * 360.0;
-    case 237: return static_cast<double>(s.lfo4DestA);
-    case 238: return s.lfo4AmtA * 100.0;
-    case 239: return static_cast<double>(s.lfo4DestB);
-    case 240: return s.lfo4AmtB * 100.0;
-    case 241: return s.env3AttackMs;
-    case 242: return s.env3DecayMs;
-    case 243: return s.env3Sustain * 100.0;
-    case 244: return s.env3ReleaseMs;
-    case 245: return s.env3Invert ? 1.0 : 0.0;
-    case 246: return static_cast<double>(s.env3DestA);
-    case 247: return s.env3AmtA * 100.0;
-    case 248: return static_cast<double>(s.env3DestB);
-    case 249: return s.env3AmtB * 100.0;
-    case 250: return s.lfo1Quantize ? 1.0 : 0.0;
-    case 251: return s.lfo2Quantize ? 1.0 : 0.0;
-    case 252: return static_cast<double>(s.scaleRoot);
-    case 253: return static_cast<double>(s.scaleType);
-    case 254: return s.filter2MorphOn ? 1.0 : 0.0;
-    case 255: return s.filter2Morph * 100.0;
-    case 256: return s.aftertouchOct;
-    case 257: return static_cast<double>(s.bendRangeSemi);
-    case 258: return s.velCutAnchor * 100.0;
+    case 9: return s.osc3On ? 1.0 : 0.0;
+    case 10: return static_cast<double>(s.osc3Wave);
+    case 11: return static_cast<double>(s.osc3Octave);
+    case 12: return s.osc3Level * 100.0;
+    case 13: return s.noiseLevel * 100.0;
+    case 14: return static_cast<double>(s.noiseType);
+    case 15: return static_cast<double>(s.filterMode);
+    case 16: return s.cutoffHz;
+    case 17: return s.resonance * 100.0;
+    case 18: return s.drive * 100.0;
+    case 19: return s.keyTrack * 100.0;
+    case 20: return s.velToCutoffSemi;
+    case 21: return static_cast<double>(s.filter2Mode);
+    case 22: return s.filter2Hz;
+    case 23: return s.filter2Reso * 100.0;
+    case 24: return s.filter2Follow * 100.0;
+    case 25: return s.filter2Parallel ? 1.0 : 0.0;
+    case 26: return s.ringMix * 100.0;
+    case 27: return s.ringHz;
+    case 28: return s.ringFineCents;
+    case 29: return s.ringFollow ? 1.0 : 0.0;
+    case 30: return s.aAttackMs;
+    case 31: return s.aAttackCurve * 100.0;
+    case 32: return s.aDecayMs;
+    case 33: return s.aSustain * 100.0;
+    case 34: return s.aReleaseMs;
+    case 36: return s.fEnvAttackMs;
+    case 37: return s.fEnvDecayMs;
+    case 38: return s.fEnvSustain * 100.0;
+    case 39: return s.fEnvReleaseMs;
+    case 40: return s.fEnvAmtSemi;
+    case 41: return s.lfoOn ? 1.0 : 0.0;
+    case 42: return static_cast<double>(s.lfo1Shape);
+    case 43: return static_cast<double>(s.lfo1Trig);
+    case 44: return static_cast<double>(s.lfo1SyncDiv);
+    case 45: return s.lfoRateHz * 100.0;
+    case 46: return s.lfo1DelayMs;
+    case 47: return s.lfo1FadeInMs;
+    case 48: return s.lfo1Smooth * 100.0;
+    case 49: return s.lfo1Phase * 360.0;
+    case 50: return s.lfoCents;
+    case 51: return s.lfo1PitchCents;
+    case 52: return s.lfo1AmpDepth * 100.0;
+    case 53: return s.lfo1PwmDepth * 100.0;
+    case 54: return static_cast<double>(s.lfo1DestA);
+    case 55: return s.lfo1AmtA * 100.0;
+    case 56: return static_cast<double>(s.lfo1DestB);
+    case 57: return s.lfo1AmtB * 100.0;
+    case 58: return s.lfo2On ? 1.0 : 0.0;
+    case 59: return static_cast<double>(s.lfo2Shape);
+    case 60: return static_cast<double>(s.lfo2Trig);
+    case 61: return static_cast<double>(s.lfo2SyncDiv);
+    case 62: return s.lfo2RateHz * 100.0;
+    case 63: return s.lfo2DelayMs;
+    case 64: return s.lfo2FadeInMs;
+    case 65: return s.lfo2Smooth * 100.0;
+    case 66: return s.lfo2Phase * 360.0;
+    case 67: return s.lfo2CutoffCents;
+    case 68: return s.lfo2PitchCents;
+    case 69: return s.lfo2AmpDepth * 100.0;
+    case 70: return s.lfo2PwmDepth * 100.0;
+    case 71: return static_cast<double>(s.lfo2DestA);
+    case 72: return s.lfo2AmtA * 100.0;
+    case 73: return static_cast<double>(s.lfo2DestB);
+    case 74: return s.lfo2AmtB * 100.0;
+    case 75: return static_cast<double>(s.unisonVoices);
+    case 76: return s.unisonDetuneCents;
+    case 77: return s.unisonSpread * 100.0;
+    case 78: return s.glideMs;
+    case 79: return s.slideMs;
+    case 80: return s.drift * 100.0;
+    case 81: return s.mono ? 1.0 : 0.0;
+    case 82: return s.legato ? 1.0 : 0.0;
+    case 83: return f.outGainDb;
+    case 84: return f.distOn ? 1.0 : 0.0;
+    case 85: return static_cast<double>(f.distType);
+    case 86: return f.distAmount * 100.0;
+    case 87: return f.chorusOn ? 1.0 : 0.0;
+    case 88: return f.chorusMix * 100.0;
+    case 89: return f.chorusRateHz * 100.0;
+    case 90: return f.chorusDepthMs * 10.0;
+    case 91: return f.phaserOn ? 1.0 : 0.0;
+    case 92: return f.phaserMix * 100.0;
+    case 93: return f.phaserRateHz * 100.0;
+    case 94: return f.phaserDepth * 100.0;
+    case 95: return f.phaserFeedback * 100.0;
+    case 96: return f.flangerOn ? 1.0 : 0.0;
+    case 97: return f.flangerMix * 100.0;
+    case 98: return f.flangerRateHz * 100.0;
+    case 99: return f.flangerDepthMs * 10.0;
+    case 100: return f.flangerFeedback * 100.0;
+    case 101: return f.delayOn ? 1.0 : 0.0;
+    case 102: return static_cast<double>(f.delaySyncDiv);
+    case 103: return f.delayTimeMs;
+    case 104: return f.delayFeedback * 100.0;
+    case 105: return f.delayMix * 100.0;
+    case 106: return f.delayPingPong * 100.0;
+    case 107: return f.delayDamp * 100.0;
+    case 108: return f.revOn ? 1.0 : 0.0;
+    case 109: return f.revSize * 100.0;
+    case 110: return f.revDamp * 100.0;
+    case 111: return f.revMix * 100.0;
+    case 112: return f.revPreDelayMs;
+    case 113: return f.revWidth * 100.0;
+    case 114: return s.osc3FineCents;
+    case 115: return s.osc3WtPos * 100.0;
+    case 116: return s.osc1FineCents;
+    case 117: return static_cast<double>(s.osc1Octave);
+    case 118: return s.osc2FineCents;
+    case 119: return static_cast<double>(s.osc2Octave);
+    case 120: return s.osc1Rectify * 100.0;
+    case 121: return s.osc2Rectify * 100.0;
+    case 122: return s.osc3Rectify * 100.0;
+    case 123: return s.osc3LowMode ? 1.0 : 0.0;
+    case 124: return s.osc3ModFilter * 100.0;
+    case 125: return s.osc3ModTrack ? 1.0 : 0.0;
+    case 126: return s.osc1Sat * 100.0;
+    case 127: return s.osc2Sat * 100.0;
+    case 128: return s.osc3Sat * 100.0;
+    case 129: return s.resTrimAmt * 100.0;
+    case 130: return s.clipGain * 100.0;
+    case 131: return s.clipHigh * 100.0;
+    case 132: return s.clipLow * 100.0;
+    case 133: return s.clipDist ? 1.0 : 0.0;
+    case 134: return s.envCurve * 100.0;
+    case 135: return s.osc1Invert ? 1.0 : 0.0;
+    case 136: return s.osc2Invert ? 1.0 : 0.0;
+    case 137: return s.osc3Invert ? 1.0 : 0.0;
+    case 138: return f.chorusFeedback * 100.0;
+    case 139: return f.delayFeed * 100.0;
+    case 140: return f.delayDouble ? 1.0 : 0.0;
+    case 141: return f.delayToneHz;
+    case 143: return s.glideCurve * 100.0;
+    case 144: return s.velAmpCurve * 100.0;
+    case 145: return s.rectCurve * 100.0;
+    case 147: return s.osc3DetuneCents;
+    case 148: return s.osc1On ? 1.0 : 0.0;
+    case 149: return s.osc2On ? 1.0 : 0.0;
+    case 150: return static_cast<double>(s.osc1Semi);
+    case 151: return static_cast<double>(s.osc2Semi);
+    case 152: return static_cast<double>(s.osc3Semi);
+    case 153: return s.osc1DetuneCents;
+    case 154: return static_cast<double>(s.osc1WtSet);
+    case 155: return static_cast<double>(s.osc2WtSet);
+    case 156: return static_cast<double>(s.osc3WtSet);
+    case 157: return s.osc1PulseWidth * 100.0;
+    case 158: return s.osc1PwmDepth * 100.0;
+    case 159: return s.osc1PwmRateHz * 100.0;
+    case 160: return s.osc2PulseWidth * 100.0;
+    case 161: return s.osc2PwmDepth * 100.0;
+    case 162: return s.osc2PwmRateHz * 100.0;
+    case 163: return s.osc3PulseWidth * 100.0;
+    case 164: return s.osc3PwmDepth * 100.0;
+    case 165: return s.osc3PwmRateHz * 100.0;
+    case 166: return s.osc3Sync ? 1.0 : 0.0;
+    case 167: return s.osc1LowMode ? 1.0 : 0.0;
+    case 168: return s.osc1ModFilter * 100.0;
+    case 169: return s.osc1ModTrack ? 1.0 : 0.0;
+    case 170: return s.osc2LowMode ? 1.0 : 0.0;
+    case 171: return s.osc2ModFilter * 100.0;
+    case 172: return s.osc2ModTrack ? 1.0 : 0.0;
+    case 173: return s.osc1Kbd ? 1.0 : 0.0;
+    case 174: return s.osc2Kbd ? 1.0 : 0.0;
+    case 175: return s.osc3Kbd ? 1.0 : 0.0;
+    case 176: return s.osc1ModPitch * 100.0;
+    case 177: return s.osc2ModPitch * 100.0;
+    case 178: return s.osc3ModPitch * 100.0;
+    case 179: return s.wheelDepth * 100.0;
+    case 180: return s.gateOn ? 1.0 : 0.0;
+    case 181: return s.gateRate;
+    case 182: return s.gateStep1 ? 1.0 : 0.0;
+    case 183: return s.gateStep2 ? 1.0 : 0.0;
+    case 184: return s.gateStep3 ? 1.0 : 0.0;
+    case 185: return s.gateStep4 ? 1.0 : 0.0;
+    case 186: return s.gateStep5 ? 1.0 : 0.0;
+    case 187: return s.gateStep6 ? 1.0 : 0.0;
+    case 188: return s.gateStep7 ? 1.0 : 0.0;
+    case 189: return s.gateStep8 ? 1.0 : 0.0;
+    case 190: return s.gateStep9 ? 1.0 : 0.0;
+    case 191: return s.gateStep10 ? 1.0 : 0.0;
+    case 192: return s.gateStep11 ? 1.0 : 0.0;
+    case 193: return s.gateStep12 ? 1.0 : 0.0;
+    case 194: return s.gateStep13 ? 1.0 : 0.0;
+    case 195: return s.gateStep14 ? 1.0 : 0.0;
+    case 196: return s.gateStep15 ? 1.0 : 0.0;
+    case 197: return s.gateStep16 ? 1.0 : 0.0;
+    case 198: return static_cast<double>(s.osc3Special);
+    case 199: return s.lfo1BeatsExt * 3.0;
+    case 200: return s.lfo2BeatsExt * 3.0;
+    case 201: return s.pitchModRange;
+    case 202: return f.delayWowDepthMs * 100.0;
+    case 203: return f.delayWowRateHz * 100.0;
+    case 204: return f.delayFlutterDepthMs * 100.0;
+    case 205: return f.delayFlutterRateHz * 100.0;
+    case 206: return f.delaySaturate * 100.0;
+    case 207: return s.lfo3On ? 1.0 : 0.0;
+    case 208: return s.lfo3RateHz * 100.0;
+    case 209: return static_cast<double>(s.lfo3Shape);
+    case 210: return static_cast<double>(s.lfo3Trig);
+    case 211: return static_cast<double>(s.lfo3SyncDiv);
+    case 212: return s.lfo3BeatsExt * 3.0;
+    case 213: return s.lfo3DelayMs;
+    case 214: return s.lfo3FadeInMs;
+    case 215: return s.lfo3Smooth * 100.0;
+    case 216: return s.lfo3Phase * 360.0;
+    case 217: return static_cast<double>(s.lfo3DestA);
+    case 218: return s.lfo3AmtA * 100.0;
+    case 219: return static_cast<double>(s.lfo3DestB);
+    case 220: return s.lfo3AmtB * 100.0;
+    case 221: return s.lfo4On ? 1.0 : 0.0;
+    case 222: return s.lfo4RateHz * 100.0;
+    case 223: return static_cast<double>(s.lfo4Shape);
+    case 224: return static_cast<double>(s.lfo4Trig);
+    case 225: return static_cast<double>(s.lfo4SyncDiv);
+    case 226: return s.lfo4BeatsExt * 3.0;
+    case 227: return s.lfo4DelayMs;
+    case 228: return s.lfo4FadeInMs;
+    case 229: return s.lfo4Smooth * 100.0;
+    case 230: return s.lfo4Phase * 360.0;
+    case 231: return static_cast<double>(s.lfo4DestA);
+    case 232: return s.lfo4AmtA * 100.0;
+    case 233: return static_cast<double>(s.lfo4DestB);
+    case 234: return s.lfo4AmtB * 100.0;
+    case 235: return s.env3AttackMs;
+    case 236: return s.env3DecayMs;
+    case 237: return s.env3Sustain * 100.0;
+    case 238: return s.env3ReleaseMs;
+    case 239: return s.env3Invert ? 1.0 : 0.0;
+    case 240: return static_cast<double>(s.env3DestA);
+    case 241: return s.env3AmtA * 100.0;
+    case 242: return static_cast<double>(s.env3DestB);
+    case 243: return s.env3AmtB * 100.0;
+    case 244: return s.lfo1Quantize ? 1.0 : 0.0;
+    case 245: return s.lfo2Quantize ? 1.0 : 0.0;
+    case 246: return static_cast<double>(s.scaleRoot);
+    case 247: return static_cast<double>(s.scaleType);
+    case 248: return s.filter2MorphOn ? 1.0 : 0.0;
+    case 249: return s.filter2Morph * 100.0;
+    case 250: return s.aftertouchOct;
+    case 251: return static_cast<double>(s.bendRangeSemi);
+    case 252: return s.velCutAnchor * 100.0;
     default: return kHostParams[i].def;
   }
 }

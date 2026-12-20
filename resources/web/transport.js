@@ -219,6 +219,7 @@ function applyHostState(text) {
   // (the loop below silently drops ids without a control).
   if (typeof migrateLegacySubKeys === 'function') migrateLegacySubKeys(st);
   if (typeof migrateSharedTable === 'function') migrateSharedTable(st);   // old projects carry the shared wavetable table
+  if (typeof migrateSharedPulse === 'function') migrateSharedPulse(st);   // old projects carry the shared pulse values and Own PW
   if (typeof resetSynthControls === 'function') resetSynthControls();
   // A state with synth settings but without the Mono entry loads polyphonic.
   const monoEl = document.getElementById('synMono');

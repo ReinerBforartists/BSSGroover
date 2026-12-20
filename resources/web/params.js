@@ -7,7 +7,7 @@
 // VOICE PARAMETERS: the Engine tab controls of the synth voice (audible in the plugin only).
 
 const SYNTH_KNOBS = ['synGateOn','synGate1','synGate2','synGate3','synGate4','synGate5','synGate6','synGate7','synGate8','synGate9','synGate10','synGate11','synGate12','synGate13','synGate14','synGate15','synGate16','synClipGain','synClipHigh','synClipLow','synClipDist','synEnvCurve','synGlideCurve','synVelAmpCurve','synVelCutAnchor','synRectCurve','synCutoff','synReso','synDrive','synResTrim','synFAmt','synFAtt','synFDec','synFSus','synAAtt','synACurve','synDrift','synADec','synASus','synRel','synLfoRate','synLfoDepth','synOsc3Level','synDetune','synPitch',
-  'synUniVoices','synUniDetune','synUniSpread','synPulseW','synPwmDepth','synPwmRate','synNoise','synOsc1Lvl','synOsc2Lvl','synFiltMode','synKeyTrack','synVelCut','synGlide','synSlide','synSync','synOsc3Sync','synOsc1ModPitch','synOsc2ModPitch','synOsc3ModPitch','synWheelDepth','synOsc1ModFilter','synOsc1ModTrack','synOsc1LowMode','synOsc2ModFilter','synOsc2ModTrack','synOsc2LowMode','synOsc1Kbd','synOsc2Kbd','synOsc3Kbd','synOsc1Uni','synOsc2Uni',
+  'synUniVoices','synUniDetune','synUniSpread','synNoise','synOsc1Lvl','synOsc2Lvl','synFiltMode','synKeyTrack','synVelCut','synGlide','synSlide','synSync','synOsc3Sync','synOsc1ModPitch','synOsc2ModPitch','synOsc3ModPitch','synWheelDepth','synOsc1ModFilter','synOsc1ModTrack','synOsc1LowMode','synOsc2ModFilter','synOsc2ModTrack','synOsc2LowMode','synOsc1Kbd','synOsc2Kbd','synOsc3Kbd','synOsc1Uni','synOsc2Uni',
   'synL1Shape','synL1Sync','synL1BeatsExt','synL1Fade','synL1Pitch','synL1Amp','synL1Pwm','synL2On','synL2Rate','synL2Shape','synL2Sync','synL2BeatsExt','synL2Fade','synL2Cut','synL2Pitch','synL2Amp','synL2Pwm','synFRel','synNoiseType','synOsc3Oct','synOsc1Wt','synOsc2Wt','synF2Mode','synF2Hz','synF2Reso','synF2Follow','synF2Par','synF2MorphOn','synF2Morph','synL1On','synMono','synLegato','synGate',
   'synL1Trig','synL1Delay','synL1Smooth','synL1Phase','synL1Curve','synL2Trig','synL2Delay','synL2Smooth','synL2Phase','synL2Curve',
   'synL1DestA','synL1AmtA','synL1DestB','synL1AmtB','synL2DestA','synL2AmtA','synL2DestB','synL2AmtB','synPitchRange',   // C2: range of the pitch targets
@@ -29,7 +29,6 @@ const SYNTH_KNOBS = ['synGateOn','synGate1','synGate2','synGate3','synGate4','sy
   'synOsc1Pitch','synOsc2Pitch','synOsc3Pitch',            // tuning step 1: pitch in whole semitones per oscillator, live like the octave
   'synOsc1Detune',                                         // tuning step 1: detuning of osc 1 in cents, like the one of osc 2
   'synOsc1WtSet','synOsc2WtSet','synOsc3WtSet',            // step 2 (ARCHITEKTUR_OSZILLATOREN 5.2): table selection per oscillator
-  'synOsc1OwnPw','synOsc2OwnPw','synOsc3OwnPw',            // step 2: "Own PW" switch per oscillator
   'synOsc1Width','synOsc1PwmDepth','synOsc1PwmRate',       // step 2: own width/PWM/rate, only while Own PW is on
   'synOsc2Width','synOsc2PwmDepth','synOsc2PwmRate',
   'synOsc3Width','synOsc3PwmDepth','synOsc3PwmRate'];
@@ -109,9 +108,6 @@ const SYNTH_FMT = {
   synUniVoices: v => String(v),
   synUniDetune: v => v + ' ct',
   synUniSpread: v => v + '%',
-  synPulseW:   v => v + '%',
-  synPwmDepth: v => v + '%',
-  synPwmRate:  v => (+v / 100).toFixed(2) + ' Hz',
   synNoise:    v => v + '%',
   synKeyTrack: v => v + '%',
   synVelCut:   v => '+' + v + ' ST',
@@ -280,15 +276,9 @@ function synthPayloadFromUI() {
     unisonVoices: g('synUniVoices') || 1,
     unisonDetuneCents: g('synUniDetune'),
     unisonSpread: g('synUniSpread') / 100,
-    pulseWidth: g('synPulseW') / 100,
-    pwmDepth: g('synPwmDepth') / 100,
-    pwmRateHz: g('synPwmRate') / 100,
     osc1WtSet: sel('synOsc1WtSet'),   // step 2 (ARCHITEKTUR_OSZILLATOREN 5.2): table selection per oscillator
     osc2WtSet: sel('synOsc2WtSet'),
     osc3WtSet: sel('synOsc3WtSet'),
-    osc1OwnPw: document.getElementById('synOsc1OwnPw').checked,   // "Own PW": on = own width/PWM/rate behind the switch
-    osc2OwnPw: document.getElementById('synOsc2OwnPw').checked,
-    osc3OwnPw: document.getElementById('synOsc3OwnPw').checked,
     osc1PulseWidth: g('synOsc1Width') / 100,
     osc1PwmDepth: g('synOsc1PwmDepth') / 100,
     osc1PwmRateHz: g('synOsc1PwmRate') / 100,
@@ -465,6 +455,25 @@ function migrateSharedTable(vals) {
       if (!(id in vals) || Number(vals[id]) < 0) vals[id] = shared;
     delete vals[old];
   }
+  return vals;
+}
+
+// Migration of sounds saved while pulse width / PWM depth / PWM rate were shared and an "Own PW" switch chose per
+// oscillator: an oscillator whose switch was off (or missing) takes the old shared values, one with the switch on keeps
+// its own. Every oscillator carries its own three values now. Idempotent — data without the old keys passes through.
+function migrateSharedPulse(vals) {
+  if (!vals || typeof vals !== 'object') return vals;
+  // old key -> field of the per-oscillator keys (synOsc<n><field>); built from parts so no engine control id appears here
+  const SHARED = { ['syn' + 'PulseW']: ['Width', 50], ['syn' + 'PwmDepth']: ['PwmDepth', 0], ['syn' + 'PwmRate']: ['PwmRate', 30] };
+  const ownKey = (n) => 'syn' + 'Osc' + n + 'OwnPw';
+  const old = Object.keys(SHARED).concat([1, 2, 3].map(ownKey));
+  if (!old.some((k) => k in vals)) return vals;
+  for (let n = 1; n <= 3; n++)
+  {
+    if (Number(vals[ownKey(n)]) > 0) continue;
+    for (const k of Object.keys(SHARED)) vals['syn' + 'Osc' + n + SHARED[k][0]] = k in vals ? vals[k] : SHARED[k][1];
+  }
+  for (const k of old) delete vals[k];
   return vals;
 }
 
