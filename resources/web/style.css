@@ -1220,14 +1220,19 @@ input:disabled, select:disabled, textarea:disabled { opacity:1; color:#D4D4D4; }
 #synthPanel { display:flex; gap:5px; padding:4px 12px 4px; flex:1 1 0; min-height:0; overflow:auto; }
 .ev-col { display:flex; flex-direction:column; gap:6px; min-width:0; min-height:0; flex:none; }
 /* Scrollable in both axes; columns and knob rows grow to their content width instead of being clipped. */
-.ev-c1 { min-width:327px; } .ev-c2 { min-width:346px; } .ev-c3 { min-width:346px; } .ev-c4 { min-width:382px; }
+.ev-c1 { min-width:327px; } .ev-c2 { min-width:346px; } .ev-c3 { min-width:346px; } .ev-c4 { min-width:346px; } .ev-c5 { min-width:382px; }
 #synthPanel .ev-osc { width:max-content; }
 #synthPanel .ev-c1 > .ev-card { flex-shrink:0; }
+/* step 6 v7 (user request): Shared, Voice and Noise live in their own column (ev-c2) beside the oscillator
+   column - there was no room left under the oscillators for them. Its cards keep natural height too;
+   when the space is tight the panel scrolls instead of clipping the cards.
+   step 6 v8 (user request): Voice and Noise no longer carry ev-grow - they must be as high as their
+   content really is, not stretched to fill the gap down to the bottom of the column. */
+#synthPanel .ev-c2 > .ev-card { flex-shrink:0; }
 .ev-card { position:relative; background:var(--panel); border:1px solid var(--border); border-radius:5px; padding:5px 9px 6px; display:flex; flex-direction:column; gap:4px; min-width:0; min-height:0; overflow:hidden; }
 .ev-card::before { content:''; position:absolute; top:0; left:0; right:0; height:3px; background:linear-gradient(90deg,var(--acc),transparent 85%); }
 .ev-card > h3 { display:flex; align-items:center; gap:8px; height:15px; flex:none; margin:0; font-size:13px; font-weight:600; letter-spacing:.09em; text-transform:uppercase; color:color-mix(in srgb, var(--acc) 35%, #fff); }
 .ev-card.ev-r1 { height:265px; flex:none; }
-.ev-card.ev-grow { flex:1 1 auto; }
 .ev-card.ev-fill { flex:1 1 0; }
 
 /* controls */

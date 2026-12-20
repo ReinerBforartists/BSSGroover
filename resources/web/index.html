@@ -597,7 +597,8 @@
   <div id="synthSection" class="section-pane" hidden>
   <!-- Sound of the plugin's synth (no effect in a plain browser). Sent as 'synthParams' / 'fxParams'. -->
   <div id="synthPanel" class="ev">
-  <!-- Columns follow the signal flow: sources, filters, modulation, effects. Knobs: knobs.js, graphs and tabs:
+  <!-- Columns follow the signal flow: sources, then Shared/Voice/Noise beside them (step 6 v7 - no room
+       under the oscillators), filters, envelopes and modulation, effects. Knobs: knobs.js, graphs and tabs:
        engine-view.js. -->
     <div class="ev-col ev-c1">
                               <section class="ev-card ev-oscs" id="engOscCard" style="--acc:#3498DB"><h3>Oscillators <span class="ctrl tr-head" data-tooltip="Transpose&#10;Global transpose in semitones (-12 to +12): retunes all three oscillators and the follow carrier of the ring modulator, live."><span class="lbl">Transpose</span><input type="range" id="synPitch" min="-12" max="12" step="1" value="0"><span class="val" id="synPitchVal">0 ST</span></span></h3>
@@ -728,11 +729,15 @@
           </div></div>
         </div>
       </section>
-<section class="ev-card ev-shared" style="--acc:#72B01D"><h3>Shared</h3>
+    </div>
+    <!-- Step 6 v7 (user request): Shared, Voice and Noise moved out of the oscillator column into their own
+         column - there was no room left under the oscillators for them. -->
+    <div class="ev-col ev-c2">
+      <section class="ev-card ev-shared" style="--acc:#72B01D"><h3>Shared</h3>
         <div class="ev-grp" id="engPulseShared" hidden><div class="ev-grpt">Pulse Shared</div><div class="ev-knobs"><div class="ctrl" data-tooltip="Width&#10;Shared pulse width (5 to 95 %) for the oscillators whose Own PW is off; a wavetable morph moves with it too."><div class="ctrl-label"><span class="lbl">Width</span><span class="val" id="synPulseWVal">50%</span></div><input type="range" id="synPulseW" min="5" max="95" step="1" value="50"></div><div class="ctrl" data-tooltip="PWM&#10;Shared pulse width modulation depth (0 to 45 %) for the oscillators whose Own PW is off; the LFO PWM depths stay shared."><div class="ctrl-label"><span class="lbl">PWM</span><span class="val" id="synPwmDepthVal">0%</span></div><input type="range" id="synPwmDepth" min="0" max="45" step="1" value="0"></div><div class="ctrl" data-tooltip="Rate&#10;Shared PWM rate (1 to 300 Hz) for the oscillators whose Own PW is off."><div class="ctrl-label"><span class="lbl">Rate</span><span class="val" id="synPwmRateVal">30</span></div><input type="range" id="synPwmRate" min="1" max="300" step="1" value="30"></div></div></div>
         <div class="ev-grp"><div class="ev-grpt">Shape (global)</div><div class="ev-knobs"><div class="ctrl" data-tooltip="Rectify Curve&#10;Shape of the Rectify knobs of all three oscillators: 0 % = soft clipper, 100 % = the clipped-copy blend of the original synth (&quot;osc offset&quot;); in between a blend of both. Without any Rectify amount it has no effect."><div class="ctrl-label"><span class="lbl">Rectify Curve</span><span class="val" id="synRectCurveVal">0%</span></div><input type="range" id="synRectCurve" min="0" max="100" step="0.1" value="0"></div></div></div>
       </section>
-      <section class="ev-card ev-voice ev-grow" style="--acc:#4CAF50"><h3>Voice</h3>
+      <section class="ev-card ev-voice" style="--acc:#4CAF50"><h3>Voice</h3>
         <div class="ev-voicerow">
           <div class="ev-grp"><div class="ev-grpt">Unison</div>
           <div class="ev-knobs">
@@ -758,11 +763,11 @@
           </div>
         </div>
       </section>
-      <section class="ev-card ev-noise ev-grow" style="--acc:#3498DB"><h3>Noise</h3>
+      <section class="ev-card ev-noise" style="--acc:#3498DB"><h3>Noise</h3>
         <div class="ev-noiserow"><div class="ctrl"><div class="ctrl-label"><span class="lbl">Level</span><span class="val" id="synNoiseVal">0%</span></div><input type="range" id="synNoise" min="0" max="100" step="1" value="0"></div><div class="ev-type"><span>Type</span><select id="synNoiseType" class="ev-sel" data-tooltip="Noise type&#10;White = hiss, Pink = softer (wind, sea), Brown = deep rumble."><option value="0" selected>White</option><option value="1">Pink</option><option value="2">Brown</option><option value="3">Crackle</option></select></div></div>
       </section>
     </div>
-    <div class="ev-col ev-c2">
+    <div class="ev-col ev-c3">
       <section class="ev-card ev-vcf ev-r1" style="--acc:#72B01D"><h3>VCF</h3>
         <div class="ev-moderow"><select id="synFiltMode" class="ev-sel ev-filtmode" data-tooltip="Filter Mode&#10;LP24 = classic Moog ladder, LP12 softer slope, BP band-pass, HP high-pass, Wide = stretched transition band. The two measured types are the filter of the original with its own slope, resonance law and key tracking."><option value="0" selected>Lowpass 24 dB</option><option value="1">Lowpass 12 dB</option><option value="2">Bandpass</option><option value="3">Highpass</option><option value="4">Wide</option><option value="5">Lowpass 24 dB measured</option><option value="6">Lowpass 12 dB measured</option></select></div>
         <div class="ev-disp"><canvas id="engVcf"></canvas></div>
@@ -802,7 +807,7 @@
         </div>
       </section>
     </div>
-    <div class="ev-col ev-c3">
+    <div class="ev-col ev-c4">
       <section class="ev-card ev-env ev-r1" id="engEnvCard" data-env="amp"><h3>Envelope <span class="ctrl ev-lfosw" data-tooltip="Env Curve&#10;Shape of the Amp, Filter and Env 3 envelopes: 0 % = classic curves, 100 % = the measured shapes of the original with the VCA law (the decay time then depends on the sustain level); in between a mix of both."><span class="ctrl-label"><span class="lbl">Env Curve</span><span class="val" id="synEnvCurveVal">0%</span></span><input type="range" id="synEnvCurve" min="0" max="100" step="0.1" value="0"></span>
           <label class="ev-switch ev-env3sw" data-tooltip="Invert&#10;Mirrors the whole curve of Env 3 (1 - v), the release included. Env 3 is off while both amounts are 0."><input type="checkbox" id="synE3Inv"><span class="ev-switch-ui"></span><span>Inv</span></label></h3>
         <div class="ev-tabs" id="engEnvTabs"><button type="button" class="on" data-env="amp">Amp</button><button type="button" data-env="filt">Filter</button><button type="button" data-env="env3">Env 3</button></div>
@@ -947,7 +952,7 @@
         </div>
       </section>
     </div>
-    <div class="ev-col ev-c4">
+    <div class="ev-col ev-c5">
       <section class="ev-card ev-fx ev-fill" style="--acc:#FFC107"><h3>Effects</h3>
         <div class="ev-fxcols">
         <div class="ev-fxcol">
