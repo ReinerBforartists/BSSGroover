@@ -524,7 +524,6 @@
     dim(['synF2Morph'], num('synF2Mode') === 0 || !on('synF2MorphOn'));   // the knob does nothing while Filter 2 is off or the morph switch is off
     dim(['synRingHz', 'synRingFine', 'synRingFollow'], num('synRingMix') === 0 && !dests.includes(10));
     dim(['synPitchRange'], !dests.some((d) => d === 9 || d === 12 || d === 13));   // C2: nothing to scale while no pitch target is selected
-    dim(['synUniDetune', 'synUniSpread', 'synOsc1Uni', 'synOsc2Uni', 'synOsc3Uni'], num('synUniVoices') < 2);
     // a synced echo takes its time from the tempo; the LFO rate unit shows its own mode instead of dimming
     const waves = [num('synOsc1'), num('synOsc2'), num('synOsc3Wave')];
     dim(['synL1Pwm', 'synL2Pwm'], !waves.includes(4) && !waves.includes(5));
@@ -534,7 +533,6 @@
     // step 6 v5b: no dim rule for the MKT buttons - like Wheel Depth (v5) they exist at every setting; greying them
     // out while Filter/Pitch Mod sit at 0 (or Kbd is off) reads as "broken", not as "no effect".
     dim(['synLegato'], !on('synMono'));
-    dim(['synGlideCurve'], num('synGlide') === 0);
     // step 6 v5: no dim rule for synWheelDepth - the knob exists at every setting (it only has an effect while a
     // Pitch Mod amount is above 0), and it now sits in the card head like Transpose.
     // effects: at a mix of zero the switch and the rest of the group do nothing
@@ -548,6 +546,15 @@
     dim(['fxDelayTime'], echo || num('fxDelaySync') !== 0);
     dim(['fxDelayPP', 'fxDelayDamp', 'fxDelayDouble', 'fxDelayTone'], echo);
     dim(['fxRevSize', 'fxRevDamp', 'fxRevPre', 'fxRevWidth'], num('fxRevMix') === 0);
+  }
+
+  // Step 6 v13/v16/v18 (user decisions): "we do not grey out, we hide" - while Voices is at 1 Detune and Spread are
+  // hidden instead of dimmed (they keep their space via visibility:hidden so the card layout does not jump).
+  // The three Include Osc buttons stay visible at every voice count (v18): their state is preset data that also
+  // survives Voices 1 and takes effect as soon as Voices rises, so hiding them would make it unadjustable.
+  function syncUnisonVisibility() {
+    const idle = num('synUniVoices') < 2;
+    ['synUniDetune', 'synUniSpread'].forEach((id) => { const el = $(id), box = el && el.closest('.ctrl'); if (box) box.classList.toggle('ev-ghost', idle); });
   }
 
   // An effect that is switched off stays open and editable, only dimmed.
@@ -574,7 +581,7 @@
     scheduled = false;
     const sec = $('synthSection');
     if (!sec || sec.hidden) return;
-    syncOscTabs(); syncPulseUse(); syncIdle(); syncLfoUi(); syncFxSwitches();
+    syncOscTabs(); syncPulseUse(); syncIdle(); syncUnisonVisibility(); syncLfoUi(); syncFxSwitches();
     drawVcf(); drawF2(); drawEnv(); if (window.lfoEditorDraw) window.lfoEditorDraw();
   }
   function schedule() { if (scheduled) return; scheduled = true; requestAnimationFrame(drawAll); }

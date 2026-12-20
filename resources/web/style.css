@@ -1220,7 +1220,7 @@ input:disabled, select:disabled, textarea:disabled { opacity:1; color:#D4D4D4; }
 #synthPanel { display:flex; gap:5px; padding:4px 12px 4px; flex:1 1 0; min-height:0; overflow:auto; }
 .ev-col { display:flex; flex-direction:column; gap:6px; min-width:0; min-height:0; flex:none; }
 /* Scrollable in both axes; columns and knob rows grow to their content width instead of being clipped. */
-.ev-c1 { min-width:327px; } .ev-c2 { min-width:346px; } .ev-c3 { min-width:346px; } .ev-c4 { min-width:346px; } .ev-c5 { min-width:382px; }
+.ev-c1 { min-width:327px; } .ev-c2 { min-width:184px; } .ev-c3 { min-width:346px; } .ev-c4 { min-width:346px; } .ev-c5 { min-width:382px; }
 #synthPanel .ev-osc { width:max-content; }
 #synthPanel .ev-c1 > .ev-card { flex-shrink:0; }
 /* step 6 v7 (user request): Voice and Noise live in their own column (ev-c2) beside the oscillator
@@ -1333,7 +1333,13 @@ input:disabled, select:disabled, textarea:disabled { opacity:1; color:#D4D4D4; }
 
 /* voice, noise */
 .ev-voicerow { display:flex; flex-direction:column; gap:6px; flex:1; }
-.ev-mono { align-self:center; margin-left:6px; }
+/* Step 6 v14 (user): the Voice card separates its sections with a line like the oscillator card, not with coloured boxes */
+.ev-vsec { display:flex; flex-direction:column; gap:6px; min-width:0; padding:7px 0; }
+.ev-vsec + .ev-vsec { border-top:1px solid #3A3E47; }
+/* Step 6 v16 (user): hidden controls keep their space so the Voice card layout stays rigid */
+.ev-ghost { visibility:hidden; }
+/* Step 6 v16 (user): the Noise card is only as wide as its content */
+.ev-noise { align-self:flex-start; }
 .ev-grp { background:#2B2E35; border:1px solid #3E424A; border-radius:5px; padding:3px 6px 8px; display:flex; flex-direction:column; gap:6px; min-width:0; }
 .ev-grpt { font-size:11px; letter-spacing:.1em; text-transform:uppercase; color:color-mix(in srgb, var(--acc) 35%, #fff); line-height:14px; height:14px; flex:none; }
 .ev-noiserow { display:flex; align-items:flex-start; gap:10px; }

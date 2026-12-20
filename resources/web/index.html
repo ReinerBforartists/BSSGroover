@@ -745,25 +745,36 @@
     <div class="ev-col ev-c2">
       <section class="ev-card ev-voice" style="--acc:#4CAF50"><h3>Voice</h3>
         <div class="ev-voicerow">
-          <div class="ev-grp"><div class="ev-grpt">Unison</div>
+          <div class="ev-vsec"><div class="ev-grpt">Unison</div>
+          <!-- Step 6 v13 (user decision): "we do not grey out, we hide" - while Voices is at 1 the unison-only
+               controls below are hidden (engine-view.js syncUnisonVisibility). Include Osc 1-3 are status buttons
+               above the knobs like in the Osc Modulation card. -->
+          <div class="ev-btnrow" id="uniIncRow">
+            <label class="ev-switch ev-btnsw" data-tooltip="Include Osc 1&#10;On = every unison voice gets its own detuned oscillator 1. Off = one single voice without detune or panning. Takes effect from the next note."><input type="checkbox" id="synOsc1Uni" checked><span class="ev-btn-face">OSC1</span></label>
+            <label class="ev-switch ev-btnsw" data-tooltip="Include Osc 2&#10;On = every unison voice gets its own detuned oscillator 2. Off = one single voice without detune or panning. Takes effect from the next note."><input type="checkbox" id="synOsc2Uni" checked><span class="ev-btn-face">OSC2</span></label>
+            <label class="ev-switch ev-btnsw" data-tooltip="Include Osc 3&#10;On = every unison voice gets its own detuned oscillator 3. Off = one single voice without detune or panning. Takes effect from the next note."><input type="checkbox" id="synOsc3Uni" checked><span class="ev-btn-face">OSC3</span></label>
+          </div>
           <div class="ev-knobs">
           <div class="ctrl t1"><div class="ctrl-label"><span class="lbl">Voices</span><span class="val" id="synUniVoicesVal">1</span></div><input type="range" id="synUniVoices" min="1" max="7" step="1" value="1"></div>
           <div class="ctrl"><div class="ctrl-label"><span class="lbl">Detune</span><span class="val" id="synUniDetuneVal">12 ct</span></div><input type="range" id="synUniDetune" min="0" max="50" step="1" value="12"></div>
           <div class="ctrl"><div class="ctrl-label"><span class="lbl">Spread</span><span class="val" id="synUniSpreadVal">80%</span></div><input type="range" id="synUniSpread" min="0" max="100" step="1" value="80"></div>
-          <label class="ev-switch" data-tooltip="Include Osc 1&#10;On = every unison voice gets its own detuned oscillator 1. Off = one single voice without detune or panning. Takes effect from the next note."><input type="checkbox" id="synOsc1Uni" checked><span class="ev-switch-ui"></span><span>Include Osc 1</span></label>
-          <label class="ev-switch" data-tooltip="Include Osc 2&#10;On = every unison voice gets its own detuned oscillator 2. Off = one single voice without detune or panning. Takes effect from the next note."><input type="checkbox" id="synOsc2Uni" checked><span class="ev-switch-ui"></span><span>Include Osc 2</span></label>
-          <label class="ev-switch" data-tooltip="Include Osc 3&#10;On = every unison voice gets its own detuned oscillator 3. Off = one single voice without detune or panning. Takes effect from the next note."><input type="checkbox" id="synOsc3Uni" checked><span class="ev-switch-ui"></span><span>Include Osc 3</span></label>
         </div>
           </div>
-          <div class="ev-grp"><div class="ev-grpt">Play</div>
+          <!-- Step 6 v14 (user): sections separated by a line like the oscillator card; Play knobs in two rows,
+               Mono and Legato as status buttons above them, Glide Curve permanently active. -->
+          <div class="ev-vsec"><div class="ev-grpt">Play</div>
+          <div class="ev-btnrow" id="playBtnRow">
+            <label class="ev-switch ev-btnsw" data-tooltip="Mono&#10;One voice: every new note ends the sounding one. Off = polyphonic."><input type="checkbox" id="synMono" checked><span class="ev-btn-face">MONO</span></label>
+            <label class="ev-switch ev-btnsw" data-tooltip="Legato&#10;Mono, played over MIDI: a key pressed while another is held changes the pitch without restarting the envelopes."><input type="checkbox" id="synLegato"><span class="ev-btn-face">LEGATO</span></label>
+          </div>
           <div class="ev-knobs">
           <div class="ctrl"><div class="ctrl-label"><span class="lbl">Glide</span><span class="val" id="synGlideVal">0 ms</span></div><input type="range" id="synGlide" min="0" max="3000" step="0.1" value="0"></div>
           <div class="ctrl" data-tooltip="Glide Curve&#10;Shape of the glide: 0 % = exponential approach, 100 % = straight in pitch for the set time, as on the original; in between a mix of both. Applies to Mono and Poly."><div class="ctrl-label"><span class="lbl">Glide Curve</span><span class="val" id="synGlideCurveVal">0%</span></div><input type="range" id="synGlideCurve" min="0" max="100" step="0.1" value="0"></div>
           <div class="ctrl"><div class="ctrl-label"><span class="lbl">Slide</span><span class="val" id="synSlideVal">70 ms</span></div><input type="range" id="synSlide" min="5" max="1000" step="1" value="70"></div>
+        </div>
+          <div class="ev-knobs">
           <div class="ctrl" data-tooltip="Drift&#10;Analog unsteadiness: the oscillators wander slightly in pitch and every note differs a little in brightness."><div class="ctrl-label"><span class="lbl">Drift</span><span class="val" id="synDriftVal">off</span></div><input type="range" id="synDrift" min="0" max="100" step="1" value="0"></div>
           <div class="ctrl" data-tooltip="Level&#10;Output level of this sound, behind the effects. Presets use it to play equally loud."><div class="ctrl-label"><span class="lbl">Level</span><span class="val" id="fxLevelVal">0 dB</span></div><input type="range" id="fxLevel" min="-30" max="30" step="0.01" value="0"></div>
-          <label class="ev-switch ev-mono" data-tooltip="Mono&#10;One voice: every new note ends the sounding one. Off = polyphonic."><input type="checkbox" id="synMono" checked><span class="ev-switch-ui"></span><span>Mono</span></label>
-          <label class="ev-switch ev-mono" data-tooltip="Legato&#10;Mono, played over MIDI: a key pressed while another is held changes the pitch without restarting the envelopes."><input type="checkbox" id="synLegato"><span class="ev-switch-ui"></span><span>Legato</span></label>
           <div class="ctrl" data-tooltip="Bend Range&#10;The pitch wheel moves the sound by this many semitones at full deflection (0 to 24). 0 = no bend."><div class="ctrl-label"><span class="lbl">Bend Range</span><span class="val" id="synBendRangeVal">2 st</span></div><input type="range" id="synBendRange" min="0" max="24" step="1" value="2"></div>
         </div>
           </div>
