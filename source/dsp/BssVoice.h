@@ -15,19 +15,6 @@
 
 namespace bss {
 
-// D2.2 rectify curve constants (calibrated in tools/d2_2_curve_fit.py against the MMVA anchors of D2.1,
-// see tools/out/rectify_meas/D2_1_ERGEBNIS.md). Family: asymmetric soft clipper; positive side linear in r
-// from identity via the r=0.5 shape to the r=1 shape, negative side from identity at kRectA on.
-inline constexpr double kRectK5p = 0.540903;   // positive knee at r = 0.5 (oscillator units)
-inline constexpr double kRectC5p = 0.05;       // positive ceiling at r = 0.5 (clamped to knee+eps: hard knee)
-inline constexpr double kRectK1p = 0.317691;   // positive knee at r = 1
-inline constexpr double kRectC1p = 0.086966;   // positive ceiling at r = 1 (clamped to knee+eps: hard knee)
-inline constexpr double kRectKm1 = 0.15805;    // negative knee at r = 1
-inline constexpr double kRectD1 = 0.225625;    // negative soft width at r = 1
-inline constexpr double kRectA = 0.199594;     // negative side stays identity below this r
-inline constexpr double kRectQp = 1.380419;    // curvature of the positive schedule in r
-inline constexpr double kRectQn = 0.4;         // curvature of the negative onset in r
-
 // D5 saturation curve per oscillator (OQ5): the normalized tanh family of BssDrive (FxChain.h),
 // y = tanh(k x)/tanh(k) with k = kSatKMax * s; y(1) = 1 by construction and the identity is reached
 // continuously as s -> 0, so an amount of 0 stays bit-identical.
@@ -317,7 +304,6 @@ public:
     mRect1 = Clamp01(p.osc1Rectify);
     mRect2 = Clamp01(p.osc2Rectify);
     mRect3 = Clamp01(p.osc3Rectify);
-    mRectCurve = p.rectCurve < 0.0 ? 0.0 : (p.rectCurve > 1.0 ? 1.0 : p.rectCurve);
     mRampAmp1 = RampAmp(p.osc1Wave); mRampAmp2 = RampAmp(p.osc2Wave); mRampAmp3 = RampAmp(p.Osc3Wave());
     mSat1 = Clamp01(p.osc1Sat);   // D5: saturation per oscillator, 0 = linear
     mSat2 = Clamp01(p.osc2Sat);
@@ -536,12 +522,7 @@ private:
     return (TabRead(tab, ph) - TabRead(tab, p2)) / a;
   }
 
-  // D2.2 rectify curve, calibrated in tools/d2_2_curve_fit.py against the MMVA anchors of D2.1:
-  // asymmetric soft clipper - the positive half-cycle is compressed (darker, negative DC), the
-  // negative side stays sharp until r passes kRectA and is then compressed softly as well.
-  // At r = 0 the curve is the exact identity, so the pass-through stays bit-identical (K1).
-  // The knee/ceiling values are in oscillator units (band-limited saw peaks at ~1).
-  // "osc offset" of the original (switch Moog Offset), measured: an equal power blend of the wave with its own clipped
+  // Rectify = the "osc offset" of the original, measured: an equal power blend of the wave with its own clipped
   // copy, theta = r * 90 degrees, r = 0..1 = offset +5..-5. The clip levels are in units of the wave's ramp amplitude a:
   // the saw and square tables are normalised to their overshoot peak, so their ramp is (pi / 2) / Si(pi) of it.
   static double RampAmp(Wave w) { return (w == kSine || w == kTriangle) ? 1.0 : 0.5 * kPi / 1.851937; }
@@ -550,30 +531,7 @@ private:
     const double th = r * 0.5 * kPi;
     return std::cos(th) * x + std::sin(th) * std::min(0.4 * a, std::max(-0.8 * a, x));
   }
-  double Rectified(double x, double r, double a) const
-  {
-    if (mRectCurve <= 0.0) return RectifyShape(x, r);
-    if (mRectCurve >= 1.0) return MoogOffsetShape(x, r, a);
-    return (1.0 - mRectCurve) * RectifyShape(x, r) + mRectCurve * MoogOffsetShape(x, r, a);
-  }
-  static double RectifyShape(double x, double r)
-  {
-    double kp, cp;
-    if (r <= 0.5) { const double u = r / 0.5; kp = kRectK5p * u + 1.2 * (1.0 - u); cp = kRectC5p * u + 3.0 * (1.0 - u); }
-    else
-    {
-      const double u = std::pow((r - 0.5) / 0.5, kRectQp);
-      kp = kRectK5p + (kRectK1p - kRectK5p) * u;
-      cp = kRectC5p + (kRectC1p - kRectC5p) * u;
-    }
-    if (cp < kp + 1e-3) cp = kp + 1e-3;
-    const double w = std::pow(std::max(0.0, (r - kRectA) / (1.0 - kRectA)), kRectQn);
-    const double km = 1.05 + (kRectKm1 - 1.05) * w;
-    const double cm = -(km + kRectD1 * w);
-    if (x >= kp) return kp + (cp - kp) * std::tanh((x - kp) / (cp - kp));
-    if (x <= -km) return -(km + (km - cm) * std::tanh((-km - x) / (km - cm)));
-    return x;
-  }
+  double Rectified(double x, double r, double a) const { return MoogOffsetShape(x, r, a); }
 
   // D5 saturation stage after the level multiplication (OQ5). At s = 0 the curve is the exact identity,
   // so the pass-through stays bit-identical; above it the normalized tanh adds harmonics and warmth.
@@ -2263,7 +2221,6 @@ private:
   bool   mOsc1On = true, mOsc2On = true;   // D3.3: osc 1 / osc 2 leave the mix when off; their phases keep running so
                                         // that osc sync still restarts osc 2 at every wrap of osc 1
   double mOsc1Lvl = 1.0, mOsc2Lvl = 1.0, mOsc3Lvl = 0.0;
-  double mRectCurve = 0.0;   // 0 = soft clipper family, 1 = the "osc offset" family; in between a blend of both shapes
   double mMoogVol = 5.0;
   double mRampAmp1 = 1.0, mRampAmp2 = 1.0, mRampAmp3 = 1.0;
   double mRect1 = 0.0, mRect2 = 0.0, mRect3 = 0.0;   // rectify amount per oscillator (D2), 0 = clean

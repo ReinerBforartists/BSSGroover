@@ -531,7 +531,6 @@
     dim(['synClipGain', 'synClipHigh', 'synClipLow'], !on('synClipDist'));
     dim(['synResTrim'], num('synFiltMode') >= 5);
     dim(['synNoiseType'], num('synNoise') === 0);
-    dim(['synRectCurve'], num('synOsc1Rect') === 0 && num('synOsc2Rect') === 0 && num('synOsc3Rectify') === 0);
     // step 6 v5b: no dim rule for the MKT buttons - like Wheel Depth (v5) they exist at every setting; greying them
     // out while Filter/Pitch Mod sit at 0 (or Kbd is off) reads as "broken", not as "no effect".
     dim(['synLegato'], !on('synMono'));

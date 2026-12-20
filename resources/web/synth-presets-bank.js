@@ -399,50 +399,50 @@ function presetGroupOf(name) {
   add('Keys', 'Pianet Pluck', { synLfoDepth: 0, synMono: 0, synDrive: 130, synReso: 35, synKeyTrack: 60, synVelCut: 24, synAAtt: 2, synADec: 600, synASus: 0, synRel: 280, synFAtt: 2, synFDec: 180, synFSus: 0, synFAmt: 16, synOsc1: 2, synOsc2: 0, synDetune: 1200, synOsc2Lvl: 30, synCutoff: 1300, fxRevSize: 55, fxRevMix: 18, fxDelayMix: 0, synFiltMode: 2, fxLevel: 7 });
   add('Keys', 'Clav Piano', { synLfoDepth: 0, synMono: 0, synDrive: 130, synReso: 0, synKeyTrack: 60, synVelCut: 24, synAAtt: 2, synADec: 450, synASus: 0, synRel: 60, synFAtt: 2, synFDec: 500, synFSus: 0, synFAmt: 24, synOsc1: 4, synOsc2: 4, synDetune: 3, synOsc2Lvl: 30, synCutoff: 700, fxRevSize: 55, fxRevMix: 18, fxDelayMix: 0, synFiltMode: 3, fxLevel: 22, synOsc1Width: 10, synOsc2Width: 10, synOsc3Width: 10 });
   // ───────────── Moog Factory (patch sheets of the Minimoog Model D manual, translated; see tools/MOOG_WERKSPRESETS_PORT.md) ─────────────
-  add('Moog Factory', 'Midnight Funk', { synPitch: 12, synOsc1Fine: 50, synDetune: -2399, synOsc3Oct: -2, synOsc3Fine: 1, synOsc1: 7, synOsc2: 7, synOsc3On: 1, synOsc3ModFilter: 100, synOsc3ModPitch: 100, synWheelDepth: 100, synClipHigh: 122, synClipLow: 123, synFiltMode: 5, synKeyTrack: 100, synCutoff: 20.8, synReso: 72.3, synVelAmpCurve: 0, synVelCutAnchor: 100, synRectCurve: 100, synOsc1Lvl: 11.9, synOsc2Lvl: 79.6, synOsc3Level: 50, synDrive: 100, synOsc1Rect: 12.6, synOsc2Rect: 14.5, synOsc3Rectify: 32, synEnvCurve: 100, synFAmt: 74.16, synFAtt: 6.4, synFDec: 27.7, synFSus: 39, synFRel: 27.7, synAAtt: 6.4, synADec: 530.7, synASus: 100, synRel: 530.7, synLfoRate: 4.1, synLfoDepth: 0, synL1DestA: 9, synGlideCurve: 100, synGlide: 3.6, fxDistOn: 0, fxPhOn: 0, fxFlOn: 0, fxRevOn: 0, fxChorusOn: 0, fxDelayFeed: 100, fxDelayFb: 19.1, fxDelayDamp: 0, fxDelayMix: 4.5, fxDelayTone: 2543, fxLevel: 16 });
-  add('Moog Factory', 'Air Bass', { synPitch: -12, synOsc1Fine: -50, synDetune: -1199, synOsc3Fine: 1, synOsc3On: 1, synOsc3Wave: 7, synWheelDepth: 100, synClipHigh: 122, synClipLow: 123, synFiltMode: 5, synCutoff: 45.6, synReso: 28.1, synVelAmpCurve: 0, synVelCutAnchor: 100, synRectCurve: 100, synOsc1Lvl: 50.4, synOsc2Lvl: 1.8, synOsc3Level: 1.8, synDrive: 100, synOsc1Rect: 12.6, synOsc2Rect: 14.5, synOsc3Rectify: 32, synEnvCurve: 100, synFAmt: 73.08, synFAtt: 6.4, synFDec: 18.3, synFSus: 0, synFRel: 18.3, synAAtt: 6.4, synADec: 77.9, synASus: 100, synRel: 77.9, synLfoRate: 4.1, synLfoDepth: 0, synL1DestA: 9, synGlideCurve: 100, synGlide: 16.8, synNoise: 2, fxDistOn: 0, fxPhOn: 0, fxFlOn: 0, fxRevOn: 0, fxChorusOn: 0, fxDelayFeed: 100, fxDelayFb: 19.1, fxDelayDamp: 0, fxDelayMix: 4.5, fxDelayTone: 2543, fxLevel: 30 });
-  add('Moog Factory', 'Sawyer = Bass', { synPitch: -12, synOsc1Fine: -50, synDetune: 1, synOsc3Oct: -1, synOsc3Fine: 1, synOsc3On: 1, synWheelDepth: 100, synClipHigh: 122, synClipLow: 123, synFiltMode: 5, synKeyTrack: 200, synCutoff: 14.3, synReso: 72.5, synVelAmpCurve: 0, synVelCutAnchor: 100, synRectCurve: 100, synOsc3Inv: 1, synOsc3Level: 50, synDrive: 100, synOsc1Rect: 12.6, synOsc2Rect: 14.5, synOsc3Rectify: 32, synEnvCurve: 100, synFAmt: 99.72, synFAtt: 6.4, synFDec: 4628.3, synFSus: 0, synFRel: 4628.3, synAAtt: 6.4, synADec: 4350.6, synASus: 84, synRel: 4350.6, synLfoRate: 4.1, synLfoDepth: 0, synL1DestA: 9, synGlideCurve: 100, synGlide: 3.6, fxDistOn: 0, fxPhOn: 0, fxFlOn: 0, fxRevOn: 0, fxChorusOn: 0, fxDelayFeed: 100, fxDelayFb: 19.1, fxDelayDamp: 0, fxDelayMix: 4.5, fxDelayTone: 2543, fxLevel: 17 });
-  add('Moog Factory', 'Kraft Bass', { synPitch: -12, synOsc1Fine: -50, synDetune: -1199, synOsc3Fine: 1, synOsc2: 3, synOsc3On: 1, synOsc3ModPitch: 100, synWheelDepth: 100, synClipHigh: 122, synClipLow: 123, synFiltMode: 5, synKeyTrack: 200, synCutoff: 46.2, synReso: 0, synVelAmpCurve: 0, synVelCutAnchor: 100, synRectCurve: 100, synOsc2Lvl: 84.8, synOsc3Level: 50, synDrive: 100, synOsc1Rect: 12.6, synOsc2Rect: 14.5, synOsc3Rectify: 32, synEnvCurve: 100, synFAmt: 60.12, synFAtt: 6.4, synFDec: 7.6, synFSus: 0, synFRel: 7.6, synAAtt: 6.4, synADec: 76.6, synASus: 82.1, synRel: 76.6, synLfoRate: 4.1, synLfoDepth: 0, synL1DestA: 9, synGlideCurve: 100, fxDistOn: 0, fxPhOn: 0, fxFlOn: 0, fxRevOn: 0, fxChorusOn: 0, fxDelayFeed: 100, fxDelayFb: 19.1, fxDelayDamp: 0, fxDelayMix: 4.5, fxDelayTone: 2543, fxLevel: 5 });
-  add('Moog Factory', 'Dark Toms', { synPitch: -12, synOsc1Fine: -50, synDetune: 1200, synOsc3Oct: 1, synOsc1: 3, synWheelDepth: 100, synClipHigh: 122, synClipLow: 123, synFiltMode: 5, synKeyTrack: 100, synCutoff: 98.4, synReso: 0, synVelAmpCurve: 0, synVelCutAnchor: 100, synRectCurve: 100, synOsc1Lvl: 10.1, synOsc2Lvl: 0, synDrive: 100, synOsc1Rect: 12.6, synOsc2Rect: 14.5, synOsc3Rectify: 32, synEnvCurve: 100, synFAmt: 46.32, synFAtt: 6.4, synFDec: 11.9, synFSus: 0, synFRel: 11.9, synAAtt: 6.4, synADec: 198.9, synASus: 0, synRel: 198.9, synLfoRate: 4.1, synLfoDepth: 0, synL1DestA: 9, synGlideCurve: 100, synNoise: 3.4, fxDistOn: 0, fxPhOn: 0, fxFlOn: 0, fxRevOn: 0, fxChorusOn: 0, fxDelayFeed: 100, fxDelayFb: 19.1, fxDelayDamp: 0, fxDelayMix: 4.5, fxDelayTone: 2543, fxLevel: -2.63 });
-  add('Moog Factory', 'Vocal-Bot', { synPitch: -12, synOsc1Fine: -50, synDetune: 1200, synOsc3Oct: 2, synOsc1: 2, synOsc3Wave: 2, synOsc3ModFilter: 100, synWheelDepth: 100, synClipHigh: 122, synClipLow: 123, synFiltMode: 5, synKeyTrack: 200, synCutoff: 20.8, synReso: 83.3, synVelAmpCurve: 0, synVelCutAnchor: 100, synRectCurve: 100, synOsc2Lvl: 0, synDrive: 100, synOsc1Rect: 12.6, synOsc2Rect: 14.5, synOsc3Rectify: 32, synEnvCurve: 100, synFAmt: 7.08, synFAtt: 6.4, synFDec: 11.4, synFSus: 0, synFRel: 11.4, synAAtt: 6.4, synADec: 530.7, synASus: 18.3, synRel: 530.7, synLfoRate: 4.1, synLfoDepth: 0, synL1DestA: 9, synGlideCurve: 100, synGlide: 7.8, fxDistOn: 0, fxPhOn: 0, fxFlOn: 0, fxRevOn: 0, fxChorusOn: 0, fxDelayFeed: 100, fxDelayFb: 19.1, fxDelayDamp: 0, fxDelayMix: 4.5, fxDelayTone: 2543, fxLevel: 21 });
-  add('Moog Factory', 'Very Bad Place', { synPitch: -12, synOsc1Fine: -50, synDetune: 1201, synOsc3Oct: -1, synOsc3Fine: 1, synOsc1: 2, synOsc2: 3, synOsc3On: 1, synOsc3Wave: 6, synOsc3ModFilter: 100, synOsc3ModPitch: 50, synWheelDepth: 100, synClipHigh: 122, synClipLow: 123, synFiltMode: 5, synKeyTrack: 200, synCutoff: 211, synReso: 83.4, synVelAmpCurve: 0, synVelCutAnchor: 100, synRectCurve: 100, synOsc1Lvl: 31.6, synOsc2Lvl: 5.7, synOsc3Level: 50, synDrive: 100, synOsc1Rect: 12.6, synOsc2Rect: 14.5, synOsc3Rectify: 32, synEnvCurve: 100, synFAmt: 46.56, synFAtt: 6.4, synFDec: 76.6, synFSus: 0, synFRel: 76.6, synAAtt: 6.4, synADec: 2385, synASus: 100, synRel: 2385, synLfoRate: 4.1, synLfoDepth: 0, synL1DestA: 9, synGlideCurve: 100, synNoise: 18.2, fxDistOn: 0, fxPhOn: 0, fxFlOn: 0, fxRevOn: 0, fxChorusOn: 0, fxDelayFeed: 100, fxDelayFb: 19.1, fxDelayDamp: 0, fxDelayMix: 4.5, fxDelayTone: 2543, fxLevel: 19 });
-  add('Moog Factory', '\'70s Violin Lead', { synPitch: 12, synOsc1Fine: 2.4, synDetune: 1, synOsc3Oct: -1, synOsc2: 7, synOsc3ModFilter: 100, synOsc3ModPitch: 100, synWheelDepth: 100, synClipHigh: 122, synClipLow: 123, synFiltMode: 5, synKeyTrack: 100, synCutoff: 461.8, synReso: 11.4, synVelAmpCurve: 0, synVelCutAnchor: 100, synRectCurve: 100, synOsc1Lvl: 11.9, synOsc2Lvl: 1.8, synDrive: 100, synOsc1Rect: 12.6, synOsc2Rect: 14.5, synOsc3Rectify: 32, synEnvCurve: 100, synFAmt: 33.24, synFAtt: 11.2, synFDec: 73.9, synFSus: 61.2, synFRel: 73.9, synAAtt: 11.6, synADec: 1390.9, synASus: 27.6, synRel: 1390.9, synLfoRate: 4.1, synLfoDepth: 0, synL1DestA: 9, synGlideCurve: 100, synGlide: 7.8, fxDistOn: 0, fxPhOn: 0, fxFlOn: 0, fxRevOn: 0, fxChorusOn: 0, fxDelayFeed: 100, fxDelayFb: 19.1, fxDelayDamp: 0, fxDelayMix: 4.5, fxDelayTone: 2543, fxLevel: -2.63 });
-  add('Moog Factory', 'Room Snare', { synOsc1Fine: 2.4, synDetune: 0, synWheelDepth: 100, synClipHigh: 122, synClipLow: 123, synFiltMode: 5, synKeyTrack: 100, synCutoff: 461.8, synReso: 0, synVelAmpCurve: 0, synVelCutAnchor: 100, synRectCurve: 100, synOsc1Lvl: 0, synOsc2Lvl: 0, synDrive: 100, synOsc1Rect: 12.6, synOsc2Rect: 14.5, synOsc3Rectify: 32, synEnvCurve: 100, synFAmt: 33.12, synFAtt: 6.4, synFDec: 27.5, synFSus: 0, synFRel: 27.5, synAAtt: 6.4, synADec: 530.7, synASus: 0, synRel: 530.7, synLfoRate: 4.1, synLfoDepth: 0, synL1DestA: 9, synGlideCurve: 100, synNoise: 100, fxDistOn: 0, fxPhOn: 0, fxFlOn: 0, fxRevOn: 0, fxChorusOn: 0, fxDelayFeed: 100, fxDelayFb: 19.1, fxDelayDamp: 0, fxDelayMix: 4.5, fxDelayTone: 2543, fxLevel: 21 });
-  add('Moog Factory', 'Hi-Hat', { synOsc1Fine: 2.4, synDetune: 0, synOsc3Oct: 2, synOsc3Fine: 1, synOsc3Wave: 7, synWheelDepth: 100, synClipHigh: 122, synClipLow: 123, synFiltMode: 5, synKeyTrack: 200, synCutoff: 461.8, synReso: 0, synVelAmpCurve: 0, synVelCutAnchor: 100, synRectCurve: 100, synOsc1Lvl: 0, synOsc2Lvl: 0, synDrive: 100, synOsc1Rect: 12.6, synOsc2Rect: 14.5, synOsc3Rectify: 32, synEnvCurve: 100, synFAmt: 60.12, synFAtt: 6.4, synFDec: 11.5, synFSus: 0, synFRel: 11.5, synAAtt: 6.4, synADec: 7.8, synASus: 0, synRel: 7.8, synLfoRate: 4.1, synLfoDepth: 0, synL1DestA: 9, synGlideCurve: 100, synNoise: 100, fxDistOn: 0, fxPhOn: 0, fxFlOn: 0, fxRevOn: 0, fxChorusOn: 0, fxDelayFeed: 100, fxDelayFb: 19.1, fxDelayDamp: 0, fxDelayMix: 4.5, fxDelayTone: 2543, fxLevel: -2.63 });
-  add('Moog Factory', 'Droning Brass Intro', { synPitch: 12, synOsc1Fine: 2.4, synDetune: -1199, synOsc3Oct: -1, synOsc3Fine: 1, synOsc3On: 1, synOsc3ModPitch: 100, synWheelDepth: 100, synClipHigh: 122, synClipLow: 123, synFiltMode: 5, synKeyTrack: 100, synCutoff: 976.2, synReso: 27.5, synVelAmpCurve: 0, synVelCutAnchor: 100, synRectCurve: 100, synOsc1Lvl: 11.9, synOsc2Lvl: 1.8, synOsc3Level: 3.5, synDrive: 100, synOsc1Rect: 12.6, synOsc2Rect: 14.5, synOsc3Rectify: 32, synEnvCurve: 100, synFAmt: 20.04, synFAtt: 11.9, synFDec: 70.7, synFSus: 28.1, synFRel: 70.7, synAAtt: 11.6, synADec: 1403.2, synASus: 27.7, synRel: 1403.2, synLfoRate: 4.1, synLfoDepth: 0, synL1DestA: 9, synGlideCurve: 100, synGlide: 7.8, fxDistOn: 0, fxPhOn: 0, fxFlOn: 0, fxRevOn: 0, fxChorusOn: 0, fxDelayFeed: 100, fxDelayFb: 19.1, fxDelayDamp: 0, fxDelayMix: 4.5, fxDelayTone: 2543, fxLevel: -2.63 });
-  add('Moog Factory', 'Bright & Rude', { synOsc1Fine: 2.4, synDetune: -886, synOsc3Oct: -1, synOsc3Fine: -50, synOsc3Detune: -478, synOsc2: 2, synOsc3On: 1, synOsc3Wave: 2, synOsc3ModPitch: 100, synWheelDepth: 100, synClipHigh: 122, synClipLow: 123, synFiltMode: 5, synKeyTrack: 200, synCutoff: 45.6, synReso: 72.2, synVelAmpCurve: 0, synVelCutAnchor: 100, synRectCurve: 100, synOsc1Lvl: 50.4, synOsc2Lvl: 50.6, synOsc3Level: 40.3, synDrive: 100, synOsc1Rect: 12.6, synOsc2Rect: 14.5, synOsc3Rectify: 32, synEnvCurve: 100, synFAmt: 73.56, synFAtt: 11.4, synFDec: 4428.2, synFSus: 0, synFRel: 4428.2, synAAtt: 6.4, synADec: 4389.2, synASus: 100, synRel: 4389.2, synLfoRate: 4.1, synLfoDepth: 0, synL1DestA: 9, synGlideCurve: 100, fxDistOn: 0, fxPhOn: 0, fxFlOn: 0, fxRevOn: 0, fxChorusOn: 0, fxDelayFeed: 100, fxDelayFb: 19.1, fxDelayDamp: 0, fxDelayMix: 4.5, fxDelayTone: 2543, fxLevel: 16 });
-  add('Moog Factory', 'Steel Wound', { synOsc1Fine: 2.4, synDetune: -2399, synOsc1: 7, synOsc2: 3, synWheelDepth: 100, synClipHigh: 122, synClipLow: 123, synFiltMode: 5, synCutoff: 99.1, synReso: 16.7, synVelAmpCurve: 0, synVelCutAnchor: 100, synRectCurve: 100, synOsc1Lvl: 7, synOsc2Lvl: 10.1, synDrive: 100, synOsc1Rect: 12.6, synOsc2Rect: 14.5, synOsc3Rectify: 32, synEnvCurve: 100, synFAmt: 73.68, synFAtt: 6.4, synFDec: 27.5, synFSus: 0, synFRel: 27.5, synAAtt: 6.4, synADec: 193.7, synASus: 0, synRel: 193.7, synLfoRate: 4.1, synLfoDepth: 0, synL1DestA: 9, synGlideCurve: 100, synNoise: 11.3, fxDistOn: 0, fxPhOn: 0, fxFlOn: 0, fxRevOn: 0, fxChorusOn: 0, fxDelayFeed: 100, fxDelayFb: 19.1, fxDelayDamp: 0, fxDelayMix: 4.5, fxDelayTone: 2543, fxLevel: -2.63 });
-  add('Moog Factory', 'Fuzz Lead', { synPitch: -12, synOsc1Fine: 2.4, synDetune: 1, synOsc3Oct: -1, synOsc3Fine: 1, synOsc1: 2, synOsc3On: 1, synOsc3Wave: 6, synOsc3ModFilter: 100, synWheelDepth: 100, synClipHigh: 122, synClipLow: 123, synFiltMode: 5, synKeyTrack: 200, synCutoff: 461.8, synReso: 16.7, synVelAmpCurve: 0, synVelCutAnchor: 100, synRectCurve: 100, synOsc1Lvl: 20.1, synOsc2Lvl: 31.1, synOsc3Level: 3.3, synDrive: 100, synOsc1Rect: 12.6, synOsc2Rect: 14.5, synOsc3Rectify: 32, synEnvCurve: 100, synFAmt: 20.04, synFAtt: 11.2, synFDec: 75.2, synFSus: 72.8, synFRel: 75.2, synAAtt: 11.6, synADec: 193.7, synASus: 27.8, synRel: 193.7, synLfoRate: 4.1, synLfoDepth: 0, synL1DestA: 9, synGlideCurve: 100, synGlide: 7.8, synOsc2Oct: 2, fxDistOn: 0, fxPhOn: 0, fxFlOn: 0, fxRevOn: 0, fxChorusOn: 0, fxDelayFeed: 100, fxDelayFb: 19.1, fxDelayDamp: 0, fxDelayMix: 4.5, fxDelayTone: 2543, fxLevel: 24 });
-  add('Moog Factory', 'Tri Kick', { synPitch: -12, synOsc1Fine: -50, synDetune: 1200, synOsc3Oct: 1, synOsc1: 3, synWheelDepth: 100, synClipHigh: 122, synClipLow: 123, synFiltMode: 5, synKeyTrack: 100, synCutoff: 322, synReso: 0, synVelAmpCurve: 0, synVelCutAnchor: 100, synRectCurve: 100, synOsc1Lvl: 84.8, synOsc2Lvl: 0, synDrive: 100, synOsc1Rect: 12.6, synOsc2Rect: 14.5, synOsc3Rectify: 32, synEnvCurve: 100, synFAmt: 46.32, synFAtt: 6.4, synFDec: 12, synFSus: 0, synFRel: 12, synAAtt: 6.4, synADec: 198.9, synASus: 0, synRel: 198.9, synLfoRate: 4.1, synLfoDepth: 0, synL1DestA: 9, synGlideCurve: 100, synNoise: 3.4, fxDistOn: 0, fxPhOn: 0, fxFlOn: 0, fxRevOn: 0, fxChorusOn: 0, fxDelayFeed: 100, fxDelayFb: 19.1, fxDelayDamp: 0, fxDelayMix: 4.5, fxDelayTone: 2543, fxLevel: 18 });
-  add('Moog Factory', 'Abandoned Planet', { synPitch: -12, synOsc1Fine: -50, synDetune: 1201, synOsc3Oct: 2, synOsc3Fine: 1, synOsc1: 2, synOsc3On: 1, synOsc3Wave: 6, synWheelDepth: 100, synClipHigh: 122, synClipLow: 123, synFiltMode: 5, synKeyTrack: 100, synCutoff: 14.3, synReso: 50.1, synVelAmpCurve: 0, synVelCutAnchor: 100, synRectCurve: 100, synOsc1Lvl: 50.4, synOsc3Level: 50, synDrive: 100, synOsc1Rect: 12.6, synOsc2Rect: 14.5, synOsc3Rectify: 32, synEnvCurve: 100, synFAmt: 27.48, synFAtt: 6.4, synFDec: 329.2, synFSus: 0, synFRel: 329.2, synAAtt: 12, synADec: 15955.2, synASus: 100, synRel: 15955.2, synLfoRate: 4.1, synLfoDepth: 0, synL1DestA: 9, synGlideCurve: 100, synGlide: 7.8, synOsc2Oct: 2, fxDistOn: 0, fxPhOn: 0, fxFlOn: 0, fxRevOn: 0, fxChorusOn: 0, fxDelayFeed: 100, fxDelayFb: 19.1, fxDelayDamp: 0, fxDelayMix: 4.5, fxDelayTone: 2543, fxLevel: 13 });
-  add('Moog Factory', 'Bubble Bass', { synPitch: -12, synOsc1Fine: -50, synDetune: -1199, synOsc3Oct: -1, synOsc3Fine: 1, synOsc1: 7, synOsc2: 6, synOsc3Wave: 2, synWheelDepth: 100, synClipHigh: 122, synClipLow: 123, synFiltMode: 5, synCutoff: 14.3, synReso: 66.5, synVelAmpCurve: 0, synVelCutAnchor: 100, synRectCurve: 100, synOsc2Lvl: 11.9, synDrive: 100, synOsc1Rect: 12.6, synOsc2Rect: 14.5, synOsc3Rectify: 32, synEnvCurve: 100, synFAmt: 99.96, synFAtt: 6.4, synFDec: 1428.3, synFSus: 0, synFRel: 1428.3, synAAtt: 6.4, synADec: 530.7, synASus: 82.7, synRel: 530.7, synLfoRate: 4.1, synLfoDepth: 0, synL1DestA: 9, synGlideCurve: 100, fxDistOn: 0, fxPhOn: 0, fxFlOn: 0, fxRevOn: 0, fxChorusOn: 0, fxDelayFeed: 100, fxDelayFb: 19.1, fxDelayDamp: 0, fxDelayMix: 4.5, fxDelayTone: 2543, fxLevel: 16 });
-  add('Moog Factory', '3-Square Lead', { synPitch: -12, synOsc1Fine: 2.4, synDetune: 1, synOsc3Fine: 1, synOsc1: 2, synOsc2: 2, synOsc3On: 1, synOsc3Wave: 2, synOsc3ModFilter: 100, synOsc3ModPitch: 100, synWheelDepth: 100, synClipHigh: 122, synClipLow: 123, synFiltMode: 5, synCutoff: 14674.9, synReso: 0, synVelAmpCurve: 0, synVelCutAnchor: 100, synRectCurve: 100, synOsc1Lvl: 11.9, synOsc2Lvl: 11.9, synOsc3Level: 6, synDrive: 100, synOsc1Rect: 12.6, synOsc2Rect: 14.5, synOsc3Rectify: 32, synEnvCurve: 100, synFAmt: 0, synFAtt: 6.4, synFDec: 6.3, synFSus: 0, synFRel: 6.3, synAAtt: 6.4, synADec: 530.7, synASus: 100, synRel: 530.7, synLfoRate: 4.1, synLfoDepth: 0, synL1DestA: 9, synGlideCurve: 100, synGlide: 16.7, fxDistOn: 0, fxPhOn: 0, fxFlOn: 0, fxRevOn: 0, fxChorusOn: 0, fxDelayFeed: 100, fxDelayFb: 19.1, fxDelayDamp: 0, fxDelayMix: 4.5, fxDelayTone: 2543, fxLevel: 12 });
-  add('Moog Factory', 'Freqy', { synPitch: -12, synOsc1Fine: -50, synDetune: 1, synOsc3Oct: 2, synOsc3Fine: -50, synOsc3Detune: -363, synOsc1: 2, synOsc2: 2, synOsc3On: 1, synWheelDepth: 100, synClipHigh: 122, synClipLow: 123, synFiltMode: 5, synKeyTrack: 100, synCutoff: 20.7, synReso: 72, synVelAmpCurve: 0, synVelCutAnchor: 100, synRectCurve: 100, synOsc3Level: 16.2, synDrive: 100, synOsc1Rect: 12.6, synOsc2Rect: 14.5, synOsc3Rectify: 32, synEnvCurve: 100, synFAmt: 113.52, synFAtt: 6.4, synFDec: 195.4, synFSus: 22.7, synFRel: 195.4, synAAtt: 6.4, synADec: 195.4, synASus: 39.9, synRel: 195.4, synLfoRate: 4.1, synLfoDepth: 0, synL1DestA: 9, synGlideCurve: 100, synGlide: 37, fxDistOn: 0, fxPhOn: 0, fxFlOn: 0, fxRevOn: 0, fxChorusOn: 0, fxDelayFeed: 100, fxDelayFb: 19.1, fxDelayDamp: 0, fxDelayMix: 4.5, fxDelayTone: 2543, fxLevel: 20 });
-  add('Moog Factory', 'Jurassic Love', { synPitch: -12, synOsc1Fine: 2.4, synDetune: 1, synOsc3Oct: -1, synOsc3Fine: 1, synOsc1: 7, synOsc2: 7, synOsc3On: 1, synOsc3Wave: 2, synOsc3ModFilter: 100, synWheelDepth: 100, synClipHigh: 122, synClipLow: 123, synFiltMode: 5, synKeyTrack: 200, synCutoff: 14.3, synReso: 50.1, synVelAmpCurve: 0, synVelCutAnchor: 100, synRectCurve: 100, synOsc1Lvl: 31.8, synOsc2Lvl: 50.6, synOsc3Level: 50, synDrive: 100, synOsc1Rect: 12.6, synOsc2Rect: 14.5, synOsc3Rectify: 32, synEnvCurve: 100, synFAmt: 73.8, synFAtt: 6.4, synFDec: 17124.4, synFSus: 0, synFRel: 17124.4, synAAtt: 6.4, synADec: 4274.3, synASus: 0, synRel: 4274.3, synLfoRate: 4.1, synLfoDepth: 0, synL1DestA: 9, synGlideCurve: 100, synGlide: 79.3, fxDistOn: 0, fxPhOn: 0, fxFlOn: 0, fxRevOn: 0, fxChorusOn: 0, fxDelayFeed: 100, fxDelayFb: 19.1, fxDelayDamp: 0, fxDelayMix: 4.5, fxDelayTone: 2543, fxLevel: 17 });
-  add('Moog Factory', 'Tornadus', { synPitch: -12, synOsc1Fine: -50, synDetune: -1199, synOsc3Oct: 2, synOsc3Fine: 50, synOsc3Detune: 409, synOsc1: 3, synOsc3On: 1, synOsc3ModFilter: 100, synWheelDepth: 100, synClipHigh: 122, synClipLow: 123, synFiltMode: 5, synKeyTrack: 200, synCutoff: 45.6, synReso: 38.6, synVelAmpCurve: 0, synVelCutAnchor: 100, synRectCurve: 100, synOsc3Inv: 1, synOsc1Lvl: 84.8, synOsc2Lvl: 50.6, synOsc3Level: 16.1, synDrive: 100, synOsc1Rect: 12.6, synOsc2Rect: 14.5, synOsc3Rectify: 32, synEnvCurve: 100, synFAmt: 53.76, synFAtt: 6.4, synFDec: 193.7, synFSus: 39.2, synFRel: 193.7, synAAtt: 6.4, synADec: 77.2, synASus: 27.5, synRel: 77.2, synLfoRate: 4.1, synLfoDepth: 0, synL1DestA: 9, synGlideCurve: 100, synGlide: 7.8, synNoise: 27.6, fxDistOn: 0, fxPhOn: 0, fxFlOn: 0, fxRevOn: 0, fxChorusOn: 0, fxDelayFeed: 100, fxDelayFb: 19.1, fxDelayDamp: 0, fxDelayMix: 4.5, fxDelayTone: 2543, fxLevel: 24 });
-  add('Moog Factory', 'Octave Ouroborus', { synPitch: -12, synOsc1Fine: -50, synDetune: 1, synOsc3Oct: -1, synOsc3Fine: 1, synOsc1: 7, synOsc2: 6, synOsc3On: 1, synOsc3Wave: 3, synOsc3ModFilter: 100, synOsc3ModPitch: 61.5, synWheelDepth: 100, synClipHigh: 122, synClipLow: 123, synFiltMode: 5, synKeyTrack: 100, synCutoff: 101.2, synReso: 27.4, synVelAmpCurve: 0, synVelCutAnchor: 100, synRectCurve: 100, synOsc1Lvl: 50.4, synOsc2Lvl: 20.1, synOsc3Level: 8.5, synDrive: 100, synOsc1Rect: 12.6, synOsc2Rect: 14.5, synOsc3Rectify: 32, synEnvCurve: 100, synFAmt: 99.96, synFAtt: 23.3, synFDec: 1453.7, synFSus: 100, synFRel: 1453.7, synAAtt: 6.4, synADec: 4236.7, synASus: 100, synRel: 4236.7, synLfoRate: 4.1, synLfoDepth: 0, synL1DestA: 9, synGlideCurve: 100, fxDistOn: 0, fxPhOn: 0, fxFlOn: 0, fxRevOn: 0, fxChorusOn: 0, fxDelayFeed: 100, fxDelayFb: 19.1, fxDelayDamp: 0, fxDelayMix: 4.5, fxDelayTone: 2543, fxLevel: 15 });
-  add('Moog Factory', 'Light Cycle', { synPitch: 12, synOsc1Fine: 50, synDetune: -2399, synOsc3Oct: -2, synOsc3Fine: -50, synOsc3Detune: -467, synOsc1: 7, synOsc2: 6, synOsc3LowMode: 1, synOsc3ModFilter: 100, synOsc3ModPitch: 61.3, synWheelDepth: 100, synClipHigh: 122, synClipLow: 123, synFiltMode: 5, synKeyTrack: 100, synCutoff: 14.3, synReso: 27.8, synVelAmpCurve: 0, synVelCutAnchor: 100, synRectCurve: 100, synOsc1Lvl: 6.9, synOsc2Lvl: 50.6, synDrive: 100, synOsc1Rect: 12.6, synOsc2Rect: 14.5, synOsc3Rectify: 32, synEnvCurve: 100, synFAmt: 99.96, synFAtt: 6544.4, synFDec: 204.3, synFSus: 100, synFRel: 204.3, synAAtt: 6.4, synADec: 4389.2, synASus: 100, synRel: 4389.2, synLfoRate: 4.1, synLfoDepth: 0, synL1DestA: 9, synGlideCurve: 100, fxDistOn: 0, fxPhOn: 0, fxFlOn: 0, fxRevOn: 0, fxChorusOn: 0, fxDelayFeed: 100, fxDelayFb: 19.1, fxDelayDamp: 0, fxDelayMix: 4.5, fxDelayTone: 2543, fxLevel: 13 });
-  add('Moog Factory', 'More Bounce Bass', { synPitch: -12, synOsc1Fine: -50, synDetune: 1, synOsc3Oct: -2, synOsc3Fine: 50, synOsc3Detune: 413, synOsc2: 3, synOsc3Wave: 3, synOsc3LowMode: 1, synWheelDepth: 100, synClipHigh: 122, synClipLow: 123, synFiltMode: 5, synKeyTrack: 200, synCutoff: 21.9, synReso: 61.5, synVelAmpCurve: 0, synVelCutAnchor: 100, synRectCurve: 100, synOsc2Lvl: 84.8, synDrive: 100, synOsc1Rect: 12.6, synOsc2Rect: 14.5, synOsc3Rectify: 32, synEnvCurve: 100, synFAmt: 99.96, synFAtt: 88, synFDec: 12.1, synFSus: 16.6, synFRel: 12.1, synAAtt: 6.4, synADec: 1492.8, synASus: 100, synRel: 1492.8, synLfoRate: 4.1, synLfoDepth: 0, synL1DestA: 9, synGlideCurve: 100, synGlide: 174.9, fxDistOn: 0, fxPhOn: 0, fxFlOn: 0, fxRevOn: 0, fxChorusOn: 0, fxDelayFeed: 100, fxDelayFb: 19.1, fxDelayDamp: 0, fxDelayMix: 4.5, fxDelayTone: 2543, fxLevel: 15 });
-  add('Moog Factory', '\'70s French Sci-Fi Movie', { synOsc1Fine: 2.4, synDetune: -1199, synOsc3Oct: -2, synOsc3Fine: 50, synOsc3Detune: 466, synOsc2: 3, synOsc3LowMode: 1, synWheelDepth: 100, synClipHigh: 122, synClipLow: 123, synFiltMode: 5, synKeyTrack: 200, synCutoff: 45.6, synReso: 66.7, synVelAmpCurve: 0, synVelCutAnchor: 100, synRectCurve: 100, synOsc3Inv: 1, synOsc2Lvl: 84.8, synDrive: 100, synOsc1Rect: 12.6, synOsc2Rect: 14.5, synOsc3Rectify: 32, synEnvCurve: 100, synFAmt: 0, synFAtt: 6.4, synFDec: 530.7, synFSus: 50.1, synFRel: 530.7, synAAtt: 6.4, synADec: 530.7, synASus: 18.3, synRel: 530.7, synLfoRate: 4.1, synLfoDepth: 0, synL1DestA: 9, synGlideCurve: 100, synGlide: 17.1, fxDistOn: 0, fxPhOn: 0, fxFlOn: 0, fxRevOn: 0, fxChorusOn: 0, fxDelayFeed: 100, fxDelayFb: 19.1, fxDelayDamp: 0, fxDelayMix: 4.5, fxDelayTone: 2543, fxLevel: -2.63 });
-  add('Moog Factory', 'Classic Stanley', { synPitch: 12, synOsc1Fine: 2.4, synDetune: -2399, synOsc3Oct: -1, synOsc1: 2, synOsc2: 3, synOsc3ModPitch: 100, synWheelDepth: 100, synClipHigh: 122, synClipLow: 123, synFiltMode: 5, synKeyTrack: 100, synCutoff: 45.6, synReso: 61.5, synVelAmpCurve: 0, synVelCutAnchor: 100, synRectCurve: 100, synOsc1Lvl: 11.9, synOsc2Lvl: 3.2, synOsc3Level: 6, synDrive: 100, synOsc1Rect: 12.6, synOsc2Rect: 14.5, synOsc3Rectify: 32, synEnvCurve: 100, synFAmt: 60.12, synFAtt: 7.3, synFDec: 12, synFSus: 61.1, synFRel: 12, synAAtt: 6.4, synADec: 207.9, synASus: 58.7, synRel: 207.9, synLfoRate: 4.1, synLfoDepth: 0, synL1DestA: 9, synGlideCurve: 100, synGlide: 79.3, fxDistOn: 0, fxPhOn: 0, fxFlOn: 0, fxRevOn: 0, fxChorusOn: 0, fxDelayFeed: 100, fxDelayFb: 19.1, fxDelayDamp: 0, fxDelayMix: 4.5, fxDelayTone: 2543, fxLevel: -2.63 });
-  add('Moog Factory', 'Sub Bass', { synPitch: -12, synOsc1Fine: -50, synDetune: 1200, synOsc3Oct: 1, synOsc1: 3, synOsc3ModPitch: 100, synWheelDepth: 100, synClipHigh: 122, synClipLow: 123, synFiltMode: 5, synCutoff: 14674.9, synReso: 0, synVelAmpCurve: 0, synVelCutAnchor: 100, synRectCurve: 100, synOsc1Lvl: 84.8, synOsc2Lvl: 0, synDrive: 100, synOsc1Rect: 12.6, synOsc2Rect: 14.5, synOsc3Rectify: 32, synEnvCurve: 100, synFAmt: 0, synFAtt: 6.4, synFDec: 6.3, synFSus: 0, synFRel: 6.3, synAAtt: 6.4, synADec: 6.3, synASus: 0, synRel: 6.3, synLfoRate: 4.1, synLfoDepth: 0, synL1DestA: 9, synGlideCurve: 100, fxDistOn: 0, fxPhOn: 0, fxFlOn: 0, fxRevOn: 0, fxChorusOn: 0, fxDelayFeed: 100, fxDelayFb: 19.1, fxDelayDamp: 0, fxDelayMix: 4.5, fxDelayTone: 2543, fxLevel: 30 });
-  add('Moog Factory', 'Sync-Strike', { synPitch: 12, synOsc1Fine: 2.4, synDetune: 1, synOsc3Oct: -2, synOsc3Fine: 1, synOsc1: 3, synOsc2: 2, synOsc3On: 1, synOsc3Wave: 2, synWheelDepth: 100, synClipHigh: 122, synClipLow: 123, synFiltMode: 5, synKeyTrack: 100, synCutoff: 45.6, synReso: 0, synVelAmpCurve: 0, synVelCutAnchor: 100, synRectCurve: 100, synOsc1Lvl: 10.1, synOsc2Lvl: 3.7, synOsc3Level: 1.9, synDrive: 100, synOsc1Rect: 12.6, synOsc2Rect: 14.5, synOsc3Rectify: 32, synEnvCurve: 100, synFAmt: 120, synFAtt: 6.4, synFDec: 47.1, synFSus: 0, synFRel: 47.1, synAAtt: 6.4, synADec: 1342.6, synASus: 100, synRel: 1342.6, synLfoRate: 4.1, synLfoDepth: 0, synL1DestA: 9, synGlideCurve: 100, synGlide: 3.7, fxDistOn: 0, fxPhOn: 0, fxFlOn: 0, fxRevOn: 0, fxChorusOn: 0, fxDelayFeed: 100, fxDelayFb: 19.1, fxDelayDamp: 0, fxDelayMix: 4.5, fxDelayTone: 2543, fxLevel: 25 });
-  add('Moog Factory', 'Nothin\' Lead', { synPitch: 12, synOsc1Fine: 50, synDetune: -1200, synOsc3Oct: -1, synOsc1: 3, synOsc3ModPitch: 100, synWheelDepth: 100, synClipHigh: 122, synClipLow: 123, synFiltMode: 5, synKeyTrack: 100, synCutoff: 461.8, synReso: 0, synVelAmpCurve: 0, synVelCutAnchor: 100, synRectCurve: 100, synOsc1Lvl: 10.1, synOsc2Lvl: 0, synDrive: 100, synOsc1Rect: 12.6, synOsc2Rect: 14.5, synOsc3Rectify: 32, synEnvCurve: 100, synFAmt: 7.68, synFAtt: 11.3, synFDec: 12.1, synFSus: 0, synFRel: 12.1, synAAtt: 11.8, synADec: 77.2, synASus: 100, synRel: 77.2, synLfoRate: 4.1, synLfoDepth: 0, synL1DestA: 9, synGlideCurve: 100, synGlide: 54.2, fxDistOn: 0, fxPhOn: 0, fxFlOn: 0, fxRevOn: 0, fxChorusOn: 0, fxDelayFeed: 100, fxDelayFb: 19.1, fxDelayDamp: 0, fxDelayMix: 4.5, fxDelayTone: 2543, fxLevel: -2.63 });
-  add('Moog Factory', 'Smooth-E-P', { synPitch: 12, synOsc1Fine: 2.4, synDetune: -1199, synOsc3Oct: -2, synOsc3Fine: 1, synOsc1: 2, synOsc2: 3, synWheelDepth: 100, synClipHigh: 122, synClipLow: 123, synFiltMode: 5, synCutoff: 213.9, synReso: 50.1, synVelAmpCurve: 0, synVelCutAnchor: 100, synRectCurve: 100, synOsc1Lvl: 3.8, synOsc2Lvl: 16.7, synDrive: 100, synOsc1Rect: 12.6, synOsc2Rect: 14.5, synOsc3Rectify: 32, synEnvCurve: 100, synFAmt: 6.72, synFAtt: 6.4, synFDec: 12.1, synFSus: 0, synFRel: 12.1, synAAtt: 6.4, synADec: 530.7, synASus: 18.3, synRel: 530.7, synLfoRate: 4.1, synLfoDepth: 0, synL1DestA: 9, synGlideCurve: 100, fxDistOn: 0, fxPhOn: 0, fxFlOn: 0, fxRevOn: 0, fxChorusOn: 0, fxDelayFeed: 100, fxDelayFb: 19.1, fxDelayDamp: 0, fxDelayMix: 4.5, fxDelayTone: 2543, fxLevel: -2.63 });
-  add('Moog Factory', '\'60s Space', { synOsc1Fine: 2.4, synDetune: -1931, synOsc3Oct: -2, synOsc3Fine: 50, synOsc3Detune: 466, synOsc1: 3, synOsc2: 3, synOsc3Wave: 2, synOsc3LowMode: 1, synWheelDepth: 100, synClipHigh: 122, synClipLow: 123, synFiltMode: 5, synCutoff: 45.9, synReso: 50.1, synVelAmpCurve: 0, synVelCutAnchor: 100, synRectCurve: 100, synOsc1Lvl: 42.9, synOsc2Lvl: 84.8, synDrive: 100, synOsc1Rect: 12.6, synOsc2Rect: 14.5, synOsc3Rectify: 32, synEnvCurve: 100, synFAmt: 86.64, synFAtt: 2105.8, synFDec: 1415.7, synFSus: 0, synFRel: 1415.7, synAAtt: 7.7, synADec: 2449.1, synASus: 100, synRel: 2449.1, synLfoRate: 4.1, synLfoDepth: 0, synL1DestA: 9, synGlideCurve: 100, fxDistOn: 0, fxPhOn: 0, fxFlOn: 0, fxRevOn: 0, fxChorusOn: 0, fxDelayFeed: 100, fxDelayFb: 19.1, fxDelayDamp: 0, fxDelayMix: 4.5, fxDelayTone: 2543, fxLevel: -2.63 });
-  add('Moog Factory', 'Soft Rez Bass', { synPitch: -12, synOsc1Fine: 2.4, synDetune: 1200, synOsc3Oct: 1, synOsc1: 3, synWheelDepth: 100, synClipHigh: 122, synClipLow: 123, synFiltMode: 5, synKeyTrack: 200, synCutoff: 45.6, synReso: 50.1, synVelAmpCurve: 0, synVelCutAnchor: 100, synRectCurve: 100, synOsc1Lvl: 84.8, synOsc2Lvl: 0, synDrive: 100, synOsc1Rect: 12.6, synOsc2Rect: 14.5, synOsc3Rectify: 32, synEnvCurve: 100, synFAmt: 60.12, synFAtt: 6.4, synFDec: 27.5, synFSus: 16.6, synFRel: 27.5, synAAtt: 6.4, synADec: 27.5, synASus: 100, synRel: 27.5, synLfoRate: 4.1, synLfoDepth: 0, synL1DestA: 9, synGlideCurve: 100, synGlide: 3.6, fxDistOn: 0, fxPhOn: 0, fxFlOn: 0, fxRevOn: 0, fxChorusOn: 0, fxDelayFeed: 100, fxDelayFb: 19.1, fxDelayDamp: 0, fxDelayMix: 4.5, fxDelayTone: 2543, fxLevel: 16 });
-  add('Moog Factory', 'Singing Wind', { synOsc1Fine: 2.4, synDetune: 0, synWheelDepth: 100, synClipHigh: 122, synClipLow: 123, synFiltMode: 5, synKeyTrack: 200, synCutoff: 99.1, synReso: 72.2, synVelAmpCurve: 0, synVelCutAnchor: 100, synRectCurve: 100, synOsc1Lvl: 0, synOsc2Lvl: 0, synDrive: 100, synOsc1Rect: 12.6, synOsc2Rect: 14.5, synOsc3Rectify: 32, synEnvCurve: 100, synFAmt: 0, synFAtt: 6.4, synFDec: 6.3, synFSus: 0, synFRel: 6.3, synAAtt: 11.8, synADec: 202.5, synASus: 7, synRel: 202.5, synLfoRate: 4.1, synLfoDepth: 0, synL1DestA: 9, synGlideCurve: 100, synNoise: 40.5, fxDistOn: 0, fxPhOn: 0, fxFlOn: 0, fxRevOn: 0, fxChorusOn: 0, fxDelayFeed: 100, fxDelayFb: 19.1, fxDelayDamp: 0, fxDelayMix: 4.5, fxDelayTone: 2543, fxLevel: -2.63 });
-  add('Moog Factory', 'Sonic 7', { synPitch: -12, synOsc1Fine: 2.4, synDetune: -1199, synOsc3Oct: -2, synOsc3Fine: 1, synOsc1: 6, synOsc2: 2, synOsc3LowMode: 1, synOsc3ModFilter: 100, synWheelDepth: 100, synClipHigh: 122, synClipLow: 123, synFiltMode: 5, synKeyTrack: 200, synCutoff: 99.1, synReso: 72.2, synVelAmpCurve: 0, synVelCutAnchor: 100, synRectCurve: 100, synOsc3Inv: 1, synDrive: 100, synOsc1Rect: 12.6, synOsc2Rect: 14.5, synOsc3Rectify: 32, synEnvCurve: 100, synFAmt: 0, synFAtt: 6.4, synFDec: 6.3, synFSus: 0, synFRel: 6.3, synAAtt: 6.4, synADec: 530.7, synASus: 58.7, synRel: 530.7, synLfoRate: 4.1, synLfoDepth: 0, synL1DestA: 9, synGlideCurve: 100, fxDistOn: 0, fxPhOn: 0, fxFlOn: 0, fxRevOn: 0, fxChorusOn: 0, fxDelayFeed: 100, fxDelayFb: 19.1, fxDelayDamp: 0, fxDelayMix: 4.5, fxDelayTone: 2543, fxLevel: 17 });
-  add('Moog Factory', 'Destitution', { synOsc1Fine: 2.4, synDetune: -1199, synOsc3Oct: -2, synOsc3Fine: 1, synOsc1: 2, synOsc2: 2, synOsc3Wave: 3, synWheelDepth: 100, synClipHigh: 122, synClipLow: 123, synFiltMode: 5, synCutoff: 14.3, synReso: 72.2, synVelAmpCurve: 0, synVelCutAnchor: 100, synRectCurve: 100, synOsc1Lvl: 50.4, synOsc2Lvl: 50.6, synDrive: 100, synOsc1Rect: 12.6, synOsc2Rect: 14.5, synOsc3Rectify: 32, synEnvCurve: 100, synFAmt: 66.96, synFAtt: 15835.8, synFDec: 4467.5, synFSus: 0, synFRel: 4467.5, synAAtt: 15835.8, synADec: 1378.7, synASus: 58.7, synRel: 1378.7, synLfoRate: 4.1, synLfoDepth: 0, synL1DestA: 9, synGlideCurve: 100, fxDistOn: 0, fxPhOn: 0, fxFlOn: 0, fxRevOn: 0, fxChorusOn: 0, fxDelayFeed: 100, fxDelayFb: 19.1, fxDelayDamp: 0, fxDelayMix: 4.5, fxDelayTone: 2543, fxLevel: -2.63 });
-  add('Moog Factory', 'Looking Glass Rock', { synPitch: -12, synOsc1Fine: 2.4, synDetune: -1199, synOsc3Oct: -1, synOsc3Fine: 1, synOsc1: 3, synOsc3On: 1, synOsc3Wave: 6, synOsc3ModFilter: 45.09, synWheelDepth: 100, synClipHigh: 122, synClipLow: 123, synFiltMode: 5, synKeyTrack: 100, synCutoff: 45.6, synReso: 50.1, synVelAmpCurve: 0, synVelCutAnchor: 100, synRectCurve: 100, synOsc1Lvl: 10.1, synOsc2Lvl: 31.8, synOsc3Level: 40.1, synDrive: 100, synOsc1Rect: 12.6, synOsc2Rect: 14.5, synOsc3Rectify: 32, synEnvCurve: 100, synFAmt: 86.64, synFAtt: 6.4, synFDec: 16384, synFSus: 0, synFRel: 16384, synAAtt: 6.4, synADec: 202.5, synASus: 27.2, synRel: 202.5, synLfoRate: 4.1, synLfoDepth: 0, synL1DestA: 9, synGlideCurve: 100, synGlide: 16.9, synNoise: 1, fxDistOn: 0, fxPhOn: 0, fxFlOn: 0, fxRevOn: 0, fxChorusOn: 0, fxDelayFeed: 100, fxDelayFb: 19.1, fxDelayDamp: 0, fxDelayMix: 4.5, fxDelayTone: 2543, fxLevel: 25 });
-  add('Moog Factory', 'Rez Hit', { synOsc1Fine: 2.4, synDetune: -2399, synOsc3Oct: -1, synOsc3Fine: 1, synOsc1: 6, synOsc2: 3, synOsc3On: 1, synOsc3Wave: 2, synWheelDepth: 100, synClipHigh: 122, synClipLow: 123, synFiltMode: 5, synCutoff: 14.3, synReso: 94.4, synVelAmpCurve: 0, synVelCutAnchor: 100, synRectCurve: 100, synOsc1Lvl: 19.7, synOsc2Lvl: 16.7, synOsc3Level: 9.9, synDrive: 100, synOsc1Rect: 12.6, synOsc2Rect: 14.5, synOsc3Rectify: 32, synEnvCurve: 100, synFAmt: 33.36, synFAtt: 6.4, synFDec: 7.3, synFSus: 0, synFRel: 7.3, synAAtt: 6.4, synADec: 28.7, synASus: 0, synRel: 28.7, synLfoRate: 4.1, synLfoDepth: 0, synL1DestA: 9, synGlideCurve: 100, fxDistOn: 0, fxPhOn: 0, fxFlOn: 0, fxRevOn: 0, fxChorusOn: 0, fxDelayFeed: 100, fxDelayFb: 19.1, fxDelayDamp: 0, fxDelayMix: 4.5, fxDelayTone: 2543, fxLevel: -2.63 });
-  add('Moog Factory', 'Square Meow', { synPitch: -12, synOsc1Fine: -50, synDetune: 1201, synOsc3Oct: 2, synOsc3Fine: -50, synOsc3Detune: -530, synOsc1: 2, synOsc2: 6, synOsc3On: 1, synOsc3Wave: 7, synOsc3ModFilter: 100, synWheelDepth: 100, synClipHigh: 122, synClipLow: 123, synFiltMode: 5, synCutoff: 14.3, synReso: 61.1, synVelAmpCurve: 0, synVelCutAnchor: 100, synRectCurve: 100, synOsc3Level: 50, synDrive: 100, synOsc1Rect: 12.6, synOsc2Rect: 14.5, synOsc3Rectify: 32, synEnvCurve: 100, synFAmt: 99.96, synFAtt: 134.3, synFDec: 197.2, synFSus: 38.8, synFRel: 197.2, synAAtt: 6.4, synADec: 202.5, synASus: 39.8, synRel: 202.5, synLfoRate: 4.1, synLfoDepth: 0, synL1DestA: 9, synGlideCurve: 100, synGlide: 36.5, fxDistOn: 0, fxPhOn: 0, fxFlOn: 0, fxRevOn: 0, fxChorusOn: 0, fxDelayFeed: 100, fxDelayFb: 19.1, fxDelayDamp: 0, fxDelayMix: 4.5, fxDelayTone: 2543, fxLevel: 17 });
-  add('Moog Factory', 'Level 3', { synPitch: 12, synOsc1Fine: 2.4, synDetune: -735, synOsc3Oct: -2, synOsc3Fine: 1, synOsc1: 2, synOsc2: 3, synOsc3On: 1, synOsc3Wave: 3, synOsc3ModFilter: 45.09, synWheelDepth: 100, synClipHigh: 122, synClipLow: 123, synFiltMode: 5, synKeyTrack: 100, synCutoff: 45.6, synReso: 50.1, synVelAmpCurve: 0, synVelCutAnchor: 100, synRectCurve: 100, synOsc2Lvl: 26.9, synOsc3Level: 42.4, synDrive: 100, synOsc1Rect: 12.6, synOsc2Rect: 14.5, synOsc3Rectify: 32, synEnvCurve: 100, synFAmt: 113.28, synFAtt: 6.4, synFDec: 1415.7, synFSus: 16.6, synFRel: 1415.7, synAAtt: 6.4, synADec: 1378.7, synASus: 100, synRel: 1378.7, synLfoRate: 4.1, synLfoDepth: 0, synL1DestA: 9, synGlideCurve: 100, synNoise: 18.2, fxDistOn: 0, fxPhOn: 0, fxFlOn: 0, fxRevOn: 0, fxChorusOn: 0, fxDelayFeed: 100, fxDelayFb: 19.1, fxDelayDamp: 0, fxDelayMix: 4.5, fxDelayTone: 2543, fxLevel: 10 });
-  add('Moog Factory', 'The Haunting', { synPitch: 12, synOsc1Fine: 2.4, synDetune: -2399, synOsc3Oct: -1, synOsc3Fine: 1, synOsc1: 3, synOsc2: 3, synOsc3On: 1, synOsc3Wave: 3, synOsc3ModPitch: 50, synWheelDepth: 100, synClipHigh: 122, synClipLow: 123, synFiltMode: 5, synKeyTrack: 200, synCutoff: 461.8, synReso: 50.1, synVelAmpCurve: 0, synVelCutAnchor: 100, synRectCurve: 100, synOsc1Lvl: 10.1, synOsc2Lvl: 16.7, synOsc3Level: 2.9, synDrive: 100, synOsc1Rect: 12.6, synOsc2Rect: 14.5, synOsc3Rectify: 32, synEnvCurve: 100, synFAmt: 0, synFAtt: 6.4, synFDec: 6.3, synFSus: 0, synFRel: 6.3, synAAtt: 7.4, synADec: 202.5, synASus: 18.3, synRel: 202.5, synLfoRate: 4.1, synLfoDepth: 0, synL1DestA: 9, synGlideCurve: 100, synNoise: 1, fxDistOn: 0, fxPhOn: 0, fxFlOn: 0, fxRevOn: 0, fxChorusOn: 0, fxDelayFeed: 100, fxDelayFb: 19.1, fxDelayDamp: 0, fxDelayMix: 4.5, fxDelayTone: 2543, fxLevel: -2.63 });
-  add('Moog Factory', 'The Jump', { synPitch: -12, synOsc1Fine: -50, synDetune: -1199, synOsc3Oct: -2, synOsc3Fine: 1, synOsc1: 2, synOsc2: 3, synOsc3On: 1, synOsc3Wave: 6, synOsc3LowMode: 1, synWheelDepth: 100, synClipHigh: 122, synClipLow: 123, synFiltMode: 5, synKeyTrack: 200, synCutoff: 2136.6, synReso: 0, synVelAmpCurve: 0, synVelCutAnchor: 100, synRectCurve: 100, synOsc1Lvl: 11.9, synOsc2Lvl: 84.8, synOsc3Level: 16, synDrive: 100, synOsc1Rect: 12.6, synOsc2Rect: 14.5, synOsc3Rectify: 32, synEnvCurve: 100, synFAmt: 0, synFAtt: 6.4, synFDec: 6.3, synFSus: 0, synFRel: 6.3, synAAtt: 6.4, synADec: 530.7, synASus: 39.8, synRel: 530.7, synLfoRate: 4.1, synLfoDepth: 0, synL1DestA: 9, synGlideCurve: 100, synGlide: 16.9, fxDistOn: 0, fxPhOn: 0, fxFlOn: 0, fxRevOn: 0, fxChorusOn: 0, fxDelayFeed: 100, fxDelayFb: 19.1, fxDelayDamp: 0, fxDelayMix: 4.5, fxDelayTone: 2543, fxLevel: 12 });
-  add('Moog Factory', 'Broken Radio', { synOsc1Fine: 2.4, synDetune: 0, synOsc3Fine: 1, synWheelDepth: 100, synClipHigh: 122, synClipLow: 123, synKeyTrack: 200, synCutoff: 213.9, synReso: 120, synVelAmpCurve: 0, synVelCutAnchor: 100, synRectCurve: 100, synOsc1Lvl: 0.05, synOsc2Lvl: 0, synDrive: 100, synOsc1Rect: 12.6, synOsc2Rect: 14.5, synOsc3Rectify: 32, synEnvCurve: 100, synFAmt: 0, synFAtt: 6.4, synFDec: 6.3, synFSus: 0, synFRel: 6.3, synAAtt: 6.4, synADec: 43708.6, synASus: 100, synRel: 43708.6, synLfoRate: 4.1, synLfoDepth: 0, synL1DestA: 9, synGlideCurve: 100, fxDistOn: 0, fxPhOn: 0, fxFlOn: 0, fxRevOn: 0, fxChorusOn: 0, fxDelayFeed: 100, fxDelayFb: 19.1, fxDelayDamp: 0, fxDelayMix: 4.5, fxDelayTone: 2543, fxLevel: 17 });
-  add('Moog Factory', 'West Coast Ghost Lead', { synOsc1Fine: 2.4, synDetune: 0, synOsc3Oct: -2, synOsc3Fine: 50, synOsc3Detune: 260, synOsc3Wave: 3, synOsc3LowMode: 1, synWheelDepth: 100, synClipHigh: 122, synClipLow: 123, synKeyTrack: 200, synCutoff: 68.6, synReso: 120, synVelAmpCurve: 0, synVelCutAnchor: 100, synRectCurve: 100, synOsc1Lvl: 0.05, synOsc2Lvl: 0, synDrive: 100, synOsc1Rect: 12.6, synOsc2Rect: 14.5, synOsc3Rectify: 32, synEnvCurve: 100, synFAmt: 0, synFAtt: 6.4, synFDec: 6.3, synFSus: 0, synFRel: 6.3, synAAtt: 6.4, synADec: 126.7, synASus: 57.6, synRel: 126.7, synLfoRate: 4.1, synLfoDepth: 0, synL1DestA: 9, synGlideCurve: 100, synGlide: 367.1, fxDistOn: 0, fxPhOn: 0, fxFlOn: 0, fxRevOn: 0, fxChorusOn: 0, fxDelayFeed: 100, fxDelayFb: 19.1, fxDelayDamp: 0, fxDelayMix: 4.5, fxDelayTone: 2543, fxLevel: 24 });
-  add('Moog Factory', 'Outlaw', { synPitch: 12, synOsc1Fine: 50, synDetune: -1199, synOsc3Oct: -2, synOsc3Fine: 1, synOsc1: 2, synOsc2: 3, synOsc3Wave: 3, synWheelDepth: 100, synClipHigh: 122, synClipLow: 123, synFiltMode: 5, synKeyTrack: 100, synCutoff: 14.3, synReso: 0, synVelAmpCurve: 0, synVelCutAnchor: 100, synRectCurve: 100, synOsc1Lvl: 11.9, synOsc2Lvl: 42.9, synDrive: 100, synOsc1Rect: 12.6, synOsc2Rect: 14.5, synOsc3Rectify: 32, synEnvCurve: 100, synFAmt: 120, synFAtt: 6.4, synFDec: 27.5, synFSus: 0, synFRel: 27.5, synAAtt: 6.4, synADec: 1378.7, synASus: 100, synRel: 1378.7, synLfoRate: 4.1, synLfoDepth: 0, synL1DestA: 9, synGlideCurve: 100, synOsc2Oct: -2, fxDistOn: 0, fxPhOn: 0, fxFlOn: 0, fxRevOn: 0, fxChorusOn: 0, fxDelayFeed: 100, fxDelayFb: 19.1, fxDelayDamp: 0, fxDelayMix: 4.5, fxDelayTone: 2543, fxLevel: 13 });
+  add('Moog Factory', 'Midnight Funk', { synPitch: 12, synOsc1Fine: 50, synDetune: -2399, synOsc3Oct: -2, synOsc3Fine: 1, synOsc1: 7, synOsc2: 7, synOsc3On: 1, synOsc3ModFilter: 100, synOsc3ModPitch: 100, synWheelDepth: 100, synClipHigh: 122, synClipLow: 123, synFiltMode: 5, synKeyTrack: 100, synCutoff: 20.8, synReso: 72.3, synVelAmpCurve: 0, synVelCutAnchor: 100, synOsc1Lvl: 11.9, synOsc2Lvl: 79.6, synOsc3Level: 50, synDrive: 100, synOsc1Rect: 12.6, synOsc2Rect: 14.5, synOsc3Rectify: 32, synEnvCurve: 100, synFAmt: 74.16, synFAtt: 6.4, synFDec: 27.7, synFSus: 39, synFRel: 27.7, synAAtt: 6.4, synADec: 530.7, synASus: 100, synRel: 530.7, synLfoRate: 4.1, synLfoDepth: 0, synL1DestA: 9, synGlideCurve: 100, synGlide: 3.6, fxDistOn: 0, fxPhOn: 0, fxFlOn: 0, fxRevOn: 0, fxChorusOn: 0, fxDelayFeed: 100, fxDelayFb: 19.1, fxDelayDamp: 0, fxDelayMix: 4.5, fxDelayTone: 2543, fxLevel: 16 });
+  add('Moog Factory', 'Air Bass', { synPitch: -12, synOsc1Fine: -50, synDetune: -1199, synOsc3Fine: 1, synOsc3On: 1, synOsc3Wave: 7, synWheelDepth: 100, synClipHigh: 122, synClipLow: 123, synFiltMode: 5, synCutoff: 45.6, synReso: 28.1, synVelAmpCurve: 0, synVelCutAnchor: 100, synOsc1Lvl: 50.4, synOsc2Lvl: 1.8, synOsc3Level: 1.8, synDrive: 100, synOsc1Rect: 12.6, synOsc2Rect: 14.5, synOsc3Rectify: 32, synEnvCurve: 100, synFAmt: 73.08, synFAtt: 6.4, synFDec: 18.3, synFSus: 0, synFRel: 18.3, synAAtt: 6.4, synADec: 77.9, synASus: 100, synRel: 77.9, synLfoRate: 4.1, synLfoDepth: 0, synL1DestA: 9, synGlideCurve: 100, synGlide: 16.8, synNoise: 2, fxDistOn: 0, fxPhOn: 0, fxFlOn: 0, fxRevOn: 0, fxChorusOn: 0, fxDelayFeed: 100, fxDelayFb: 19.1, fxDelayDamp: 0, fxDelayMix: 4.5, fxDelayTone: 2543, fxLevel: 30 });
+  add('Moog Factory', 'Sawyer = Bass', { synPitch: -12, synOsc1Fine: -50, synDetune: 1, synOsc3Oct: -1, synOsc3Fine: 1, synOsc3On: 1, synWheelDepth: 100, synClipHigh: 122, synClipLow: 123, synFiltMode: 5, synKeyTrack: 200, synCutoff: 14.3, synReso: 72.5, synVelAmpCurve: 0, synVelCutAnchor: 100, synOsc3Inv: 1, synOsc3Level: 50, synDrive: 100, synOsc1Rect: 12.6, synOsc2Rect: 14.5, synOsc3Rectify: 32, synEnvCurve: 100, synFAmt: 99.72, synFAtt: 6.4, synFDec: 4628.3, synFSus: 0, synFRel: 4628.3, synAAtt: 6.4, synADec: 4350.6, synASus: 84, synRel: 4350.6, synLfoRate: 4.1, synLfoDepth: 0, synL1DestA: 9, synGlideCurve: 100, synGlide: 3.6, fxDistOn: 0, fxPhOn: 0, fxFlOn: 0, fxRevOn: 0, fxChorusOn: 0, fxDelayFeed: 100, fxDelayFb: 19.1, fxDelayDamp: 0, fxDelayMix: 4.5, fxDelayTone: 2543, fxLevel: 17 });
+  add('Moog Factory', 'Kraft Bass', { synPitch: -12, synOsc1Fine: -50, synDetune: -1199, synOsc3Fine: 1, synOsc2: 3, synOsc3On: 1, synOsc3ModPitch: 100, synWheelDepth: 100, synClipHigh: 122, synClipLow: 123, synFiltMode: 5, synKeyTrack: 200, synCutoff: 46.2, synReso: 0, synVelAmpCurve: 0, synVelCutAnchor: 100, synOsc2Lvl: 84.8, synOsc3Level: 50, synDrive: 100, synOsc1Rect: 12.6, synOsc2Rect: 14.5, synOsc3Rectify: 32, synEnvCurve: 100, synFAmt: 60.12, synFAtt: 6.4, synFDec: 7.6, synFSus: 0, synFRel: 7.6, synAAtt: 6.4, synADec: 76.6, synASus: 82.1, synRel: 76.6, synLfoRate: 4.1, synLfoDepth: 0, synL1DestA: 9, synGlideCurve: 100, fxDistOn: 0, fxPhOn: 0, fxFlOn: 0, fxRevOn: 0, fxChorusOn: 0, fxDelayFeed: 100, fxDelayFb: 19.1, fxDelayDamp: 0, fxDelayMix: 4.5, fxDelayTone: 2543, fxLevel: 5 });
+  add('Moog Factory', 'Dark Toms', { synPitch: -12, synOsc1Fine: -50, synDetune: 1200, synOsc3Oct: 1, synOsc1: 3, synWheelDepth: 100, synClipHigh: 122, synClipLow: 123, synFiltMode: 5, synKeyTrack: 100, synCutoff: 98.4, synReso: 0, synVelAmpCurve: 0, synVelCutAnchor: 100, synOsc1Lvl: 10.1, synOsc2Lvl: 0, synDrive: 100, synOsc1Rect: 12.6, synOsc2Rect: 14.5, synOsc3Rectify: 32, synEnvCurve: 100, synFAmt: 46.32, synFAtt: 6.4, synFDec: 11.9, synFSus: 0, synFRel: 11.9, synAAtt: 6.4, synADec: 198.9, synASus: 0, synRel: 198.9, synLfoRate: 4.1, synLfoDepth: 0, synL1DestA: 9, synGlideCurve: 100, synNoise: 3.4, fxDistOn: 0, fxPhOn: 0, fxFlOn: 0, fxRevOn: 0, fxChorusOn: 0, fxDelayFeed: 100, fxDelayFb: 19.1, fxDelayDamp: 0, fxDelayMix: 4.5, fxDelayTone: 2543, fxLevel: -2.63 });
+  add('Moog Factory', 'Vocal-Bot', { synPitch: -12, synOsc1Fine: -50, synDetune: 1200, synOsc3Oct: 2, synOsc1: 2, synOsc3Wave: 2, synOsc3ModFilter: 100, synWheelDepth: 100, synClipHigh: 122, synClipLow: 123, synFiltMode: 5, synKeyTrack: 200, synCutoff: 20.8, synReso: 83.3, synVelAmpCurve: 0, synVelCutAnchor: 100, synOsc2Lvl: 0, synDrive: 100, synOsc1Rect: 12.6, synOsc2Rect: 14.5, synOsc3Rectify: 32, synEnvCurve: 100, synFAmt: 7.08, synFAtt: 6.4, synFDec: 11.4, synFSus: 0, synFRel: 11.4, synAAtt: 6.4, synADec: 530.7, synASus: 18.3, synRel: 530.7, synLfoRate: 4.1, synLfoDepth: 0, synL1DestA: 9, synGlideCurve: 100, synGlide: 7.8, fxDistOn: 0, fxPhOn: 0, fxFlOn: 0, fxRevOn: 0, fxChorusOn: 0, fxDelayFeed: 100, fxDelayFb: 19.1, fxDelayDamp: 0, fxDelayMix: 4.5, fxDelayTone: 2543, fxLevel: 21 });
+  add('Moog Factory', 'Very Bad Place', { synPitch: -12, synOsc1Fine: -50, synDetune: 1201, synOsc3Oct: -1, synOsc3Fine: 1, synOsc1: 2, synOsc2: 3, synOsc3On: 1, synOsc3Wave: 6, synOsc3ModFilter: 100, synOsc3ModPitch: 50, synWheelDepth: 100, synClipHigh: 122, synClipLow: 123, synFiltMode: 5, synKeyTrack: 200, synCutoff: 211, synReso: 83.4, synVelAmpCurve: 0, synVelCutAnchor: 100, synOsc1Lvl: 31.6, synOsc2Lvl: 5.7, synOsc3Level: 50, synDrive: 100, synOsc1Rect: 12.6, synOsc2Rect: 14.5, synOsc3Rectify: 32, synEnvCurve: 100, synFAmt: 46.56, synFAtt: 6.4, synFDec: 76.6, synFSus: 0, synFRel: 76.6, synAAtt: 6.4, synADec: 2385, synASus: 100, synRel: 2385, synLfoRate: 4.1, synLfoDepth: 0, synL1DestA: 9, synGlideCurve: 100, synNoise: 18.2, fxDistOn: 0, fxPhOn: 0, fxFlOn: 0, fxRevOn: 0, fxChorusOn: 0, fxDelayFeed: 100, fxDelayFb: 19.1, fxDelayDamp: 0, fxDelayMix: 4.5, fxDelayTone: 2543, fxLevel: 19 });
+  add('Moog Factory', '\'70s Violin Lead', { synPitch: 12, synOsc1Fine: 2.4, synDetune: 1, synOsc3Oct: -1, synOsc2: 7, synOsc3ModFilter: 100, synOsc3ModPitch: 100, synWheelDepth: 100, synClipHigh: 122, synClipLow: 123, synFiltMode: 5, synKeyTrack: 100, synCutoff: 461.8, synReso: 11.4, synVelAmpCurve: 0, synVelCutAnchor: 100, synOsc1Lvl: 11.9, synOsc2Lvl: 1.8, synDrive: 100, synOsc1Rect: 12.6, synOsc2Rect: 14.5, synOsc3Rectify: 32, synEnvCurve: 100, synFAmt: 33.24, synFAtt: 11.2, synFDec: 73.9, synFSus: 61.2, synFRel: 73.9, synAAtt: 11.6, synADec: 1390.9, synASus: 27.6, synRel: 1390.9, synLfoRate: 4.1, synLfoDepth: 0, synL1DestA: 9, synGlideCurve: 100, synGlide: 7.8, fxDistOn: 0, fxPhOn: 0, fxFlOn: 0, fxRevOn: 0, fxChorusOn: 0, fxDelayFeed: 100, fxDelayFb: 19.1, fxDelayDamp: 0, fxDelayMix: 4.5, fxDelayTone: 2543, fxLevel: -2.63 });
+  add('Moog Factory', 'Room Snare', { synOsc1Fine: 2.4, synDetune: 0, synWheelDepth: 100, synClipHigh: 122, synClipLow: 123, synFiltMode: 5, synKeyTrack: 100, synCutoff: 461.8, synReso: 0, synVelAmpCurve: 0, synVelCutAnchor: 100, synOsc1Lvl: 0, synOsc2Lvl: 0, synDrive: 100, synOsc1Rect: 12.6, synOsc2Rect: 14.5, synOsc3Rectify: 32, synEnvCurve: 100, synFAmt: 33.12, synFAtt: 6.4, synFDec: 27.5, synFSus: 0, synFRel: 27.5, synAAtt: 6.4, synADec: 530.7, synASus: 0, synRel: 530.7, synLfoRate: 4.1, synLfoDepth: 0, synL1DestA: 9, synGlideCurve: 100, synNoise: 100, fxDistOn: 0, fxPhOn: 0, fxFlOn: 0, fxRevOn: 0, fxChorusOn: 0, fxDelayFeed: 100, fxDelayFb: 19.1, fxDelayDamp: 0, fxDelayMix: 4.5, fxDelayTone: 2543, fxLevel: 21 });
+  add('Moog Factory', 'Hi-Hat', { synOsc1Fine: 2.4, synDetune: 0, synOsc3Oct: 2, synOsc3Fine: 1, synOsc3Wave: 7, synWheelDepth: 100, synClipHigh: 122, synClipLow: 123, synFiltMode: 5, synKeyTrack: 200, synCutoff: 461.8, synReso: 0, synVelAmpCurve: 0, synVelCutAnchor: 100, synOsc1Lvl: 0, synOsc2Lvl: 0, synDrive: 100, synOsc1Rect: 12.6, synOsc2Rect: 14.5, synOsc3Rectify: 32, synEnvCurve: 100, synFAmt: 60.12, synFAtt: 6.4, synFDec: 11.5, synFSus: 0, synFRel: 11.5, synAAtt: 6.4, synADec: 7.8, synASus: 0, synRel: 7.8, synLfoRate: 4.1, synLfoDepth: 0, synL1DestA: 9, synGlideCurve: 100, synNoise: 100, fxDistOn: 0, fxPhOn: 0, fxFlOn: 0, fxRevOn: 0, fxChorusOn: 0, fxDelayFeed: 100, fxDelayFb: 19.1, fxDelayDamp: 0, fxDelayMix: 4.5, fxDelayTone: 2543, fxLevel: -2.63 });
+  add('Moog Factory', 'Droning Brass Intro', { synPitch: 12, synOsc1Fine: 2.4, synDetune: -1199, synOsc3Oct: -1, synOsc3Fine: 1, synOsc3On: 1, synOsc3ModPitch: 100, synWheelDepth: 100, synClipHigh: 122, synClipLow: 123, synFiltMode: 5, synKeyTrack: 100, synCutoff: 976.2, synReso: 27.5, synVelAmpCurve: 0, synVelCutAnchor: 100, synOsc1Lvl: 11.9, synOsc2Lvl: 1.8, synOsc3Level: 3.5, synDrive: 100, synOsc1Rect: 12.6, synOsc2Rect: 14.5, synOsc3Rectify: 32, synEnvCurve: 100, synFAmt: 20.04, synFAtt: 11.9, synFDec: 70.7, synFSus: 28.1, synFRel: 70.7, synAAtt: 11.6, synADec: 1403.2, synASus: 27.7, synRel: 1403.2, synLfoRate: 4.1, synLfoDepth: 0, synL1DestA: 9, synGlideCurve: 100, synGlide: 7.8, fxDistOn: 0, fxPhOn: 0, fxFlOn: 0, fxRevOn: 0, fxChorusOn: 0, fxDelayFeed: 100, fxDelayFb: 19.1, fxDelayDamp: 0, fxDelayMix: 4.5, fxDelayTone: 2543, fxLevel: -2.63 });
+  add('Moog Factory', 'Bright & Rude', { synOsc1Fine: 2.4, synDetune: -886, synOsc3Oct: -1, synOsc3Fine: -50, synOsc3Detune: -478, synOsc2: 2, synOsc3On: 1, synOsc3Wave: 2, synOsc3ModPitch: 100, synWheelDepth: 100, synClipHigh: 122, synClipLow: 123, synFiltMode: 5, synKeyTrack: 200, synCutoff: 45.6, synReso: 72.2, synVelAmpCurve: 0, synVelCutAnchor: 100, synOsc1Lvl: 50.4, synOsc2Lvl: 50.6, synOsc3Level: 40.3, synDrive: 100, synOsc1Rect: 12.6, synOsc2Rect: 14.5, synOsc3Rectify: 32, synEnvCurve: 100, synFAmt: 73.56, synFAtt: 11.4, synFDec: 4428.2, synFSus: 0, synFRel: 4428.2, synAAtt: 6.4, synADec: 4389.2, synASus: 100, synRel: 4389.2, synLfoRate: 4.1, synLfoDepth: 0, synL1DestA: 9, synGlideCurve: 100, fxDistOn: 0, fxPhOn: 0, fxFlOn: 0, fxRevOn: 0, fxChorusOn: 0, fxDelayFeed: 100, fxDelayFb: 19.1, fxDelayDamp: 0, fxDelayMix: 4.5, fxDelayTone: 2543, fxLevel: 16 });
+  add('Moog Factory', 'Steel Wound', { synOsc1Fine: 2.4, synDetune: -2399, synOsc1: 7, synOsc2: 3, synWheelDepth: 100, synClipHigh: 122, synClipLow: 123, synFiltMode: 5, synCutoff: 99.1, synReso: 16.7, synVelAmpCurve: 0, synVelCutAnchor: 100, synOsc1Lvl: 7, synOsc2Lvl: 10.1, synDrive: 100, synOsc1Rect: 12.6, synOsc2Rect: 14.5, synOsc3Rectify: 32, synEnvCurve: 100, synFAmt: 73.68, synFAtt: 6.4, synFDec: 27.5, synFSus: 0, synFRel: 27.5, synAAtt: 6.4, synADec: 193.7, synASus: 0, synRel: 193.7, synLfoRate: 4.1, synLfoDepth: 0, synL1DestA: 9, synGlideCurve: 100, synNoise: 11.3, fxDistOn: 0, fxPhOn: 0, fxFlOn: 0, fxRevOn: 0, fxChorusOn: 0, fxDelayFeed: 100, fxDelayFb: 19.1, fxDelayDamp: 0, fxDelayMix: 4.5, fxDelayTone: 2543, fxLevel: -2.63 });
+  add('Moog Factory', 'Fuzz Lead', { synPitch: -12, synOsc1Fine: 2.4, synDetune: 1, synOsc3Oct: -1, synOsc3Fine: 1, synOsc1: 2, synOsc3On: 1, synOsc3Wave: 6, synOsc3ModFilter: 100, synWheelDepth: 100, synClipHigh: 122, synClipLow: 123, synFiltMode: 5, synKeyTrack: 200, synCutoff: 461.8, synReso: 16.7, synVelAmpCurve: 0, synVelCutAnchor: 100, synOsc1Lvl: 20.1, synOsc2Lvl: 31.1, synOsc3Level: 3.3, synDrive: 100, synOsc1Rect: 12.6, synOsc2Rect: 14.5, synOsc3Rectify: 32, synEnvCurve: 100, synFAmt: 20.04, synFAtt: 11.2, synFDec: 75.2, synFSus: 72.8, synFRel: 75.2, synAAtt: 11.6, synADec: 193.7, synASus: 27.8, synRel: 193.7, synLfoRate: 4.1, synLfoDepth: 0, synL1DestA: 9, synGlideCurve: 100, synGlide: 7.8, synOsc2Oct: 2, fxDistOn: 0, fxPhOn: 0, fxFlOn: 0, fxRevOn: 0, fxChorusOn: 0, fxDelayFeed: 100, fxDelayFb: 19.1, fxDelayDamp: 0, fxDelayMix: 4.5, fxDelayTone: 2543, fxLevel: 24 });
+  add('Moog Factory', 'Tri Kick', { synPitch: -12, synOsc1Fine: -50, synDetune: 1200, synOsc3Oct: 1, synOsc1: 3, synWheelDepth: 100, synClipHigh: 122, synClipLow: 123, synFiltMode: 5, synKeyTrack: 100, synCutoff: 322, synReso: 0, synVelAmpCurve: 0, synVelCutAnchor: 100, synOsc1Lvl: 84.8, synOsc2Lvl: 0, synDrive: 100, synOsc1Rect: 12.6, synOsc2Rect: 14.5, synOsc3Rectify: 32, synEnvCurve: 100, synFAmt: 46.32, synFAtt: 6.4, synFDec: 12, synFSus: 0, synFRel: 12, synAAtt: 6.4, synADec: 198.9, synASus: 0, synRel: 198.9, synLfoRate: 4.1, synLfoDepth: 0, synL1DestA: 9, synGlideCurve: 100, synNoise: 3.4, fxDistOn: 0, fxPhOn: 0, fxFlOn: 0, fxRevOn: 0, fxChorusOn: 0, fxDelayFeed: 100, fxDelayFb: 19.1, fxDelayDamp: 0, fxDelayMix: 4.5, fxDelayTone: 2543, fxLevel: 18 });
+  add('Moog Factory', 'Abandoned Planet', { synPitch: -12, synOsc1Fine: -50, synDetune: 1201, synOsc3Oct: 2, synOsc3Fine: 1, synOsc1: 2, synOsc3On: 1, synOsc3Wave: 6, synWheelDepth: 100, synClipHigh: 122, synClipLow: 123, synFiltMode: 5, synKeyTrack: 100, synCutoff: 14.3, synReso: 50.1, synVelAmpCurve: 0, synVelCutAnchor: 100, synOsc1Lvl: 50.4, synOsc3Level: 50, synDrive: 100, synOsc1Rect: 12.6, synOsc2Rect: 14.5, synOsc3Rectify: 32, synEnvCurve: 100, synFAmt: 27.48, synFAtt: 6.4, synFDec: 329.2, synFSus: 0, synFRel: 329.2, synAAtt: 12, synADec: 15955.2, synASus: 100, synRel: 15955.2, synLfoRate: 4.1, synLfoDepth: 0, synL1DestA: 9, synGlideCurve: 100, synGlide: 7.8, synOsc2Oct: 2, fxDistOn: 0, fxPhOn: 0, fxFlOn: 0, fxRevOn: 0, fxChorusOn: 0, fxDelayFeed: 100, fxDelayFb: 19.1, fxDelayDamp: 0, fxDelayMix: 4.5, fxDelayTone: 2543, fxLevel: 13 });
+  add('Moog Factory', 'Bubble Bass', { synPitch: -12, synOsc1Fine: -50, synDetune: -1199, synOsc3Oct: -1, synOsc3Fine: 1, synOsc1: 7, synOsc2: 6, synOsc3Wave: 2, synWheelDepth: 100, synClipHigh: 122, synClipLow: 123, synFiltMode: 5, synCutoff: 14.3, synReso: 66.5, synVelAmpCurve: 0, synVelCutAnchor: 100, synOsc2Lvl: 11.9, synDrive: 100, synOsc1Rect: 12.6, synOsc2Rect: 14.5, synOsc3Rectify: 32, synEnvCurve: 100, synFAmt: 99.96, synFAtt: 6.4, synFDec: 1428.3, synFSus: 0, synFRel: 1428.3, synAAtt: 6.4, synADec: 530.7, synASus: 82.7, synRel: 530.7, synLfoRate: 4.1, synLfoDepth: 0, synL1DestA: 9, synGlideCurve: 100, fxDistOn: 0, fxPhOn: 0, fxFlOn: 0, fxRevOn: 0, fxChorusOn: 0, fxDelayFeed: 100, fxDelayFb: 19.1, fxDelayDamp: 0, fxDelayMix: 4.5, fxDelayTone: 2543, fxLevel: 16 });
+  add('Moog Factory', '3-Square Lead', { synPitch: -12, synOsc1Fine: 2.4, synDetune: 1, synOsc3Fine: 1, synOsc1: 2, synOsc2: 2, synOsc3On: 1, synOsc3Wave: 2, synOsc3ModFilter: 100, synOsc3ModPitch: 100, synWheelDepth: 100, synClipHigh: 122, synClipLow: 123, synFiltMode: 5, synCutoff: 14674.9, synReso: 0, synVelAmpCurve: 0, synVelCutAnchor: 100, synOsc1Lvl: 11.9, synOsc2Lvl: 11.9, synOsc3Level: 6, synDrive: 100, synOsc1Rect: 12.6, synOsc2Rect: 14.5, synOsc3Rectify: 32, synEnvCurve: 100, synFAmt: 0, synFAtt: 6.4, synFDec: 6.3, synFSus: 0, synFRel: 6.3, synAAtt: 6.4, synADec: 530.7, synASus: 100, synRel: 530.7, synLfoRate: 4.1, synLfoDepth: 0, synL1DestA: 9, synGlideCurve: 100, synGlide: 16.7, fxDistOn: 0, fxPhOn: 0, fxFlOn: 0, fxRevOn: 0, fxChorusOn: 0, fxDelayFeed: 100, fxDelayFb: 19.1, fxDelayDamp: 0, fxDelayMix: 4.5, fxDelayTone: 2543, fxLevel: 12 });
+  add('Moog Factory', 'Freqy', { synPitch: -12, synOsc1Fine: -50, synDetune: 1, synOsc3Oct: 2, synOsc3Fine: -50, synOsc3Detune: -363, synOsc1: 2, synOsc2: 2, synOsc3On: 1, synWheelDepth: 100, synClipHigh: 122, synClipLow: 123, synFiltMode: 5, synKeyTrack: 100, synCutoff: 20.7, synReso: 72, synVelAmpCurve: 0, synVelCutAnchor: 100, synOsc3Level: 16.2, synDrive: 100, synOsc1Rect: 12.6, synOsc2Rect: 14.5, synOsc3Rectify: 32, synEnvCurve: 100, synFAmt: 113.52, synFAtt: 6.4, synFDec: 195.4, synFSus: 22.7, synFRel: 195.4, synAAtt: 6.4, synADec: 195.4, synASus: 39.9, synRel: 195.4, synLfoRate: 4.1, synLfoDepth: 0, synL1DestA: 9, synGlideCurve: 100, synGlide: 37, fxDistOn: 0, fxPhOn: 0, fxFlOn: 0, fxRevOn: 0, fxChorusOn: 0, fxDelayFeed: 100, fxDelayFb: 19.1, fxDelayDamp: 0, fxDelayMix: 4.5, fxDelayTone: 2543, fxLevel: 20 });
+  add('Moog Factory', 'Jurassic Love', { synPitch: -12, synOsc1Fine: 2.4, synDetune: 1, synOsc3Oct: -1, synOsc3Fine: 1, synOsc1: 7, synOsc2: 7, synOsc3On: 1, synOsc3Wave: 2, synOsc3ModFilter: 100, synWheelDepth: 100, synClipHigh: 122, synClipLow: 123, synFiltMode: 5, synKeyTrack: 200, synCutoff: 14.3, synReso: 50.1, synVelAmpCurve: 0, synVelCutAnchor: 100, synOsc1Lvl: 31.8, synOsc2Lvl: 50.6, synOsc3Level: 50, synDrive: 100, synOsc1Rect: 12.6, synOsc2Rect: 14.5, synOsc3Rectify: 32, synEnvCurve: 100, synFAmt: 73.8, synFAtt: 6.4, synFDec: 17124.4, synFSus: 0, synFRel: 17124.4, synAAtt: 6.4, synADec: 4274.3, synASus: 0, synRel: 4274.3, synLfoRate: 4.1, synLfoDepth: 0, synL1DestA: 9, synGlideCurve: 100, synGlide: 79.3, fxDistOn: 0, fxPhOn: 0, fxFlOn: 0, fxRevOn: 0, fxChorusOn: 0, fxDelayFeed: 100, fxDelayFb: 19.1, fxDelayDamp: 0, fxDelayMix: 4.5, fxDelayTone: 2543, fxLevel: 17 });
+  add('Moog Factory', 'Tornadus', { synPitch: -12, synOsc1Fine: -50, synDetune: -1199, synOsc3Oct: 2, synOsc3Fine: 50, synOsc3Detune: 409, synOsc1: 3, synOsc3On: 1, synOsc3ModFilter: 100, synWheelDepth: 100, synClipHigh: 122, synClipLow: 123, synFiltMode: 5, synKeyTrack: 200, synCutoff: 45.6, synReso: 38.6, synVelAmpCurve: 0, synVelCutAnchor: 100, synOsc3Inv: 1, synOsc1Lvl: 84.8, synOsc2Lvl: 50.6, synOsc3Level: 16.1, synDrive: 100, synOsc1Rect: 12.6, synOsc2Rect: 14.5, synOsc3Rectify: 32, synEnvCurve: 100, synFAmt: 53.76, synFAtt: 6.4, synFDec: 193.7, synFSus: 39.2, synFRel: 193.7, synAAtt: 6.4, synADec: 77.2, synASus: 27.5, synRel: 77.2, synLfoRate: 4.1, synLfoDepth: 0, synL1DestA: 9, synGlideCurve: 100, synGlide: 7.8, synNoise: 27.6, fxDistOn: 0, fxPhOn: 0, fxFlOn: 0, fxRevOn: 0, fxChorusOn: 0, fxDelayFeed: 100, fxDelayFb: 19.1, fxDelayDamp: 0, fxDelayMix: 4.5, fxDelayTone: 2543, fxLevel: 24 });
+  add('Moog Factory', 'Octave Ouroborus', { synPitch: -12, synOsc1Fine: -50, synDetune: 1, synOsc3Oct: -1, synOsc3Fine: 1, synOsc1: 7, synOsc2: 6, synOsc3On: 1, synOsc3Wave: 3, synOsc3ModFilter: 100, synOsc3ModPitch: 61.5, synWheelDepth: 100, synClipHigh: 122, synClipLow: 123, synFiltMode: 5, synKeyTrack: 100, synCutoff: 101.2, synReso: 27.4, synVelAmpCurve: 0, synVelCutAnchor: 100, synOsc1Lvl: 50.4, synOsc2Lvl: 20.1, synOsc3Level: 8.5, synDrive: 100, synOsc1Rect: 12.6, synOsc2Rect: 14.5, synOsc3Rectify: 32, synEnvCurve: 100, synFAmt: 99.96, synFAtt: 23.3, synFDec: 1453.7, synFSus: 100, synFRel: 1453.7, synAAtt: 6.4, synADec: 4236.7, synASus: 100, synRel: 4236.7, synLfoRate: 4.1, synLfoDepth: 0, synL1DestA: 9, synGlideCurve: 100, fxDistOn: 0, fxPhOn: 0, fxFlOn: 0, fxRevOn: 0, fxChorusOn: 0, fxDelayFeed: 100, fxDelayFb: 19.1, fxDelayDamp: 0, fxDelayMix: 4.5, fxDelayTone: 2543, fxLevel: 15 });
+  add('Moog Factory', 'Light Cycle', { synPitch: 12, synOsc1Fine: 50, synDetune: -2399, synOsc3Oct: -2, synOsc3Fine: -50, synOsc3Detune: -467, synOsc1: 7, synOsc2: 6, synOsc3LowMode: 1, synOsc3ModFilter: 100, synOsc3ModPitch: 61.3, synWheelDepth: 100, synClipHigh: 122, synClipLow: 123, synFiltMode: 5, synKeyTrack: 100, synCutoff: 14.3, synReso: 27.8, synVelAmpCurve: 0, synVelCutAnchor: 100, synOsc1Lvl: 6.9, synOsc2Lvl: 50.6, synDrive: 100, synOsc1Rect: 12.6, synOsc2Rect: 14.5, synOsc3Rectify: 32, synEnvCurve: 100, synFAmt: 99.96, synFAtt: 6544.4, synFDec: 204.3, synFSus: 100, synFRel: 204.3, synAAtt: 6.4, synADec: 4389.2, synASus: 100, synRel: 4389.2, synLfoRate: 4.1, synLfoDepth: 0, synL1DestA: 9, synGlideCurve: 100, fxDistOn: 0, fxPhOn: 0, fxFlOn: 0, fxRevOn: 0, fxChorusOn: 0, fxDelayFeed: 100, fxDelayFb: 19.1, fxDelayDamp: 0, fxDelayMix: 4.5, fxDelayTone: 2543, fxLevel: 13 });
+  add('Moog Factory', 'More Bounce Bass', { synPitch: -12, synOsc1Fine: -50, synDetune: 1, synOsc3Oct: -2, synOsc3Fine: 50, synOsc3Detune: 413, synOsc2: 3, synOsc3Wave: 3, synOsc3LowMode: 1, synWheelDepth: 100, synClipHigh: 122, synClipLow: 123, synFiltMode: 5, synKeyTrack: 200, synCutoff: 21.9, synReso: 61.5, synVelAmpCurve: 0, synVelCutAnchor: 100, synOsc2Lvl: 84.8, synDrive: 100, synOsc1Rect: 12.6, synOsc2Rect: 14.5, synOsc3Rectify: 32, synEnvCurve: 100, synFAmt: 99.96, synFAtt: 88, synFDec: 12.1, synFSus: 16.6, synFRel: 12.1, synAAtt: 6.4, synADec: 1492.8, synASus: 100, synRel: 1492.8, synLfoRate: 4.1, synLfoDepth: 0, synL1DestA: 9, synGlideCurve: 100, synGlide: 174.9, fxDistOn: 0, fxPhOn: 0, fxFlOn: 0, fxRevOn: 0, fxChorusOn: 0, fxDelayFeed: 100, fxDelayFb: 19.1, fxDelayDamp: 0, fxDelayMix: 4.5, fxDelayTone: 2543, fxLevel: 15 });
+  add('Moog Factory', '\'70s French Sci-Fi Movie', { synOsc1Fine: 2.4, synDetune: -1199, synOsc3Oct: -2, synOsc3Fine: 50, synOsc3Detune: 466, synOsc2: 3, synOsc3LowMode: 1, synWheelDepth: 100, synClipHigh: 122, synClipLow: 123, synFiltMode: 5, synKeyTrack: 200, synCutoff: 45.6, synReso: 66.7, synVelAmpCurve: 0, synVelCutAnchor: 100, synOsc3Inv: 1, synOsc2Lvl: 84.8, synDrive: 100, synOsc1Rect: 12.6, synOsc2Rect: 14.5, synOsc3Rectify: 32, synEnvCurve: 100, synFAmt: 0, synFAtt: 6.4, synFDec: 530.7, synFSus: 50.1, synFRel: 530.7, synAAtt: 6.4, synADec: 530.7, synASus: 18.3, synRel: 530.7, synLfoRate: 4.1, synLfoDepth: 0, synL1DestA: 9, synGlideCurve: 100, synGlide: 17.1, fxDistOn: 0, fxPhOn: 0, fxFlOn: 0, fxRevOn: 0, fxChorusOn: 0, fxDelayFeed: 100, fxDelayFb: 19.1, fxDelayDamp: 0, fxDelayMix: 4.5, fxDelayTone: 2543, fxLevel: -2.63 });
+  add('Moog Factory', 'Classic Stanley', { synPitch: 12, synOsc1Fine: 2.4, synDetune: -2399, synOsc3Oct: -1, synOsc1: 2, synOsc2: 3, synOsc3ModPitch: 100, synWheelDepth: 100, synClipHigh: 122, synClipLow: 123, synFiltMode: 5, synKeyTrack: 100, synCutoff: 45.6, synReso: 61.5, synVelAmpCurve: 0, synVelCutAnchor: 100, synOsc1Lvl: 11.9, synOsc2Lvl: 3.2, synOsc3Level: 6, synDrive: 100, synOsc1Rect: 12.6, synOsc2Rect: 14.5, synOsc3Rectify: 32, synEnvCurve: 100, synFAmt: 60.12, synFAtt: 7.3, synFDec: 12, synFSus: 61.1, synFRel: 12, synAAtt: 6.4, synADec: 207.9, synASus: 58.7, synRel: 207.9, synLfoRate: 4.1, synLfoDepth: 0, synL1DestA: 9, synGlideCurve: 100, synGlide: 79.3, fxDistOn: 0, fxPhOn: 0, fxFlOn: 0, fxRevOn: 0, fxChorusOn: 0, fxDelayFeed: 100, fxDelayFb: 19.1, fxDelayDamp: 0, fxDelayMix: 4.5, fxDelayTone: 2543, fxLevel: -2.63 });
+  add('Moog Factory', 'Sub Bass', { synPitch: -12, synOsc1Fine: -50, synDetune: 1200, synOsc3Oct: 1, synOsc1: 3, synOsc3ModPitch: 100, synWheelDepth: 100, synClipHigh: 122, synClipLow: 123, synFiltMode: 5, synCutoff: 14674.9, synReso: 0, synVelAmpCurve: 0, synVelCutAnchor: 100, synOsc1Lvl: 84.8, synOsc2Lvl: 0, synDrive: 100, synOsc1Rect: 12.6, synOsc2Rect: 14.5, synOsc3Rectify: 32, synEnvCurve: 100, synFAmt: 0, synFAtt: 6.4, synFDec: 6.3, synFSus: 0, synFRel: 6.3, synAAtt: 6.4, synADec: 6.3, synASus: 0, synRel: 6.3, synLfoRate: 4.1, synLfoDepth: 0, synL1DestA: 9, synGlideCurve: 100, fxDistOn: 0, fxPhOn: 0, fxFlOn: 0, fxRevOn: 0, fxChorusOn: 0, fxDelayFeed: 100, fxDelayFb: 19.1, fxDelayDamp: 0, fxDelayMix: 4.5, fxDelayTone: 2543, fxLevel: 30 });
+  add('Moog Factory', 'Sync-Strike', { synPitch: 12, synOsc1Fine: 2.4, synDetune: 1, synOsc3Oct: -2, synOsc3Fine: 1, synOsc1: 3, synOsc2: 2, synOsc3On: 1, synOsc3Wave: 2, synWheelDepth: 100, synClipHigh: 122, synClipLow: 123, synFiltMode: 5, synKeyTrack: 100, synCutoff: 45.6, synReso: 0, synVelAmpCurve: 0, synVelCutAnchor: 100, synOsc1Lvl: 10.1, synOsc2Lvl: 3.7, synOsc3Level: 1.9, synDrive: 100, synOsc1Rect: 12.6, synOsc2Rect: 14.5, synOsc3Rectify: 32, synEnvCurve: 100, synFAmt: 120, synFAtt: 6.4, synFDec: 47.1, synFSus: 0, synFRel: 47.1, synAAtt: 6.4, synADec: 1342.6, synASus: 100, synRel: 1342.6, synLfoRate: 4.1, synLfoDepth: 0, synL1DestA: 9, synGlideCurve: 100, synGlide: 3.7, fxDistOn: 0, fxPhOn: 0, fxFlOn: 0, fxRevOn: 0, fxChorusOn: 0, fxDelayFeed: 100, fxDelayFb: 19.1, fxDelayDamp: 0, fxDelayMix: 4.5, fxDelayTone: 2543, fxLevel: 25 });
+  add('Moog Factory', 'Nothin\' Lead', { synPitch: 12, synOsc1Fine: 50, synDetune: -1200, synOsc3Oct: -1, synOsc1: 3, synOsc3ModPitch: 100, synWheelDepth: 100, synClipHigh: 122, synClipLow: 123, synFiltMode: 5, synKeyTrack: 100, synCutoff: 461.8, synReso: 0, synVelAmpCurve: 0, synVelCutAnchor: 100, synOsc1Lvl: 10.1, synOsc2Lvl: 0, synDrive: 100, synOsc1Rect: 12.6, synOsc2Rect: 14.5, synOsc3Rectify: 32, synEnvCurve: 100, synFAmt: 7.68, synFAtt: 11.3, synFDec: 12.1, synFSus: 0, synFRel: 12.1, synAAtt: 11.8, synADec: 77.2, synASus: 100, synRel: 77.2, synLfoRate: 4.1, synLfoDepth: 0, synL1DestA: 9, synGlideCurve: 100, synGlide: 54.2, fxDistOn: 0, fxPhOn: 0, fxFlOn: 0, fxRevOn: 0, fxChorusOn: 0, fxDelayFeed: 100, fxDelayFb: 19.1, fxDelayDamp: 0, fxDelayMix: 4.5, fxDelayTone: 2543, fxLevel: -2.63 });
+  add('Moog Factory', 'Smooth-E-P', { synPitch: 12, synOsc1Fine: 2.4, synDetune: -1199, synOsc3Oct: -2, synOsc3Fine: 1, synOsc1: 2, synOsc2: 3, synWheelDepth: 100, synClipHigh: 122, synClipLow: 123, synFiltMode: 5, synCutoff: 213.9, synReso: 50.1, synVelAmpCurve: 0, synVelCutAnchor: 100, synOsc1Lvl: 3.8, synOsc2Lvl: 16.7, synDrive: 100, synOsc1Rect: 12.6, synOsc2Rect: 14.5, synOsc3Rectify: 32, synEnvCurve: 100, synFAmt: 6.72, synFAtt: 6.4, synFDec: 12.1, synFSus: 0, synFRel: 12.1, synAAtt: 6.4, synADec: 530.7, synASus: 18.3, synRel: 530.7, synLfoRate: 4.1, synLfoDepth: 0, synL1DestA: 9, synGlideCurve: 100, fxDistOn: 0, fxPhOn: 0, fxFlOn: 0, fxRevOn: 0, fxChorusOn: 0, fxDelayFeed: 100, fxDelayFb: 19.1, fxDelayDamp: 0, fxDelayMix: 4.5, fxDelayTone: 2543, fxLevel: -2.63 });
+  add('Moog Factory', '\'60s Space', { synOsc1Fine: 2.4, synDetune: -1931, synOsc3Oct: -2, synOsc3Fine: 50, synOsc3Detune: 466, synOsc1: 3, synOsc2: 3, synOsc3Wave: 2, synOsc3LowMode: 1, synWheelDepth: 100, synClipHigh: 122, synClipLow: 123, synFiltMode: 5, synCutoff: 45.9, synReso: 50.1, synVelAmpCurve: 0, synVelCutAnchor: 100, synOsc1Lvl: 42.9, synOsc2Lvl: 84.8, synDrive: 100, synOsc1Rect: 12.6, synOsc2Rect: 14.5, synOsc3Rectify: 32, synEnvCurve: 100, synFAmt: 86.64, synFAtt: 2105.8, synFDec: 1415.7, synFSus: 0, synFRel: 1415.7, synAAtt: 7.7, synADec: 2449.1, synASus: 100, synRel: 2449.1, synLfoRate: 4.1, synLfoDepth: 0, synL1DestA: 9, synGlideCurve: 100, fxDistOn: 0, fxPhOn: 0, fxFlOn: 0, fxRevOn: 0, fxChorusOn: 0, fxDelayFeed: 100, fxDelayFb: 19.1, fxDelayDamp: 0, fxDelayMix: 4.5, fxDelayTone: 2543, fxLevel: -2.63 });
+  add('Moog Factory', 'Soft Rez Bass', { synPitch: -12, synOsc1Fine: 2.4, synDetune: 1200, synOsc3Oct: 1, synOsc1: 3, synWheelDepth: 100, synClipHigh: 122, synClipLow: 123, synFiltMode: 5, synKeyTrack: 200, synCutoff: 45.6, synReso: 50.1, synVelAmpCurve: 0, synVelCutAnchor: 100, synOsc1Lvl: 84.8, synOsc2Lvl: 0, synDrive: 100, synOsc1Rect: 12.6, synOsc2Rect: 14.5, synOsc3Rectify: 32, synEnvCurve: 100, synFAmt: 60.12, synFAtt: 6.4, synFDec: 27.5, synFSus: 16.6, synFRel: 27.5, synAAtt: 6.4, synADec: 27.5, synASus: 100, synRel: 27.5, synLfoRate: 4.1, synLfoDepth: 0, synL1DestA: 9, synGlideCurve: 100, synGlide: 3.6, fxDistOn: 0, fxPhOn: 0, fxFlOn: 0, fxRevOn: 0, fxChorusOn: 0, fxDelayFeed: 100, fxDelayFb: 19.1, fxDelayDamp: 0, fxDelayMix: 4.5, fxDelayTone: 2543, fxLevel: 16 });
+  add('Moog Factory', 'Singing Wind', { synOsc1Fine: 2.4, synDetune: 0, synWheelDepth: 100, synClipHigh: 122, synClipLow: 123, synFiltMode: 5, synKeyTrack: 200, synCutoff: 99.1, synReso: 72.2, synVelAmpCurve: 0, synVelCutAnchor: 100, synOsc1Lvl: 0, synOsc2Lvl: 0, synDrive: 100, synOsc1Rect: 12.6, synOsc2Rect: 14.5, synOsc3Rectify: 32, synEnvCurve: 100, synFAmt: 0, synFAtt: 6.4, synFDec: 6.3, synFSus: 0, synFRel: 6.3, synAAtt: 11.8, synADec: 202.5, synASus: 7, synRel: 202.5, synLfoRate: 4.1, synLfoDepth: 0, synL1DestA: 9, synGlideCurve: 100, synNoise: 40.5, fxDistOn: 0, fxPhOn: 0, fxFlOn: 0, fxRevOn: 0, fxChorusOn: 0, fxDelayFeed: 100, fxDelayFb: 19.1, fxDelayDamp: 0, fxDelayMix: 4.5, fxDelayTone: 2543, fxLevel: -2.63 });
+  add('Moog Factory', 'Sonic 7', { synPitch: -12, synOsc1Fine: 2.4, synDetune: -1199, synOsc3Oct: -2, synOsc3Fine: 1, synOsc1: 6, synOsc2: 2, synOsc3LowMode: 1, synOsc3ModFilter: 100, synWheelDepth: 100, synClipHigh: 122, synClipLow: 123, synFiltMode: 5, synKeyTrack: 200, synCutoff: 99.1, synReso: 72.2, synVelAmpCurve: 0, synVelCutAnchor: 100, synOsc3Inv: 1, synDrive: 100, synOsc1Rect: 12.6, synOsc2Rect: 14.5, synOsc3Rectify: 32, synEnvCurve: 100, synFAmt: 0, synFAtt: 6.4, synFDec: 6.3, synFSus: 0, synFRel: 6.3, synAAtt: 6.4, synADec: 530.7, synASus: 58.7, synRel: 530.7, synLfoRate: 4.1, synLfoDepth: 0, synL1DestA: 9, synGlideCurve: 100, fxDistOn: 0, fxPhOn: 0, fxFlOn: 0, fxRevOn: 0, fxChorusOn: 0, fxDelayFeed: 100, fxDelayFb: 19.1, fxDelayDamp: 0, fxDelayMix: 4.5, fxDelayTone: 2543, fxLevel: 17 });
+  add('Moog Factory', 'Destitution', { synOsc1Fine: 2.4, synDetune: -1199, synOsc3Oct: -2, synOsc3Fine: 1, synOsc1: 2, synOsc2: 2, synOsc3Wave: 3, synWheelDepth: 100, synClipHigh: 122, synClipLow: 123, synFiltMode: 5, synCutoff: 14.3, synReso: 72.2, synVelAmpCurve: 0, synVelCutAnchor: 100, synOsc1Lvl: 50.4, synOsc2Lvl: 50.6, synDrive: 100, synOsc1Rect: 12.6, synOsc2Rect: 14.5, synOsc3Rectify: 32, synEnvCurve: 100, synFAmt: 66.96, synFAtt: 15835.8, synFDec: 4467.5, synFSus: 0, synFRel: 4467.5, synAAtt: 15835.8, synADec: 1378.7, synASus: 58.7, synRel: 1378.7, synLfoRate: 4.1, synLfoDepth: 0, synL1DestA: 9, synGlideCurve: 100, fxDistOn: 0, fxPhOn: 0, fxFlOn: 0, fxRevOn: 0, fxChorusOn: 0, fxDelayFeed: 100, fxDelayFb: 19.1, fxDelayDamp: 0, fxDelayMix: 4.5, fxDelayTone: 2543, fxLevel: -2.63 });
+  add('Moog Factory', 'Looking Glass Rock', { synPitch: -12, synOsc1Fine: 2.4, synDetune: -1199, synOsc3Oct: -1, synOsc3Fine: 1, synOsc1: 3, synOsc3On: 1, synOsc3Wave: 6, synOsc3ModFilter: 45.09, synWheelDepth: 100, synClipHigh: 122, synClipLow: 123, synFiltMode: 5, synKeyTrack: 100, synCutoff: 45.6, synReso: 50.1, synVelAmpCurve: 0, synVelCutAnchor: 100, synOsc1Lvl: 10.1, synOsc2Lvl: 31.8, synOsc3Level: 40.1, synDrive: 100, synOsc1Rect: 12.6, synOsc2Rect: 14.5, synOsc3Rectify: 32, synEnvCurve: 100, synFAmt: 86.64, synFAtt: 6.4, synFDec: 16384, synFSus: 0, synFRel: 16384, synAAtt: 6.4, synADec: 202.5, synASus: 27.2, synRel: 202.5, synLfoRate: 4.1, synLfoDepth: 0, synL1DestA: 9, synGlideCurve: 100, synGlide: 16.9, synNoise: 1, fxDistOn: 0, fxPhOn: 0, fxFlOn: 0, fxRevOn: 0, fxChorusOn: 0, fxDelayFeed: 100, fxDelayFb: 19.1, fxDelayDamp: 0, fxDelayMix: 4.5, fxDelayTone: 2543, fxLevel: 25 });
+  add('Moog Factory', 'Rez Hit', { synOsc1Fine: 2.4, synDetune: -2399, synOsc3Oct: -1, synOsc3Fine: 1, synOsc1: 6, synOsc2: 3, synOsc3On: 1, synOsc3Wave: 2, synWheelDepth: 100, synClipHigh: 122, synClipLow: 123, synFiltMode: 5, synCutoff: 14.3, synReso: 94.4, synVelAmpCurve: 0, synVelCutAnchor: 100, synOsc1Lvl: 19.7, synOsc2Lvl: 16.7, synOsc3Level: 9.9, synDrive: 100, synOsc1Rect: 12.6, synOsc2Rect: 14.5, synOsc3Rectify: 32, synEnvCurve: 100, synFAmt: 33.36, synFAtt: 6.4, synFDec: 7.3, synFSus: 0, synFRel: 7.3, synAAtt: 6.4, synADec: 28.7, synASus: 0, synRel: 28.7, synLfoRate: 4.1, synLfoDepth: 0, synL1DestA: 9, synGlideCurve: 100, fxDistOn: 0, fxPhOn: 0, fxFlOn: 0, fxRevOn: 0, fxChorusOn: 0, fxDelayFeed: 100, fxDelayFb: 19.1, fxDelayDamp: 0, fxDelayMix: 4.5, fxDelayTone: 2543, fxLevel: -2.63 });
+  add('Moog Factory', 'Square Meow', { synPitch: -12, synOsc1Fine: -50, synDetune: 1201, synOsc3Oct: 2, synOsc3Fine: -50, synOsc3Detune: -530, synOsc1: 2, synOsc2: 6, synOsc3On: 1, synOsc3Wave: 7, synOsc3ModFilter: 100, synWheelDepth: 100, synClipHigh: 122, synClipLow: 123, synFiltMode: 5, synCutoff: 14.3, synReso: 61.1, synVelAmpCurve: 0, synVelCutAnchor: 100, synOsc3Level: 50, synDrive: 100, synOsc1Rect: 12.6, synOsc2Rect: 14.5, synOsc3Rectify: 32, synEnvCurve: 100, synFAmt: 99.96, synFAtt: 134.3, synFDec: 197.2, synFSus: 38.8, synFRel: 197.2, synAAtt: 6.4, synADec: 202.5, synASus: 39.8, synRel: 202.5, synLfoRate: 4.1, synLfoDepth: 0, synL1DestA: 9, synGlideCurve: 100, synGlide: 36.5, fxDistOn: 0, fxPhOn: 0, fxFlOn: 0, fxRevOn: 0, fxChorusOn: 0, fxDelayFeed: 100, fxDelayFb: 19.1, fxDelayDamp: 0, fxDelayMix: 4.5, fxDelayTone: 2543, fxLevel: 17 });
+  add('Moog Factory', 'Level 3', { synPitch: 12, synOsc1Fine: 2.4, synDetune: -735, synOsc3Oct: -2, synOsc3Fine: 1, synOsc1: 2, synOsc2: 3, synOsc3On: 1, synOsc3Wave: 3, synOsc3ModFilter: 45.09, synWheelDepth: 100, synClipHigh: 122, synClipLow: 123, synFiltMode: 5, synKeyTrack: 100, synCutoff: 45.6, synReso: 50.1, synVelAmpCurve: 0, synVelCutAnchor: 100, synOsc2Lvl: 26.9, synOsc3Level: 42.4, synDrive: 100, synOsc1Rect: 12.6, synOsc2Rect: 14.5, synOsc3Rectify: 32, synEnvCurve: 100, synFAmt: 113.28, synFAtt: 6.4, synFDec: 1415.7, synFSus: 16.6, synFRel: 1415.7, synAAtt: 6.4, synADec: 1378.7, synASus: 100, synRel: 1378.7, synLfoRate: 4.1, synLfoDepth: 0, synL1DestA: 9, synGlideCurve: 100, synNoise: 18.2, fxDistOn: 0, fxPhOn: 0, fxFlOn: 0, fxRevOn: 0, fxChorusOn: 0, fxDelayFeed: 100, fxDelayFb: 19.1, fxDelayDamp: 0, fxDelayMix: 4.5, fxDelayTone: 2543, fxLevel: 10 });
+  add('Moog Factory', 'The Haunting', { synPitch: 12, synOsc1Fine: 2.4, synDetune: -2399, synOsc3Oct: -1, synOsc3Fine: 1, synOsc1: 3, synOsc2: 3, synOsc3On: 1, synOsc3Wave: 3, synOsc3ModPitch: 50, synWheelDepth: 100, synClipHigh: 122, synClipLow: 123, synFiltMode: 5, synKeyTrack: 200, synCutoff: 461.8, synReso: 50.1, synVelAmpCurve: 0, synVelCutAnchor: 100, synOsc1Lvl: 10.1, synOsc2Lvl: 16.7, synOsc3Level: 2.9, synDrive: 100, synOsc1Rect: 12.6, synOsc2Rect: 14.5, synOsc3Rectify: 32, synEnvCurve: 100, synFAmt: 0, synFAtt: 6.4, synFDec: 6.3, synFSus: 0, synFRel: 6.3, synAAtt: 7.4, synADec: 202.5, synASus: 18.3, synRel: 202.5, synLfoRate: 4.1, synLfoDepth: 0, synL1DestA: 9, synGlideCurve: 100, synNoise: 1, fxDistOn: 0, fxPhOn: 0, fxFlOn: 0, fxRevOn: 0, fxChorusOn: 0, fxDelayFeed: 100, fxDelayFb: 19.1, fxDelayDamp: 0, fxDelayMix: 4.5, fxDelayTone: 2543, fxLevel: -2.63 });
+  add('Moog Factory', 'The Jump', { synPitch: -12, synOsc1Fine: -50, synDetune: -1199, synOsc3Oct: -2, synOsc3Fine: 1, synOsc1: 2, synOsc2: 3, synOsc3On: 1, synOsc3Wave: 6, synOsc3LowMode: 1, synWheelDepth: 100, synClipHigh: 122, synClipLow: 123, synFiltMode: 5, synKeyTrack: 200, synCutoff: 2136.6, synReso: 0, synVelAmpCurve: 0, synVelCutAnchor: 100, synOsc1Lvl: 11.9, synOsc2Lvl: 84.8, synOsc3Level: 16, synDrive: 100, synOsc1Rect: 12.6, synOsc2Rect: 14.5, synOsc3Rectify: 32, synEnvCurve: 100, synFAmt: 0, synFAtt: 6.4, synFDec: 6.3, synFSus: 0, synFRel: 6.3, synAAtt: 6.4, synADec: 530.7, synASus: 39.8, synRel: 530.7, synLfoRate: 4.1, synLfoDepth: 0, synL1DestA: 9, synGlideCurve: 100, synGlide: 16.9, fxDistOn: 0, fxPhOn: 0, fxFlOn: 0, fxRevOn: 0, fxChorusOn: 0, fxDelayFeed: 100, fxDelayFb: 19.1, fxDelayDamp: 0, fxDelayMix: 4.5, fxDelayTone: 2543, fxLevel: 12 });
+  add('Moog Factory', 'Broken Radio', { synOsc1Fine: 2.4, synDetune: 0, synOsc3Fine: 1, synWheelDepth: 100, synClipHigh: 122, synClipLow: 123, synKeyTrack: 200, synCutoff: 213.9, synReso: 120, synVelAmpCurve: 0, synVelCutAnchor: 100, synOsc1Lvl: 0.05, synOsc2Lvl: 0, synDrive: 100, synOsc1Rect: 12.6, synOsc2Rect: 14.5, synOsc3Rectify: 32, synEnvCurve: 100, synFAmt: 0, synFAtt: 6.4, synFDec: 6.3, synFSus: 0, synFRel: 6.3, synAAtt: 6.4, synADec: 43708.6, synASus: 100, synRel: 43708.6, synLfoRate: 4.1, synLfoDepth: 0, synL1DestA: 9, synGlideCurve: 100, fxDistOn: 0, fxPhOn: 0, fxFlOn: 0, fxRevOn: 0, fxChorusOn: 0, fxDelayFeed: 100, fxDelayFb: 19.1, fxDelayDamp: 0, fxDelayMix: 4.5, fxDelayTone: 2543, fxLevel: 17 });
+  add('Moog Factory', 'West Coast Ghost Lead', { synOsc1Fine: 2.4, synDetune: 0, synOsc3Oct: -2, synOsc3Fine: 50, synOsc3Detune: 260, synOsc3Wave: 3, synOsc3LowMode: 1, synWheelDepth: 100, synClipHigh: 122, synClipLow: 123, synKeyTrack: 200, synCutoff: 68.6, synReso: 120, synVelAmpCurve: 0, synVelCutAnchor: 100, synOsc1Lvl: 0.05, synOsc2Lvl: 0, synDrive: 100, synOsc1Rect: 12.6, synOsc2Rect: 14.5, synOsc3Rectify: 32, synEnvCurve: 100, synFAmt: 0, synFAtt: 6.4, synFDec: 6.3, synFSus: 0, synFRel: 6.3, synAAtt: 6.4, synADec: 126.7, synASus: 57.6, synRel: 126.7, synLfoRate: 4.1, synLfoDepth: 0, synL1DestA: 9, synGlideCurve: 100, synGlide: 367.1, fxDistOn: 0, fxPhOn: 0, fxFlOn: 0, fxRevOn: 0, fxChorusOn: 0, fxDelayFeed: 100, fxDelayFb: 19.1, fxDelayDamp: 0, fxDelayMix: 4.5, fxDelayTone: 2543, fxLevel: 24 });
+  add('Moog Factory', 'Outlaw', { synPitch: 12, synOsc1Fine: 50, synDetune: -1199, synOsc3Oct: -2, synOsc3Fine: 1, synOsc1: 2, synOsc2: 3, synOsc3Wave: 3, synWheelDepth: 100, synClipHigh: 122, synClipLow: 123, synFiltMode: 5, synKeyTrack: 100, synCutoff: 14.3, synReso: 0, synVelAmpCurve: 0, synVelCutAnchor: 100, synOsc1Lvl: 11.9, synOsc2Lvl: 42.9, synDrive: 100, synOsc1Rect: 12.6, synOsc2Rect: 14.5, synOsc3Rectify: 32, synEnvCurve: 100, synFAmt: 120, synFAtt: 6.4, synFDec: 27.5, synFSus: 0, synFRel: 27.5, synAAtt: 6.4, synADec: 1378.7, synASus: 100, synRel: 1378.7, synLfoRate: 4.1, synLfoDepth: 0, synL1DestA: 9, synGlideCurve: 100, synOsc2Oct: -2, fxDistOn: 0, fxPhOn: 0, fxFlOn: 0, fxRevOn: 0, fxChorusOn: 0, fxDelayFeed: 100, fxDelayFb: 19.1, fxDelayDamp: 0, fxDelayMix: 4.5, fxDelayTone: 2543, fxLevel: 13 });
   // ───────────── Minimoog (100 presets ported from the reference bank, own names; see tools/MINIMOGUE_PORT_100.md) ─────────────
   add('Minimoog', "Antrieb", {
     synOsc1: 1,
@@ -525,7 +525,6 @@ function presetGroupOf(name) {
     synEnvCurve: 100,
     synGlideCurve: 100,
     synVelAmpCurve: 0, synVelCutAnchor: 100,
-    synRectCurve: 100,
     synClipGain: 100,
     synClipHigh: 122,
     synClipLow: 25,
@@ -722,7 +721,6 @@ function presetGroupOf(name) {
     synEnvCurve: 100,
     synGlideCurve: 100,
     synVelAmpCurve: 0, synVelCutAnchor: 100,
-    synRectCurve: 100,
     synClipGain: 100,
     synClipHigh: 122,
     synClipLow: 25,
@@ -919,7 +917,6 @@ function presetGroupOf(name) {
     synEnvCurve: 100,
     synGlideCurve: 100,
     synVelAmpCurve: 0, synVelCutAnchor: 100,
-    synRectCurve: 100,
     synClipGain: 100,
     synClipHigh: 122,
     synClipLow: 119,
@@ -1116,7 +1113,6 @@ function presetGroupOf(name) {
     synEnvCurve: 100,
     synGlideCurve: 100,
     synVelAmpCurve: 0, synVelCutAnchor: 100,
-    synRectCurve: 100,
     synClipGain: 100,
     synClipHigh: 122,
     synClipLow: 25,
@@ -1313,7 +1309,6 @@ function presetGroupOf(name) {
     synEnvCurve: 100,
     synGlideCurve: 100,
     synVelAmpCurve: 0, synVelCutAnchor: 100,
-    synRectCurve: 100,
     synClipGain: 100,
     synClipHigh: 122,
     synClipLow: 123,
@@ -1510,7 +1505,6 @@ function presetGroupOf(name) {
     synEnvCurve: 100,
     synGlideCurve: 100,
     synVelAmpCurve: 0, synVelCutAnchor: 100,
-    synRectCurve: 100,
     synClipGain: 100,
     synClipHigh: 71,
     synClipLow: 62,
@@ -1707,7 +1701,6 @@ function presetGroupOf(name) {
     synEnvCurve: 100,
     synGlideCurve: 100,
     synVelAmpCurve: 0, synVelCutAnchor: 100,
-    synRectCurve: 100,
     synClipGain: 100,
     synClipHigh: 122,
     synClipLow: 123,
@@ -1904,7 +1897,6 @@ function presetGroupOf(name) {
     synEnvCurve: 100,
     synGlideCurve: 100,
     synVelAmpCurve: 0, synVelCutAnchor: 100,
-    synRectCurve: 100,
     synClipGain: 100,
     synClipHigh: 122,
     synClipLow: 123,
@@ -2101,7 +2093,6 @@ function presetGroupOf(name) {
     synEnvCurve: 100,
     synGlideCurve: 100,
     synVelAmpCurve: 0, synVelCutAnchor: 100,
-    synRectCurve: 100,
     synClipGain: 100,
     synClipHigh: 122,
     synClipLow: 25,
@@ -2298,7 +2289,6 @@ function presetGroupOf(name) {
     synEnvCurve: 100,
     synGlideCurve: 100,
     synVelAmpCurve: 0, synVelCutAnchor: 100,
-    synRectCurve: 100,
     synClipGain: 100,
     synClipHigh: 71,
     synClipLow: 62,
@@ -2495,7 +2485,6 @@ function presetGroupOf(name) {
     synEnvCurve: 100,
     synGlideCurve: 100,
     synVelAmpCurve: 0, synVelCutAnchor: 100,
-    synRectCurve: 100,
     synClipGain: 100,
     synClipHigh: 122,
     synClipLow: 25,
@@ -2688,7 +2677,6 @@ function presetGroupOf(name) {
     synEnvCurve: 100,
     synGlideCurve: 100,
     synVelAmpCurve: 0, synVelCutAnchor: 100,
-    synRectCurve: 100,
     synClipGain: 344,
     synClipHigh: 122,
     synClipLow: 123,
@@ -2881,7 +2869,6 @@ function presetGroupOf(name) {
     synEnvCurve: 100,
     synGlideCurve: 100,
     synVelAmpCurve: 0, synVelCutAnchor: 100,
-    synRectCurve: 100,
     synClipGain: 100,
     synClipHigh: 122,
     synClipLow: 25,
@@ -3078,7 +3065,6 @@ function presetGroupOf(name) {
     synEnvCurve: 100,
     synGlideCurve: 100,
     synVelAmpCurve: 0, synVelCutAnchor: 100,
-    synRectCurve: 100,
     synClipGain: 100,
     synClipHigh: 122,
     synClipLow: 25,
@@ -3271,7 +3257,6 @@ function presetGroupOf(name) {
     synEnvCurve: 100,
     synGlideCurve: 100,
     synVelAmpCurve: 0, synVelCutAnchor: 100,
-    synRectCurve: 100,
     synClipGain: 100,
     synClipHigh: 122,
     synClipLow: 25,
@@ -3468,7 +3453,6 @@ function presetGroupOf(name) {
     synEnvCurve: 100,
     synGlideCurve: 100,
     synVelAmpCurve: 0, synVelCutAnchor: 100,
-    synRectCurve: 100,
     synClipGain: 100,
     synClipHigh: 44,
     synClipLow: 123,
@@ -3665,7 +3649,6 @@ function presetGroupOf(name) {
     synEnvCurve: 100,
     synGlideCurve: 100,
     synVelAmpCurve: 0, synVelCutAnchor: 100,
-    synRectCurve: 100,
     synClipGain: 174,
     synClipHigh: 70,
     synClipLow: 17,
@@ -3862,7 +3845,6 @@ function presetGroupOf(name) {
     synEnvCurve: 100,
     synGlideCurve: 100,
     synVelAmpCurve: 0, synVelCutAnchor: 100,
-    synRectCurve: 100,
     synClipGain: 100,
     synClipHigh: 122,
     synClipLow: 74,
@@ -4059,7 +4041,6 @@ function presetGroupOf(name) {
     synEnvCurve: 100,
     synGlideCurve: 100,
     synVelAmpCurve: 0, synVelCutAnchor: 100,
-    synRectCurve: 100,
     synClipGain: 100,
     synClipHigh: 122,
     synClipLow: 25,
@@ -4256,7 +4237,6 @@ function presetGroupOf(name) {
     synEnvCurve: 100,
     synGlideCurve: 100,
     synVelAmpCurve: 0, synVelCutAnchor: 100,
-    synRectCurve: 100,
     synClipGain: 100,
     synClipHigh: 122,
     synClipLow: 25,
@@ -4453,7 +4433,6 @@ function presetGroupOf(name) {
     synEnvCurve: 100,
     synGlideCurve: 100,
     synVelAmpCurve: 0, synVelCutAnchor: 100,
-    synRectCurve: 100,
     synClipGain: 100,
     synClipHigh: 122,
     synClipLow: 25,
@@ -4650,7 +4629,6 @@ function presetGroupOf(name) {
     synEnvCurve: 100,
     synGlideCurve: 100,
     synVelAmpCurve: 0, synVelCutAnchor: 100,
-    synRectCurve: 100,
     synClipGain: 100,
     synClipHigh: 122,
     synClipLow: 123,
@@ -4847,7 +4825,6 @@ function presetGroupOf(name) {
     synEnvCurve: 100,
     synGlideCurve: 100,
     synVelAmpCurve: 0, synVelCutAnchor: 100,
-    synRectCurve: 100,
     synClipGain: 100,
     synClipHigh: 122,
     synClipLow: 123,
@@ -5044,7 +5021,6 @@ function presetGroupOf(name) {
     synEnvCurve: 100,
     synGlideCurve: 100,
     synVelAmpCurve: 0, synVelCutAnchor: 100,
-    synRectCurve: 100,
     synClipGain: 100,
     synClipHigh: 122,
     synClipLow: 122,
@@ -5237,7 +5213,6 @@ function presetGroupOf(name) {
     synEnvCurve: 100,
     synGlideCurve: 100,
     synVelAmpCurve: 0, synVelCutAnchor: 100,
-    synRectCurve: 100,
     synClipGain: 100,
     synClipHigh: 122,
     synClipLow: 123,
@@ -5432,7 +5407,6 @@ function presetGroupOf(name) {
     synEnvCurve: 100,
     synGlideCurve: 100,
     synVelAmpCurve: 0, synVelCutAnchor: 100,
-    synRectCurve: 100,
     synClipGain: 100,
     synClipHigh: 122,
     synClipLow: 25,
@@ -5629,7 +5603,6 @@ function presetGroupOf(name) {
     synEnvCurve: 100,
     synGlideCurve: 100,
     synVelAmpCurve: 0, synVelCutAnchor: 100,
-    synRectCurve: 100,
     synClipGain: 100,
     synClipHigh: 122,
     synClipLow: 25,
@@ -5826,7 +5799,6 @@ function presetGroupOf(name) {
     synEnvCurve: 100,
     synGlideCurve: 100,
     synVelAmpCurve: 0, synVelCutAnchor: 100,
-    synRectCurve: 100,
     synClipGain: 136,
     synClipHigh: 122,
     synClipLow: 96,
@@ -6023,7 +5995,6 @@ function presetGroupOf(name) {
     synEnvCurve: 100,
     synGlideCurve: 100,
     synVelAmpCurve: 0, synVelCutAnchor: 100,
-    synRectCurve: 100,
     synClipGain: 100,
     synClipHigh: 122,
     synClipLow: 25,
@@ -6220,7 +6191,6 @@ function presetGroupOf(name) {
     synEnvCurve: 100,
     synGlideCurve: 100,
     synVelAmpCurve: 0, synVelCutAnchor: 100,
-    synRectCurve: 100,
     synClipGain: 100,
     synClipHigh: 122,
     synClipLow: 123,
@@ -6417,7 +6387,6 @@ function presetGroupOf(name) {
     synEnvCurve: 100,
     synGlideCurve: 100,
     synVelAmpCurve: 0, synVelCutAnchor: 100,
-    synRectCurve: 100,
     synClipGain: 100,
     synClipHigh: 122,
     synClipLow: 25,
@@ -6614,7 +6583,6 @@ function presetGroupOf(name) {
     synEnvCurve: 100,
     synGlideCurve: 100,
     synVelAmpCurve: 0, synVelCutAnchor: 100,
-    synRectCurve: 100,
     synClipGain: 100,
     synClipHigh: 122,
     synClipLow: 25,
@@ -6811,7 +6779,6 @@ function presetGroupOf(name) {
     synEnvCurve: 100,
     synGlideCurve: 100,
     synVelAmpCurve: 0, synVelCutAnchor: 100,
-    synRectCurve: 100,
     synClipGain: 100,
     synClipHigh: 122,
     synClipLow: 25,
@@ -7008,7 +6975,6 @@ function presetGroupOf(name) {
     synEnvCurve: 100,
     synGlideCurve: 100,
     synVelAmpCurve: 0, synVelCutAnchor: 100,
-    synRectCurve: 100,
     synClipGain: 100,
     synClipHigh: 122,
     synClipLow: 25,
@@ -7205,7 +7171,6 @@ function presetGroupOf(name) {
     synEnvCurve: 100,
     synGlideCurve: 100,
     synVelAmpCurve: 0, synVelCutAnchor: 100,
-    synRectCurve: 100,
     synClipGain: 100,
     synClipHigh: 122,
     synClipLow: 123,
@@ -7402,7 +7367,6 @@ function presetGroupOf(name) {
     synEnvCurve: 100,
     synGlideCurve: 100,
     synVelAmpCurve: 0, synVelCutAnchor: 100,
-    synRectCurve: 100,
     synClipGain: 100,
     synClipHigh: 122,
     synClipLow: 123,
@@ -7599,7 +7563,6 @@ function presetGroupOf(name) {
     synEnvCurve: 100,
     synGlideCurve: 100,
     synVelAmpCurve: 0, synVelCutAnchor: 100,
-    synRectCurve: 100,
     synClipGain: 390,
     synClipHigh: 48,
     synClipLow: 40,
@@ -7792,7 +7755,6 @@ function presetGroupOf(name) {
     synEnvCurve: 100,
     synGlideCurve: 100,
     synVelAmpCurve: 0, synVelCutAnchor: 100,
-    synRectCurve: 100,
     synClipGain: 500,
     synClipHigh: 68,
     synClipLow: 11,
@@ -7991,7 +7953,6 @@ function presetGroupOf(name) {
     synEnvCurve: 100,
     synGlideCurve: 100,
     synVelAmpCurve: 0, synVelCutAnchor: 100,
-    synRectCurve: 100,
     synClipGain: 100,
     synClipHigh: 121,
     synClipLow: 123,
@@ -8188,7 +8149,6 @@ function presetGroupOf(name) {
     synEnvCurve: 100,
     synGlideCurve: 100,
     synVelAmpCurve: 0, synVelCutAnchor: 100,
-    synRectCurve: 100,
     synClipGain: 136,
     synClipHigh: 122,
     synClipLow: 96,
@@ -8385,7 +8345,6 @@ function presetGroupOf(name) {
     synEnvCurve: 100,
     synGlideCurve: 100,
     synVelAmpCurve: 0, synVelCutAnchor: 100,
-    synRectCurve: 100,
     synClipGain: 100,
     synClipHigh: 71,
     synClipLow: 62,
@@ -8582,7 +8541,6 @@ function presetGroupOf(name) {
     synEnvCurve: 100,
     synGlideCurve: 100,
     synVelAmpCurve: 0, synVelCutAnchor: 100,
-    synRectCurve: 100,
     synClipGain: 100,
     synClipHigh: 108,
     synClipLow: 108,
@@ -8779,7 +8737,6 @@ function presetGroupOf(name) {
     synEnvCurve: 100,
     synGlideCurve: 100,
     synVelAmpCurve: 0, synVelCutAnchor: 100,
-    synRectCurve: 100,
     synClipGain: 100,
     synClipHigh: 122,
     synClipLow: 25,
@@ -8976,7 +8933,6 @@ function presetGroupOf(name) {
     synEnvCurve: 100,
     synGlideCurve: 100,
     synVelAmpCurve: 0, synVelCutAnchor: 100,
-    synRectCurve: 100,
     synClipGain: 100,
     synClipHigh: 122,
     synClipLow: 25,
@@ -9173,7 +9129,6 @@ function presetGroupOf(name) {
     synEnvCurve: 100,
     synGlideCurve: 100,
     synVelAmpCurve: 0, synVelCutAnchor: 100,
-    synRectCurve: 100,
     synClipGain: 100,
     synClipHigh: 122,
     synClipLow: 122,
@@ -9370,7 +9325,6 @@ function presetGroupOf(name) {
     synEnvCurve: 100,
     synGlideCurve: 100,
     synVelAmpCurve: 0, synVelCutAnchor: 100,
-    synRectCurve: 100,
     synClipGain: 100,
     synClipHigh: 122,
     synClipLow: 25,
@@ -9567,7 +9521,6 @@ function presetGroupOf(name) {
     synEnvCurve: 100,
     synGlideCurve: 100,
     synVelAmpCurve: 0, synVelCutAnchor: 100,
-    synRectCurve: 100,
     synClipGain: 100,
     synClipHigh: 122,
     synClipLow: 25,
@@ -9760,7 +9713,6 @@ function presetGroupOf(name) {
     synEnvCurve: 100,
     synGlideCurve: 100,
     synVelAmpCurve: 0, synVelCutAnchor: 100,
-    synRectCurve: 100,
     synClipGain: 382,
     synClipHigh: 122,
     synClipLow: 123,
@@ -9957,7 +9909,6 @@ function presetGroupOf(name) {
     synEnvCurve: 100,
     synGlideCurve: 100,
     synVelAmpCurve: 0, synVelCutAnchor: 100,
-    synRectCurve: 100,
     synClipGain: 264,
     synClipHigh: 122,
     synClipLow: 123,
@@ -10154,7 +10105,6 @@ function presetGroupOf(name) {
     synEnvCurve: 100,
     synGlideCurve: 100,
     synVelAmpCurve: 0, synVelCutAnchor: 100,
-    synRectCurve: 100,
     synClipGain: 100,
     synClipHigh: 122,
     synClipLow: 25,
@@ -10351,7 +10301,6 @@ function presetGroupOf(name) {
     synEnvCurve: 100,
     synGlideCurve: 100,
     synVelAmpCurve: 0, synVelCutAnchor: 100,
-    synRectCurve: 100,
     synClipGain: 100,
     synClipHigh: 122,
     synClipLow: 25,
@@ -10548,7 +10497,6 @@ function presetGroupOf(name) {
     synEnvCurve: 100,
     synGlideCurve: 100,
     synVelAmpCurve: 0, synVelCutAnchor: 100,
-    synRectCurve: 100,
     synClipGain: 100,
     synClipHigh: 122,
     synClipLow: 25,
@@ -10745,7 +10693,6 @@ function presetGroupOf(name) {
     synEnvCurve: 100,
     synGlideCurve: 100,
     synVelAmpCurve: 0, synVelCutAnchor: 100,
-    synRectCurve: 100,
     synClipGain: 100,
     synClipHigh: 122,
     synClipLow: 25,
@@ -10942,7 +10889,6 @@ function presetGroupOf(name) {
     synEnvCurve: 100,
     synGlideCurve: 100,
     synVelAmpCurve: 0, synVelCutAnchor: 100,
-    synRectCurve: 100,
     synClipGain: 100,
     synClipHigh: 122,
     synClipLow: 123,
@@ -11139,7 +11085,6 @@ function presetGroupOf(name) {
     synEnvCurve: 100,
     synGlideCurve: 100,
     synVelAmpCurve: 0, synVelCutAnchor: 100,
-    synRectCurve: 100,
     synClipGain: 100,
     synClipHigh: 122,
     synClipLow: 25,
@@ -11336,7 +11281,6 @@ function presetGroupOf(name) {
     synEnvCurve: 100,
     synGlideCurve: 100,
     synVelAmpCurve: 0, synVelCutAnchor: 100,
-    synRectCurve: 100,
     synClipGain: 100,
     synClipHigh: 122,
     synClipLow: 123,
@@ -11533,7 +11477,6 @@ function presetGroupOf(name) {
     synEnvCurve: 100,
     synGlideCurve: 100,
     synVelAmpCurve: 0, synVelCutAnchor: 100,
-    synRectCurve: 100,
     synClipGain: 100,
     synClipHigh: 122,
     synClipLow: 123,
@@ -11730,7 +11673,6 @@ function presetGroupOf(name) {
     synEnvCurve: 100,
     synGlideCurve: 100,
     synVelAmpCurve: 0, synVelCutAnchor: 100,
-    synRectCurve: 100,
     synClipGain: 100,
     synClipHigh: 122,
     synClipLow: 71,
@@ -11923,7 +11865,6 @@ function presetGroupOf(name) {
     synEnvCurve: 100,
     synGlideCurve: 100,
     synVelAmpCurve: 0, synVelCutAnchor: 100,
-    synRectCurve: 100,
     synClipGain: 100,
     synClipHigh: 122,
     synClipLow: 122,
@@ -12120,7 +12061,6 @@ function presetGroupOf(name) {
     synEnvCurve: 100,
     synGlideCurve: 100,
     synVelAmpCurve: 0, synVelCutAnchor: 100,
-    synRectCurve: 100,
     synClipGain: 100,
     synClipHigh: 122,
     synClipLow: 25,
@@ -12317,7 +12257,6 @@ function presetGroupOf(name) {
     synEnvCurve: 100,
     synGlideCurve: 100,
     synVelAmpCurve: 0, synVelCutAnchor: 100,
-    synRectCurve: 100,
     synClipGain: 100,
     synClipHigh: 122,
     synClipLow: 25,
@@ -12514,7 +12453,6 @@ function presetGroupOf(name) {
     synEnvCurve: 100,
     synGlideCurve: 100,
     synVelAmpCurve: 0, synVelCutAnchor: 100,
-    synRectCurve: 100,
     synClipGain: 500,
     synClipHigh: 9,
     synClipLow: 85,
@@ -12707,7 +12645,6 @@ function presetGroupOf(name) {
     synEnvCurve: 100,
     synGlideCurve: 100,
     synVelAmpCurve: 0, synVelCutAnchor: 100,
-    synRectCurve: 100,
     synClipGain: 100,
     synClipHigh: 122,
     synClipLow: 25,
@@ -12904,7 +12841,6 @@ function presetGroupOf(name) {
     synEnvCurve: 100,
     synGlideCurve: 100,
     synVelAmpCurve: 0, synVelCutAnchor: 100,
-    synRectCurve: 100,
     synClipGain: 155,
     synClipHigh: 57,
     synClipLow: 123,
@@ -13097,7 +13033,6 @@ function presetGroupOf(name) {
     synEnvCurve: 100,
     synGlideCurve: 100,
     synVelAmpCurve: 0, synVelCutAnchor: 100,
-    synRectCurve: 100,
     synClipGain: 100,
     synClipHigh: 122,
     synClipLow: 25,
@@ -13294,7 +13229,6 @@ function presetGroupOf(name) {
     synEnvCurve: 100,
     synGlideCurve: 100,
     synVelAmpCurve: 0, synVelCutAnchor: 100,
-    synRectCurve: 100,
     synClipGain: 100,
     synClipHigh: 122,
     synClipLow: 25,
@@ -13491,7 +13425,6 @@ function presetGroupOf(name) {
     synEnvCurve: 100,
     synGlideCurve: 100,
     synVelAmpCurve: 0, synVelCutAnchor: 100,
-    synRectCurve: 100,
     synClipGain: 100,
     synClipHigh: 122,
     synClipLow: 25,
@@ -13688,7 +13621,6 @@ function presetGroupOf(name) {
     synEnvCurve: 100,
     synGlideCurve: 100,
     synVelAmpCurve: 0, synVelCutAnchor: 100,
-    synRectCurve: 100,
     synClipGain: 202,
     synClipHigh: 122,
     synClipLow: 123,
@@ -13881,7 +13813,6 @@ function presetGroupOf(name) {
     synEnvCurve: 100,
     synGlideCurve: 100,
     synVelAmpCurve: 0, synVelCutAnchor: 100,
-    synRectCurve: 100,
     synClipGain: 100,
     synClipHigh: 57,
     synClipLow: 53,
@@ -14078,7 +14009,6 @@ function presetGroupOf(name) {
     synEnvCurve: 100,
     synGlideCurve: 100,
     synVelAmpCurve: 0, synVelCutAnchor: 100,
-    synRectCurve: 100,
     synClipGain: 100,
     synClipHigh: 122,
     synClipLow: 25,
@@ -14275,7 +14205,6 @@ function presetGroupOf(name) {
     synEnvCurve: 100,
     synGlideCurve: 100,
     synVelAmpCurve: 0, synVelCutAnchor: 100,
-    synRectCurve: 100,
     synClipGain: 100,
     synClipHigh: 122,
     synClipLow: 25,
@@ -14472,7 +14401,6 @@ function presetGroupOf(name) {
     synEnvCurve: 100,
     synGlideCurve: 100,
     synVelAmpCurve: 0, synVelCutAnchor: 100,
-    synRectCurve: 100,
     synClipGain: 100,
     synClipHigh: 122,
     synClipLow: 25,
@@ -14669,7 +14597,6 @@ function presetGroupOf(name) {
     synEnvCurve: 100,
     synGlideCurve: 100,
     synVelAmpCurve: 0, synVelCutAnchor: 100,
-    synRectCurve: 100,
     synClipGain: 100,
     synClipHigh: 122,
     synClipLow: 25,
@@ -14866,7 +14793,6 @@ function presetGroupOf(name) {
     synEnvCurve: 100,
     synGlideCurve: 100,
     synVelAmpCurve: 0, synVelCutAnchor: 100,
-    synRectCurve: 100,
     synClipGain: 188,
     synClipHigh: 116,
     synClipLow: 116,
@@ -15059,7 +14985,6 @@ function presetGroupOf(name) {
     synEnvCurve: 100,
     synGlideCurve: 100,
     synVelAmpCurve: 0, synVelCutAnchor: 100,
-    synRectCurve: 100,
     synClipGain: 100,
     synClipHigh: 122,
     synClipLow: 25,
@@ -15252,7 +15177,6 @@ function presetGroupOf(name) {
     synEnvCurve: 100,
     synGlideCurve: 100,
     synVelAmpCurve: 0, synVelCutAnchor: 100,
-    synRectCurve: 100,
     synClipGain: 100,
     synClipHigh: 122,
     synClipLow: 25,
@@ -15449,7 +15373,6 @@ function presetGroupOf(name) {
     synEnvCurve: 100,
     synGlideCurve: 100,
     synVelAmpCurve: 0, synVelCutAnchor: 100,
-    synRectCurve: 100,
     synClipGain: 100,
     synClipHigh: 122,
     synClipLow: 25,
@@ -15646,7 +15569,6 @@ function presetGroupOf(name) {
     synEnvCurve: 100,
     synGlideCurve: 100,
     synVelAmpCurve: 0, synVelCutAnchor: 100,
-    synRectCurve: 100,
     synClipGain: 100,
     synClipHigh: 122,
     synClipLow: 25,
@@ -15843,7 +15765,6 @@ function presetGroupOf(name) {
     synEnvCurve: 100,
     synGlideCurve: 100,
     synVelAmpCurve: 0, synVelCutAnchor: 100,
-    synRectCurve: 100,
     synClipGain: 100,
     synClipHigh: 108,
     synClipLow: 108,
@@ -16040,7 +15961,6 @@ function presetGroupOf(name) {
     synEnvCurve: 100,
     synGlideCurve: 100,
     synVelAmpCurve: 0, synVelCutAnchor: 100,
-    synRectCurve: 100,
     synClipGain: 100,
     synClipHigh: 122,
     synClipLow: 25,
@@ -16237,7 +16157,6 @@ function presetGroupOf(name) {
     synEnvCurve: 100,
     synGlideCurve: 100,
     synVelAmpCurve: 0, synVelCutAnchor: 100,
-    synRectCurve: 100,
     synClipGain: 500,
     synClipHigh: 8,
     synClipLow: 96,
@@ -16435,7 +16354,6 @@ function presetGroupOf(name) {
     synEnvCurve: 100,
     synGlideCurve: 100,
     synVelAmpCurve: 0, synVelCutAnchor: 100,
-    synRectCurve: 100,
     synClipGain: 100,
     synClipHigh: 122,
     synClipLow: 123,
@@ -16632,7 +16550,6 @@ function presetGroupOf(name) {
     synEnvCurve: 100,
     synGlideCurve: 100,
     synVelAmpCurve: 0, synVelCutAnchor: 100,
-    synRectCurve: 100,
     synClipGain: 100,
     synClipHigh: 122,
     synClipLow: 25,
@@ -16829,7 +16746,6 @@ function presetGroupOf(name) {
     synEnvCurve: 100,
     synGlideCurve: 100,
     synVelAmpCurve: 0, synVelCutAnchor: 100,
-    synRectCurve: 100,
     synClipGain: 100,
     synClipHigh: 122,
     synClipLow: 25,
@@ -17026,7 +16942,6 @@ function presetGroupOf(name) {
     synEnvCurve: 100,
     synGlideCurve: 100,
     synVelAmpCurve: 0, synVelCutAnchor: 100,
-    synRectCurve: 100,
     synClipGain: 100,
     synClipHigh: 122,
     synClipLow: 25,
@@ -17223,7 +17138,6 @@ function presetGroupOf(name) {
     synEnvCurve: 100,
     synGlideCurve: 100,
     synVelAmpCurve: 0, synVelCutAnchor: 100,
-    synRectCurve: 100,
     synClipGain: 100,
     synClipHigh: 122,
     synClipLow: 25,
@@ -17420,7 +17334,6 @@ function presetGroupOf(name) {
     synEnvCurve: 100,
     synGlideCurve: 100,
     synVelAmpCurve: 0, synVelCutAnchor: 100,
-    synRectCurve: 100,
     synClipGain: 100,
     synClipHigh: 122,
     synClipLow: 25,
@@ -17617,7 +17530,6 @@ function presetGroupOf(name) {
     synEnvCurve: 100,
     synGlideCurve: 100,
     synVelAmpCurve: 0, synVelCutAnchor: 100,
-    synRectCurve: 100,
     synClipGain: 100,
     synClipHigh: 122,
     synClipLow: 25,
@@ -17814,7 +17726,6 @@ function presetGroupOf(name) {
     synEnvCurve: 100,
     synGlideCurve: 100,
     synVelAmpCurve: 0, synVelCutAnchor: 100,
-    synRectCurve: 100,
     synClipGain: 100,
     synClipHigh: 122,
     synClipLow: 25,
@@ -18011,7 +17922,6 @@ function presetGroupOf(name) {
     synEnvCurve: 100,
     synGlideCurve: 100,
     synVelAmpCurve: 0, synVelCutAnchor: 100,
-    synRectCurve: 100,
     synClipGain: 100,
     synClipHigh: 122,
     synClipLow: 25,
@@ -18208,7 +18118,6 @@ function presetGroupOf(name) {
     synEnvCurve: 100,
     synGlideCurve: 100,
     synVelAmpCurve: 0, synVelCutAnchor: 100,
-    synRectCurve: 100,
     synClipGain: 121,
     synClipHigh: 122,
     synClipLow: 123,
@@ -18405,7 +18314,6 @@ function presetGroupOf(name) {
     synEnvCurve: 100,
     synGlideCurve: 100,
     synVelAmpCurve: 0, synVelCutAnchor: 100,
-    synRectCurve: 100,
     synClipGain: 100,
     synClipHigh: 122,
     synClipLow: 123,
@@ -18602,7 +18510,6 @@ function presetGroupOf(name) {
     synEnvCurve: 100,
     synGlideCurve: 100,
     synVelAmpCurve: 0, synVelCutAnchor: 100,
-    synRectCurve: 100,
     synClipGain: 100,
     synClipHigh: 122,
     synClipLow: 123,
@@ -18795,7 +18702,6 @@ function presetGroupOf(name) {
     synEnvCurve: 100,
     synGlideCurve: 100,
     synVelAmpCurve: 0, synVelCutAnchor: 100,
-    synRectCurve: 100,
     synClipGain: 100,
     synClipHigh: 122,
     synClipLow: 25,
@@ -18992,7 +18898,6 @@ function presetGroupOf(name) {
     synEnvCurve: 100,
     synGlideCurve: 100,
     synVelAmpCurve: 0, synVelCutAnchor: 100,
-    synRectCurve: 100,
     synClipGain: 100,
     synClipHigh: 44,
     synClipLow: 123,
@@ -19189,7 +19094,6 @@ function presetGroupOf(name) {
     synEnvCurve: 100,
     synGlideCurve: 100,
     synVelAmpCurve: 0, synVelCutAnchor: 100,
-    synRectCurve: 100,
     synClipGain: 69,
     synClipHigh: 57,
     synClipLow: 71,
@@ -19382,7 +19286,6 @@ function presetGroupOf(name) {
     synEnvCurve: 100,
     synGlideCurve: 100,
     synVelAmpCurve: 0, synVelCutAnchor: 100,
-    synRectCurve: 100,
     synClipGain: 100,
     synClipHigh: 122,
     synClipLow: 25,
@@ -19579,7 +19482,6 @@ function presetGroupOf(name) {
     synEnvCurve: 100,
     synGlideCurve: 100,
     synVelAmpCurve: 0, synVelCutAnchor: 100,
-    synRectCurve: 100,
     synClipGain: 100,
     synClipHigh: 122,
     synClipLow: 119,
@@ -19776,7 +19678,6 @@ function presetGroupOf(name) {
     synEnvCurve: 100,
     synGlideCurve: 100,
     synVelAmpCurve: 0, synVelCutAnchor: 100,
-    synRectCurve: 100,
     synClipGain: 100,
     synClipHigh: 40,
     synClipLow: 100,
@@ -19973,7 +19874,6 @@ function presetGroupOf(name) {
     synEnvCurve: 100,
     synGlideCurve: 100,
     synVelAmpCurve: 0, synVelCutAnchor: 100,
-    synRectCurve: 100,
     synClipGain: 100,
     synClipHigh: 122,
     synClipLow: 25,

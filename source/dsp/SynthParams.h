@@ -135,7 +135,6 @@ struct SynthParams
   // Mixer clipper before drive and filter: gain, then a hard clip with separate positive and negative limits, in
   // oscillator level units. A limit of 0 means no clip on that side; gain 1 with both limits 0 = bypassed.
   bool   clipDist = false;          // dist switch: clipGain and the two limits below take effect
-  double rectCurve = 0.0;           // Rectify shape 0..1: 0 = soft clipper, 1 = the "osc offset" curve, between = a blend of both
   double velAmpCurve = 1.0;         // 0..1: loudness follows velocity^curve (1 = linear, 0 = fixed loudness)
   double velCutAnchor = 0.79;       // 0..1: the velocity at which velToCutoffSemi leaves the cutoff unchanged (the original anchors at 1)
   double glideCurve = 0.0;          // 0..1: glide shape, 0 = exponential approach, 1 = linear in pitch over glideMs

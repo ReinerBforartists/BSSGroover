@@ -92,7 +92,6 @@ inline bool SynthParamsFromJson(const nlohmann::json& j, SynthParams& p)
   p.resonance       = num("resonance", p.resonance);
   p.drive           = num("drive", p.drive);
   if (j.contains("clipDist") && j["clipDist"].is_boolean()) p.clipDist = j["clipDist"].get<bool>();
-  if (j.contains("rectCurve") && j["rectCurve"].is_number()) p.rectCurve = j["rectCurve"].get<double>();
   if (j.contains("velAmpCurve") && j["velAmpCurve"].is_number()) p.velAmpCurve = j["velAmpCurve"].get<double>();
   if (j.contains("velCutAnchor") && j["velCutAnchor"].is_number()) p.velCutAnchor = j["velCutAnchor"].get<double>();
   if (j.contains("glideCurve") && j["glideCurve"].is_number()) p.glideCurve = j["glideCurve"].get<double>();
