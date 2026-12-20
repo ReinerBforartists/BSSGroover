@@ -458,24 +458,56 @@
     if (mbtn && mbtn.addEventListener) mbtn.addEventListener('click', () => { more.classList.toggle('open'); schedule(); });
   }
 
-  // Step 6: the Wavetable card only exists while an oscillator plays a wavetable (hidden, not dimmed);
-  // inside it only the wavetable oscillators get a row (Table + Morph).
+  // Step 6 v9: the separate Wavetable card is gone - Table + Morph live in each oscillator's own Wavetable
+  // tab. Only the shared Table Shared row in the Oscillators card still follows the waves (hidden, not dimmed).
   function syncWavetable() {
     const waves = [num('synOsc1'), num('synOsc2'), num('synOsc3Wave')];
-    const card = $('engWtCard'); if (card) card.hidden = !waves.includes(5);
-    if (!document.querySelectorAll) return;
-    document.querySelectorAll('[data-wt-osc]').forEach((row) => { row.hidden = waves[+row.dataset.wtOsc - 1] !== 5; });
+    const shared = $('engWtShared'); if (shared) shared.hidden = !waves.includes(5);
   }
 
-  // Step 6: the Pulse group only appears for pulse / wavetable waves (hidden, not dimmed). Inside a visible
-  // group the own Width/PWM/Rate stay dimmed while Own PW is off, or while the wave cannot use them -
+  // Step 6 v9: per-oscillator tabs. Tuning is always available; Pulse only for pulse / wavetable waves,
+  // Wavetable only for the wavetable wave. The active tab is pure UI state (not saved); if the wave change
+  // makes it unavailable, the row falls back to Tuning. Level stays visible on every tab.
+  const OSC_WAVE_IDS = ['synOsc1', 'synOsc2', 'synOsc3Wave'];
+  function applyOscTab(row) {
+    const tab = row.dataset.tab || 'tuning';
+    if (!document.querySelectorAll) return;
+    row.querySelectorAll('.ev-osctabs button').forEach((b) => b.classList.toggle('on', b.dataset.oscTab === tab));
+    row.querySelectorAll('[data-panel]').forEach((p) => { p.hidden = p.dataset.panel !== tab; });
+  }
+  function syncOscTabs() {
+    if (!document.querySelectorAll) return;
+    document.querySelectorAll('.ev-oscrow').forEach((row, idx) => {
+      const wave = num(OSC_WAVE_IDS[idx]);
+      row.querySelectorAll('.ev-osctabs button').forEach((b) => {
+        b.hidden = b.dataset.oscTab === 'pulse' ? !(wave === 4 || wave === 5)
+                 : b.dataset.oscTab === 'wavetable' ? wave !== 5 : false;
+      });
+      const cur = row.dataset.tab || 'tuning';
+      if ((cur === 'pulse' && !(wave === 4 || wave === 5)) || (cur === 'wavetable' && wave !== 5)) row.dataset.tab = 'tuning';
+      applyOscTab(row);
+    });
+  }
+  function initOscTabs() {
+    if (!document.querySelectorAll) return;
+    document.querySelectorAll('.ev-osctabs').forEach((tabs) => {
+      tabs.addEventListener('click', (e) => {
+        const b = e.target.closest && e.target.closest('button[data-osc-tab]'); if (!b || b.hidden) return;
+        const row = tabs.closest('.ev-oscrow'); if (!row) return;
+        row.dataset.tab = b.dataset.oscTab; applyOscTab(row);
+      });
+    });
+  }
+
+  // Step 6 v9: the Pulse panel is shown by the row's tab (syncOscTabs), only for pulse / wavetable waves.
+  // Inside it the own Width/PWM/Rate stay dimmed while Own PW is off, or while the wave cannot use them -
   // Width only for the pulse wave, PWM and Rate also for the wavetable morph.
   function syncOwnPw() {
     [['synOsc1', 'synOsc1OwnPw', ['synOsc1Width', 'synOsc1PwmDepth', 'synOsc1PwmRate']],
      ['synOsc2', 'synOsc2OwnPw', ['synOsc2Width', 'synOsc2PwmDepth', 'synOsc2PwmRate']],
      ['synOsc3Wave', 'synOsc3OwnPw', ['synOsc3Width', 'synOsc3PwmDepth', 'synOsc3PwmRate']]].forEach((row, idx) => {
       const ownOn = on(row[1]), wave = num(row[0]);
-      if (document.querySelectorAll) { const g = document.querySelector('[data-pulse-group="' + (idx + 1) + '"]'); if (g) g.hidden = !(wave === 4 || wave === 5); }
+      // step 6 v9: the Pulse panel itself is shown by the row's tab (syncOscTabs), not hidden here any more.
       row[2].forEach((id) => {
         const el = $(id), box = el && el.closest('.ctrl');
         if (!box) return;
@@ -561,7 +593,7 @@
     scheduled = false;
     const sec = $('synthSection');
     if (!sec || sec.hidden) return;
-    syncWavetable(); syncPulse(); syncOwnPw(); syncIdle(); syncLfoUi(); syncFxSwitches();
+    syncWavetable(); syncOscTabs(); syncPulse(); syncOwnPw(); syncIdle(); syncLfoUi(); syncFxSwitches();
     drawVcf(); drawF2(); drawEnv(); if (window.lfoEditorDraw) window.lfoEditorDraw();
   }
   function schedule() { if (scheduled) return; scheduled = true; requestAnimationFrame(drawAll); }
@@ -583,7 +615,7 @@
         window.knobRefresh[id] = function () { f(); schedule(); };
       });
     }
-    initFilterDrag(); initEnvDrag(); initEnvTabs(); initLfoUi();
+    initFilterDrag(); initEnvDrag(); initEnvTabs(); initOscTabs(); initLfoUi();
     if (window.lfoEditorInit) window.lfoEditorInit();
     schedule();
   };

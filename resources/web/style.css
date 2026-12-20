@@ -1287,13 +1287,19 @@ input:disabled, select:disabled, textarea:disabled { opacity:1; color:#D4D4D4; }
    Conditional groups are hidden, not dimmed. Step 6 v4: every switch except the On pills is a status
    button (.ev-btnsw, see above); the modulation switches keep their own row below the knob columns. */
 #synthPanel [hidden] { display:none !important; }
-.ev-oscs .ev-knobs, .ev-wt .ev-knobs, .ev-oscmod .ev-knobs, .ev-shared .ev-knobs { gap:8px 10px; align-items:flex-start; }
+.ev-oscs .ev-knobs, .ev-oscmod .ev-knobs, .ev-shared .ev-knobs { gap:8px 10px; align-items:flex-start; }
 .ev-oscrows { display:flex; flex-direction:column; min-width:0; }
 .ev-oscrow { display:flex; flex-direction:column; border-top:1px solid #3A3E47; padding:6px 0; }
 .ev-oscrow:first-child { border-top:0; padding-top:2px; }
 .ev-oschead { display:flex; align-items:center; gap:10px; min-width:0; padding:2px 0 8px; }
 .ev-oschead .ev-oscname { width:auto; padding-top:0; }
 .ev-oscbody { display:flex; align-items:stretch; min-width:0; }
+/* step 6 v9: per-oscillator tabs under the head line (Tuning / Pulse / Wavetable). Like the top tabs, no
+   frame - only a golden underline under the active label. Level stays visible on every tab. */
+.ev-osctabs { --rgb:255,215,86; margin-bottom:4px; }
+.ev-oscpanel { display:flex; align-items:stretch; min-width:0; }
+.ev-wtshared { display:flex; gap:10px; align-items:flex-start; padding:2px 0 6px; }
+.ev-wtshared .ev-selbox .ev-sel { margin-top:0; }
 .ev-oscname { width:46px; flex:none; font-weight:700; font-size:15px; line-height:18px; color:var(--text); padding-top:26px; white-space:nowrap; }
 .ev-sec { display:flex; flex-direction:column; gap:5px; padding:0 12px; border-left:1px solid #3A3E47; min-width:0; }
 .ev-sec:first-of-type { border-left:0; padding-left:0; }
@@ -1316,9 +1322,6 @@ input:disabled, select:disabled, textarea:disabled { opacity:1; color:#D4D4D4; }
 .ev-selbox { display:flex; flex-direction:column; gap:2px; align-items:flex-start; }
 .ev-selbox .lbl { font-size:11px; color:#D0D5DB; }
 .ev-selbox .ev-sel { width:110px; height:22px; margin-top:14px; }
-.ev-wtrow { display:flex; gap:14px; align-items:flex-start; padding:6px 0; border-top:1px dashed #3A3E47; }
-.ev-wtrow:first-of-type { border-top:0; }
-.ev-wtname { font-weight:700; width:44px; padding-top:16px; }
 #synthPanel .ev-osc .ctrl.own-off, #synthPanel .ev-oscrow .ctrl.own-off, #synthPanel .ev-oscrow .ev-switch.own-off { opacity:.4; }
 #synthPanel .idle { opacity:.4; }
 /* step 6 v5: the head-control pattern (Transpose, Wheel Depth) is shared by the Oscillators and the Osc Modulation card */
