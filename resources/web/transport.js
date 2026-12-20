@@ -218,6 +218,7 @@ function applyHostState(text) {
   // Old projects and DAW sessions carry the pre-migration sub keys: map them onto osc 3 before anything is applied
   // (the loop below silently drops ids without a control).
   if (typeof migrateLegacySubKeys === 'function') migrateLegacySubKeys(st);
+  if (typeof migrateSharedTable === 'function') migrateSharedTable(st);   // old projects carry the shared wavetable table
   if (typeof resetSynthControls === 'function') resetSynthControls();
   // A state with synth settings but without the Mono entry loads polyphonic.
   const monoEl = document.getElementById('synMono');

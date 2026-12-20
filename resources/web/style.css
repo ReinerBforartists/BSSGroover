@@ -1298,8 +1298,6 @@ input:disabled, select:disabled, textarea:disabled { opacity:1; color:#D4D4D4; }
    frame - only a golden underline under the active label. Level stays visible on every tab. */
 .ev-osctabs { --rgb:255,215,86; margin-bottom:4px; }
 .ev-oscpanel { display:flex; align-items:stretch; min-width:0; }
-.ev-wtshared { display:flex; gap:10px; align-items:flex-start; padding:2px 0 6px; }
-.ev-wtshared .ev-selbox .ev-sel { margin-top:0; }
 .ev-oscname { width:46px; flex:none; font-weight:700; font-size:15px; line-height:18px; color:var(--text); padding-top:26px; white-space:nowrap; }
 .ev-sec { display:flex; flex-direction:column; gap:5px; padding:0 12px; border-left:1px solid #3A3E47; min-width:0; }
 .ev-sec:first-of-type { border-left:0; padding-left:0; }

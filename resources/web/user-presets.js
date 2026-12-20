@@ -67,6 +67,7 @@ function userSoundsLoad(list) {
   (list || []).slice().sort((a, b) => String(a.name).localeCompare(String(b.name))).forEach((p) => {
     if (!p || !p.name || !p.values || userSoundFind(p.name)) return;
     if (typeof migrateLegacySubKeys === 'function') migrateLegacySubKeys(p.values);   // sounds saved before osc 3 replaced the sub
+    if (typeof migrateSharedTable === 'function') migrateSharedTable(p.values);       // sounds saved with the shared wavetable table
     SYNTH_PRESETS[p.name] = p.values;
     SYNTH_PRESET_CAT[p.name] = USER_SOUND_CATS.includes(p.cat) ? p.cat : 'Other';
     USER_SOUNDS.add(p.name);

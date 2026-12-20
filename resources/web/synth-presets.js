@@ -32,9 +32,9 @@ const SYNTH_BASE = {
   // Tuning step 1 (ARCHITEKTUR_OSZILLATOREN): pitch in whole semitones per oscillator and the detune of osc 1;
   // 0 = as before. They persist through project files and user sounds like every other value.
   synOsc1Pitch: 0, synOsc2Pitch: 0, synOsc3Pitch: 0, synOsc1Detune: 0,
-  // Step 2 (ARCHITEKTUR_OSZILLATOREN 5.2): table selection per oscillator (-1 = Shared) and "Own PW" with its own
-  // width/PWM/rate; the defaults are as before (shared values, Own PW off). They persist like every other value.
-  synOsc1WtSet: -1, synOsc2WtSet: -1, synOsc3WtSet: -1,
+  // Step 2 (ARCHITEKTUR_OSZILLATOREN 5.2): table selection per oscillator and "Own PW" with its own
+  // width/PWM/rate; the defaults are Monster for every oscillator and Own PW off. They persist like every other value.
+  synOsc1WtSet: 0, synOsc2WtSet: 0, synOsc3WtSet: 0,
   synOsc1OwnPw: 0, synOsc2OwnPw: 0, synOsc3OwnPw: 0,
   synOsc1Width: 50, synOsc1PwmDepth: 0, synOsc1PwmRate: 30,
   synOsc2Width: 50, synOsc2PwmDepth: 0, synOsc2PwmRate: 30,
@@ -47,7 +47,7 @@ const SYNTH_BASE = {
   synDetune: 7, synPitch: 0, synOsc1Lvl: 100, synOsc2Lvl: 100, synUniVoices: 1, synUniDetune: 12, synUniSpread: 80, synPulseW: 50, synPwmDepth: 0, synPwmRate: 30,
   synNoise: 0, synFiltMode: 0, synKeyTrack: 0, synVelCut: 0, synAftertouch: 2, synBendRange: 2, synGlide: 0, synSlide: 70, synSync: 0, synOsc3Sync: 0, synOsc1Uni: 1, synOsc2Uni: 1, synL1Shape: 0, synL1Sync: 0, synL1Fade: 0,
   synL1Pitch: 0, synL1Amp: 0, synL1Pwm: 0, synL2On: 0, synL2Rate: 20, synL2Shape: 0, synL2Sync: 0, synL2Fade: 0, synL2Cut: 0,
-  synL2Pitch: 0, synL2Amp: 0, synL2Pwm: 0, synFRel: 0, synL1On: 1, synNoiseType: 0, synWtSet: 0, synOsc1Wt: 0, synOsc2Wt: 0, synF2Mode: 0, synF2Hz: 1200, synF2Reso: 30, synF2Follow: 0, synF2Par: 0, synF2MorphOn: 0, synF2Morph: 50, synMono: 1, synLegato: 0, synGate: 90,
+  synL2Pitch: 0, synL2Amp: 0, synL2Pwm: 0, synFRel: 0, synL1On: 1, synNoiseType: 0, synOsc1Wt: 0, synOsc2Wt: 0, synF2Mode: 0, synF2Hz: 1200, synF2Reso: 30, synF2Follow: 0, synF2Par: 0, synF2MorphOn: 0, synF2Morph: 50, synMono: 1, synLegato: 0, synGate: 90,
   // B2 (ARBEITSAUFTRAG Teil B): extended LFO division - beats per cycle as a number; raw value = beats x 3,
   // 0 = Off (the Sync list decides). Old sounds carry no key: they keep this default and sound as before.
   synL1BeatsExt: 0, synL2BeatsExt: 0,

@@ -172,11 +172,11 @@ struct SynthParams
   double pwmRateHz = 0.3;           // kPulse: PWM LFO rate
   // --- Step 2 (ARCHITEKTUR_OSZILLATOREN 5.2): table and pulse per oscillator. The four values above stay the shared
   // ones; "Own PW" on makes one oscillator run on its own width, PWM depth and rate below (its own PWM clock), off it
-  // runs on the shared ones. A table selection of -1 is "Shared" and follows wtSet, 0..5 picks a table of its own.
-  // The PWM depths of the LFOs stay shared and move all three oscillators. ---
-  int    osc1WtSet = -1;            // wavetable selection of osc 1: -1 Shared (follows wtSet), else 0..5 like wtSet
-  int    osc2WtSet = -1;
-  int    osc3WtSet = -1;
+  // runs on the shared ones. Every oscillator picks its own wavetable table (0..5). The PWM depths of the LFOs stay
+  // shared and move all three oscillators. ---
+  int    osc1WtSet = 0;             // wavetable selection of osc 1: 0 Monster, 1 Drift, 2 Vocal, 3 Bells, 4 Organ, 5 FM
+  int    osc2WtSet = 0;
+  int    osc3WtSet = 0;
   bool   osc1OwnPw = false;         // "Own PW": on = this oscillator takes width/PWM/rate from its own fields below
   bool   osc2OwnPw = false;
   bool   osc3OwnPw = false;
@@ -332,8 +332,8 @@ struct SynthParams
   double ringFineCents = 0.0;       // -100..100
   bool   ringFollow = true;         // carrier moves with the note
   // --- Wavetable oscillator (kWavetable): a set of 5 morphing frames. The oscillator's morph position is set here and moved by the
-  // PWM sources (PWM depth / rate, LFO PWM), which act as morph modulation for wavetable oscillators. ---
-  int    wtSet = 0;                 // 0 Monster, 1 Drift, 2 Vocal, 3 Bells, 4 Organ, 5 FM
+  // PWM sources (PWM depth / rate, LFO PWM), which act as morph modulation for wavetable oscillators. The table itself
+  // is picked per oscillator above (osc1WtSet / osc2WtSet / osc3WtSet). ---
   double osc1WtPos = 0.0;           // 0..1 position across the 5 frames
   double osc2WtPos = 0.0;
   // --- Second filter (state-variable, 12 dB) behind or beside the ladder ---

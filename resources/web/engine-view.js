@@ -458,13 +458,6 @@
     if (mbtn && mbtn.addEventListener) mbtn.addEventListener('click', () => { more.classList.toggle('open'); schedule(); });
   }
 
-  // Step 6 v9: the separate Wavetable card is gone - Table + Morph live in each oscillator's own Wavetable
-  // tab. Only the shared Table Shared row in the Oscillators card still follows the waves (hidden, not dimmed).
-  function syncWavetable() {
-    const waves = [num('synOsc1'), num('synOsc2'), num('synOsc3Wave')];
-    const shared = $('engWtShared'); if (shared) shared.hidden = !waves.includes(5);
-  }
-
   // Step 6 v9: per-oscillator tabs. Tuning is always available; Pulse only for pulse / wavetable waves,
   // Wavetable only for the wavetable wave. The active tab is pure UI state (not saved); if the wave change
   // makes it unavailable, the row falls back to Tuning. Level stays visible on every tab.
@@ -593,7 +586,7 @@
     scheduled = false;
     const sec = $('synthSection');
     if (!sec || sec.hidden) return;
-    syncWavetable(); syncOscTabs(); syncPulse(); syncOwnPw(); syncIdle(); syncLfoUi(); syncFxSwitches();
+    syncOscTabs(); syncPulse(); syncOwnPw(); syncIdle(); syncLfoUi(); syncFxSwitches();
     drawVcf(); drawF2(); drawEnv(); if (window.lfoEditorDraw) window.lfoEditorDraw();
   }
   function schedule() { if (scheduled) return; scheduled = true; requestAnimationFrame(drawAll); }

@@ -144,7 +144,6 @@ inline bool SynthParamsFromJson(const nlohmann::json& j, SynthParams& p)
   { int s = j["osc3Semi"].get<int>(); if (s >= -12 && s <= 12) p.osc3Semi = s; }
   if (j.contains("osc1DetuneCents") && j["osc1DetuneCents"].is_number())
   { double d = j["osc1DetuneCents"].get<double>(); if (d >= -2400.0 && d <= 2400.0) p.osc1DetuneCents = d; }
-  p.wtSet           = static_cast<int>(num("wtSet", p.wtSet));
   p.osc1WtPos       = num("osc1WtPos", p.osc1WtPos);
   p.osc2WtPos       = num("osc2WtPos", p.osc2WtPos);
   p.osc3WtPos       = num("osc3WtPos", p.osc3WtPos);
@@ -171,14 +170,19 @@ inline bool SynthParamsFromJson(const nlohmann::json& j, SynthParams& p)
   p.pulseWidth        = num("pulseWidth", p.pulseWidth);
   p.pwmDepth          = num("pwmDepth", p.pwmDepth);
   p.pwmRateHz         = num("pwmRateHz", p.pwmRateHz);
-  // Step 2 (ARCHITEKTUR_OSZILLATOREN 5.2): table selection per oscillator (-1 Shared, else 0..5 like wtSet), the "Own PW"
-  // switches and their own width/PWM/rate; out of range or wrong type keeps the current value, like the octaves.
+  // Step 2 (ARCHITEKTUR_OSZILLATOREN 5.2): table selection per oscillator (0..5), the "Own PW" switches and their own
+  // width/PWM/rate; out of range or wrong type keeps the current value, like the octaves. Sounds saved while the table
+  // was shared carry "wtSet" and -1 ("Shared") for the oscillators: those take the old shared value.
+  const int legacyWt = (j.contains("wtSet") && j["wtSet"].is_number_integer()) ? j["wtSet"].get<int>() : -1;
   if (j.contains("osc1WtSet") && j["osc1WtSet"].is_number_integer())
-  { int s = j["osc1WtSet"].get<int>(); if (s >= -1 && s <= 5) p.osc1WtSet = s; }
+  { int s = j["osc1WtSet"].get<int>(); if (s >= 0 && s <= 5) p.osc1WtSet = s; else if (s < 0 && legacyWt >= 0 && legacyWt <= 5) p.osc1WtSet = legacyWt; }
+  else if (legacyWt >= 0 && legacyWt <= 5) p.osc1WtSet = legacyWt;
   if (j.contains("osc2WtSet") && j["osc2WtSet"].is_number_integer())
-  { int s = j["osc2WtSet"].get<int>(); if (s >= -1 && s <= 5) p.osc2WtSet = s; }
+  { int s = j["osc2WtSet"].get<int>(); if (s >= 0 && s <= 5) p.osc2WtSet = s; else if (s < 0 && legacyWt >= 0 && legacyWt <= 5) p.osc2WtSet = legacyWt; }
+  else if (legacyWt >= 0 && legacyWt <= 5) p.osc2WtSet = legacyWt;
   if (j.contains("osc3WtSet") && j["osc3WtSet"].is_number_integer())
-  { int s = j["osc3WtSet"].get<int>(); if (s >= -1 && s <= 5) p.osc3WtSet = s; }
+  { int s = j["osc3WtSet"].get<int>(); if (s >= 0 && s <= 5) p.osc3WtSet = s; else if (s < 0 && legacyWt >= 0 && legacyWt <= 5) p.osc3WtSet = legacyWt; }
+  else if (legacyWt >= 0 && legacyWt <= 5) p.osc3WtSet = legacyWt;
   if (j.contains("osc1OwnPw") && j["osc1OwnPw"].is_boolean()) p.osc1OwnPw = j["osc1OwnPw"].get<bool>();
   if (j.contains("osc2OwnPw") && j["osc2OwnPw"].is_boolean()) p.osc2OwnPw = j["osc2OwnPw"].get<bool>();
   if (j.contains("osc3OwnPw") && j["osc3OwnPw"].is_boolean()) p.osc3OwnPw = j["osc3OwnPw"].get<bool>();

@@ -589,9 +589,9 @@ private:
   // adds its offset to the same read position, before the 0..1 clamp in Read. Oscillators with another wave ignore it.
   // Rectify (D2) shapes the raw oscillator output before the level multiplication; the saturation (D5)
   // is applied after the level at the mix sites below.
-  // Step 2 (5.2): the table an oscillator reads is its own selection or, when it is "Shared", the shared one;
-  // the morph centre of its PWM movement is its own width while "Own PW" is on, the shared one while it is off.
-  static int ResolveWtSet(int own, int shared) { return own < 0 ? shared : (own >= kWtSets ? kWtSets - 1 : own); }
+  // Step 2 (5.2): the table an oscillator reads is its own selection; the morph centre of its PWM movement is its
+  // own width while "Own PW" is on, the shared one while it is off.
+  static int ClampWtSet(int own) { return own < 0 ? 0 : (own >= kWtSets ? kWtSets - 1 : own); }
 
   double Osc1Raw(double ph, double pw) const
   {
@@ -791,8 +791,7 @@ private:
     mW1Wt = (p.osc1Wave == kWavetable); mW2Wt = (p.osc2Wave == kWavetable); mW3Wt = (p.Osc3Wave() == kWavetable);
     mNz3.Set(p.Osc3Wave());
     mGateOn = p.gateOn; mGateSteps = p.GateMask(); mGateRate = p.gateRate < 0 ? 0 : (p.gateRate > 3 ? 3 : p.gateRate);
-    mWtSet = p.wtSet < 0 ? 0 : (p.wtSet >= kWtSets ? kWtSets - 1 : p.wtSet);
-    mWtSet1 = ResolveWtSet(p.osc1WtSet, mWtSet); mWtSet2 = ResolveWtSet(p.osc2WtSet, mWtSet); mWtSet3 = ResolveWtSet(p.osc3WtSet, mWtSet);   // step 2: own table or shared
+    mWtSet1 = ClampWtSet(p.osc1WtSet); mWtSet2 = ClampWtSet(p.osc2WtSet); mWtSet3 = ClampWtSet(p.osc3WtSet);   // step 2: each oscillator reads its own table
     mWt1Pos = Clamp01(p.osc1WtPos); mWt2Pos = Clamp01(p.osc2WtPos); mWt3Pos = Clamp01(p.osc3WtPos);
     mF2Mode = (p.filter2Mode >= 1 && p.filter2Mode <= 4) ? p.filter2Mode : 0;
     mF2Parallel = p.filter2Parallel;
@@ -1917,12 +1916,12 @@ private:
   // kEnvFixMs, and a change of a switch or selector dips the voice for 2 x kSwapMs. ---
   struct Shape   // the switches and selectors that cannot change without a jump
   {
-    int v[51] = {};
-    bool operator!=(const Shape& o) const { for (int i = 0; i < 51; ++i) if (v[i] != o.v[i]) return true; return false; }
+    int v[50] = {};
+    bool operator!=(const Shape& o) const { for (int i = 0; i < 50; ++i) if (v[i] != o.v[i]) return true; return false; }
   };
   static Shape ShapeOf(const SynthParams& p)
   {
-    return { { p.osc1Wave, p.osc2Wave, p.wtSet, p.noiseType, p.oscSync, p.filterMode,
+    return { { p.osc1Wave, p.osc2Wave, p.noiseType, p.oscSync, p.filterMode,
                p.filter2Mode, p.filter2Parallel, p.lfoOn, p.lfo2On, p.lfo3On, p.lfo1Shape, p.lfo2Shape, p.lfo3Shape,
                p.lfo1DestA * 32 + p.lfo1DestB, p.lfo2DestA * 32 + p.lfo2DestB, p.lfo3DestA * 32 + p.lfo3DestB, p.ringFollow,   // base above the largest target value, so the pair stays unique
                static_cast<int>(p.lfo4On), p.lfo4Shape, p.lfo4DestA * 32 + p.lfo4DestB,
@@ -1930,7 +1929,7 @@ private:
                p.osc1Octave, p.osc2Octave, static_cast<int>(p.osc3LowMode), static_cast<int>(p.osc3ModTrack),
                static_cast<int>(p.osc1On), static_cast<int>(p.osc2On),
                p.osc1Semi, p.osc2Semi, p.osc3Semi,   // tuning step 1: the pitch of each oscillator is a selector like its octave
-               p.osc1WtSet, p.osc2WtSet, p.osc3WtSet,   // step 2: the table selection of each oscillator is a selector like wtSet
+               p.osc1WtSet, p.osc2WtSet, p.osc3WtSet,   // step 2: the table selection of each oscillator is a selector
                static_cast<int>(p.osc1OwnPw), static_cast<int>(p.osc2OwnPw), static_cast<int>(p.osc3OwnPw),
                static_cast<int>(p.osc3Sync),
                static_cast<int>(p.osc1LowMode), static_cast<int>(p.osc2LowMode), static_cast<int>(p.osc1ModTrack), static_cast<int>(p.osc2ModTrack),
@@ -1998,8 +1997,7 @@ private:
     mW1Wt = (p.osc1Wave == kWavetable); mW2Wt = (p.osc2Wave == kWavetable); mW3Wt = (p.Osc3Wave() == kWavetable);
     mNz3.Set(p.Osc3Wave());
     mGateOn = p.gateOn; mGateSteps = p.GateMask(); mGateRate = p.gateRate < 0 ? 0 : (p.gateRate > 3 ? 3 : p.gateRate);
-    mWtSet = p.wtSet < 0 ? 0 : (p.wtSet >= kWtSets ? kWtSets - 1 : p.wtSet);
-    mWtSet1 = ResolveWtSet(p.osc1WtSet, mWtSet); mWtSet2 = ResolveWtSet(p.osc2WtSet, mWtSet); mWtSet3 = ResolveWtSet(p.osc3WtSet, mWtSet);   // step 2: own table or shared
+    mWtSet1 = ClampWtSet(p.osc1WtSet); mWtSet2 = ClampWtSet(p.osc2WtSet); mWtSet3 = ClampWtSet(p.osc3WtSet);   // step 2: each oscillator reads its own table
     mOwnPw1 = p.osc1OwnPw; mOwnPw2 = p.osc2OwnPw; mOwnPw3 = p.osc3OwnPw;   // step 2: at the bottom of the swap dip like the other switches
     mNoiseType = (p.noiseType >= 0 && p.noiseType <= 3) ? p.noiseType : 0;
     if (p.oscSync && !mSync) AlignForSync();
@@ -2406,7 +2404,7 @@ private:
   double mFix1 = 0.0, mFix2 = 0.0, mFix3 = 0.0;
   bool   mW1Pulse = false, mW2Pulse = false, mW3Pulse = false, mSync = false, mGliding = false;
   bool   mW1Wt = false, mW2Wt = false, mW3Wt = false, mF2Parallel = false, mF2MorphOn = false;
-  int    mWtSet = 0, mWtLvl1 = 0, mWtLvl2 = 0, mWtLvl3 = 0, mF2Mode = 0;
+  int    mWtLvl1 = 0, mWtLvl2 = 0, mWtLvl3 = 0, mF2Mode = 0;
   double mWt1Pos = 0.0, mWt2Pos = 0.0, mWt3Pos = 0.0, mF2Hz = 1200.0, mF2Reso = 0.3, mF2Follow = 0.0, mF2Morph = 0.5;
   Svf    mSvfL, mSvfR, mMoog12L, mMoog12R;
   // Delay line matching the ladder's anti-alias filter delay for the parallel filter-2 branch (see render loop).
@@ -2415,7 +2413,7 @@ private:
   LinearLadder mMoog24L, mMoog24R;
   double mMoog12Out = kMoog12Gain, mMoog24Out = kMoog12Gain;
   double mPulseW = 0.5, mPwmDepth = 0.0, mPwmInc = 0.0, mPwmPhase = 0.0, mPwShared = 0.5;
-  // Step 2 (ARCHITEKTUR_OSZILLATOREN 5.2): per-oscillator table selection (resolved: own table or the shared one) and
+  // Step 2 (ARCHITEKTUR_OSZILLATOREN 5.2): per-oscillator table selection (clamped to a valid set) and
   // "Own PW" with its own width, depth, rate and PWM clock; off = the shared members above.
   int    mWtSet1 = 0, mWtSet2 = 0, mWtSet3 = 0;
   bool   mOwnPw1 = false, mOwnPw2 = false, mOwnPw3 = false;
