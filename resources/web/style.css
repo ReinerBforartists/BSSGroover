@@ -1264,31 +1264,34 @@ input:disabled, select:disabled, textarea:disabled { opacity:1; color:#D4D4D4; }
 .ev-disp { position:relative; height:136px; flex:none; margin-bottom:4px; background:var(--well); border-radius:5px; overflow:hidden; }
 .ev-disp canvas { position:absolute; inset:0; width:100%; height:100%; display:block; touch-action:none; }
 
-/* oscillators */
-.ev-table { margin-left:auto; display:flex; align-items:center; gap:6px; font-size:12px; font-weight:400; letter-spacing:0; text-transform:none; color:#D0D5DB; }
-.ev-table .ev-sel { height:19px; }
-.ev-osc { position:relative; display:flex; align-items:flex-start; gap:6px; height:61px; flex:none; }
-.ev-card.ev-oscs.ev-r1 { height:auto; min-height:265px; gap:1px; }
-.ev-oscs .ev-osc + .ev-osc { margin-top:8px; }   /* 8px between knob rows, as in the other panels */
-#synthPanel .ev-voice { gap:2px; }
-#synthPanel .ev-voice .ev-voicerow { gap:3px; }
-#synthPanel .ev-voice .ev-grp { gap:2px; padding-bottom:3px; }
-.ev-oscname { width:46px; flex:none; margin-top:24px; font-size:12px; line-height:13px; color:#CFD5DD; }
-.ev-switch.ev-oscname { margin-top:23px; gap:4px; }
-.ev-osc > .ev-sel { width:92px; flex:none; margin-top:20px; }
-.ev-selspace { width:92px; flex:none; }
-.ev-gap { width:48px; flex:none; }
-.ev-sync { position:absolute; left:52px; top:46px; }
-.ev-selctrl .ev-sel { width:100%; margin-top:5px; }
-#synthPanel .ev-oscs.no-wt .ev-morph, .ev-oscs.no-wt .ev-table { opacity:.4; }
-/* Pulse row: Width alone, or the whole row, dimmed while it has no effect */
-#synthPanel .ev-osc.no-pulse .ctrl:has(#synPulseW), #synthPanel .ev-osc.no-pwm .ctrl, #synthPanel .ev-osc.no-pwm .ev-oscname { opacity:.4; }
-/* Step 2 (ARCHITEKTUR_OSZILLATOREN 5.2): the own table select of a row and its Own PW group are dimmed while they do nothing */
-#synthPanel .ev-oscs select.own-wt-off { opacity:.4; }
+/* oscillators (step 6, mockup v2): all three oscillator rows at once, sections side by side behind vertical
+   dividers; modulation in three columns with the behaviour row below. Conditional groups are hidden, not dimmed. */
+#synthPanel [hidden] { display:none !important; }
+.ev-oscs .ev-knobs, .ev-wt .ev-knobs, .ev-oscmod .ev-knobs, .ev-shared .ev-knobs { gap:8px 10px; align-items:flex-start; }
+.ev-oscrows { display:flex; flex-direction:column; min-width:0; }
+.ev-oscrow { display:flex; align-items:stretch; border-top:1px solid #3A3E47; padding:6px 0; }
+.ev-oscrow:first-child { border-top:0; padding-top:2px; }
+.ev-oscname { width:46px; flex:none; font-weight:700; font-size:15px; line-height:18px; color:var(--text); padding-top:26px; white-space:nowrap; }
+.ev-sec { display:flex; flex-direction:column; gap:5px; padding:0 12px; border-left:1px solid #3A3E47; min-width:0; }
+.ev-sec:first-of-type { border-left:0; padding-left:0; }
+.ev-sech { font-size:10px; letter-spacing:.12em; text-transform:uppercase; color:#FFD756; line-height:12px; flex:none; }
+.ev-oscrow .ev-knobs, .ev-modcol .ev-knobs { flex-wrap:nowrap; }
+.ev-oscrow .ev-knobs > .ev-switch { margin-top:24px; }   /* toggle centred on the knob row, like the mockup */
+.ev-modcols { display:flex; align-items:stretch; min-width:0; }
+.ev-modcol { flex:1 1 0; padding:0 12px; border-left:1px solid #3A3E47; min-width:0; }
+.ev-modcol:first-child { border-left:0; padding-left:0; }
+.ev-behav { display:flex; gap:16px; align-items:center; flex-wrap:wrap; border-top:1px solid #3A3E47; margin-top:6px; padding-top:6px; }
+.ev-bgrp { display:flex; gap:10px; align-items:center; }
+.ev-behav .ctrl { width:auto; min-width:48px; }   /* long labels (Wheel Depth) define the box instead of spilling over the card edge */
+.ev-bname { font-size:11px; font-weight:700; color:var(--muted); }
+.ev-selbox { display:flex; flex-direction:column; gap:2px; align-items:flex-start; }
+.ev-selbox .lbl { font-size:11px; color:#D0D5DB; }
+.ev-selbox .ev-sel { width:110px; height:22px; margin-top:14px; }
+.ev-wtrow { display:flex; gap:14px; align-items:flex-start; padding:6px 0; border-top:1px dashed #3A3E47; }
+.ev-wtrow:first-of-type { border-top:0; }
+.ev-wtname { font-weight:700; width:44px; padding-top:16px; }
+#synthPanel .ev-osc .ctrl.own-off, #synthPanel .ev-oscrow .ctrl.own-off, #synthPanel .ev-oscrow .ev-switch.own-off, #synthPanel .ev-behav .ev-switch.own-off { opacity:.4; }
 #synthPanel .idle { opacity:.4; }
-#synthPanel .ev-osc .ctrl.own-off, #synthPanel .ev-osc .ev-switch.own-off { opacity:.4; }
-/* Tuning step 1: the global Transpose knob sits in the head of the Oscillators card - horizontal and compact like
-   the transport volume knob, small enough for the 15 px heading. */
 #synthPanel .ev-oscs > h3 > .tr-head { flex-direction:row; align-items:center; width:auto; height:15px; gap:5px; margin:0; }
 #synthPanel .ev-oscs > h3 > .tr-head > .lbl { font-size:11px; letter-spacing:.02em; text-transform:none; color:#D0D5DB; white-space:nowrap; }
 #synthPanel .ev-oscs > h3 > .tr-head > .val { width:auto; min-width:34px; height:13px; line-height:13px; font-size:11px; color:var(--text); text-align:left; }

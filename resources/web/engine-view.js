@@ -458,23 +458,24 @@
     if (mbtn && mbtn.addEventListener) mbtn.addEventListener('click', () => { more.classList.toggle('open'); schedule(); });
   }
 
-  // Wavetable controls (table select, morph knobs) are dimmed while no oscillator plays a wavetable - osc 3 counts too (D3.3).
-  // Step 2: each oscillator's own table select is dimmed on top of that while its wave is not the wavetable.
+  // Step 6: the Wavetable card only exists while an oscillator plays a wavetable (hidden, not dimmed);
+  // inside it only the wavetable oscillators get a row (Table + Morph).
   function syncWavetable() {
-    const t = $('synWtSet'), card = t && t.closest && t.closest('.ev-oscs');
-    if (card) card.classList.toggle('no-wt', num('synOsc1') !== 5 && num('synOsc2') !== 5 && num('synOsc3Wave') !== 5);
-    [['synOsc1', 'synOsc1WtSet'], ['synOsc2', 'synOsc2WtSet'], ['synOsc3Wave', 'synOsc3WtSet']].forEach((p) => {
-      const el = $(p[1]); if (el) el.classList.toggle('own-wt-off', num(p[0]) !== 5);
-    });
+    const waves = [num('synOsc1'), num('synOsc2'), num('synOsc3Wave')];
+    const card = $('engWtCard'); if (card) card.hidden = !waves.includes(5);
+    if (!document.querySelectorAll) return;
+    document.querySelectorAll('[data-wt-osc]').forEach((row) => { row.hidden = waves[+row.dataset.wtOsc - 1] !== 5; });
   }
 
-  // Step 2: the own Width/PWM/Rate of a row are dimmed while its Own PW is off, or while its wave cannot use them -
-  // Width only for the pulse wave, PWM and Rate also for the wavetable morph, like in the shared Pulse Shared row.
+  // Step 6: the Pulse group only appears for pulse / wavetable waves (hidden, not dimmed). Inside a visible
+  // group the own Width/PWM/Rate stay dimmed while Own PW is off, or while the wave cannot use them -
+  // Width only for the pulse wave, PWM and Rate also for the wavetable morph.
   function syncOwnPw() {
     [['synOsc1', 'synOsc1OwnPw', ['synOsc1Width', 'synOsc1PwmDepth', 'synOsc1PwmRate']],
      ['synOsc2', 'synOsc2OwnPw', ['synOsc2Width', 'synOsc2PwmDepth', 'synOsc2PwmRate']],
-     ['synOsc3Wave', 'synOsc3OwnPw', ['synOsc3Width', 'synOsc3PwmDepth', 'synOsc3PwmRate']]].forEach((row) => {
+     ['synOsc3Wave', 'synOsc3OwnPw', ['synOsc3Width', 'synOsc3PwmDepth', 'synOsc3PwmRate']]].forEach((row, idx) => {
       const ownOn = on(row[1]), wave = num(row[0]);
+      if (document.querySelectorAll) { const g = document.querySelector('[data-pulse-group="' + (idx + 1) + '"]'); if (g) g.hidden = !(wave === 4 || wave === 5); }
       row[2].forEach((id) => {
         const el = $(id), box = el && el.closest('.ctrl');
         if (!box) return;
@@ -512,12 +513,8 @@
     dim(['synResTrim'], num('synFiltMode') >= 5);
     dim(['synNoiseType'], num('synNoise') === 0);
     dim(['synRectCurve'], num('synOsc1Rect') === 0 && num('synOsc2Rect') === 0 && num('synOsc3Rectify') === 0);
-    const rows = [['synOsc1', 'synOsc1OwnPw'], ['synOsc2', 'synOsc2OwnPw'], ['synOsc3Wave', 'synOsc3OwnPw']];
-    rows.forEach((r) => dim([r[1]], num(r[0]) !== 4 && num(r[0]) !== 5));
-    // the shared pulse knobs are idle once every oscillator that could use them has its own
-    const shared = rows.filter((r) => !on(r[1])).map((r) => num(r[0]));
-    dim(['synPulseW'], !shared.includes(4));
-    dim(['synPwmDepth', 'synPwmRate'], !shared.includes(4) && !shared.includes(5));
+    // Step 6: Own PW switches and the shared pulse knobs are hidden with their groups (syncOwnPw / syncPulse),
+    // not dimmed here.
     [1, 2, 3].forEach((n) => dim(['synOsc' + n + 'ModTrack'], !on('synOsc' + n + 'Kbd') || (num('synOsc' + n + 'ModFilter') === 0 && num('synOsc' + n + 'ModPitch') === 0)));
     dim(['synLegato'], !on('synMono'));
     dim(['synGlideCurve'], num('synGlide') === 0);
@@ -535,13 +532,12 @@
     dim(['fxRevSize', 'fxRevDamp', 'fxRevPre', 'fxRevWidth'], num('fxRevMix') === 0);
   }
 
-  // Pulse row: Width needs a pulse oscillator; PWM and Rate also move the morph position of a wavetable.
+  // Step 6: Pulse Shared only appears while an oscillator with a pulse / wavetable wave takes its values
+  // from the shared ones (Own PW off); hidden, not dimmed.
   function syncPulse() {
-    const w = $('synPulseW'), row = w && w.closest && w.closest('.ev-osc');
-    if (!row) return;
-    const waves = [num('synOsc1'), num('synOsc2'), num('synOsc3Wave')];
-    row.classList.toggle('no-pulse', !waves.includes(4));
-    row.classList.toggle('no-pwm', !waves.includes(4) && !waves.includes(5));
+    const g = $('engPulseShared'); if (!g) return;
+    const rows = [['synOsc1', 'synOsc1OwnPw'], ['synOsc2', 'synOsc2OwnPw'], ['synOsc3Wave', 'synOsc3OwnPw']];
+    g.hidden = !rows.some((r) => !on(r[1]) && (num(r[0]) === 4 || num(r[0]) === 5));
   }
 
   // An effect that is switched off stays open and editable, only dimmed.
