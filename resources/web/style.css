@@ -1260,6 +1260,18 @@ input:disabled, select:disabled, textarea:disabled { opacity:1; color:#D4D4D4; }
 .ev-switch input:checked + .ev-switch-ui { background:var(--green); }
 .ev-switch input:checked + .ev-switch-ui::after { left:14px; background:#fff; }
 
+/* Step 6 v4 (Nutzer-Wunsch): alle Schalter im Oszillatorbereich bis auf die On-Pills werden Status-Buttons —
+   graue Fläche bei aus, grüne bei an, kurzes Label mit höchstens drei Buchstaben. Das darunterliegende
+   Checkbox-Element behält id und ev-switch-Klasse (Payload in params.js, hostParamIdAt, Dimm-Regeln in
+   engine-view.js laufen unverändert darüber). */
+.ev-btnsw { gap:0; }
+/* v4b (Nutzer-Feedback): aus ist eindeutig neutralgrau (#3A3F49 wie die Pill-Aus-Fläche, nicht dunkelgrün
+   wirkend) und die Schrift im Aus-Zustand heller lesbar */
+.ev-btn-face { display:inline-flex; align-items:center; justify-content:center; min-width:32px; padding:2px 7px; border:1px solid #565B66; border-radius:4px; background:#3A3F49; color:#C9CED7; font-size:10px; font-weight:700; letter-spacing:.6px; line-height:14px; transition:background .12s, border-color .12s, color .12s; }
+.ev-btnsw:hover .ev-btn-face { border-color:#6A7079; color:#E8EBEF; }
+.ev-btnsw input:checked + .ev-btn-face { background:var(--green); border-color:var(--green); color:#151A08; }
+.ev-btnsw input:focus-visible + .ev-btn-face { outline:1px solid var(--green); outline-offset:1px; }
+
 .ev-knobs { display:flex; flex-wrap:wrap; align-items:flex-start; gap:8px 10px; flex:none; }
 .ev-disp { position:relative; height:136px; flex:none; margin-bottom:4px; background:var(--well); border-radius:5px; overflow:hidden; }
 .ev-disp canvas { position:absolute; inset:0; width:100%; height:100%; display:block; touch-action:none; }
@@ -1267,7 +1279,8 @@ input:disabled, select:disabled, textarea:disabled { opacity:1; color:#D4D4D4; }
 /* oscillators (step 6 v3): all three oscillator rows at once; each row is a head line (On, name, wave,
    Special, Inv, Sync) above the knob sections Tuning / Shape / Pulse side by side behind vertical dividers,
    Level last in the chain. Modulation in three columns with the behaviour row below.
-   Conditional groups are hidden, not dimmed. */
+   Conditional groups are hidden, not dimmed. Step 6 v4: every switch except the On pills is a status
+   button (.ev-btnsw, see above); the modulation switches keep their own row below the knob columns. */
 #synthPanel [hidden] { display:none !important; }
 .ev-oscs .ev-knobs, .ev-wt .ev-knobs, .ev-oscmod .ev-knobs, .ev-shared .ev-knobs { gap:8px 10px; align-items:flex-start; }
 .ev-oscrows { display:flex; flex-direction:column; min-width:0; }
@@ -1288,8 +1301,9 @@ input:disabled, select:disabled, textarea:disabled { opacity:1; color:#D4D4D4; }
 .ev-modcols { display:flex; align-items:stretch; min-width:0; }
 .ev-modcol { flex:1 1 0; padding:0 12px; border-left:1px solid #3A3E47; min-width:0; }
 .ev-modcol:first-child { border-left:0; padding-left:0; }
-.ev-behav { display:flex; gap:16px; align-items:center; flex-wrap:wrap; border-top:1px solid #3A3E47; margin-top:6px; padding-top:6px; }
+.ev-behav { display:flex; gap:16px; align-items:center; flex-wrap:wrap; justify-content:flex-end; border-top:1px solid #3A3E47; margin-top:6px; padding-top:6px; }   /* v4b: holds only Wheel Depth, right-aligned */
 .ev-bgrp { display:flex; gap:10px; align-items:center; }
+.ev-btnrow { display:flex; gap:6px; align-items:center; margin:5px 0 7px; }   /* v4b: modulation toggles between the column label and the knobs */
 .ev-behav .ctrl { width:auto; min-width:48px; }   /* long labels (Wheel Depth) define the box instead of spilling over the card edge */
 .ev-bname { font-size:11px; font-weight:700; color:var(--muted); }
 .ev-selbox { display:flex; flex-direction:column; gap:2px; align-items:flex-start; }

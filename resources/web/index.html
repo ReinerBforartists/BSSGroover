@@ -604,10 +604,10 @@
         <div class="ev-oscrows">
           <div class="ev-oscrow" data-osc="1">
             <div class="ev-oschead">
-                <label class="ev-switch" data-tooltip="On&#10;Adds oscillator 1 to the mix (off = silent). Its phase keeps running, so osc sync still restarts osc 2 at every wrap."><input type="checkbox" id="synOsc1On" checked><span class="ev-switch-ui"></span><span>On</span></label>
+                <label class="ev-switch" data-tooltip="On&#10;Adds oscillator 1 to the mix (off = silent). Its phase keeps running, so osc sync still restarts osc 2 at every wrap."><input type="checkbox" id="synOsc1On" checked><span class="ev-switch-ui"></span></label>
                 <span class="ev-oscname">Osc 1</span>
                 <select id="synOsc1" class="ev-sel ev-wave"><option value="0">Sine</option><option value="1" selected>Saw</option><option value="2">Square</option><option value="3">Triangle</option><option value="4">Pulse (PWM)</option><option value="5">Wavetable</option><option value="6">Pulse 35 %</option><option value="7">Pulse 15 %</option></select>
-                <label class="ev-switch" data-tooltip="Invert&#10;Flips the waveform of oscillator 1 (the reverse sawtooth of the original)."><input type="checkbox" id="synOsc1Inv"><span class="ev-switch-ui"></span><span>Inv</span></label>
+                <label class="ev-switch ev-btnsw" data-tooltip="Invert&#10;Flips the waveform of oscillator 1 (the reverse sawtooth of the original)."><input type="checkbox" id="synOsc1Inv"><span class="ev-btn-face">INV</span></label>
             </div>
             <div class="ev-oscbody">
             <div class="ev-sec"><div class="ev-sech">Tuning</div><div class="ev-knobs">
@@ -621,7 +621,7 @@
                 <div class="ctrl" data-tooltip="Sat&#10;Soft saturation of oscillator 1 after its level: tanh shaping adds harmonics and warmth (0 = linear, 100 = fully saturated)."><div class="ctrl-label"><span class="lbl">Sat</span><span class="val" id="synOsc1SatVal">0%</span></div><input type="range" id="synOsc1Sat" min="0" max="100" step="1" value="0"></div>
             </div></div>
             <div class="ev-sec ev-pulsegrp" data-pulse-group="1" hidden><div class="ev-sech">Pulse</div><div class="ev-knobs">
-                <label class="ev-switch" data-tooltip="Own PW&#10;On: oscillator 1 takes its Width, PWM and Rate from the knobs behind this switch, on its own PWM clock. Off: the shared values of the Pulse Shared row. The LFO PWM depths stay shared."><input type="checkbox" id="synOsc1OwnPw"><span class="ev-switch-ui"></span><span>Own PW</span></label>
+                <label class="ev-switch ev-btnsw" data-tooltip="Own PW&#10;On: oscillator 1 takes its Width, PWM and Rate from the knobs behind this switch, on its own PWM clock. Off: the shared values of the Pulse Shared row. The LFO PWM depths stay shared."><input type="checkbox" id="synOsc1OwnPw"><span class="ev-btn-face">OWN</span></label>
                 <div class="ctrl" data-tooltip="Width&#10;Pulse width of oscillator 1 while Own PW is on (5 to 95 %), like the shared Width."><div class="ctrl-label"><span class="lbl">Width</span><span class="val" id="synOsc1WidthVal">50%</span></div><input type="range" id="synOsc1Width" min="5" max="95" step="1" value="50"></div>
                 <div class="ctrl" data-tooltip="PWM&#10;Pulse width modulation depth of oscillator 1 while Own PW is on (0 to 45 %); the LFO PWM depths stay shared."><div class="ctrl-label"><span class="lbl">PWM</span><span class="val" id="synOsc1PwmDepthVal">0%</span></div><input type="range" id="synOsc1PwmDepth" min="0" max="45" step="1" value="0"></div>
                 <div class="ctrl" data-tooltip="Rate&#10;Rate of the own PWM of oscillator 1 while Own PW is on (1 to 300 Hz)."><div class="ctrl-label"><span class="lbl">Rate</span><span class="val" id="synOsc1PwmRateVal">30</span></div><input type="range" id="synOsc1PwmRate" min="1" max="300" step="1" value="30"></div>
@@ -633,11 +633,11 @@
           </div>
           <div class="ev-oscrow" data-osc="2">
             <div class="ev-oschead">
-                <label class="ev-switch" data-tooltip="On&#10;Adds oscillator 2 to the mix (off = silent). Its phase keeps running, so osc sync still restarts it at every wrap of osc 1."><input type="checkbox" id="synOsc2On" checked><span class="ev-switch-ui"></span><span>On</span></label>
+                <label class="ev-switch" data-tooltip="On&#10;Adds oscillator 2 to the mix (off = silent). Its phase keeps running, so osc sync still restarts it at every wrap of osc 1."><input type="checkbox" id="synOsc2On" checked><span class="ev-switch-ui"></span></label>
                 <span class="ev-oscname">Osc 2</span>
                 <select id="synOsc2" class="ev-sel ev-wave"><option value="0">Sine</option><option value="1" selected>Saw</option><option value="2">Square</option><option value="3">Triangle</option><option value="4">Pulse (PWM)</option><option value="5">Wavetable</option><option value="6">Pulse 35 %</option><option value="7">Pulse 15 %</option></select>
-                <label class="ev-switch" data-tooltip="Invert&#10;Flips the waveform of oscillator 2 (the reverse sawtooth of the original)."><input type="checkbox" id="synOsc2Inv"><span class="ev-switch-ui"></span><span>Inv</span></label>
-                <label class="ev-switch ev-sync"><input type="checkbox" id="synSync"><span class="ev-switch-ui"></span><span>Sync</span></label>
+                <label class="ev-switch ev-btnsw" data-tooltip="Invert&#10;Flips the waveform of oscillator 2 (the reverse sawtooth of the original)."><input type="checkbox" id="synOsc2Inv"><span class="ev-btn-face">INV</span></label>
+                <label class="ev-switch ev-sync ev-btnsw"><input type="checkbox" id="synSync"><span class="ev-btn-face">SYN</span></label>
             </div>
             <div class="ev-oscbody">
             <div class="ev-sec"><div class="ev-sech">Tuning</div><div class="ev-knobs">
@@ -651,7 +651,7 @@
                 <div class="ctrl" data-tooltip="Sat&#10;Soft saturation of oscillator 2 after its level: tanh shaping adds harmonics and warmth (0 = linear, 100 = fully saturated)."><div class="ctrl-label"><span class="lbl">Sat</span><span class="val" id="synOsc2SatVal">0%</span></div><input type="range" id="synOsc2Sat" min="0" max="100" step="1" value="0"></div>
             </div></div>
             <div class="ev-sec ev-pulsegrp" data-pulse-group="2" hidden><div class="ev-sech">Pulse</div><div class="ev-knobs">
-                <label class="ev-switch" data-tooltip="Own PW&#10;On: oscillator 2 takes its Width, PWM and Rate from the knobs behind this switch, on its own PWM clock. Off: the shared values of the Pulse Shared row. The LFO PWM depths stay shared."><input type="checkbox" id="synOsc2OwnPw"><span class="ev-switch-ui"></span><span>Own PW</span></label>
+                <label class="ev-switch ev-btnsw" data-tooltip="Own PW&#10;On: oscillator 2 takes its Width, PWM and Rate from the knobs behind this switch, on its own PWM clock. Off: the shared values of the Pulse Shared row. The LFO PWM depths stay shared."><input type="checkbox" id="synOsc2OwnPw"><span class="ev-btn-face">OWN</span></label>
                 <div class="ctrl" data-tooltip="Width&#10;Pulse width of oscillator 2 while Own PW is on (5 to 95 %), like the shared Width."><div class="ctrl-label"><span class="lbl">Width</span><span class="val" id="synOsc2WidthVal">50%</span></div><input type="range" id="synOsc2Width" min="5" max="95" step="1" value="50"></div>
                 <div class="ctrl" data-tooltip="PWM&#10;Pulse width modulation depth of oscillator 2 while Own PW is on (0 to 45 %); the LFO PWM depths stay shared."><div class="ctrl-label"><span class="lbl">PWM</span><span class="val" id="synOsc2PwmDepthVal">0%</span></div><input type="range" id="synOsc2PwmDepth" min="0" max="45" step="1" value="0"></div>
                 <div class="ctrl" data-tooltip="Rate&#10;Rate of the own PWM of oscillator 2 while Own PW is on (1 to 300 Hz)."><div class="ctrl-label"><span class="lbl">Rate</span><span class="val" id="synOsc2PwmRateVal">30</span></div><input type="range" id="synOsc2PwmRate" min="1" max="300" step="1" value="30"></div>
@@ -663,12 +663,12 @@
           </div>
           <div class="ev-oscrow" data-osc="3">
             <div class="ev-oschead">
-                <label class="ev-switch" data-tooltip="On&#10;Adds oscillator 3 to the mix (off = silent). A Filter Mod amount above 0 keeps it running as a modulation source even when this is off."><input type="checkbox" id="synOsc3On"><span class="ev-switch-ui"></span><span>On</span></label>
+                <label class="ev-switch" data-tooltip="On&#10;Adds oscillator 3 to the mix (off = silent). A Filter Mod amount above 0 keeps it running as a modulation source even when this is off."><input type="checkbox" id="synOsc3On"><span class="ev-switch-ui"></span></label>
                 <span class="ev-oscname">Osc 3</span>
                 <select id="synOsc3Wave" class="ev-sel ev-wave" data-tooltip="Wave&#10;Shape of oscillator 3, the same list as oscillator 1 and 2. Pulse shapes take the shared Width / PWM controls, Wavetable the shared Table plus its own Morph."><option value="0">Sine</option><option value="1" selected>Saw</option><option value="2">Square</option><option value="3">Triangle</option><option value="4">Pulse (PWM)</option><option value="5">Wavetable</option><option value="6">Pulse 35 %</option><option value="7">Pulse 15 %</option></select>
                 <span class="ev-specwrap"><span class="ev-speclbl">Special</span><select id="synOsc3Special" class="ev-sel ev-wave" data-tooltip="Special wave&#10;Replaces the wave of oscillator 3 by one only this oscillator has in the original: 25 % pulse, white noise or pink noise (also as modulation source). Off = the wave on the left."><option value="0" selected>Off</option><option value="1">Pulse 25 %</option><option value="2">Noise (white)</option><option value="3">Noise (pink)</option></select></span>
-                <label class="ev-switch" data-tooltip="Invert&#10;Flips the waveform of oscillator 3 (the reverse sawtooth of the original)."><input type="checkbox" id="synOsc3Inv"><span class="ev-switch-ui"></span><span>Inv</span></label>
-                <label class="ev-switch ev-sync" data-tooltip="Sync&#10;Restarts oscillator 3 with every cycle of oscillator 1 (hard sync), like the Sync of oscillator 2."><input type="checkbox" id="synOsc3Sync"><span class="ev-switch-ui"></span><span>Sync</span></label>
+                <label class="ev-switch ev-btnsw" data-tooltip="Invert&#10;Flips the waveform of oscillator 3 (the reverse sawtooth of the original)."><input type="checkbox" id="synOsc3Inv"><span class="ev-btn-face">INV</span></label>
+                <label class="ev-switch ev-sync ev-btnsw" data-tooltip="Sync&#10;Restarts oscillator 3 with every cycle of oscillator 1 (hard sync), like the Sync of oscillator 2."><input type="checkbox" id="synOsc3Sync"><span class="ev-btn-face">SYN</span></label>
             </div>
             <div class="ev-oscbody">
             <div class="ev-sec"><div class="ev-sech">Tuning</div><div class="ev-knobs">
@@ -682,7 +682,7 @@
                 <div class="ctrl" data-tooltip="Sat&#10;Soft saturation of oscillator 3 after its level: tanh shaping adds harmonics and warmth (0 = linear, 100 = fully saturated)."><div class="ctrl-label"><span class="lbl">Sat</span><span class="val" id="synOsc3SatVal">0%</span></div><input type="range" id="synOsc3Sat" min="0" max="100" step="1" value="0"></div>
             </div></div>
             <div class="ev-sec ev-pulsegrp" data-pulse-group="3" hidden><div class="ev-sech">Pulse</div><div class="ev-knobs">
-                <label class="ev-switch" data-tooltip="Own PW&#10;On: oscillator 3 takes its Width, PWM and Rate from the knobs behind this switch, on its own PWM clock. Off: the shared values of the Pulse Shared row. The LFO PWM depths stay shared."><input type="checkbox" id="synOsc3OwnPw"><span class="ev-switch-ui"></span><span>Own PW</span></label>
+                <label class="ev-switch ev-btnsw" data-tooltip="Own PW&#10;On: oscillator 3 takes its Width, PWM and Rate from the knobs behind this switch, on its own PWM clock. Off: the shared values of the Pulse Shared row. The LFO PWM depths stay shared."><input type="checkbox" id="synOsc3OwnPw"><span class="ev-btn-face">OWN</span></label>
                 <div class="ctrl" data-tooltip="Width&#10;Pulse width of oscillator 3 while Own PW is on (5 to 95 %), like the shared Width."><div class="ctrl-label"><span class="lbl">Width</span><span class="val" id="synOsc3WidthVal">50%</span></div><input type="range" id="synOsc3Width" min="5" max="95" step="1" value="50"></div>
                 <div class="ctrl" data-tooltip="PWM&#10;Pulse width modulation depth of oscillator 3 while Own PW is on (0 to 45 %); the LFO PWM depths stay shared."><div class="ctrl-label"><span class="lbl">PWM</span><span class="val" id="synOsc3PwmDepthVal">0%</span></div><input type="range" id="synOsc3PwmDepth" min="0" max="45" step="1" value="0"></div>
                 <div class="ctrl" data-tooltip="Rate&#10;Rate of the own PWM of oscillator 3 while Own PW is on (1 to 300 Hz)."><div class="ctrl-label"><span class="lbl">Rate</span><span class="val" id="synOsc3PwmRateVal">30</span></div><input type="range" id="synOsc3PwmRate" min="1" max="300" step="1" value="30"></div>
@@ -702,36 +702,32 @@
       </section>
                               <section class="ev-card ev-oscmod" id="engModCard" style="--acc:#E8833A"><h3>Osc Modulation</h3>
         <div class="ev-modcols">
-          <div class="ev-modcol"><div class="ev-sech">Osc 1</div><div class="ev-knobs">
+          <div class="ev-modcol"><div class="ev-sech">Osc 1</div><div class="ev-btnrow">
+            <label class="ev-switch ev-btnsw" data-tooltip="Kbd&#10;On: oscillator 1 follows the keyboard. Off: it holds a fixed pitch at middle C plus Transpose and its own tuning, without glide, pitch bend or vibrato."><input type="checkbox" id="synOsc1Kbd" checked><span class="ev-btn-face">KBD</span></label>
+            <label class="ev-switch ev-btnsw" data-tooltip="Mod Key Track&#10;On: the oscillator 1 modulation follows the played note. Off: a fixed rate at middle C plus its own tuning. No effect while Kbd is off."><input type="checkbox" id="synOsc1ModTrack" checked><span class="ev-btn-face">MKT</span></label>
+            <label class="ev-switch ev-btnsw" data-tooltip="Low Mode&#10;Takes oscillator 1 out of the audible signal: it keeps running as a slow modulation source only (Filter Mod), at about 3.4 Hz times its tuning."><input type="checkbox" id="synOsc1LowMode"><span class="ev-btn-face">LOW</span></label>
+          </div><div class="ev-knobs">
               <div class="ctrl" data-tooltip="Filter Mod&#10;Amount of the oscillator 1 signal moving the filter cutoff at audio rate: 100 % = +/- two octaves (+/- 2400 cents). The three oscillators add up; level and On do not matter."><div class="ctrl-label"><span class="lbl">Filter Mod</span><span class="val" id="synOsc1ModFilterVal">0%</span></div><input type="range" id="synOsc1ModFilter" min="0" max="100" step="0.01" value="0"></div>
               <div class="ctrl" data-tooltip="Pitch Mod&#10;Amount of the oscillator 1 signal bending the pitch of the other two oscillators (100 % = +/- 5 octaves, fine at the low end). Level and On of oscillator 1 do not matter."><div class="ctrl-label"><span class="lbl">Pitch Mod</span><span class="val" id="synOsc1ModPitchVal">0%</span></div><input type="range" id="synOsc1ModPitch" min="0" max="100" step="0.01" value="0"></div>
           </div></div>
-          <div class="ev-modcol"><div class="ev-sech">Osc 2</div><div class="ev-knobs">
+          <div class="ev-modcol"><div class="ev-sech">Osc 2</div><div class="ev-btnrow">
+            <label class="ev-switch ev-btnsw" data-tooltip="Kbd&#10;On: oscillator 2 follows the keyboard. Off: it holds a fixed pitch at middle C plus Transpose and its own tuning, without glide, pitch bend or vibrato."><input type="checkbox" id="synOsc2Kbd" checked><span class="ev-btn-face">KBD</span></label>
+            <label class="ev-switch ev-btnsw" data-tooltip="Mod Key Track&#10;On: the oscillator 2 modulation follows the played note. Off: a fixed rate at middle C plus its own tuning. No effect while Kbd is off."><input type="checkbox" id="synOsc2ModTrack" checked><span class="ev-btn-face">MKT</span></label>
+            <label class="ev-switch ev-btnsw" data-tooltip="Low Mode&#10;Takes oscillator 2 out of the audible signal: it keeps running as a slow modulation source only (Filter Mod), at about 3.4 Hz times its tuning."><input type="checkbox" id="synOsc2LowMode"><span class="ev-btn-face">LOW</span></label>
+          </div><div class="ev-knobs">
               <div class="ctrl" data-tooltip="Filter Mod&#10;Amount of the oscillator 2 signal moving the filter cutoff at audio rate: 100 % = +/- two octaves (+/- 2400 cents). The three oscillators add up; level and On do not matter."><div class="ctrl-label"><span class="lbl">Filter Mod</span><span class="val" id="synOsc2ModFilterVal">0%</span></div><input type="range" id="synOsc2ModFilter" min="0" max="100" step="0.01" value="0"></div>
               <div class="ctrl" data-tooltip="Pitch Mod&#10;Amount of the oscillator 2 signal bending the pitch of the other two oscillators (100 % = +/- 5 octaves, fine at the low end). Level and On of oscillator 2 do not matter."><div class="ctrl-label"><span class="lbl">Pitch Mod</span><span class="val" id="synOsc2ModPitchVal">0%</span></div><input type="range" id="synOsc2ModPitch" min="0" max="100" step="0.01" value="0"></div>
           </div></div>
-          <div class="ev-modcol"><div class="ev-sech">Osc 3</div><div class="ev-knobs">
+          <div class="ev-modcol"><div class="ev-sech">Osc 3</div><div class="ev-btnrow">
+            <label class="ev-switch ev-btnsw" data-tooltip="Kbd&#10;On: oscillator 3 follows the keyboard. Off: it holds a fixed pitch at middle C plus Transpose and its own tuning, without glide, pitch bend or vibrato."><input type="checkbox" id="synOsc3Kbd" checked><span class="ev-btn-face">KBD</span></label>
+            <label class="ev-switch ev-btnsw" data-tooltip="Mod Key Track&#10;On: the oscillator 3 modulation follows the played note. Off: a fixed rate at middle C plus its own tuning. No effect while Kbd is off."><input type="checkbox" id="synOsc3ModTrack" checked><span class="ev-btn-face">MKT</span></label>
+            <label class="ev-switch ev-btnsw" data-tooltip="Low Mode&#10;Takes oscillator 3 out of the audible signal: it keeps running as a slow modulation source only (Filter Mod), at about 3.4 Hz times its tuning."><input type="checkbox" id="synOsc3LowMode"><span class="ev-btn-face">LOW</span></label>
+          </div><div class="ev-knobs">
               <div class="ctrl" data-tooltip="Filter Mod&#10;Amount of the oscillator 3 signal moving the filter cutoff at audio rate: 100 % = +/- two octaves (+/- 2400 cents). The three oscillators add up; level and On do not matter."><div class="ctrl-label"><span class="lbl">Filter Mod</span><span class="val" id="synOsc3ModVal">0%</span></div><input type="range" id="synOsc3ModFilter" min="0" max="100" step="0.01" value="0"></div>
               <div class="ctrl" data-tooltip="Pitch Mod&#10;Amount of the oscillator 3 signal bending the pitch of the other two oscillators (100 % = +/- 5 octaves, fine at the low end). Level and On of oscillator 3 do not matter."><div class="ctrl-label"><span class="lbl">Pitch Mod</span><span class="val" id="synOsc3ModPitchVal">0%</span></div><input type="range" id="synOsc3ModPitch" min="0" max="100" step="0.01" value="0"></div>
           </div></div>
         </div>
-        <div class="ev-behav">
-          <div class="ev-bgrp"><span class="ev-bname">Osc 1</span>
-            <label class="ev-switch" data-tooltip="Kbd&#10;On: oscillator 1 follows the keyboard. Off: it holds a fixed pitch at middle C plus Transpose and its own tuning, without glide, pitch bend or vibrato."><input type="checkbox" id="synOsc1Kbd" checked><span class="ev-switch-ui"></span><span>Kbd</span></label>
-            <label class="ev-switch" data-tooltip="Mod Key Track&#10;On: the oscillator 1 modulation follows the played note. Off: a fixed rate at middle C plus its own tuning. No effect while Kbd is off."><input type="checkbox" id="synOsc1ModTrack" checked><span class="ev-switch-ui"></span><span>Mod Key Track</span></label>
-            <label class="ev-switch" data-tooltip="Low Mode&#10;Takes oscillator 1 out of the audible signal: it keeps running as a slow modulation source only (Filter Mod), at about 3.4 Hz times its tuning."><input type="checkbox" id="synOsc1LowMode"><span class="ev-switch-ui"></span><span>Low Mode</span></label>
-          </div>
-          <div class="ev-bgrp"><span class="ev-bname">Osc 2</span>
-            <label class="ev-switch" data-tooltip="Kbd&#10;On: oscillator 2 follows the keyboard. Off: it holds a fixed pitch at middle C plus Transpose and its own tuning, without glide, pitch bend or vibrato."><input type="checkbox" id="synOsc2Kbd" checked><span class="ev-switch-ui"></span><span>Kbd</span></label>
-            <label class="ev-switch" data-tooltip="Mod Key Track&#10;On: the oscillator 2 modulation follows the played note. Off: a fixed rate at middle C plus its own tuning. No effect while Kbd is off."><input type="checkbox" id="synOsc2ModTrack" checked><span class="ev-switch-ui"></span><span>Mod Key Track</span></label>
-            <label class="ev-switch" data-tooltip="Low Mode&#10;Takes oscillator 2 out of the audible signal: it keeps running as a slow modulation source only (Filter Mod), at about 3.4 Hz times its tuning."><input type="checkbox" id="synOsc2LowMode"><span class="ev-switch-ui"></span><span>Low Mode</span></label>
-          </div>
-          <div class="ev-bgrp"><span class="ev-bname">Osc 3</span>
-            <label class="ev-switch" data-tooltip="Kbd&#10;On: oscillator 3 follows the keyboard. Off: it holds a fixed pitch at middle C plus Transpose and its own tuning, without glide, pitch bend or vibrato."><input type="checkbox" id="synOsc3Kbd" checked><span class="ev-switch-ui"></span><span>Kbd</span></label>
-            <label class="ev-switch" data-tooltip="Mod Key Track&#10;On: the oscillator 3 modulation follows the played note. Off: a fixed rate at middle C plus its own tuning. No effect while Kbd is off."><input type="checkbox" id="synOsc3ModTrack" checked><span class="ev-switch-ui"></span><span>Mod Key Track</span></label>
-            <label class="ev-switch" data-tooltip="Low Mode&#10;Takes oscillator 3 out of the audible signal: it keeps running as a slow modulation source only (Filter Mod), at about 3.4 Hz times its tuning."><input type="checkbox" id="synOsc3LowMode"><span class="ev-switch-ui"></span><span>Low Mode</span></label>
-          </div>
-          <div class="ev-bgrp ev-bwheel"><div class="ctrl" data-tooltip="Wheel Depth&#10;How far the Pitch Mod depth of the oscillators follows the mod wheel: 0 % = constant depth, 100 % = the wheel scales it (wheel down = none), as on the original. The wheel adds vibrato either way."><div class="ctrl-label"><span class="lbl">Wheel Depth</span><span class="val" id="synWheelDepthVal">0%</span></div><input type="range" id="synWheelDepth" min="0" max="100" step="0.1" value="0"></div></div>
+        <div class="ev-behav"><div class="ev-bgrp ev-bwheel"><div class="ctrl" data-tooltip="Wheel Depth&#10;How far the Pitch Mod depth of the oscillators follows the mod wheel: 0 % = constant depth, 100 % = the wheel scales it (wheel down = none), as on the original. The wheel adds vibrato either way."><div class="ctrl-label"><span class="lbl">Wheel Depth</span><span class="val" id="synWheelDepthVal">0%</span></div><input type="range" id="synWheelDepth" min="0" max="100" step="0.1" value="0"></div></div>
         </div>
       </section>
 <section class="ev-card ev-shared" style="--acc:#72B01D"><h3>Shared</h3>
