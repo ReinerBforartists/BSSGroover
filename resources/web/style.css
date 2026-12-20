@@ -1264,19 +1264,27 @@ input:disabled, select:disabled, textarea:disabled { opacity:1; color:#D4D4D4; }
 .ev-disp { position:relative; height:136px; flex:none; margin-bottom:4px; background:var(--well); border-radius:5px; overflow:hidden; }
 .ev-disp canvas { position:absolute; inset:0; width:100%; height:100%; display:block; touch-action:none; }
 
-/* oscillators (step 6, mockup v2): all three oscillator rows at once, sections side by side behind vertical
-   dividers; modulation in three columns with the behaviour row below. Conditional groups are hidden, not dimmed. */
+/* oscillators (step 6 v3): all three oscillator rows at once; each row is a head line (On, name, wave,
+   Special, Inv, Sync) above the knob sections Tuning / Shape / Pulse side by side behind vertical dividers,
+   Level last in the chain. Modulation in three columns with the behaviour row below.
+   Conditional groups are hidden, not dimmed. */
 #synthPanel [hidden] { display:none !important; }
 .ev-oscs .ev-knobs, .ev-wt .ev-knobs, .ev-oscmod .ev-knobs, .ev-shared .ev-knobs { gap:8px 10px; align-items:flex-start; }
 .ev-oscrows { display:flex; flex-direction:column; min-width:0; }
-.ev-oscrow { display:flex; align-items:stretch; border-top:1px solid #3A3E47; padding:6px 0; }
+.ev-oscrow { display:flex; flex-direction:column; border-top:1px solid #3A3E47; padding:6px 0; }
 .ev-oscrow:first-child { border-top:0; padding-top:2px; }
+.ev-oschead { display:flex; align-items:center; gap:10px; min-width:0; padding:2px 0 8px; }
+.ev-oschead .ev-oscname { width:auto; padding-top:0; }
+.ev-oscbody { display:flex; align-items:stretch; min-width:0; }
 .ev-oscname { width:46px; flex:none; font-weight:700; font-size:15px; line-height:18px; color:var(--text); padding-top:26px; white-space:nowrap; }
 .ev-sec { display:flex; flex-direction:column; gap:5px; padding:0 12px; border-left:1px solid #3A3E47; min-width:0; }
 .ev-sec:first-of-type { border-left:0; padding-left:0; }
 .ev-sech { font-size:10px; letter-spacing:.12em; text-transform:uppercase; color:#FFD756; line-height:12px; flex:none; }
+.ev-lvlend .ev-knobs { margin-top:17px; }   /* Level has no section header: 12px header + 5px gap keep the knob aligned with the labelled sections */
+.ev-specwrap { display:inline-flex; align-items:center; gap:6px; min-width:0; }
+.ev-speclbl { font-size:11px; color:#D0D5DB; white-space:nowrap; }
 .ev-oscrow .ev-knobs, .ev-modcol .ev-knobs { flex-wrap:nowrap; }
-.ev-oscrow .ev-knobs > .ev-switch { margin-top:24px; }   /* toggle centred on the knob row, like the mockup */
+.ev-oscrow .ev-knobs > .ev-switch { margin-top:24px; }   /* toggle centred on the knob row (Own PW in the Pulse group), like the mockup */
 .ev-modcols { display:flex; align-items:stretch; min-width:0; }
 .ev-modcol { flex:1 1 0; padding:0 12px; border-left:1px solid #3A3E47; min-width:0; }
 .ev-modcol:first-child { border-left:0; padding-left:0; }

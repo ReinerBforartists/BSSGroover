@@ -603,12 +603,13 @@
                               <section class="ev-card ev-oscs" id="engOscCard" style="--acc:#3498DB"><h3>Oscillators <span class="ctrl tr-head" data-tooltip="Transpose&#10;Global transpose in semitones (-12 to +12): retunes all three oscillators and the follow carrier of the ring modulator, live."><span class="lbl">Transpose</span><input type="range" id="synPitch" min="-12" max="12" step="1" value="0"><span class="val" id="synPitchVal">0 ST</span></span></h3>
         <div class="ev-oscrows">
           <div class="ev-oscrow" data-osc="1">
-            <span class="ev-oscname">Osc 1</span>
-            <div class="ev-sec"><div class="ev-sech">Source</div><div class="ev-knobs">
+            <div class="ev-oschead">
                 <label class="ev-switch" data-tooltip="On&#10;Adds oscillator 1 to the mix (off = silent). Its phase keeps running, so osc sync still restarts osc 2 at every wrap."><input type="checkbox" id="synOsc1On" checked><span class="ev-switch-ui"></span><span>On</span></label>
-                <label class="ev-selbox"><span class="lbl">Wave</span><select id="synOsc1" class="ev-sel ev-wave"><option value="0">Sine</option><option value="1" selected>Saw</option><option value="2">Square</option><option value="3">Triangle</option><option value="4">Pulse (PWM)</option><option value="5">Wavetable</option><option value="6">Pulse 35 %</option><option value="7">Pulse 15 %</option></select></label>
-                <div class="ctrl"><div class="ctrl-label"><span class="lbl">Level</span><span class="val" id="synOsc1LvlVal">100%</span></div><input type="range" id="synOsc1Lvl" min="0" max="100" step="0.1" value="100"></div>
-            </div></div>
+                <span class="ev-oscname">Osc 1</span>
+                <select id="synOsc1" class="ev-sel ev-wave"><option value="0">Sine</option><option value="1" selected>Saw</option><option value="2">Square</option><option value="3">Triangle</option><option value="4">Pulse (PWM)</option><option value="5">Wavetable</option><option value="6">Pulse 35 %</option><option value="7">Pulse 15 %</option></select>
+                <label class="ev-switch" data-tooltip="Invert&#10;Flips the waveform of oscillator 1 (the reverse sawtooth of the original)."><input type="checkbox" id="synOsc1Inv"><span class="ev-switch-ui"></span><span>Inv</span></label>
+            </div>
+            <div class="ev-oscbody">
             <div class="ev-sec"><div class="ev-sech">Tuning</div><div class="ev-knobs">
                 <div class="ctrl t1" data-tooltip="Pitch&#10;Pitch shift of oscillator 1 in whole semitones (-12 to +12), relative to the note and the global Transpose."><div class="ctrl-label"><span class="lbl">Pitch</span><span class="val" id="synOsc1PitchVal">0 ST</span></div><input type="range" id="synOsc1Pitch" min="-12" max="12" step="1" value="0"></div>
                 <div class="ctrl" data-tooltip="Octave&#10;Octave shift of oscillator 1 (-2 to +2), relative to the note."><div class="ctrl-label"><span class="lbl">Octave</span><span class="val" id="synOsc1OctVal">0</span></div><input type="range" id="synOsc1Oct" min="-2" max="2" step="1" value="0"></div>
@@ -616,7 +617,6 @@
                 <div class="ctrl" data-tooltip="Fine&#10;Fine tuning of oscillator 1 in cents (-50 to +50)."><div class="ctrl-label"><span class="lbl">Fine</span><span class="val" id="synOsc1FineVal">0 ct</span></div><input type="range" id="synOsc1Fine" min="-50" max="50" step="0.1" value="0"></div>
             </div></div>
             <div class="ev-sec"><div class="ev-sech">Shape</div><div class="ev-knobs">
-                <label class="ev-switch" data-tooltip="Invert&#10;Flips the waveform of oscillator 1 (the reverse sawtooth of the original)."><input type="checkbox" id="synOsc1Inv"><span class="ev-switch-ui"></span><span>Inv</span></label>
                 <div class="ctrl" data-tooltip="Rectify&#10;Asymmetric soft shaping of oscillator 1: the positive half-cycle is compressed, which darkens the sound (0 = clean, 100 = strongly shaped)."><div class="ctrl-label"><span class="lbl">Rectify</span><span class="val" id="synOsc1RectVal">0%</span></div><input type="range" id="synOsc1Rect" min="0" max="100" step="0.1" value="0"></div>
                 <div class="ctrl" data-tooltip="Sat&#10;Soft saturation of oscillator 1 after its level: tanh shaping adds harmonics and warmth (0 = linear, 100 = fully saturated)."><div class="ctrl-label"><span class="lbl">Sat</span><span class="val" id="synOsc1SatVal">0%</span></div><input type="range" id="synOsc1Sat" min="0" max="100" step="1" value="0"></div>
             </div></div>
@@ -626,15 +626,20 @@
                 <div class="ctrl" data-tooltip="PWM&#10;Pulse width modulation depth of oscillator 1 while Own PW is on (0 to 45 %); the LFO PWM depths stay shared."><div class="ctrl-label"><span class="lbl">PWM</span><span class="val" id="synOsc1PwmDepthVal">0%</span></div><input type="range" id="synOsc1PwmDepth" min="0" max="45" step="1" value="0"></div>
                 <div class="ctrl" data-tooltip="Rate&#10;Rate of the own PWM of oscillator 1 while Own PW is on (1 to 300 Hz)."><div class="ctrl-label"><span class="lbl">Rate</span><span class="val" id="synOsc1PwmRateVal">30</span></div><input type="range" id="synOsc1PwmRate" min="1" max="300" step="1" value="30"></div>
             </div></div>
+            <div class="ev-sec ev-lvlend"><div class="ev-knobs">
+                <div class="ctrl"><div class="ctrl-label"><span class="lbl">Level</span><span class="val" id="synOsc1LvlVal">100%</span></div><input type="range" id="synOsc1Lvl" min="0" max="100" step="0.1" value="100"></div>
+            </div></div>
+            </div>
           </div>
           <div class="ev-oscrow" data-osc="2">
-            <span class="ev-oscname">Osc 2</span>
-            <div class="ev-sec"><div class="ev-sech">Source</div><div class="ev-knobs">
+            <div class="ev-oschead">
                 <label class="ev-switch" data-tooltip="On&#10;Adds oscillator 2 to the mix (off = silent). Its phase keeps running, so osc sync still restarts it at every wrap of osc 1."><input type="checkbox" id="synOsc2On" checked><span class="ev-switch-ui"></span><span>On</span></label>
-                <label class="ev-selbox"><span class="lbl">Wave</span><select id="synOsc2" class="ev-sel ev-wave"><option value="0">Sine</option><option value="1" selected>Saw</option><option value="2">Square</option><option value="3">Triangle</option><option value="4">Pulse (PWM)</option><option value="5">Wavetable</option><option value="6">Pulse 35 %</option><option value="7">Pulse 15 %</option></select></label>
-                <div class="ctrl"><div class="ctrl-label"><span class="lbl">Level</span><span class="val" id="synOsc2LvlVal">100%</span></div><input type="range" id="synOsc2Lvl" min="0" max="100" step="0.1" value="100"></div>
+                <span class="ev-oscname">Osc 2</span>
+                <select id="synOsc2" class="ev-sel ev-wave"><option value="0">Sine</option><option value="1" selected>Saw</option><option value="2">Square</option><option value="3">Triangle</option><option value="4">Pulse (PWM)</option><option value="5">Wavetable</option><option value="6">Pulse 35 %</option><option value="7">Pulse 15 %</option></select>
+                <label class="ev-switch" data-tooltip="Invert&#10;Flips the waveform of oscillator 2 (the reverse sawtooth of the original)."><input type="checkbox" id="synOsc2Inv"><span class="ev-switch-ui"></span><span>Inv</span></label>
                 <label class="ev-switch ev-sync"><input type="checkbox" id="synSync"><span class="ev-switch-ui"></span><span>Sync</span></label>
-            </div></div>
+            </div>
+            <div class="ev-oscbody">
             <div class="ev-sec"><div class="ev-sech">Tuning</div><div class="ev-knobs">
                 <div class="ctrl t1" data-tooltip="Pitch&#10;Pitch shift of oscillator 2 in whole semitones (-12 to +12), relative to the note and the global Transpose."><div class="ctrl-label"><span class="lbl">Pitch</span><span class="val" id="synOsc2PitchVal">0 ST</span></div><input type="range" id="synOsc2Pitch" min="-12" max="12" step="1" value="0"></div>
                 <div class="ctrl" data-tooltip="Octave&#10;Octave shift of oscillator 2 (-2 to +2), relative to the note."><div class="ctrl-label"><span class="lbl">Octave</span><span class="val" id="synOsc2OctVal">0</span></div><input type="range" id="synOsc2Oct" min="-2" max="2" step="1" value="0"></div>
@@ -642,7 +647,6 @@
                 <div class="ctrl" data-tooltip="Fine&#10;Fine tuning of oscillator 2 in cents (-50 to +50)."><div class="ctrl-label"><span class="lbl">Fine</span><span class="val" id="synOsc2FineVal">0 ct</span></div><input type="range" id="synOsc2Fine" min="-50" max="50" step="0.1" value="0"></div>
             </div></div>
             <div class="ev-sec"><div class="ev-sech">Shape</div><div class="ev-knobs">
-                <label class="ev-switch" data-tooltip="Invert&#10;Flips the waveform of oscillator 2 (the reverse sawtooth of the original)."><input type="checkbox" id="synOsc2Inv"><span class="ev-switch-ui"></span><span>Inv</span></label>
                 <div class="ctrl" data-tooltip="Rectify&#10;Asymmetric soft shaping of oscillator 2: the positive half-cycle is compressed, which darkens the sound (0 = clean, 100 = strongly shaped)."><div class="ctrl-label"><span class="lbl">Rectify</span><span class="val" id="synOsc2RectVal">0%</span></div><input type="range" id="synOsc2Rect" min="0" max="100" step="0.1" value="0"></div>
                 <div class="ctrl" data-tooltip="Sat&#10;Soft saturation of oscillator 2 after its level: tanh shaping adds harmonics and warmth (0 = linear, 100 = fully saturated)."><div class="ctrl-label"><span class="lbl">Sat</span><span class="val" id="synOsc2SatVal">0%</span></div><input type="range" id="synOsc2Sat" min="0" max="100" step="1" value="0"></div>
             </div></div>
@@ -652,16 +656,21 @@
                 <div class="ctrl" data-tooltip="PWM&#10;Pulse width modulation depth of oscillator 2 while Own PW is on (0 to 45 %); the LFO PWM depths stay shared."><div class="ctrl-label"><span class="lbl">PWM</span><span class="val" id="synOsc2PwmDepthVal">0%</span></div><input type="range" id="synOsc2PwmDepth" min="0" max="45" step="1" value="0"></div>
                 <div class="ctrl" data-tooltip="Rate&#10;Rate of the own PWM of oscillator 2 while Own PW is on (1 to 300 Hz)."><div class="ctrl-label"><span class="lbl">Rate</span><span class="val" id="synOsc2PwmRateVal">30</span></div><input type="range" id="synOsc2PwmRate" min="1" max="300" step="1" value="30"></div>
             </div></div>
+            <div class="ev-sec ev-lvlend"><div class="ev-knobs">
+                <div class="ctrl"><div class="ctrl-label"><span class="lbl">Level</span><span class="val" id="synOsc2LvlVal">100%</span></div><input type="range" id="synOsc2Lvl" min="0" max="100" step="0.1" value="100"></div>
+            </div></div>
+            </div>
           </div>
           <div class="ev-oscrow" data-osc="3">
-            <span class="ev-oscname">Osc 3</span>
-            <div class="ev-sec"><div class="ev-sech">Source</div><div class="ev-knobs">
+            <div class="ev-oschead">
                 <label class="ev-switch" data-tooltip="On&#10;Adds oscillator 3 to the mix (off = silent). A Filter Mod amount above 0 keeps it running as a modulation source even when this is off."><input type="checkbox" id="synOsc3On"><span class="ev-switch-ui"></span><span>On</span></label>
-                <label class="ev-selbox"><span class="lbl">Wave</span><select id="synOsc3Wave" class="ev-sel ev-wave" data-tooltip="Wave&#10;Shape of oscillator 3, the same list as oscillator 1 and 2. Pulse shapes take the shared Width / PWM controls, Wavetable the shared Table plus its own Morph."><option value="0">Sine</option><option value="1" selected>Saw</option><option value="2">Square</option><option value="3">Triangle</option><option value="4">Pulse (PWM)</option><option value="5">Wavetable</option><option value="6">Pulse 35 %</option><option value="7">Pulse 15 %</option></select></label>
-                <label class="ev-selbox"><span class="lbl">Special</span><select id="synOsc3Special" class="ev-sel ev-wave" data-tooltip="Special wave&#10;Replaces the wave of oscillator 3 by one only this oscillator has in the original: 25 % pulse, white noise or pink noise (also as modulation source). Off = the wave on the left."><option value="0" selected>Off</option><option value="1">Pulse 25 %</option><option value="2">Noise (white)</option><option value="3">Noise (pink)</option></select></label>
-                <div class="ctrl" data-tooltip="Level&#10;Volume of oscillator 3 in the mix (0 to 100 %)."><div class="ctrl-label"><span class="lbl">Level</span><span class="val" id="synOsc3LvlVal">0%</span></div><input type="range" id="synOsc3Level" min="0" max="100" step="0.1" value="0"></div>
+                <span class="ev-oscname">Osc 3</span>
+                <select id="synOsc3Wave" class="ev-sel ev-wave" data-tooltip="Wave&#10;Shape of oscillator 3, the same list as oscillator 1 and 2. Pulse shapes take the shared Width / PWM controls, Wavetable the shared Table plus its own Morph."><option value="0">Sine</option><option value="1" selected>Saw</option><option value="2">Square</option><option value="3">Triangle</option><option value="4">Pulse (PWM)</option><option value="5">Wavetable</option><option value="6">Pulse 35 %</option><option value="7">Pulse 15 %</option></select>
+                <span class="ev-specwrap"><span class="ev-speclbl">Special</span><select id="synOsc3Special" class="ev-sel ev-wave" data-tooltip="Special wave&#10;Replaces the wave of oscillator 3 by one only this oscillator has in the original: 25 % pulse, white noise or pink noise (also as modulation source). Off = the wave on the left."><option value="0" selected>Off</option><option value="1">Pulse 25 %</option><option value="2">Noise (white)</option><option value="3">Noise (pink)</option></select></span>
+                <label class="ev-switch" data-tooltip="Invert&#10;Flips the waveform of oscillator 3 (the reverse sawtooth of the original)."><input type="checkbox" id="synOsc3Inv"><span class="ev-switch-ui"></span><span>Inv</span></label>
                 <label class="ev-switch ev-sync" data-tooltip="Sync&#10;Restarts oscillator 3 with every cycle of oscillator 1 (hard sync), like the Sync of oscillator 2."><input type="checkbox" id="synOsc3Sync"><span class="ev-switch-ui"></span><span>Sync</span></label>
-            </div></div>
+            </div>
+            <div class="ev-oscbody">
             <div class="ev-sec"><div class="ev-sech">Tuning</div><div class="ev-knobs">
                 <div class="ctrl t1" data-tooltip="Pitch&#10;Pitch shift of oscillator 3 in whole semitones (-12 to +12), relative to the note and the global Transpose. It moves the modulation source as well."><div class="ctrl-label"><span class="lbl">Pitch</span><span class="val" id="synOsc3PitchVal">0 ST</span></div><input type="range" id="synOsc3Pitch" min="-12" max="12" step="1" value="0"></div>
                 <div class="ctrl" data-tooltip="Octave&#10;Octave shift of oscillator 3 (-2 to +2), relative to the note."><div class="ctrl-label"><span class="lbl">Octave</span><span class="val" id="synOsc3OctVal">0</span></div><input type="range" id="synOsc3Oct" min="-2" max="2" step="1" value="0"></div>
@@ -669,7 +678,6 @@
                 <div class="ctrl" data-tooltip="Fine&#10;Fine tuning of oscillator 3 in cents (-50 to +50)."><div class="ctrl-label"><span class="lbl">Fine</span><span class="val" id="synOsc3FineVal">0 ct</span></div><input type="range" id="synOsc3Fine" min="-50" max="50" step="0.1" value="0"></div>
             </div></div>
             <div class="ev-sec"><div class="ev-sech">Shape</div><div class="ev-knobs">
-                <label class="ev-switch" data-tooltip="Invert&#10;Flips the waveform of oscillator 3 (the reverse sawtooth of the original)."><input type="checkbox" id="synOsc3Inv"><span class="ev-switch-ui"></span><span>Inv</span></label>
                 <div class="ctrl" data-tooltip="Rectify&#10;Asymmetric soft shaping of oscillator 3: the positive half-cycle is compressed, which darkens the sound (0 = clean, 100 = strongly shaped)."><div class="ctrl-label"><span class="lbl">Rectify</span><span class="val" id="synOsc3RectVal">0%</span></div><input type="range" id="synOsc3Rectify" min="0" max="100" step="0.1" value="0"></div>
                 <div class="ctrl" data-tooltip="Sat&#10;Soft saturation of oscillator 3 after its level: tanh shaping adds harmonics and warmth (0 = linear, 100 = fully saturated)."><div class="ctrl-label"><span class="lbl">Sat</span><span class="val" id="synOsc3SatVal">0%</span></div><input type="range" id="synOsc3Sat" min="0" max="100" step="1" value="0"></div>
             </div></div>
@@ -679,6 +687,10 @@
                 <div class="ctrl" data-tooltip="PWM&#10;Pulse width modulation depth of oscillator 3 while Own PW is on (0 to 45 %); the LFO PWM depths stay shared."><div class="ctrl-label"><span class="lbl">PWM</span><span class="val" id="synOsc3PwmDepthVal">0%</span></div><input type="range" id="synOsc3PwmDepth" min="0" max="45" step="1" value="0"></div>
                 <div class="ctrl" data-tooltip="Rate&#10;Rate of the own PWM of oscillator 3 while Own PW is on (1 to 300 Hz)."><div class="ctrl-label"><span class="lbl">Rate</span><span class="val" id="synOsc3PwmRateVal">30</span></div><input type="range" id="synOsc3PwmRate" min="1" max="300" step="1" value="30"></div>
             </div></div>
+            <div class="ev-sec ev-lvlend"><div class="ev-knobs">
+                <div class="ctrl" data-tooltip="Level&#10;Volume of oscillator 3 in the mix (0 to 100 %)."><div class="ctrl-label"><span class="lbl">Level</span><span class="val" id="synOsc3LvlVal">0%</span></div><input type="range" id="synOsc3Level" min="0" max="100" step="0.1" value="0"></div>
+            </div></div>
+            </div>
           </div>
         </div>
       </section>
