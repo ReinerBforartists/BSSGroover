@@ -538,6 +538,17 @@
     });
   }
 
+  // Engine details (user 2026-12-21): an oscillator that is off dims its whole row except the On pill, which stays
+  // bright as the way back on. Dimmed stays operable like .idle - Filter Mod and Pitch Mod keep using the signal of
+  // an off oscillator (their tooltips say so), so nothing here gets locked.
+  const OSC_ON_IDS = ['synOsc1On', 'synOsc2On', 'synOsc3On'];
+  function syncOscOff() {
+    if (!document.querySelectorAll) return;
+    document.querySelectorAll('.ev-oscrow').forEach((row, idx) => {
+      row.classList.toggle('ev-off', !on(OSC_ON_IDS[idx]));
+    });
+  }
+
   // step 6 v5b: syncKbd is gone - it greyed the MKT buttons out while Kbd was off, and its own-off class never
   // matched a style rule inside the modulation columns anyway. The MKT buttons are pure status buttons now.
 
@@ -585,6 +596,65 @@
     document.querySelectorAll('.ev-fxgrp').forEach((g) => { const sw = g.querySelector('.ev-fxsw input'); if (sw) g.classList.toggle('off', !sw.checked); });
   }
 
+  // Engine details (user 2026-12-21): every effects group folds away at its head - the head keeps name and switch,
+  // the body goes. Session-only like the LFO "More" section: nothing is saved. The On pill keeps its own job.
+  function initFxGroups() {
+    if (!document.querySelectorAll) return;
+    document.querySelectorAll('.ev-fxgrp').forEach((g) => {
+      const head = g.querySelector ? g.querySelector('.ev-fxhead') : null;
+      if (!head || !head.addEventListener) return;
+      head.addEventListener('click', (e) => {
+        if (e.target && e.target.closest && e.target.closest('.ev-switch')) return;
+        g.classList.toggle('collapsed'); schedule();
+      });
+    });
+  }
+
+  // ---- Engine layout option (user 2026-12-21): Filters / Envelope / LFO side by side in their columns or inside
+  // one tab card. Pure UI state - no parameter, and only the mode itself is stored (localStorage, like the developer
+  // tools switch); engine-view moves the three sections while the option is switched. ----
+  const LAYOUT_KEY = 'bssEngineLayout.v1';
+  const UNI_IDS = { filters: 'engFiltCard', env: 'engEnvCard', lfo: 'engLfoCard' };
+  let uniMode = false, uniCur = 'filters';
+  function storedLayout() {
+    try { return localStorage.getItem(LAYOUT_KEY) === 'side' ? 'side' : 'tabs'; } catch (_) { return 'tabs'; }
+  }
+  function applyUniTab() {
+    // in side-by-side mode all three sections stand visible again - the hidden flag only belongs to tab mode
+    Object.keys(UNI_IDS).forEach((k) => { const sec = $(UNI_IDS[k]); if (sec) sec.hidden = uniMode && (k !== uniCur); });
+    const tabs = $('engUniTabs');
+    if (tabs && tabs.querySelectorAll) tabs.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.uni === uniCur));
+  }
+  function applyEngineLayout(mode) {
+    const panel = $('synthPanel'), shell = $('engUniCard'), body = $('engUniBody');
+    if (!panel || !shell || !body || !panel.classList) return;
+    uniMode = (mode === 'tabs');
+    panel.classList.toggle('ev-unimode', uniMode);
+    shell.hidden = !uniMode;
+    Object.keys(UNI_IDS).forEach((k) => {
+      const sec = $(UNI_IDS[k]); if (!sec || !sec.parentElement) return;
+      if (uniMode) body.appendChild(sec);   // into the tab card; the key order fixes their sequence
+      else {                                 // back into their own column, behind the hidden shell of c3
+        const col = document.querySelector(k === 'filters' ? '.ev-c3' : k === 'env' ? '.ev-c4' : '.ev-c5');
+        if (col) col.appendChild(sec);
+      }
+    });
+    applyUniTab();
+    schedule();   // the canvases moved and resized - redraw what is visible
+  }
+  function initEngineLayout() {
+    const tabs = $('engUniTabs');
+    if (tabs && tabs.addEventListener) tabs.addEventListener('click', (e) => {
+      const b = e.target && e.target.closest ? e.target.closest('button[data-uni]') : null; if (!b) return;
+      uniCur = b.dataset.uni; applyUniTab(); schedule();
+    });
+    applyEngineLayout(storedLayout());
+  }
+  window.engineLayoutSet = function (mode) {
+    try { localStorage.setItem(LAYOUT_KEY, mode === 'side' ? 'side' : 'tabs'); } catch (_) {}
+    applyEngineLayout(mode);
+  };
+
   // ---- Live push: while a control is moved the engine gets the values (at most every 60 ms), so a running block or song follows ----
   let liveTimer = 0;
   function pushLive() {
@@ -603,7 +673,7 @@
     scheduled = false;
     const sec = $('synthSection');
     if (!sec || sec.hidden) return;
-    syncOscTabs(); syncPulseUse(); syncIdle(); syncUnisonVisibility(); syncLfoUi(); syncFxSwitches(); syncF2Pill();
+    syncOscTabs(); syncPulseUse(); syncOscOff(); syncIdle(); syncUnisonVisibility(); syncLfoUi(); syncFxSwitches(); syncF2Pill();
     drawVcf(); drawEnv(); if (window.lfoEditorDraw) window.lfoEditorDraw();
   }
   function schedule() { if (scheduled) return; scheduled = true; requestAnimationFrame(drawAll); }
@@ -625,7 +695,7 @@
         window.knobRefresh[id] = function () { f(); schedule(); };
       });
     }
-    initFilterDrag(); initFiltTabs(); initEnvDrag(); initEnvTabs(); initOscTabs(); initLfoUi();
+    initFilterDrag(); initFiltTabs(); initEnvDrag(); initEnvTabs(); initOscTabs(); initLfoUi(); initFxGroups(); initEngineLayout();
     if (window.lfoEditorInit) window.lfoEditorInit();
     schedule();
   };

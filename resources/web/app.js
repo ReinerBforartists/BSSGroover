@@ -258,7 +258,7 @@ function initToolbarMenus() {
     registerToolbarMenu('addBlockBtn', 'addBlockMenu');
     // Edit menu: entries enabled per tab (neEditMenuRefresh).
     registerToolbarMenu('editMenuBtn', 'editMenu', (typeof neEditMenuRefresh === 'function') ? neEditMenuRefresh : null);
-    // Options menu: UI scale + developer tools.
+    // Options menu: UI scale, engine layout + developer tools.
     registerToolbarMenu('optionsMenuBtn', 'optionsMenu');
     // Generate Song (Song tab only): Consolidate and Clear All are disabled while the timeline is empty.
     registerToolbarMenu('generateSongBtn', 'generateSongMenu', () => {
@@ -300,7 +300,7 @@ function initGenerateSongMenu() {
   } catch (e) { console.error(e); }
 }
 
-/** Options menu: UI scale buttons and the developer tools switch. */
+/** Options menu: UI scale buttons, the engine layout switch and the developer tools toggle. */
 function initOptionsMenu() {
   try {
     const DEVTOOLS_KEY = 'bssDevToolsEnabled.v1';
@@ -311,6 +311,20 @@ function initOptionsMenu() {
           try { hostBridge.send('setUIScale', { scale: parseFloat(btn.dataset.scale) }); } catch (e) {}
           // The host resizes the window; the resize event then re-fits --ui-scale (select-popup.js fitToViewport).
           if (typeof fitToViewport === "function") fitToViewport();
+        });
+      });
+    }
+    // Engine layout (engine-view.js): "tabs" puts Filters / Envelope / LFO in one tab card, "side" keeps their
+    // columns; engine-view stores the choice itself.
+    const layoutSubmenu = document.getElementById('engineLayoutSubmenu');
+    if (layoutSubmenu) {
+      layoutSubmenu.querySelectorAll('.add-block-menu-item[data-engine-layout]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const mode = btn.dataset && btn.dataset.engineLayout;
+          if (!mode) return;
+          try { if (typeof window.engineLayoutSet === 'function') window.engineLayoutSet(mode); } catch (e) {}
+          const om = document.getElementById('optionsMenu');
+          if (om) om.style.display = 'none';
         });
       });
     }

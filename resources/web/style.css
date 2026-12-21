@@ -1303,10 +1303,11 @@ input:disabled, select:disabled, textarea:disabled { opacity:1; color:#D4D4D4; }
 /* step 6 v9: per-oscillator tabs under the head line (Tuning / Pulse / Wavetable). Like the top tabs, no
    frame - only a golden underline under the active label. Level stays visible on every tab. */
 .ev-osctabs { --rgb:255,215,86; margin-bottom:4px; }
-/* step 6 v11 (Nutzer-Feedback): tabs and knob rows are indented a little under the head line, so the
-   On pill of the head line stands out to the left of them. The section labels under the tabs are gone
-   (the tab names already say Tuning / Pulse / Wavetable), so no header offset is needed any more. */
-.ev-oscrow .ev-osctabs, .ev-oscrow .ev-oscbody { margin-left:16px; }
+/* Engine details (user 2026-12-21): the On pill sits at the right end of the head line like the LFO and effects
+   switches, so the rows stand flush - the old indent that let the left pill stick out is gone. An off oscillator
+   dims its whole row except the On pill; dimmed stays operable (Filter Mod / Pitch Mod keep using its signal). */
+.ev-oschead .ev-onsw { margin-left:auto; }
+.ev-oscrow.ev-off .ev-oschead > :not(.ev-onsw), .ev-oscrow.ev-off .ev-tabs, .ev-oscrow.ev-off .ev-oscbody { opacity:.4; }
 .ev-oscpanel { display:flex; align-items:stretch; min-width:0; }
 .ev-oscname { width:46px; flex:none; font-weight:700; font-size:15px; line-height:18px; color:var(--text); padding-top:26px; white-space:nowrap; }
 .ev-sec { display:flex; flex-direction:column; gap:5px; padding:0 12px; border-left:1px solid #3A3E47; min-width:0; }
@@ -1457,16 +1458,32 @@ input:disabled, select:disabled, textarea:disabled { opacity:1; color:#D4D4D4; }
 .lm-shapebtn.on { color:#fff; background:rgba(var(--rgb),.45); border-color:rgba(var(--rgb),.8); }
 .lm-shapebtn.drawn::after { content:''; position:absolute; top:1px; right:1px; width:3px; height:3px; border-radius:50%; background:#fff; }
 
-/* effects: two columns in signal order, three knobs wide */
-.ev-fxcols { display:grid; grid-template-columns:178px 178px; gap:8px; flex:1; min-height:0; }
+/* effects: two columns in signal order, three knobs wide - groups at natural height and the column scrolls instead
+   of stretching them (user 2026-12-21); every group folds away at its head */
+.ev-fxcols { display:grid; grid-template-columns:178px 178px; gap:8px; flex:1; min-height:0; overflow-y:auto; }
 .ev-fxcol { display:flex; flex-direction:column; gap:8px; min-height:0; }
-.ev-fxcol > .ev-fxgrp { flex:1 1 auto; gap:8px; }
-.ev-fxhead { display:flex; align-items:center; justify-content:space-between; height:14px; flex:none; }
+.ev-fxcol > .ev-fxgrp { flex:0 0 auto; gap:8px; }
+.ev-fxhead { display:flex; align-items:center; justify-content:space-between; height:14px; flex:none; cursor:pointer; user-select:none; }
+.ev-fxgrp.collapsed > :not(.ev-fxhead) { display:none; }
+.ev-fxgrp.collapsed { padding-bottom:4px; }
 .ev-fxgrp.off > :not(.ev-fxhead), .ev-fxgrp.off .ev-grpt { opacity:.5; }
 .ev-fxsw .ev-switch-ui { width:22px; height:12px; }
 .ev-fxsw .ev-switch-ui::after { width:8px; height:8px; }
 .ev-fxsw input:checked + .ev-switch-ui::after { left:12px; }
 .ev-knobs.two { max-width:106px; }
+
+/* Engine layout option (user 2026-12-21): "tabs" moves Filters, Envelope and LFO into #engUniBody under the outer
+   tab strip; "side by side" keeps them in their own columns (the default DOM). Pure UI state - only the mode is
+   stored (localStorage), no parameter. In tab mode the effects column grows into the freed width. */
+.ev-uni { background:none; border:0; padding:0; }
+.ev-uni::before { display:none; }
+.ev-unitabs button[data-uni="filters"] { --rgb:114,176,29; }
+.ev-unitabs button[data-uni="env"] { --rgb:155,89,182; }
+.ev-unitabs button[data-uni="lfo"] { --rgb:217,83,79; }
+.ev-unibody { display:flex; flex-direction:column; min-width:0; }
+#synthPanel.ev-unimode .ev-c4, #synthPanel.ev-unimode .ev-c5 { display:none; }
+#synthPanel.ev-unimode .ev-c6 { flex:1 1 auto; }
+#synthPanel.ev-unimode .ev-fxcols { grid-template-columns:1fr 1fr; }
 
 /* transport row: preview + sound (Engine tab) and master volume */
 .tr-engine { margin-left:auto; display:flex; align-items:center; gap:16px; }

@@ -124,6 +124,11 @@
             <button class="add-block-menu-item" data-scale="1.75" type="button">175%</button>
             <button class="add-block-menu-item" data-scale="2" type="button">200%</button>
           </div>
+          <div class="add-block-menu-item options-submenu-trigger" id="engineLayoutTrigger"><span>🎛 Engine Layout</span><span class="menu-hotkey">▸</span></div>
+          <div class="add-block-menu submenu-flyout" id="engineLayoutSubmenu">
+            <button class="add-block-menu-item" data-engine-layout="tabs" type="button" data-tooltip="Tabs&#10;Filters, Envelope and LFO share one card with tabs - the panel fits without horizontal scrolling.">Tabs</button>
+            <button class="add-block-menu-item" data-engine-layout="side" type="button" data-tooltip="Side by side&#10;Filters, Envelope and LFO stand in their own columns next to each other.">Side by side</button>
+          </div>
           <label class="gm-toggle" id="devToolsToggleLabel" data-tooltip="Developer tools&#10;Enables right-click Inspect for the web view (debugging). Leave off unless you need it."><input type="checkbox" id="devToolsToggle"> Developer tools</label>
           <div class="confirm-panel" id="confirmPanel">
             <div class="confirm-head">Confirmations</div>
@@ -605,10 +610,10 @@
         <div class="ev-oscrows">
           <div class="ev-oscrow" data-osc="1">
             <div class="ev-oschead">
-                <label class="ev-switch" data-tooltip="On&#10;Adds oscillator 1 to the mix (off = silent). Its phase keeps running, so osc sync still restarts osc 2 at every wrap."><input type="checkbox" id="synOsc1On" checked><span class="ev-switch-ui"></span></label>
                 <span class="ev-oscname">Osc 1</span>
                 <select id="synOsc1" class="ev-sel ev-wave"><option value="0">Sine</option><option value="1" selected>Saw</option><option value="2">Square</option><option value="3">Triangle</option><option value="4">Pulse (PWM)</option><option value="5">Wavetable</option><option value="6">Pulse 35 %</option><option value="10">Pulse 25 %</option><option value="7">Pulse 15 %</option><option value="8">Noise (white)</option><option value="9">Noise (pink)</option></select>
                 <label class="ev-switch ev-btnsw" data-tooltip="Invert&#10;Flips the waveform of oscillator 1 (the reverse sawtooth of the original)."><input type="checkbox" id="synOsc1Inv"><span class="ev-btn-face">INV</span></label>
+                <label class="ev-switch ev-onsw" data-tooltip="On&#10;Adds oscillator 1 to the mix (off = silent). Its phase keeps running, so osc sync still restarts osc 2 at every wrap. The row dims while it is off - Filter Mod and Pitch Mod keep using its signal."><input type="checkbox" id="synOsc1On" checked><span class="ev-switch-ui"></span></label>
             </div>
             <div class="ev-tabs ev-osctabs" data-osctabs="1"><button type="button" class="on" data-osc-tab="tuning">Tuning</button><button type="button" data-osc-tab="pulse" hidden>Pulse</button><button type="button" data-osc-tab="wavetable" hidden>Wavetable</button></div>
             <div class="ev-oscbody">
@@ -639,11 +644,11 @@
           </div>
           <div class="ev-oscrow" data-osc="2">
             <div class="ev-oschead">
-                <label class="ev-switch" data-tooltip="On&#10;Adds oscillator 2 to the mix (off = silent). Its phase keeps running, so osc sync still restarts it at every wrap of osc 1."><input type="checkbox" id="synOsc2On" checked><span class="ev-switch-ui"></span></label>
                 <span class="ev-oscname">Osc 2</span>
                 <select id="synOsc2" class="ev-sel ev-wave"><option value="0">Sine</option><option value="1" selected>Saw</option><option value="2">Square</option><option value="3">Triangle</option><option value="4">Pulse (PWM)</option><option value="5">Wavetable</option><option value="6">Pulse 35 %</option><option value="10">Pulse 25 %</option><option value="7">Pulse 15 %</option><option value="8">Noise (white)</option><option value="9">Noise (pink)</option></select>
                 <label class="ev-switch ev-btnsw" data-tooltip="Invert&#10;Flips the waveform of oscillator 2 (the reverse sawtooth of the original)."><input type="checkbox" id="synOsc2Inv"><span class="ev-btn-face">INV</span></label>
                 <label class="ev-switch ev-sync ev-btnsw"><input type="checkbox" id="synSync"><span class="ev-btn-face">SYN</span></label>
+                <label class="ev-switch ev-onsw" data-tooltip="On&#10;Adds oscillator 2 to the mix (off = silent). Its phase keeps running, so osc sync still restarts it at every wrap of osc 1. The row dims while it is off - Filter Mod and Pitch Mod keep using its signal."><input type="checkbox" id="synOsc2On" checked><span class="ev-switch-ui"></span></label>
             </div>
             <div class="ev-tabs ev-osctabs" data-osctabs="2"><button type="button" class="on" data-osc-tab="tuning">Tuning</button><button type="button" data-osc-tab="pulse" hidden>Pulse</button><button type="button" data-osc-tab="wavetable" hidden>Wavetable</button></div>
             <div class="ev-oscbody">
@@ -674,11 +679,11 @@
           </div>
           <div class="ev-oscrow" data-osc="3">
             <div class="ev-oschead">
-                <label class="ev-switch" data-tooltip="On&#10;Adds oscillator 3 to the mix (off = silent). A Filter Mod amount above 0 keeps it running as a modulation source even when this is off."><input type="checkbox" id="synOsc3On"><span class="ev-switch-ui"></span></label>
                 <span class="ev-oscname">Osc 3</span>
                 <select id="synOsc3Wave" class="ev-sel ev-wave" data-tooltip="Wave&#10;Shape of oscillator 3, the same list as oscillator 1 and 2. Pulse (PWM) takes the Width / PWM controls, Wavetable its own Table and Morph; the 25 % pulse and the noise waves are also available as modulation source."><option value="0">Sine</option><option value="1" selected>Saw</option><option value="2">Square</option><option value="3">Triangle</option><option value="4">Pulse (PWM)</option><option value="5">Wavetable</option><option value="6">Pulse 35 %</option><option value="10">Pulse 25 %</option><option value="7">Pulse 15 %</option><option value="8">Noise (white)</option><option value="9">Noise (pink)</option></select>
                 <label class="ev-switch ev-btnsw" data-tooltip="Invert&#10;Flips the waveform of oscillator 3 (the reverse sawtooth of the original)."><input type="checkbox" id="synOsc3Inv"><span class="ev-btn-face">INV</span></label>
                 <label class="ev-switch ev-sync ev-btnsw" data-tooltip="Sync&#10;Restarts oscillator 3 with every cycle of oscillator 1 (hard sync), like the Sync of oscillator 2."><input type="checkbox" id="synOsc3Sync"><span class="ev-btn-face">SYN</span></label>
+                <label class="ev-switch ev-onsw" data-tooltip="On&#10;Adds oscillator 3 to the mix (off = silent). A Filter Mod amount above 0 keeps it running as a modulation source even when this is off. The row dims while it is off."><input type="checkbox" id="synOsc3On"><span class="ev-switch-ui"></span></label>
             </div>
             <div class="ev-tabs ev-osctabs" data-osctabs="3"><button type="button" class="on" data-osc-tab="tuning">Tuning</button><button type="button" data-osc-tab="pulse" hidden>Pulse</button><button type="button" data-osc-tab="wavetable" hidden>Wavetable</button></div>
             <div class="ev-oscbody">
@@ -796,6 +801,13 @@
       </section>
     </div>
     <div class="ev-col ev-c3">
+      <!-- Engine layout option (user 2026-12-21): Filters, Envelope and LFO stand side by side in their columns or
+           inside this tab card - engine-view.js moves the three sections in and out while the option is switched.
+           The shell itself carries no frame; the active section keeps its own card. -->
+      <section class="ev-card ev-uni" id="engUniCard" hidden>
+        <div class="ev-tabs ev-unitabs" id="engUniTabs"><button type="button" class="on" data-uni="filters">Filters</button><button type="button" data-uni="env">Envelope</button><button type="button" data-uni="lfo">LFO</button></div>
+        <div class="ev-unibody" id="engUniBody"></div>
+      </section>
       <!-- Step 6 filter redesign (user decisions 2026-12-20): one Filters card with tabs in signal-chain order; sections
            and status buttons like the oscillator/voice cards; Filter 2 has no "Off" entry in its dropdown any more - a
            hidden option value 0 carries the off state and the pill in the card head switches it, like the LFO switches;
