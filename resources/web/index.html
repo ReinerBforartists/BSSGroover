@@ -1023,9 +1023,8 @@
       </section>
     </div>
     <div class="ev-col ev-c6">
-      <section class="ev-card ev-fx ev-fill" style="--acc:#FFC107"><h3>Effects</h3>
+      <section class="ev-card ev-fx" style="--acc:#FFC107"><h3>Effects</h3>
         <div class="ev-fxcols">
-        <div class="ev-fxcol">
           <div class="ev-grp ev-fxgrp" data-fx="dist"><div class="ev-fxhead"><span class="ev-grpt">Distortion</span><label class="ev-switch ev-fxsw" data-tooltip="Distortion On/Off&#10;Off bypasses the effect, its settings stay."><input type="checkbox" id="fxDistOn" checked><span class="ev-switch-ui"></span></label></div>
         <div class="ev-type"><span>Type</span><select id="fxDistType" class="ev-sel" data-tooltip="Distortion type&#10;Soft = warm tube-like clipping, Tube = asymmetric (even harmonics)."><option value="0" selected>Soft</option><option value="1">Tube</option><option value="2">Fold</option><option value="3">Crush</option></select></div>
         <div class="ev-knobs">
@@ -1040,7 +1039,7 @@
         </div>
           </div>
           <div class="ev-grp ev-fxgrp" data-fx="phaser"><div class="ev-fxhead"><span class="ev-grpt">Phaser</span><label class="ev-switch ev-fxsw" data-tooltip="Phaser On/Off&#10;Off bypasses the effect, its settings stay."><input type="checkbox" id="fxPhOn" checked><span class="ev-switch-ui"></span></label></div>
-        <div class="ev-knobs two">
+        <div class="ev-knobs">
           <div class="ctrl"><div class="ctrl-label"><span class="lbl">Mix</span><span class="val" id="fxPhMixVal">0%</span></div><input type="range" id="fxPhMix" min="0" max="100" step="1" value="0"></div>
           <div class="ctrl"><div class="ctrl-label"><span class="lbl">Rate</span><span class="val" id="fxPhRateVal">0.30 Hz</span></div><input type="range" id="fxPhRate" min="2" max="500" step="1" value="30"></div>
           <div class="ctrl"><div class="ctrl-label"><span class="lbl">Depth</span><span class="val" id="fxPhDepthVal">60%</span></div><input type="range" id="fxPhDepth" min="0" max="100" step="1" value="60"></div>
@@ -1048,15 +1047,13 @@
         </div>
           </div>
           <div class="ev-grp ev-fxgrp" data-fx="flanger"><div class="ev-fxhead"><span class="ev-grpt">Flanger</span><label class="ev-switch ev-fxsw" data-tooltip="Flanger On/Off&#10;Off bypasses the effect, its settings stay."><input type="checkbox" id="fxFlOn" checked><span class="ev-switch-ui"></span></label></div>
-        <div class="ev-knobs two">
+        <div class="ev-knobs">
           <div class="ctrl"><div class="ctrl-label"><span class="lbl">Mix</span><span class="val" id="fxFlMixVal">0%</span></div><input type="range" id="fxFlMix" min="0" max="100" step="1" value="0"></div>
           <div class="ctrl"><div class="ctrl-label"><span class="lbl">Rate</span><span class="val" id="fxFlRateVal">0.20 Hz</span></div><input type="range" id="fxFlRate" min="2" max="500" step="1" value="20"></div>
           <div class="ctrl"><div class="ctrl-label"><span class="lbl">Depth</span><span class="val" id="fxFlDepthVal">2.0 ms</span></div><input type="range" id="fxFlDepth" min="0" max="50" step="1" value="20"></div>
           <div class="ctrl"><div class="ctrl-label"><span class="lbl">Feedback</span><span class="val" id="fxFlFbVal">50%</span></div><input type="range" id="fxFlFb" min="0" max="90" step="1" value="50"></div>
         </div>
           </div>
-        </div>
-        <div class="ev-fxcol">
           <div class="ev-grp ev-fxgrp" data-fx="echo"><div class="ev-fxhead"><span class="ev-grpt">Echo</span><label class="ev-switch ev-fxsw" data-tooltip="Echo On/Off&#10;Off bypasses the effect, its settings stay."><input type="checkbox" id="fxDelayOn" checked><span class="ev-switch-ui"></span></label></div>
         <div class="ev-type"><span>Sync</span><select id="fxDelaySync" class="ev-sel" data-tooltip="Echo Sync&#10;Locks the echo time to the tempo (note values). Free = the Time knob."><option value="0" selected>Free</option><option value="1">1/2</option><option value="2">1/4</option><option value="3">1/8 dotted</option><option value="4">1/8</option><option value="5">1/8 triplet</option><option value="6">1/16</option><option value="7">1/4 dotted</option><option value="8">1/1</option><option value="9">1/32</option><option value="10">1/64</option></select></div>
         <div class="ev-knobs">
@@ -1084,7 +1081,6 @@
           <div class="ctrl"><div class="ctrl-label"><span class="lbl">Width</span><span class="val" id="fxRevWidthVal">100%</span></div><input type="range" id="fxRevWidth" min="0" max="100" step="1" value="100"></div>
         </div>
           </div>
-        </div>
         </div>
       </section>
     </div>

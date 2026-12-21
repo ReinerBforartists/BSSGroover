@@ -1223,7 +1223,16 @@ input:disabled, select:disabled, textarea:disabled { opacity:1; color:#D4D4D4; }
 #synthPanel { display:flex; gap:5px; padding:4px 12px 4px; flex:1 1 0; min-height:0; overflow:auto; }
 .ev-col { display:flex; flex-direction:column; gap:6px; min-width:0; min-height:0; flex:none; }
 /* Scrollable in both axes; columns and knob rows grow to their content width instead of being clipped. */
-.ev-c1 { min-width:327px; } .ev-c2 { min-width:184px; } .ev-c3, .ev-c4, .ev-c5 { min-width:420px; width:420px; } .ev-c6 { min-width:382px; }
+.ev-c1 { min-width:327px; } .ev-c2 { min-width:184px; } .ev-c3, .ev-c4, .ev-c5 { min-width:420px; width:420px; }
+/* the effects column scrolls at its right edge: the bar lives in a 10 px gutter OUTSIDE the card (padding-right
+   reserves it, so the column keeps one width with and without the bar) and is wide enough to grab (user:
+   "nothing worse than a scrollbar you hunt for with a magnifying glass") */
+.ev-c6 { min-width:308px; width:308px; overflow-y:auto; overflow-x:hidden; padding-right:10px; }
+/* the card keeps its natural height so the column - not the card's overflow:hidden - is what scrolls */
+#synthPanel .ev-c6 > .ev-card { flex:none; }
+.ev-c6::-webkit-scrollbar { width:10px; }
+.ev-c6::-webkit-scrollbar-track { background:transparent; }
+.ev-c6::-webkit-scrollbar-thumb { background:#8B93A1; border-radius:5px; }
 /* Step UI small fixes follow-up 3 (user): Filters, Envelope and LFO stand side by side at one fixed width - seven
    knobs across (7 x 48 px + gaps = 396 px of content, the tightest case being the 10 px knob gap of envelope/LFO),
    plus card padding; a fixed width also stops the columns from resizing when a tab switch shows different rows. */
@@ -1468,11 +1477,13 @@ input:disabled, select:disabled, textarea:disabled { opacity:1; color:#D4D4D4; }
 .lm-shapebtn.on { color:#fff; background:rgba(var(--rgb),.45); border-color:rgba(var(--rgb),.8); }
 .lm-shapebtn.drawn::after { content:''; position:absolute; top:1px; right:1px; width:3px; height:3px; border-radius:50%; background:#fff; }
 
-/* effects: two columns in signal order, three knobs wide - groups at natural height and the column scrolls instead
-   of stretching them (user 2026-12-21); every group folds away at its head */
-.ev-fxcols { display:grid; grid-template-columns:178px 178px; gap:8px; flex:1; min-height:0; overflow-y:auto; }
-.ev-fxcol { display:flex; flex-direction:column; gap:8px; min-height:0; }
-.ev-fxcol > .ev-fxgrp { flex:0 0 auto; gap:8px; }
+/* effects (user 2026-12-21, corrected to "eine Spalte" plus a scroll bar outside the card): the six groups
+   stand stacked in a single column, every group as wide as the widest knob row - five knobs per line
+   (5 x 48 px + 4 x 6 px = 264 px of knob width); the column (.ev-c6) scrolls at its right edge in a reserved
+   gutter outside the card whenever the expanded groups outgrow it; every group still folds away at its head */
+.ev-fxcols { display:flex; flex-direction:column; align-items:stretch; gap:8px; }
+.ev-fxcols > .ev-fxgrp { flex:0 0 auto; gap:8px; }
+.ev-fxgrp .ev-knobs { max-width:264px; gap:8px 6px; }
 .ev-fxhead { display:flex; align-items:center; justify-content:space-between; height:14px; flex:none; cursor:pointer; user-select:none; }
 .ev-fxgrp.collapsed > :not(.ev-fxhead) { display:none; }
 .ev-fxgrp.collapsed { padding-bottom:4px; }
@@ -1480,11 +1491,10 @@ input:disabled, select:disabled, textarea:disabled { opacity:1; color:#D4D4D4; }
 .ev-fxsw .ev-switch-ui { width:22px; height:12px; }
 .ev-fxsw .ev-switch-ui::after { width:8px; height:8px; }
 .ev-fxsw input:checked + .ev-switch-ui::after { left:12px; }
-.ev-knobs.two { max-width:106px; }
 
 /* Engine layout option (user 2026-12-21): "tabs" moves Filters, Envelope and LFO into #engUniBody under the outer
    tab strip; "side by side" keeps them in their own columns (the default DOM). Pure UI state - only the mode is
-   stored (localStorage), no parameter. In tab mode the effects column grows into the freed width. */
+   stored (localStorage), no parameter. The effects strip keeps its own content width in both modes. */
 .ev-uni { background:none; border:0; padding:0; }
 .ev-uni::before { display:none; }
 .ev-unitabs button[data-uni="filters"] { --rgb:114,176,29; }
@@ -1492,8 +1502,6 @@ input:disabled, select:disabled, textarea:disabled { opacity:1; color:#D4D4D4; }
 .ev-unitabs button[data-uni="lfo"] { --rgb:217,83,79; }
 .ev-unibody { display:flex; flex-direction:column; min-width:0; }
 #synthPanel.ev-unimode .ev-c4, #synthPanel.ev-unimode .ev-c5 { display:none; }
-#synthPanel.ev-unimode .ev-c6 { flex:1 1 auto; }
-#synthPanel.ev-unimode .ev-fxcols { grid-template-columns:1fr 1fr; }
 
 /* transport row: preview + sound (Engine tab) and master volume */
 .tr-engine { margin-left:auto; display:flex; align-items:center; gap:16px; }
