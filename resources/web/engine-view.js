@@ -559,23 +559,15 @@
     dim(['synL1Pwm', 'synL2Pwm'], !waves.includes(4) && !waves.includes(5));
     dim(['synClipGain', 'synClipHigh', 'synClipLow'], !on('synClipDist'));
     dim(['synResTrim'], num('synFiltMode') >= 5);
-    dim(['synNoiseType'], num('synNoise') === 0);
+    // step UI small fixes (user): the noise type stays active at Level 0 - it is a setting of the module that
+    // takes effect as soon as the level rises, like the MKT buttons in step 6 v5b.
     // step 6 v5b: no dim rule for the MKT buttons - like Wheel Depth (v5) they exist at every setting; greying them
     // out while Filter/Pitch Mod sit at 0 (or Kbd is off) reads as "broken", not as "no effect".
     dim(['synLegato'], !on('synMono'));
     // step 6 v5: no dim rule for synWheelDepth - the knob exists at every setting (it only has an effect while a
     // Pitch Mod amount is above 0), and it now sits in the card head like Transpose.
-    // effects: at a mix of zero the switch and the rest of the group do nothing
-    dim(['fxDistType', 'fxDistOn'], num('fxDist') === 0);
-    [['fxChorusOn', 'fxChorusMix'], ['fxPhOn', 'fxPhMix'], ['fxFlOn', 'fxFlMix'], ['fxDelayOn', 'fxDelayMix'], ['fxRevOn', 'fxRevMix']].forEach((p) => dim([p[0]], on(p[0]) && num(p[1]) === 0));
-    dim(['fxChorusRate', 'fxChorusDepth', 'fxChorusFb'], num('fxChorusMix') === 0);
-    dim(['fxPhRate', 'fxPhDepth', 'fxPhFb'], num('fxPhMix') === 0);
-    dim(['fxFlRate', 'fxFlDepth', 'fxFlFb'], num('fxFlMix') === 0);
-    const echo = num('fxDelayMix') === 0;
-    dim(['fxDelayFb', 'fxDelaySync', 'fxDelayFeed'], echo);
-    dim(['fxDelayTime'], echo || num('fxDelaySync') !== 0);
-    dim(['fxDelayPP', 'fxDelayDamp', 'fxDelayDouble', 'fxDelayTone'], echo);
-    dim(['fxRevSize', 'fxRevDamp', 'fxRevPre', 'fxRevWidth'], num('fxRevMix') === 0);
+    // step UI small fixes follow-up (user): no dim rules in the effects - a switched-on effect stays active at mix
+    // zero like every other module setting here; greying the group out while its switch reads ON looked broken.
   }
 
   // Step 6 v13/v16/v18 (user decisions): "we do not grey out, we hide" - while Voices is at 1 Detune and Spread are

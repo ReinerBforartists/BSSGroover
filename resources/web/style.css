@@ -1220,9 +1220,10 @@ input:disabled, select:disabled, textarea:disabled { opacity:1; color:#D4D4D4; }
 #synthPanel { display:flex; gap:5px; padding:4px 12px 4px; flex:1 1 0; min-height:0; overflow:auto; }
 .ev-col { display:flex; flex-direction:column; gap:6px; min-width:0; min-height:0; flex:none; }
 /* Scrollable in both axes; columns and knob rows grow to their content width instead of being clipped. */
-.ev-c1 { min-width:327px; } .ev-c2 { min-width:184px; } .ev-c3 { min-width:407px; } .ev-c4 { min-width:346px; } .ev-c5 { min-width:382px; }
-/* Step UI 2026-12-21 (user): the Filters column is as wide as the Envelope/LFO cards (407 px measured) - the shared
-   filter graph on top of that card is an operating element and was squeezed too small at 282 px. */
+.ev-c1 { min-width:327px; } .ev-c2 { min-width:184px; } .ev-c3, .ev-c4, .ev-c5 { min-width:420px; width:420px; } .ev-c6 { min-width:382px; }
+/* Step UI small fixes follow-up 3 (user): Filters, Envelope and LFO stand side by side at one fixed width - seven
+   knobs across (7 x 48 px + gaps = 396 px of content, the tightest case being the 10 px knob gap of envelope/LFO),
+   plus card padding; a fixed width also stops the columns from resizing when a tab switch shows different rows. */
 #synthPanel .ev-osc { width:max-content; }
 #synthPanel .ev-c1 > .ev-card { flex-shrink:0; }
 /* step 6 v7 (user request): Voice and Noise live in their own column (ev-c2) beside the oscillator
@@ -1234,7 +1235,10 @@ input:disabled, select:disabled, textarea:disabled { opacity:1; color:#D4D4D4; }
 .ev-card { position:relative; background:var(--panel); border:1px solid var(--border); border-radius:5px; padding:5px 9px 6px; display:flex; flex-direction:column; gap:4px; min-width:0; min-height:0; overflow:hidden; }
 .ev-card::before { content:''; position:absolute; top:0; left:0; right:0; height:3px; background:linear-gradient(90deg,var(--acc),transparent 85%); }
 .ev-card > h3 { display:flex; align-items:center; gap:8px; height:15px; flex:none; margin:0; font-size:13px; font-weight:600; letter-spacing:.09em; text-transform:uppercase; color:color-mix(in srgb, var(--acc) 35%, #fff); }
-.ev-card.ev-r1 { height:265px; flex:none; }
+/* Step UI small fixes follow-up 2 (user): envelope and LFO stand side by side, each as high as its content - no
+   card fills a column. The curve editor takes the graph format height (136 px like .ev-disp) so the LFO card has a
+   real content height instead of collapsing or stretching with its column. */
+#synthPanel .ev-lfo .lm-ed { flex:none; height:136px; }
 .ev-card.ev-fill { flex:1 1 0; }
 
 /* controls */
@@ -1326,10 +1330,13 @@ input:disabled, select:disabled, textarea:disabled { opacity:1; color:#D4D4D4; }
 #synthPanel .ev-osc .ctrl.own-off, #synthPanel .ev-oscrow .ctrl.own-off, #synthPanel .ev-oscrow .ev-switch.own-off { opacity:.4; }
 #synthPanel .idle { opacity:.4; }
 /* step 6 v5: the head-control pattern (Transpose, Wheel Depth) is shared by the Oscillators and the Osc Modulation card */
-#synthPanel .ev-oscs > h3 > .tr-head, #synthPanel .ev-oscmod > h3 > .tr-head { flex-direction:row; align-items:center; width:auto; height:15px; gap:5px; margin:0; }
-#synthPanel .ev-oscs > h3 > .tr-head > .lbl, #synthPanel .ev-oscmod > h3 > .tr-head > .lbl { font-size:11px; letter-spacing:.02em; text-transform:none; color:#D0D5DB; white-space:nowrap; }
-#synthPanel .ev-oscs > h3 > .tr-head > .val, #synthPanel .ev-oscmod > h3 > .tr-head > .val { width:auto; min-width:34px; height:13px; line-height:13px; font-size:11px; color:var(--text); text-align:left; }
-#synthPanel .ev-oscs > h3 > .tr-head .ev-knob, #synthPanel .ev-oscmod > h3 > .tr-head .ev-knob { --ks:16px; }
+#synthPanel .ev-oscs > h3 > .tr-head, #synthPanel .ev-oscmod > h3 > .tr-head, #synthPanel #engEnvTabs > .tr-head { flex-direction:row; align-items:center; width:auto; height:15px; gap:5px; margin:0; }
+#synthPanel .ev-oscs > h3 > .tr-head > .lbl, #synthPanel .ev-oscmod > h3 > .tr-head > .lbl, #synthPanel #engEnvTabs > .tr-head > .lbl { font-size:11px; letter-spacing:.02em; text-transform:none; color:#D0D5DB; white-space:nowrap; }
+#synthPanel .ev-oscs > h3 > .tr-head > .val, #synthPanel .ev-oscmod > h3 > .tr-head > .val, #synthPanel #engEnvTabs > .tr-head > .val { width:auto; min-width:34px; height:13px; line-height:13px; font-size:11px; color:var(--text); text-align:left; }
+#synthPanel .ev-oscs > h3 > .tr-head .ev-knob, #synthPanel .ev-oscmod > h3 > .tr-head .ev-knob, #synthPanel #engEnvTabs > .tr-head .ev-knob { --ks:16px; }
+/* Step UI small fixes (user): Env Curve left the card head - it sits at the right end of the envelope tab row,
+   compact like Transpose, so it stays visible on every tab without sitting above them. */
+#synthPanel #engEnvTabs > .tr-head { margin-left:auto; align-self:center; }
 
 /* voice, noise */
 .ev-voicerow { display:flex; flex-direction:column; gap:6px; flex:1; }
@@ -1361,6 +1368,7 @@ input:disabled, select:disabled, textarea:disabled { opacity:1; color:#D4D4D4; }
 #engEnvAmp .ev-knobs, #engEnvFilt .ev-knobs, #engEnv3 .ev-knobs { column-gap:6px; }
 /* "Invert" belongs to Env 3 alone - like the On switches of the LFO card it shows only with its own tab. */
 .ev-env:not([data-env="env3"]) .ev-env3sw { display:none; }
+#synthPanel .ev-env > h3 .ev-env3sw { margin-left:auto; }
 .ev-lfo[data-lfo="1"] { --acc:#D9534F; --rgb:217,83,79; }
 .ev-lfo[data-lfo="2"] { --acc:#E573A8; --rgb:229,115,168; }
 .ev-lfo[data-lfo="3"] { --acc:#E8833A; --rgb:232,131,58; }
@@ -1627,7 +1635,9 @@ input[type="checkbox"] { accent-color:var(--green); }   /* like the switches */
 #synthPanel .ev-filtpanel { display:flex; flex-direction:column; gap:4px; min-height:0; }
 #synthPanel #evFiltF2 { flex:1 1 0; justify-content:flex-start; }   /* graph on top since 2026-12-21: content starts right below it, slack stays at the bottom */
 #synthPanel .ev-filtpanel.ev-off { opacity:.4; pointer-events:none; }
-#synthPanel .ev-filters { height:522px; }   /* rigid like step 6 v16: graph on top, the Filter 2 tab leaves slack below its content */
+#synthPanel .ev-filters { height:556px; }   /* rigid like step 6 v16: graph on top, the Filter 2 tab leaves slack below its content.
+   Step UI small fixes (user): the DIST button became a row of its own above the clip knobs - that row needs the
+   space the 522 px height no longer had (content measured 552 px). */
 
 /* Parameter toolbar inside the editor column, beside the sidebar */
 #seqSection .ne-main > .ctl-panels { padding:0; flex:0 0 auto; }

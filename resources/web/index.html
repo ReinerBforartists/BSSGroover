@@ -774,7 +774,7 @@
           <div class="ev-knobs">
           <div class="ctrl" data-tooltip="Drift&#10;Analog unsteadiness: the oscillators wander slightly in pitch and every note differs a little in brightness."><div class="ctrl-label"><span class="lbl">Drift</span><span class="val" id="synDriftVal">off</span></div><input type="range" id="synDrift" min="0" max="100" step="1" value="0"></div>
           <div class="ctrl" data-tooltip="Level&#10;Output level of this sound, behind the effects. Presets use it to play equally loud."><div class="ctrl-label"><span class="lbl">Level</span><span class="val" id="fxLevelVal">0 dB</span></div><input type="range" id="fxLevel" min="-30" max="30" step="0.01" value="0"></div>
-          <div class="ctrl" data-tooltip="Bend Range&#10;The pitch wheel moves the sound by this many semitones at full deflection (0 to 24). 0 = no bend."><div class="ctrl-label"><span class="lbl">Bend Range</span><span class="val" id="synBendRangeVal">2 st</span></div><input type="range" id="synBendRange" min="0" max="24" step="1" value="2"></div>
+          <div class="ctrl" data-tooltip="Bend Range&#10;The pitch wheel moves the sound by this many semitones at full deflection (0 to 24). 0 = no bend."><div class="ctrl-label"><span class="lbl">BND RNG</span><span class="val" id="synBendRangeVal">2 st</span></div><input type="range" id="synBendRange" min="0" max="24" step="1" value="2"></div>
         </div>
           </div>
         </div>
@@ -820,14 +820,14 @@
             <div class="ev-knobs">
               <div class="ctrl" data-tooltip="Res Trim&#10;Scales the ladder input trim that rises with resonance (100% = default curve, 0% = no trim: more saturation and growl under high resonance)."><div class="ctrl-label"><span class="lbl">Res Trim</span><span class="val" id="synResTrimVal">100%</span></div><input type="range" id="synResTrim" min="0" max="100" step="1" value="100"></div>
               <div class="ctrl"><div class="ctrl-label"><span class="lbl">Vel &gt; Cut</span><span class="val" id="synVelCutVal">0 ST</span></div><input type="range" id="synVelCut" min="0" max="96" step="0.01" value="0"></div>
-              <div class="ctrl" data-tooltip="Vel Amp Curve&#10;How the velocity changes the loudness: 100 % = linear, 0 % = fixed loudness, as on the original."><div class="ctrl-label"><span class="lbl">Vel Amp Curve</span><span class="val" id="synVelAmpCurveVal">100%</span></div><input type="range" id="synVelAmpCurve" min="0" max="100" step="0.1" value="100"></div>
-              <div class="ctrl" data-tooltip="Vel Cut Anchor&#10;The velocity at which Vel &gt; Cut leaves the cutoff unchanged: 79 % = default, 100 % = as on the original (soft keys close the filter by up to Vel &gt; Cut)."><div class="ctrl-label"><span class="lbl">Vel Cut Anchor</span><span class="val" id="synVelCutAnchorVal">79%</span></div><input type="range" id="synVelCutAnchor" min="0" max="100" step="0.1" value="79"></div>
+              <div class="ctrl" data-tooltip="Vel Amp Curve&#10;How the velocity changes the loudness: 100 % = linear, 0 % = fixed loudness, as on the original."><div class="ctrl-label"><span class="lbl">Vel Amp</span><span class="val" id="synVelAmpCurveVal">100%</span></div><input type="range" id="synVelAmpCurve" min="0" max="100" step="0.1" value="100"></div>
+              <div class="ctrl" data-tooltip="Vel Cut Anchor&#10;The velocity at which Vel &gt; Cut leaves the cutoff unchanged: 79 % = default, 100 % = as on the original (soft keys close the filter by up to Vel &gt; Cut)."><div class="ctrl-label"><span class="lbl">Vel Anch</span><span class="val" id="synVelCutAnchorVal">79%</span></div><input type="range" id="synVelCutAnchor" min="0" max="100" step="0.1" value="79"></div>
               <div class="ctrl" data-tooltip="Aftertouch&#10;Channel pressure opens the main filter by this many octaves at full deflection (0 to 4). 0 = off."><div class="ctrl-label"><span class="lbl">Aftertouch</span><span class="val" id="synAftertouchVal">2.00 oct</span></div><input type="range" id="synAftertouch" min="0" max="4" step="0.01" value="2"></div>
             </div>
           </div>
           <div class="ev-vsec"><div class="ev-grpt">Clip</div>
+            <div class="ev-btnrow"><label class="ev-switch ev-btnsw" data-tooltip="Dist&#10;Clip Gain and the limits Clip + / Clip - take effect."><input type="checkbox" id="synClipDist"><span class="ev-btn-face">DIST</span></label></div>
             <div class="ev-knobs">
-              <label class="ev-switch ev-btnsw" data-tooltip="Dist&#10;Clip Gain and the limits Clip + / Clip - take effect."><input type="checkbox" id="synClipDist"><span class="ev-btn-face">DIST</span></label>
               <div class="ctrl" data-tooltip="Clip Gain&#10;Level into the output clip (behind filter and amp). 100% = unchanged."><div class="ctrl-label"><span class="lbl">Clip Gain</span><span class="val" id="synClipGainVal">100%</span></div><input type="range" id="synClipGain" min="0" max="500" step="1" value="100"></div>
               <div class="ctrl" data-tooltip="Clip +&#10;Hard clip limit of the positive half wave, in percent of a full oscillator. 0 = off."><div class="ctrl-label"><span class="lbl">Clip +</span><span class="val" id="synClipHighVal">116%</span></div><input type="range" id="synClipHigh" min="0" max="200" step="1" value="116"></div>
               <div class="ctrl" data-tooltip="Clip -&#10;Hard clip limit of the negative half wave, in percent of a full oscillator. 0 = off."><div class="ctrl-label"><span class="lbl">Clip -</span><span class="val" id="synClipLowVal">116%</span></div><input type="range" id="synClipLow" min="0" max="200" step="1" value="116"></div>
@@ -846,9 +846,11 @@
       </section>
     </div>
     <div class="ev-col ev-c4">
-      <section class="ev-card ev-env ev-r1" id="engEnvCard" data-env="amp"><h3>Envelope <span class="ctrl ev-lfosw" data-tooltip="Env Curve&#10;Shape of the Amp, Filter and Env 3 envelopes: 0 % = classic curves, 100 % = the measured shapes of the original with the VCA law (the decay time then depends on the sustain level); in between a mix of both."><span class="ctrl-label"><span class="lbl">Env Curve</span><span class="val" id="synEnvCurveVal">0%</span></span><input type="range" id="synEnvCurve" min="0" max="100" step="0.1" value="0"></span>
+      <!-- Step UI small fixes follow-up 2 (user): envelope and LFO stand side by side, each as high as its content -
+           no card fills a column. -->
+      <section class="ev-card ev-env" id="engEnvCard" data-env="amp"><h3>Envelope
           <label class="ev-switch ev-env3sw" data-tooltip="Invert&#10;Mirrors the whole curve of Env 3 (1 - v), the release included. Env 3 is off while both amounts are 0."><input type="checkbox" id="synE3Inv"><span class="ev-switch-ui"></span><span>Inv</span></label></h3>
-        <div class="ev-tabs" id="engEnvTabs"><button type="button" class="on" data-env="amp">Amp</button><button type="button" data-env="filt">Filter</button><button type="button" data-env="env3">Env 3</button></div>
+        <div class="ev-tabs" id="engEnvTabs"><button type="button" class="on" data-env="amp">Amp</button><button type="button" data-env="filt">Filter</button><button type="button" data-env="env3">Env 3</button><span class="ctrl tr-head" data-tooltip="Env Curve&#10;Shape of the Amp, Filter and Env 3 envelopes: 0 % = classic curves, 100 % = the measured shapes of the original with the VCA law (the decay time then depends on the sustain level); in between a mix of both."><span class="lbl">Env Curve</span><input type="range" id="synEnvCurve" min="0" max="100" step="0.1" value="0"><span class="val" id="synEnvCurveVal">0%</span></span></div>
         <div class="ev-disp"><canvas id="engEnv"></canvas></div>
         <div id="engEnvAmp">
         <div class="ev-knobs">
@@ -885,7 +887,12 @@
         </div>
         </div>
       </section>
-      <section class="ev-card ev-lfo ev-fill" id="engLfoCard" data-lfo="1"><h3>LFO <label class="ev-switch ev-lfosw ev-lfosw1"><input type="checkbox" id="synL1On" checked><span class="ev-switch-ui"></span></label><label class="ev-switch ev-lfosw ev-lfosw2"><input type="checkbox" id="synL2On"><span class="ev-switch-ui"></span></label><label class="ev-switch ev-lfosw ev-lfosw3"><input type="checkbox" id="synL3On"><span class="ev-switch-ui"></span></label><label class="ev-switch ev-lfosw ev-lfosw4"><input type="checkbox" id="synL4On"><span class="ev-switch-ui"></span></label></h3>
+    </div>
+    <!-- Step UI small fixes follow-up 2 (user): envelope and LFO stand side by side, each in its own column and as
+         high as its content - no card fills a column. The curve editor takes the graph format height so the LFO card
+         has a real content height of its own instead of collapsing or stretching. -->
+    <div class="ev-col ev-c5">
+      <section class="ev-card ev-lfo" id="engLfoCard" data-lfo="1"><h3>LFO <label class="ev-switch ev-lfosw ev-lfosw1"><input type="checkbox" id="synL1On" checked><span class="ev-switch-ui"></span></label><label class="ev-switch ev-lfosw ev-lfosw2"><input type="checkbox" id="synL2On"><span class="ev-switch-ui"></span></label><label class="ev-switch ev-lfosw ev-lfosw3"><input type="checkbox" id="synL3On"><span class="ev-switch-ui"></span></label><label class="ev-switch ev-lfosw ev-lfosw4"><input type="checkbox" id="synL4On"><span class="ev-switch-ui"></span></label></h3>
         <div class="lm-head"><div class="ev-tabs ev-lfotabs" id="engLfoTabs"><button type="button" class="on" data-lfo="1"><svg viewBox="0 0 34 14" preserveAspectRatio="none"><path d="M1 7 Q9 -6 17 7 T33 7"/></svg><span>LFO 1</span></button><button type="button" data-lfo="2"><svg viewBox="0 0 34 14" preserveAspectRatio="none"><path d="M1 7 Q9 -6 17 7 T33 7"/></svg><span>LFO 2</span></button><button type="button" data-lfo="3"><svg viewBox="0 0 34 14" preserveAspectRatio="none"><path d="M1 7 Q9 -6 17 7 T33 7"/></svg><span>LFO 3</span></button><button type="button" data-lfo="4"><svg viewBox="0 0 34 14" preserveAspectRatio="none"><path d="M1 7 Q9 -6 17 7 T33 7"/></svg><span>LFO 4</span></button></div>
           <select id="synL1Shape" class="ev-sel lm-shape" hidden data-tooltip="LFO Shape store of the shape buttons: 0 sine, 1 triangle, 2 saw, 3 square, 4 sample &amp; hold. The buttons in the tool row write it; a drawn curve clears it."><option value="0" selected>Sine</option><option value="1">Triangle</option><option value="2">Saw</option><option value="3">Square</option><option value="4">S &amp; H</option></select><select id="synL2Shape" class="ev-sel lm-shape" hidden data-tooltip="LFO Shape store of the shape buttons: 0 sine, 1 triangle, 2 saw, 3 square, 4 sample &amp; hold. The buttons in the tool row write it; a drawn curve clears it."><option value="0" selected>Sine</option><option value="1">Triangle</option><option value="2">Saw</option><option value="3">Square</option><option value="4">S &amp; H</option></select><select id="synL3Shape" class="ev-sel lm-shape" hidden data-tooltip="LFO Shape store of the shape buttons: 0 sine, 1 triangle, 2 saw, 3 square, 4 sample &amp; hold. The buttons in the tool row write it; a drawn curve clears it."><option value="0" selected>Sine</option><option value="1">Triangle</option><option value="2">Saw</option><option value="3">Square</option><option value="4">S &amp; H</option></select><select id="synL4Shape" class="ev-sel lm-shape" hidden data-tooltip="LFO Shape store of the shape buttons: 0 sine, 1 triangle, 2 saw, 3 square, 4 sample &amp; hold. The buttons in the tool row write it; a drawn curve clears it."><option value="0" selected>Sine</option><option value="1">Triangle</option><option value="2">Saw</option><option value="3">Square</option><option value="4">S &amp; H</option></select></div>
         <div class="ev-lfobody">
@@ -990,7 +997,7 @@
         </div>
       </section>
     </div>
-    <div class="ev-col ev-c5">
+    <div class="ev-col ev-c6">
       <section class="ev-card ev-fx ev-fill" style="--acc:#FFC107"><h3>Effects</h3>
         <div class="ev-fxcols">
         <div class="ev-fxcol">
