@@ -220,6 +220,7 @@ function applyHostState(text) {
   if (typeof migrateLegacySubKeys === 'function') migrateLegacySubKeys(st);
   if (typeof migrateSharedTable === 'function') migrateSharedTable(st);   // old projects carry the shared wavetable table
   if (typeof migrateSharedPulse === 'function') migrateSharedPulse(st);   // old projects carry the shared pulse values and Own PW
+  if (typeof migrateOsc3Special === 'function') migrateOsc3Special(st);   // old projects carry the special wave of osc 3 in its own key
   if (typeof resetSynthControls === 'function') resetSynthControls();
   // A state with synth settings but without the Mono entry loads polyphonic.
   const monoEl = document.getElementById('synMono');

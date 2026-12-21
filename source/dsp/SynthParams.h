@@ -40,8 +40,8 @@ struct LfoCurve
 enum LfoTrig { kLfoFree = 0, kLfoRetrig = 1, kLfoEnvelope = 2 };
 
 // Waveforms for the band-limited wavetable oscillators.
-enum Wave { kSine = 0, kSaw = 1, kSquare = 2, kTriangle = 3, kPulse = 4, kWavetable = 5, kPulse35 = 6, kPulse15 = 7, kNoiseWhite = 8, kNoisePink = 9, kPulse25 = 10 };   // 8..10 are never selected directly: oscillator 3 reaches them through osc3Special   // kPulse = variable pulse width (PWM), built from two saws;
-// kNoiseWhite / kNoisePink / kPulse25: only the original's osc 3 has a 25 % pulse and two noise waves (measured: white and -3 dB/oct); osc 1 and 2 have none (osc3Special)
+enum Wave { kSine = 0, kSaw = 1, kSquare = 2, kTriangle = 3, kPulse = 4, kWavetable = 5, kPulse35 = 6, kPulse15 = 7, kNoiseWhite = 8, kNoisePink = 9, kPulse25 = 10 };   // kPulse = variable pulse width (PWM), built from two saws;
+// kNoiseWhite / kNoisePink / kPulse25: a 25 % pulse and two noise waves (measured against the original: white and -3 dB/oct); every oscillator can select them
 // kPulse35 / kPulse15 = the two fixed pulses of the original: always the same level span as the square, not renormalised
 
 inline constexpr double kPi = 3.14159265358979323846;   // portable pi (M_PI is not guaranteed under MSVC)
@@ -73,8 +73,6 @@ struct SynthParams
   // by SynthParamsFromJson (legacy tolerance) and by the page. ---
   bool   osc3On = false;
   Wave   osc3Wave = kSaw;
-  int    osc3Special = 0;           // 0 = osc3Wave, 1 = 25 % pulse, 2 = white noise, 3 = pink noise (waves of the original's osc 3 that osc 1/2 do not have)
-  Wave Osc3Wave() const { return osc3Special == 1 ? kPulse25 : (osc3Special == 2 ? kNoiseWhite : (osc3Special == 3 ? kNoisePink : osc3Wave)); }
   int    osc3Octave = 0;            // -2..+2 octaves relative to the mains
   int    osc3Semi = 0;              // tuning step 1: pitch of osc 3 in whole semitones (-12..+12); it moves the modulation source too
   double osc3FineCents = 0.0;       // -50..+50 cents fine tuning

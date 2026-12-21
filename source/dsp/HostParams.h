@@ -24,8 +24,8 @@ struct HostParam
 struct HostChoice { int param; int value; const char* text; };
 
 inline constexpr HostParam kHostParams[] = {
-  { "synOsc1", "Osc 1 Wave", HostKind::Choice, 0, 7, 1, 1, false },
-  { "synOsc2", "Osc 2 Wave", HostKind::Choice, 0, 7, 1, 1, false },
+  { "synOsc1", "Osc 1 Wave", HostKind::Choice, 0, 10, 1, 1, false },
+  { "synOsc2", "Osc 2 Wave", HostKind::Choice, 0, 10, 1, 1, false },
   { "synPitch", "Transpose", HostKind::Knob, -12, 12, 1, 0, false },
   { "synOsc1Lvl", "Osc 1 Level", HostKind::Knob, 0, 100, 0.1, 100, false },
   { "synOsc2Lvl", "Osc 2 Level", HostKind::Knob, 0, 100, 0.1, 100, false },
@@ -34,7 +34,7 @@ inline constexpr HostParam kHostParams[] = {
   { "synOsc1Wt", "Osc 1 Morph", HostKind::Knob, 0, 100, 1, 0, false },
   { "synOsc2Wt", "Osc 2 Morph", HostKind::Knob, 0, 100, 1, 0, false },
   { "synOsc3On", "Osc 3 On", HostKind::Switch, 0, 1, 1, 0, false },
-  { "synOsc3Wave", "Osc 3 Wave", HostKind::Choice, 0, 7, 1, 1, false },
+  { "synOsc3Wave", "Osc 3 Wave", HostKind::Choice, 0, 10, 1, 1, false },
   { "synOsc3Oct", "Osc 3 Octave", HostKind::Knob, -2, 2, 1, 0, false },
   { "synOsc3Level", "Osc 3 Level", HostKind::Knob, 0, 100, 0.1, 0, false },
   { "synNoise", "Noise Level", HostKind::Knob, 0, 100, 1, 0, false },
@@ -221,7 +221,6 @@ inline constexpr HostParam kHostParams[] = {
   { "synGate14", "Step Gate 14", HostKind::Switch, 0, 1, 1, 1, false },
   { "synGate15", "Step Gate 15", HostKind::Switch, 0, 1, 1, 1, false },
   { "synGate16", "Step Gate 16", HostKind::Switch, 0, 1, 1, 1, false },
-  { "synOsc3Special", "Osc 3 Special Wave", HostKind::Choice, 0, 3, 1, 0, false },
   { "synL1BeatsExt", "LFO 1 Beats", HostKind::Knob, 0, 1536, 0.25, 0, true },
   { "synL2BeatsExt", "LFO 2 Beats", HostKind::Knob, 0, 1536, 0.25, 0, true },
   { "synPitchRange", "Pitch Mod Range", HostKind::Knob, 0, 8, 0.25, 1, false },
@@ -277,7 +276,7 @@ inline constexpr HostParam kHostParams[] = {
   { "synBendRange", "Bend Range", HostKind::Knob, 0, 24, 1, 2, false },
   { "synVelCutAnchor", "Vel Cut Anchor", HostKind::Knob, 0, 100, 0.1, 79, false },
 };
-inline constexpr int kNumHostParams = 252;
+inline constexpr int kNumHostParams = 251;
 inline constexpr int kHostGate = 35;
 
 inline constexpr HostChoice kHostChoices[] = {
@@ -288,7 +287,10 @@ inline constexpr HostChoice kHostChoices[] = {
   { 0, 4, "Pulse (PWM)" },
   { 0, 5, "Wavetable" },
   { 0, 6, "Pulse 35 %" },
+  { 0, 10, "Pulse 25 %" },
   { 0, 7, "Pulse 15 %" },
+  { 0, 8, "Noise (white)" },
+  { 0, 9, "Noise (pink)" },
   { 1, 0, "Sine" },
   { 1, 1, "Saw" },
   { 1, 2, "Square" },
@@ -296,7 +298,10 @@ inline constexpr HostChoice kHostChoices[] = {
   { 1, 4, "Pulse (PWM)" },
   { 1, 5, "Wavetable" },
   { 1, 6, "Pulse 35 %" },
+  { 1, 10, "Pulse 25 %" },
   { 1, 7, "Pulse 15 %" },
+  { 1, 8, "Noise (white)" },
+  { 1, 9, "Noise (pink)" },
   { 10, 0, "Sine" },
   { 10, 1, "Saw" },
   { 10, 2, "Square" },
@@ -304,7 +309,10 @@ inline constexpr HostChoice kHostChoices[] = {
   { 10, 4, "Pulse (PWM)" },
   { 10, 5, "Wavetable" },
   { 10, 6, "Pulse 35 %" },
+  { 10, 10, "Pulse 25 %" },
   { 10, 7, "Pulse 15 %" },
+  { 10, 8, "Noise (white)" },
+  { 10, 9, "Noise (pink)" },
   { 14, 0, "White" },
   { 14, 1, "Pink" },
   { 14, 2, "Brown" },
@@ -316,7 +324,7 @@ inline constexpr HostChoice kHostChoices[] = {
   { 15, 4, "Wide" },
   { 15, 5, "Lowpass 24 dB measured" },
   { 15, 6, "Lowpass 12 dB measured" },
-  { 21, 0, "Off" },
+  { 21, 0, "&#8212;" },
   { 21, 1, "Lowpass" },
   { 21, 2, "Bandpass" },
   { 21, 3, "Highpass" },
@@ -474,185 +482,181 @@ inline constexpr HostChoice kHostChoices[] = {
   { 180, 1, "1/4T" },
   { 180, 2, "1/16" },
   { 180, 3, "1/32" },
-  { 197, 0, "Off" },
-  { 197, 1, "Pulse 25 %" },
-  { 197, 2, "Noise (white)" },
-  { 197, 3, "Noise (pink)" },
-  { 208, 0, "Sine" },
-  { 208, 1, "Triangle" },
-  { 208, 2, "Saw" },
-  { 208, 3, "Square" },
-  { 208, 4, "S & H" },
+  { 207, 0, "Sine" },
+  { 207, 1, "Triangle" },
+  { 207, 2, "Saw" },
+  { 207, 3, "Square" },
+  { 207, 4, "S & H" },
+  { 208, 0, "Free" },
+  { 208, 1, "Retrig" },
+  { 208, 2, "Envelope" },
   { 209, 0, "Free" },
-  { 209, 1, "Retrig" },
-  { 209, 2, "Envelope" },
-  { 210, 0, "Free" },
-  { 210, 1, "4 bars" },
-  { 210, 2, "2 bars" },
-  { 210, 3, "1 bar" },
-  { 210, 4, "1/2" },
-  { 210, 5, "1/4" },
-  { 210, 6, "1/8" },
-  { 210, 7, "1/16" },
-  { 216, 0, "-" },
-  { 216, 1, "Reso" },
-  { 216, 2, "F2 Cut" },
-  { 216, 3, "F2 Res" },
-  { 216, 4, "Drive" },
-  { 216, 5, "Osc 1" },
-  { 216, 6, "Osc 2" },
-  { 216, 7, "Noise" },
-  { 216, 8, "Osc 3" },
-  { 216, 9, "Pitch 2" },
-  { 216, 10, "Ring Mix" },
-  { 216, 11, "Ring Hz" },
-  { 216, 12, "Pitch 1" },
-  { 216, 13, "Pitch 3" },
-  { 216, 14, "Amp Decay" },
-  { 216, 15, "Flt Decay" },
-  { 216, 16, "Cutoff" },
-  { 216, 17, "Amp" },
-  { 216, 18, "Vibrato" },
-  { 216, 19, "PW" },
-  { 216, 20, "WtPos" },
-  { 218, 0, "-" },
-  { 218, 1, "Reso" },
-  { 218, 2, "F2 Cut" },
-  { 218, 3, "F2 Res" },
-  { 218, 4, "Drive" },
-  { 218, 5, "Osc 1" },
-  { 218, 6, "Osc 2" },
-  { 218, 7, "Noise" },
-  { 218, 8, "Osc 3" },
-  { 218, 9, "Pitch 2" },
-  { 218, 10, "Ring Mix" },
-  { 218, 11, "Ring Hz" },
-  { 218, 12, "Pitch 1" },
-  { 218, 13, "Pitch 3" },
-  { 218, 14, "Amp Decay" },
-  { 218, 15, "Flt Decay" },
-  { 218, 16, "Cutoff" },
-  { 218, 17, "Amp" },
-  { 218, 18, "Vibrato" },
-  { 218, 19, "PW" },
-  { 218, 20, "WtPos" },
-  { 222, 0, "Sine" },
-  { 222, 1, "Triangle" },
-  { 222, 2, "Saw" },
-  { 222, 3, "Square" },
-  { 222, 4, "S & H" },
+  { 209, 1, "4 bars" },
+  { 209, 2, "2 bars" },
+  { 209, 3, "1 bar" },
+  { 209, 4, "1/2" },
+  { 209, 5, "1/4" },
+  { 209, 6, "1/8" },
+  { 209, 7, "1/16" },
+  { 215, 0, "-" },
+  { 215, 1, "Reso" },
+  { 215, 2, "F2 Cut" },
+  { 215, 3, "F2 Res" },
+  { 215, 4, "Drive" },
+  { 215, 5, "Osc 1" },
+  { 215, 6, "Osc 2" },
+  { 215, 7, "Noise" },
+  { 215, 8, "Osc 3" },
+  { 215, 9, "Pitch 2" },
+  { 215, 10, "Ring Mix" },
+  { 215, 11, "Ring Hz" },
+  { 215, 12, "Pitch 1" },
+  { 215, 13, "Pitch 3" },
+  { 215, 14, "Amp Decay" },
+  { 215, 15, "Flt Decay" },
+  { 215, 16, "Cutoff" },
+  { 215, 17, "Amp" },
+  { 215, 18, "Vibrato" },
+  { 215, 19, "PW" },
+  { 215, 20, "WtPos" },
+  { 217, 0, "-" },
+  { 217, 1, "Reso" },
+  { 217, 2, "F2 Cut" },
+  { 217, 3, "F2 Res" },
+  { 217, 4, "Drive" },
+  { 217, 5, "Osc 1" },
+  { 217, 6, "Osc 2" },
+  { 217, 7, "Noise" },
+  { 217, 8, "Osc 3" },
+  { 217, 9, "Pitch 2" },
+  { 217, 10, "Ring Mix" },
+  { 217, 11, "Ring Hz" },
+  { 217, 12, "Pitch 1" },
+  { 217, 13, "Pitch 3" },
+  { 217, 14, "Amp Decay" },
+  { 217, 15, "Flt Decay" },
+  { 217, 16, "Cutoff" },
+  { 217, 17, "Amp" },
+  { 217, 18, "Vibrato" },
+  { 217, 19, "PW" },
+  { 217, 20, "WtPos" },
+  { 221, 0, "Sine" },
+  { 221, 1, "Triangle" },
+  { 221, 2, "Saw" },
+  { 221, 3, "Square" },
+  { 221, 4, "S & H" },
+  { 222, 0, "Free" },
+  { 222, 1, "Retrig" },
+  { 222, 2, "Envelope" },
   { 223, 0, "Free" },
-  { 223, 1, "Retrig" },
-  { 223, 2, "Envelope" },
-  { 224, 0, "Free" },
-  { 224, 1, "4 bars" },
-  { 224, 2, "2 bars" },
-  { 224, 3, "1 bar" },
-  { 224, 4, "1/2" },
-  { 224, 5, "1/4" },
-  { 224, 6, "1/8" },
-  { 224, 7, "1/16" },
-  { 230, 0, "-" },
-  { 230, 1, "Reso" },
-  { 230, 2, "F2 Cut" },
-  { 230, 3, "F2 Res" },
-  { 230, 4, "Drive" },
-  { 230, 5, "Osc 1" },
-  { 230, 6, "Osc 2" },
-  { 230, 7, "Noise" },
-  { 230, 8, "Osc 3" },
-  { 230, 9, "Pitch 2" },
-  { 230, 10, "Ring Mix" },
-  { 230, 11, "Ring Hz" },
-  { 230, 12, "Pitch 1" },
-  { 230, 13, "Pitch 3" },
-  { 230, 14, "Amp Decay" },
-  { 230, 15, "Flt Decay" },
-  { 230, 16, "Cutoff" },
-  { 230, 17, "Amp" },
-  { 230, 18, "Vibrato" },
-  { 230, 19, "PW" },
-  { 230, 20, "WtPos" },
-  { 232, 0, "-" },
-  { 232, 1, "Reso" },
-  { 232, 2, "F2 Cut" },
-  { 232, 3, "F2 Res" },
-  { 232, 4, "Drive" },
-  { 232, 5, "Osc 1" },
-  { 232, 6, "Osc 2" },
-  { 232, 7, "Noise" },
-  { 232, 8, "Osc 3" },
-  { 232, 9, "Pitch 2" },
-  { 232, 10, "Ring Mix" },
-  { 232, 11, "Ring Hz" },
-  { 232, 12, "Pitch 1" },
-  { 232, 13, "Pitch 3" },
-  { 232, 14, "Amp Decay" },
-  { 232, 15, "Flt Decay" },
-  { 232, 16, "Cutoff" },
-  { 232, 17, "Amp" },
-  { 232, 18, "Vibrato" },
-  { 232, 19, "PW" },
-  { 232, 20, "WtPos" },
-  { 239, 0, "-" },
-  { 239, 1, "Reso" },
-  { 239, 2, "F2 Cut" },
-  { 239, 3, "F2 Res" },
-  { 239, 4, "Drive" },
-  { 239, 5, "Osc 1" },
-  { 239, 6, "Osc 2" },
-  { 239, 7, "Noise" },
-  { 239, 8, "Osc 3" },
-  { 239, 9, "Pitch 2" },
-  { 239, 10, "Ring Mix" },
-  { 239, 11, "Ring Hz" },
-  { 239, 12, "Pitch 1" },
-  { 239, 13, "Pitch 3" },
-  { 239, 14, "Amp Decay" },
-  { 239, 15, "Flt Decay" },
-  { 239, 16, "Cutoff" },
-  { 239, 17, "Amp" },
-  { 239, 18, "Vibrato" },
-  { 239, 19, "PW" },
-  { 239, 20, "WtPos" },
-  { 241, 0, "-" },
-  { 241, 1, "Reso" },
-  { 241, 2, "F2 Cut" },
-  { 241, 3, "F2 Res" },
-  { 241, 4, "Drive" },
-  { 241, 5, "Osc 1" },
-  { 241, 6, "Osc 2" },
-  { 241, 7, "Noise" },
-  { 241, 8, "Osc 3" },
-  { 241, 9, "Pitch 2" },
-  { 241, 10, "Ring Mix" },
-  { 241, 11, "Ring Hz" },
-  { 241, 12, "Pitch 1" },
-  { 241, 13, "Pitch 3" },
-  { 241, 14, "Amp Decay" },
-  { 241, 15, "Flt Decay" },
-  { 241, 16, "Cutoff" },
-  { 241, 17, "Amp" },
-  { 241, 18, "Vibrato" },
-  { 241, 19, "PW" },
-  { 241, 20, "WtPos" },
-  { 245, 0, "C" },
-  { 245, 1, "C#" },
-  { 245, 2, "D" },
-  { 245, 3, "D#" },
-  { 245, 4, "E" },
-  { 245, 5, "F" },
-  { 245, 6, "F#" },
-  { 245, 7, "G" },
-  { 245, 8, "G#" },
-  { 245, 9, "A" },
-  { 245, 10, "A#" },
-  { 245, 11, "B" },
-  { 246, 0, "Chromatic" },
-  { 246, 1, "Major" },
-  { 246, 2, "Minor" },
-  { 246, 3, "Major Pentatonic" },
-  { 246, 4, "Minor Pentatonic" },
+  { 223, 1, "4 bars" },
+  { 223, 2, "2 bars" },
+  { 223, 3, "1 bar" },
+  { 223, 4, "1/2" },
+  { 223, 5, "1/4" },
+  { 223, 6, "1/8" },
+  { 223, 7, "1/16" },
+  { 229, 0, "-" },
+  { 229, 1, "Reso" },
+  { 229, 2, "F2 Cut" },
+  { 229, 3, "F2 Res" },
+  { 229, 4, "Drive" },
+  { 229, 5, "Osc 1" },
+  { 229, 6, "Osc 2" },
+  { 229, 7, "Noise" },
+  { 229, 8, "Osc 3" },
+  { 229, 9, "Pitch 2" },
+  { 229, 10, "Ring Mix" },
+  { 229, 11, "Ring Hz" },
+  { 229, 12, "Pitch 1" },
+  { 229, 13, "Pitch 3" },
+  { 229, 14, "Amp Decay" },
+  { 229, 15, "Flt Decay" },
+  { 229, 16, "Cutoff" },
+  { 229, 17, "Amp" },
+  { 229, 18, "Vibrato" },
+  { 229, 19, "PW" },
+  { 229, 20, "WtPos" },
+  { 231, 0, "-" },
+  { 231, 1, "Reso" },
+  { 231, 2, "F2 Cut" },
+  { 231, 3, "F2 Res" },
+  { 231, 4, "Drive" },
+  { 231, 5, "Osc 1" },
+  { 231, 6, "Osc 2" },
+  { 231, 7, "Noise" },
+  { 231, 8, "Osc 3" },
+  { 231, 9, "Pitch 2" },
+  { 231, 10, "Ring Mix" },
+  { 231, 11, "Ring Hz" },
+  { 231, 12, "Pitch 1" },
+  { 231, 13, "Pitch 3" },
+  { 231, 14, "Amp Decay" },
+  { 231, 15, "Flt Decay" },
+  { 231, 16, "Cutoff" },
+  { 231, 17, "Amp" },
+  { 231, 18, "Vibrato" },
+  { 231, 19, "PW" },
+  { 231, 20, "WtPos" },
+  { 238, 0, "-" },
+  { 238, 1, "Reso" },
+  { 238, 2, "F2 Cut" },
+  { 238, 3, "F2 Res" },
+  { 238, 4, "Drive" },
+  { 238, 5, "Osc 1" },
+  { 238, 6, "Osc 2" },
+  { 238, 7, "Noise" },
+  { 238, 8, "Osc 3" },
+  { 238, 9, "Pitch 2" },
+  { 238, 10, "Ring Mix" },
+  { 238, 11, "Ring Hz" },
+  { 238, 12, "Pitch 1" },
+  { 238, 13, "Pitch 3" },
+  { 238, 14, "Amp Decay" },
+  { 238, 15, "Flt Decay" },
+  { 238, 16, "Cutoff" },
+  { 238, 17, "Amp" },
+  { 238, 18, "Vibrato" },
+  { 238, 19, "PW" },
+  { 238, 20, "WtPos" },
+  { 240, 0, "-" },
+  { 240, 1, "Reso" },
+  { 240, 2, "F2 Cut" },
+  { 240, 3, "F2 Res" },
+  { 240, 4, "Drive" },
+  { 240, 5, "Osc 1" },
+  { 240, 6, "Osc 2" },
+  { 240, 7, "Noise" },
+  { 240, 8, "Osc 3" },
+  { 240, 9, "Pitch 2" },
+  { 240, 10, "Ring Mix" },
+  { 240, 11, "Ring Hz" },
+  { 240, 12, "Pitch 1" },
+  { 240, 13, "Pitch 3" },
+  { 240, 14, "Amp Decay" },
+  { 240, 15, "Flt Decay" },
+  { 240, 16, "Cutoff" },
+  { 240, 17, "Amp" },
+  { 240, 18, "Vibrato" },
+  { 240, 19, "PW" },
+  { 240, 20, "WtPos" },
+  { 244, 0, "C" },
+  { 244, 1, "C#" },
+  { 244, 2, "D" },
+  { 244, 3, "D#" },
+  { 244, 4, "E" },
+  { 244, 5, "F" },
+  { 244, 6, "F#" },
+  { 244, 7, "G" },
+  { 244, 8, "G#" },
+  { 244, 9, "A" },
+  { 244, 10, "A#" },
+  { 244, 11, "B" },
+  { 245, 0, "Chromatic" },
+  { 245, 1, "Major" },
+  { 245, 2, "Minor" },
+  { 245, 3, "Major Pentatonic" },
+  { 245, 4, "Minor Pentatonic" },
 };
 
 inline bool IsFxHostParam(int i) { return kHostParams[i].id[0] == 'f'; }
@@ -856,61 +860,60 @@ inline void ApplyHostParam(int i, double v, SynthParams& s, FxParams& f)
     case 194: s.gateStep14 = v > 0.5; break;
     case 195: s.gateStep15 = v > 0.5; break;
     case 196: s.gateStep16 = v > 0.5; break;
-    case 197: s.osc3Special = static_cast<int>(v); break;
-    case 198: s.lfo1BeatsExt = v / 3.0; break;
-    case 199: s.lfo2BeatsExt = v / 3.0; break;
-    case 200: s.pitchModRange = v; break;
-    case 201: f.delayWowDepthMs = v / 100.0; break;
-    case 202: f.delayWowRateHz = v / 100.0; break;
-    case 203: f.delayFlutterDepthMs = v / 100.0; break;
-    case 204: f.delayFlutterRateHz = v / 100.0; break;
-    case 205: f.delaySaturate = v / 100.0; break;
-    case 206: s.lfo3On = v > 0.5; break;
-    case 207: s.lfo3RateHz = v / 100.0; break;
-    case 208: s.lfo3Shape = static_cast<int>(v); break;
-    case 209: s.lfo3Trig = static_cast<int>(v); break;
-    case 210: s.lfo3SyncDiv = static_cast<int>(v); break;
-    case 211: s.lfo3BeatsExt = v / 3.0; break;
-    case 212: s.lfo3DelayMs = v; break;
-    case 213: s.lfo3FadeInMs = v; break;
-    case 214: s.lfo3Smooth = v / 100.0; break;
-    case 215: s.lfo3Phase = v / 360.0; break;
-    case 216: s.lfo3DestA = static_cast<int>(v); break;
-    case 217: s.lfo3AmtA = v / 100.0; break;
-    case 218: s.lfo3DestB = static_cast<int>(v); break;
-    case 219: s.lfo3AmtB = v / 100.0; break;
-    case 220: s.lfo4On = v > 0.5; break;
-    case 221: s.lfo4RateHz = v / 100.0; break;
-    case 222: s.lfo4Shape = static_cast<int>(v); break;
-    case 223: s.lfo4Trig = static_cast<int>(v); break;
-    case 224: s.lfo4SyncDiv = static_cast<int>(v); break;
-    case 225: s.lfo4BeatsExt = v / 3.0; break;
-    case 226: s.lfo4DelayMs = v; break;
-    case 227: s.lfo4FadeInMs = v; break;
-    case 228: s.lfo4Smooth = v / 100.0; break;
-    case 229: s.lfo4Phase = v / 360.0; break;
-    case 230: s.lfo4DestA = static_cast<int>(v); break;
-    case 231: s.lfo4AmtA = v / 100.0; break;
-    case 232: s.lfo4DestB = static_cast<int>(v); break;
-    case 233: s.lfo4AmtB = v / 100.0; break;
-    case 234: s.env3AttackMs = v; break;
-    case 235: s.env3DecayMs = v; break;
-    case 236: s.env3Sustain = v / 100.0; break;
-    case 237: s.env3ReleaseMs = v; break;
-    case 238: s.env3Invert = v > 0.5; break;
-    case 239: s.env3DestA = static_cast<int>(v); break;
-    case 240: s.env3AmtA = v / 100.0; break;
-    case 241: s.env3DestB = static_cast<int>(v); break;
-    case 242: s.env3AmtB = v / 100.0; break;
-    case 243: s.lfo1Quantize = v > 0.5; break;
-    case 244: s.lfo2Quantize = v > 0.5; break;
-    case 245: s.scaleRoot = static_cast<int>(v); break;
-    case 246: s.scaleType = static_cast<int>(v); break;
-    case 247: s.filter2MorphOn = v > 0.5; break;
-    case 248: s.filter2Morph = v / 100.0; break;
-    case 249: s.aftertouchOct = v; break;
-    case 250: s.bendRangeSemi = static_cast<int>(v); break;
-    case 251: s.velCutAnchor = v / 100.0; break;
+    case 197: s.lfo1BeatsExt = v / 3.0; break;
+    case 198: s.lfo2BeatsExt = v / 3.0; break;
+    case 199: s.pitchModRange = v; break;
+    case 200: f.delayWowDepthMs = v / 100.0; break;
+    case 201: f.delayWowRateHz = v / 100.0; break;
+    case 202: f.delayFlutterDepthMs = v / 100.0; break;
+    case 203: f.delayFlutterRateHz = v / 100.0; break;
+    case 204: f.delaySaturate = v / 100.0; break;
+    case 205: s.lfo3On = v > 0.5; break;
+    case 206: s.lfo3RateHz = v / 100.0; break;
+    case 207: s.lfo3Shape = static_cast<int>(v); break;
+    case 208: s.lfo3Trig = static_cast<int>(v); break;
+    case 209: s.lfo3SyncDiv = static_cast<int>(v); break;
+    case 210: s.lfo3BeatsExt = v / 3.0; break;
+    case 211: s.lfo3DelayMs = v; break;
+    case 212: s.lfo3FadeInMs = v; break;
+    case 213: s.lfo3Smooth = v / 100.0; break;
+    case 214: s.lfo3Phase = v / 360.0; break;
+    case 215: s.lfo3DestA = static_cast<int>(v); break;
+    case 216: s.lfo3AmtA = v / 100.0; break;
+    case 217: s.lfo3DestB = static_cast<int>(v); break;
+    case 218: s.lfo3AmtB = v / 100.0; break;
+    case 219: s.lfo4On = v > 0.5; break;
+    case 220: s.lfo4RateHz = v / 100.0; break;
+    case 221: s.lfo4Shape = static_cast<int>(v); break;
+    case 222: s.lfo4Trig = static_cast<int>(v); break;
+    case 223: s.lfo4SyncDiv = static_cast<int>(v); break;
+    case 224: s.lfo4BeatsExt = v / 3.0; break;
+    case 225: s.lfo4DelayMs = v; break;
+    case 226: s.lfo4FadeInMs = v; break;
+    case 227: s.lfo4Smooth = v / 100.0; break;
+    case 228: s.lfo4Phase = v / 360.0; break;
+    case 229: s.lfo4DestA = static_cast<int>(v); break;
+    case 230: s.lfo4AmtA = v / 100.0; break;
+    case 231: s.lfo4DestB = static_cast<int>(v); break;
+    case 232: s.lfo4AmtB = v / 100.0; break;
+    case 233: s.env3AttackMs = v; break;
+    case 234: s.env3DecayMs = v; break;
+    case 235: s.env3Sustain = v / 100.0; break;
+    case 236: s.env3ReleaseMs = v; break;
+    case 237: s.env3Invert = v > 0.5; break;
+    case 238: s.env3DestA = static_cast<int>(v); break;
+    case 239: s.env3AmtA = v / 100.0; break;
+    case 240: s.env3DestB = static_cast<int>(v); break;
+    case 241: s.env3AmtB = v / 100.0; break;
+    case 242: s.lfo1Quantize = v > 0.5; break;
+    case 243: s.lfo2Quantize = v > 0.5; break;
+    case 244: s.scaleRoot = static_cast<int>(v); break;
+    case 245: s.scaleType = static_cast<int>(v); break;
+    case 246: s.filter2MorphOn = v > 0.5; break;
+    case 247: s.filter2Morph = v / 100.0; break;
+    case 248: s.aftertouchOct = v; break;
+    case 249: s.bendRangeSemi = static_cast<int>(v); break;
+    case 250: s.velCutAnchor = v / 100.0; break;
     default: break;
   }
 }
@@ -1114,61 +1117,60 @@ inline double HostParamFrom(int i, const SynthParams& s, const FxParams& f)
     case 194: return s.gateStep14 ? 1.0 : 0.0;
     case 195: return s.gateStep15 ? 1.0 : 0.0;
     case 196: return s.gateStep16 ? 1.0 : 0.0;
-    case 197: return static_cast<double>(s.osc3Special);
-    case 198: return s.lfo1BeatsExt * 3.0;
-    case 199: return s.lfo2BeatsExt * 3.0;
-    case 200: return s.pitchModRange;
-    case 201: return f.delayWowDepthMs * 100.0;
-    case 202: return f.delayWowRateHz * 100.0;
-    case 203: return f.delayFlutterDepthMs * 100.0;
-    case 204: return f.delayFlutterRateHz * 100.0;
-    case 205: return f.delaySaturate * 100.0;
-    case 206: return s.lfo3On ? 1.0 : 0.0;
-    case 207: return s.lfo3RateHz * 100.0;
-    case 208: return static_cast<double>(s.lfo3Shape);
-    case 209: return static_cast<double>(s.lfo3Trig);
-    case 210: return static_cast<double>(s.lfo3SyncDiv);
-    case 211: return s.lfo3BeatsExt * 3.0;
-    case 212: return s.lfo3DelayMs;
-    case 213: return s.lfo3FadeInMs;
-    case 214: return s.lfo3Smooth * 100.0;
-    case 215: return s.lfo3Phase * 360.0;
-    case 216: return static_cast<double>(s.lfo3DestA);
-    case 217: return s.lfo3AmtA * 100.0;
-    case 218: return static_cast<double>(s.lfo3DestB);
-    case 219: return s.lfo3AmtB * 100.0;
-    case 220: return s.lfo4On ? 1.0 : 0.0;
-    case 221: return s.lfo4RateHz * 100.0;
-    case 222: return static_cast<double>(s.lfo4Shape);
-    case 223: return static_cast<double>(s.lfo4Trig);
-    case 224: return static_cast<double>(s.lfo4SyncDiv);
-    case 225: return s.lfo4BeatsExt * 3.0;
-    case 226: return s.lfo4DelayMs;
-    case 227: return s.lfo4FadeInMs;
-    case 228: return s.lfo4Smooth * 100.0;
-    case 229: return s.lfo4Phase * 360.0;
-    case 230: return static_cast<double>(s.lfo4DestA);
-    case 231: return s.lfo4AmtA * 100.0;
-    case 232: return static_cast<double>(s.lfo4DestB);
-    case 233: return s.lfo4AmtB * 100.0;
-    case 234: return s.env3AttackMs;
-    case 235: return s.env3DecayMs;
-    case 236: return s.env3Sustain * 100.0;
-    case 237: return s.env3ReleaseMs;
-    case 238: return s.env3Invert ? 1.0 : 0.0;
-    case 239: return static_cast<double>(s.env3DestA);
-    case 240: return s.env3AmtA * 100.0;
-    case 241: return static_cast<double>(s.env3DestB);
-    case 242: return s.env3AmtB * 100.0;
-    case 243: return s.lfo1Quantize ? 1.0 : 0.0;
-    case 244: return s.lfo2Quantize ? 1.0 : 0.0;
-    case 245: return static_cast<double>(s.scaleRoot);
-    case 246: return static_cast<double>(s.scaleType);
-    case 247: return s.filter2MorphOn ? 1.0 : 0.0;
-    case 248: return s.filter2Morph * 100.0;
-    case 249: return s.aftertouchOct;
-    case 250: return static_cast<double>(s.bendRangeSemi);
-    case 251: return s.velCutAnchor * 100.0;
+    case 197: return s.lfo1BeatsExt * 3.0;
+    case 198: return s.lfo2BeatsExt * 3.0;
+    case 199: return s.pitchModRange;
+    case 200: return f.delayWowDepthMs * 100.0;
+    case 201: return f.delayWowRateHz * 100.0;
+    case 202: return f.delayFlutterDepthMs * 100.0;
+    case 203: return f.delayFlutterRateHz * 100.0;
+    case 204: return f.delaySaturate * 100.0;
+    case 205: return s.lfo3On ? 1.0 : 0.0;
+    case 206: return s.lfo3RateHz * 100.0;
+    case 207: return static_cast<double>(s.lfo3Shape);
+    case 208: return static_cast<double>(s.lfo3Trig);
+    case 209: return static_cast<double>(s.lfo3SyncDiv);
+    case 210: return s.lfo3BeatsExt * 3.0;
+    case 211: return s.lfo3DelayMs;
+    case 212: return s.lfo3FadeInMs;
+    case 213: return s.lfo3Smooth * 100.0;
+    case 214: return s.lfo3Phase * 360.0;
+    case 215: return static_cast<double>(s.lfo3DestA);
+    case 216: return s.lfo3AmtA * 100.0;
+    case 217: return static_cast<double>(s.lfo3DestB);
+    case 218: return s.lfo3AmtB * 100.0;
+    case 219: return s.lfo4On ? 1.0 : 0.0;
+    case 220: return s.lfo4RateHz * 100.0;
+    case 221: return static_cast<double>(s.lfo4Shape);
+    case 222: return static_cast<double>(s.lfo4Trig);
+    case 223: return static_cast<double>(s.lfo4SyncDiv);
+    case 224: return s.lfo4BeatsExt * 3.0;
+    case 225: return s.lfo4DelayMs;
+    case 226: return s.lfo4FadeInMs;
+    case 227: return s.lfo4Smooth * 100.0;
+    case 228: return s.lfo4Phase * 360.0;
+    case 229: return static_cast<double>(s.lfo4DestA);
+    case 230: return s.lfo4AmtA * 100.0;
+    case 231: return static_cast<double>(s.lfo4DestB);
+    case 232: return s.lfo4AmtB * 100.0;
+    case 233: return s.env3AttackMs;
+    case 234: return s.env3DecayMs;
+    case 235: return s.env3Sustain * 100.0;
+    case 236: return s.env3ReleaseMs;
+    case 237: return s.env3Invert ? 1.0 : 0.0;
+    case 238: return static_cast<double>(s.env3DestA);
+    case 239: return s.env3AmtA * 100.0;
+    case 240: return static_cast<double>(s.env3DestB);
+    case 241: return s.env3AmtB * 100.0;
+    case 242: return s.lfo1Quantize ? 1.0 : 0.0;
+    case 243: return s.lfo2Quantize ? 1.0 : 0.0;
+    case 244: return static_cast<double>(s.scaleRoot);
+    case 245: return static_cast<double>(s.scaleType);
+    case 246: return s.filter2MorphOn ? 1.0 : 0.0;
+    case 247: return s.filter2Morph * 100.0;
+    case 248: return s.aftertouchOct;
+    case 249: return static_cast<double>(s.bendRangeSemi);
+    case 250: return s.velCutAnchor * 100.0;
     default: return kHostParams[i].def;
   }
 }

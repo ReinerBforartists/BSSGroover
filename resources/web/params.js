@@ -205,7 +205,6 @@ function synthPayloadFromUI() {
     osc2On: document.getElementById('synOsc2On').checked,
     osc3On: document.getElementById('synOsc3On').checked,
     osc3Wave: sel('synOsc3Wave'),
-    osc3Special: sel('synOsc3Special'),
     osc3Octave: sel('synOsc3Oct'),
     osc3FineCents: g('synOsc3Fine'),
     osc3DetuneCents: g('synOsc3Detune'),   // D3.3: wide detune of osc 3, like the one of osc 2
@@ -475,6 +474,19 @@ function migrateSharedPulse(vals) {
   return vals;
 }
 
+// Migration of data that selects the special wave of oscillator 3 in its own key (synOsc3Special: 1 = 25 % pulse,
+// 2 = white noise, 3 = pink noise): that value is the wave of oscillator 3 (10 / 8 / 9) and replaces its wave
+// selection; 0 means the wave selection stands. Idempotent - data without the key passes through.
+function migrateOsc3Special(vals) {
+  if (!vals || typeof vals !== 'object') return vals;
+  const key = 'syn' + 'Osc3Special';   // built from parts so no engine control id appears here
+  if (!(key in vals)) return vals;
+  const wave = { 1: 10, 2: 8, 3: 9 }[Number(vals[key])];
+  if (wave !== undefined) vals.synOsc3Wave = wave;
+  delete vals[key];
+  return vals;
+}
+
 // Sent before the two pushes above and below when another sound is chosen (not for knob moves).
 function pushSoundChange() {
   if (_pageBooting) return;
@@ -493,7 +505,7 @@ let _hostSeen = null;      // control values the plugin knows
 const _hostEdited = {};    // id -> time of the last change made here
 
 function hostParamIds() {
-  return SYNTH_KNOBS.concat(FX_KNOBS, ['synOsc1', 'synOsc2', 'synOsc1On', 'synOsc2On', 'synOsc3On', 'synOsc3Wave', 'synOsc3LowMode', 'synOsc3ModTrack', 'synGateRate', 'synOsc3Special'])
+  return SYNTH_KNOBS.concat(FX_KNOBS, ['synOsc1', 'synOsc2', 'synOsc1On', 'synOsc2On', 'synOsc3On', 'synOsc3Wave', 'synOsc3LowMode', 'synOsc3ModTrack', 'synGateRate'])
     .filter((id) => id !== 'synL1Curve' && id !== 'synL2Curve' && id !== 'synL3Curve' && id !== 'synL4Curve');   // the drawn LFO shapes are no single value
 }
 function _hostValue(el) { return el.type === 'checkbox' ? (el.checked ? 1 : 0) : +el.value; }

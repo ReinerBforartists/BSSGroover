@@ -211,7 +211,7 @@ public:
     const WavetableBank& bank = WavetableBank::Get();
     mTab1 = bank.For(p.osc1Wave, HzOf(mKbd1) * mOsc1Ratio, sr);
     mTab2 = bank.For(p.osc2Wave, HzOf(mKbd2) * mOsc2Ratio, sr);
-    mTabOsc3 = mOsc3Run ? bank.For(p.Osc3Wave(), HzOf(mKbd3) * mOsc3Ratio, sr) : nullptr;
+    mTabOsc3 = mOsc3Run ? bank.For(p.osc3Wave, HzOf(mKbd3) * mOsc3Ratio, sr) : nullptr;
     mWtLvl1 = WtBank::LevelFor(HzOf(mKbd1) * mOsc1Ratio, sr); mWtLvl2 = WtBank::LevelFor(HzOf(mKbd2) * mOsc2Ratio, sr);
     mWtLvl3 = mOsc3Run ? WtBank::LevelFor(HzOf(mKbd3) * mOsc3Ratio, sr) : 0;
     mOsc1Inc = std::min(0.49, mFreq * mOsc1Ratio / sr);
@@ -283,7 +283,7 @@ public:
     mOsc3FineCents = p.osc3FineCents < -50.0 ? -50.0 : (p.osc3FineCents > 50.0 ? 50.0 : p.osc3FineCents);
     mOsc3DetuneCents = p.osc3DetuneCents < -2400.0 ? -2400.0 : (p.osc3DetuneCents > 2400.0 ? 2400.0 : p.osc3DetuneCents);
     mOsc3Ratio = std::pow(2.0, (double)mOsc3Oct + mOsc3Semi / 12.0 + mOsc3FineCents / 1200.0 + mOsc3DetuneCents / 1200.0);
-    mTabOsc3 = mOsc3Run ? bank.For(p.Osc3Wave(), HzOf(mKbd3) * mOsc3Ratio, sr) : nullptr;
+    mTabOsc3 = mOsc3Run ? bank.For(p.osc3Wave, HzOf(mKbd3) * mOsc3Ratio, sr) : nullptr;
     mWtLvl1 = WtBank::LevelFor(HzOf(mKbd1) * mOsc1Ratio, sr); mWtLvl2 = WtBank::LevelFor(HzOf(mKbd2) * mOsc2Ratio, sr);
     mWtLvl3 = mOsc3Run ? WtBank::LevelFor(HzOf(mKbd3) * mOsc3Ratio, sr) : 0;
 
@@ -304,7 +304,7 @@ public:
     mRect1 = Clamp01(p.osc1Rectify);
     mRect2 = Clamp01(p.osc2Rectify);
     mRect3 = Clamp01(p.osc3Rectify);
-    mRampAmp1 = RampAmp(p.osc1Wave); mRampAmp2 = RampAmp(p.osc2Wave); mRampAmp3 = RampAmp(p.Osc3Wave());
+    mRampAmp1 = RampAmp(p.osc1Wave); mRampAmp2 = RampAmp(p.osc2Wave); mRampAmp3 = RampAmp(p.osc3Wave);
     mSat1 = Clamp01(p.osc1Sat);   // D5: saturation per oscillator, 0 = linear
     mSat2 = Clamp01(p.osc2Sat);
     mSat3 = Clamp01(p.osc3Sat);
@@ -413,7 +413,7 @@ public:
     const WavetableBank& bank = WavetableBank::Get();
     mTab1 = bank.For(p.osc1Wave, HzOf(mKbd1) * mOsc1Ratio, sr);
     mTab2 = bank.For(p.osc2Wave, HzOf(mKbd2) * mOsc2Ratio, sr);
-    if (mOsc3Run) { mTabOsc3 = bank.For(p.Osc3Wave(), HzOf(mKbd3) * mOsc3Ratio, sr); mWtLvl3 = WtBank::LevelFor(HzOf(mKbd3) * mOsc3Ratio, sr); }
+    if (mOsc3Run) { mTabOsc3 = bank.For(p.osc3Wave, HzOf(mKbd3) * mOsc3Ratio, sr); mWtLvl3 = WtBank::LevelFor(HzOf(mKbd3) * mOsc3Ratio, sr); }
     mWtLvl1 = WtBank::LevelFor(HzOf(mKbd1) * mOsc1Ratio, sr); mWtLvl2 = WtBank::LevelFor(HzOf(mKbd2) * mOsc2Ratio, sr);
     mLogTgt = std::log2(mFreq);
     mGlideLin = false;
@@ -552,6 +552,7 @@ private:
 
   double Osc1Raw(double ph, double pw) const
   {
+    if (mNz1.on) return mNz1.now;   // noise waves: the value of this sample, shared by the audio path and the modulator
     return mW1Wt ? WtBank::Get().Read(mWtSet1, mWtLvl1, mWt1Pos + (pw - mPulseW1) * 2.0 + kSlotWtPos * mMod[kDestWtPos], ph)
                            : OscRead(*mTab1, ph, mW1Pulse, pw, mFix1);
   }
@@ -562,6 +563,7 @@ private:
   }
   double Osc2Raw(double ph, double pw) const
   {
+    if (mNz2.on) return mNz2.now;
     return mW2Wt ? WtBank::Get().Read(mWtSet2, mWtLvl2, mWt2Pos + (pw - mPulseW2) * 2.0 + kSlotWtPos * mMod[kDestWtPos], ph)
                            : OscRead(*mTab2, ph, mW2Pulse, pw, mFix2);
   }
@@ -743,10 +745,10 @@ private:
     // A unison copy starts at a random phase the first time it is used, then runs free: coherent starts add up to a click-like
     // onset peak (+6..10 dB) that then collapses within ~30 ms as the detuned voices drift apart.
     if (mUni > 1) for (; mUniSeeded < mUni; ++mUniSeeded) { mPh1[mUniSeeded] = 0.5 + 0.5 * NextNoise(); mPh2[mUniSeeded] = 0.5 + 0.5 * NextNoise(); if (mOsc3On && mOsc3Uni) mPh3[mUniSeeded] = 0.5 + 0.5 * NextNoise(); }
-    mW1Pulse = (p.osc1Wave == kPulse); mW2Pulse = (p.osc2Wave == kPulse); mW3Pulse = (p.Osc3Wave() == kPulse);
-    mFix1 = FixedPulse(p.osc1Wave); mFix2 = FixedPulse(p.osc2Wave); mFix3 = FixedPulse(p.Osc3Wave());
-    mW1Wt = (p.osc1Wave == kWavetable); mW2Wt = (p.osc2Wave == kWavetable); mW3Wt = (p.Osc3Wave() == kWavetable);
-    mNz3.Set(p.Osc3Wave());
+    mW1Pulse = (p.osc1Wave == kPulse); mW2Pulse = (p.osc2Wave == kPulse); mW3Pulse = (p.osc3Wave == kPulse);
+    mFix1 = FixedPulse(p.osc1Wave); mFix2 = FixedPulse(p.osc2Wave); mFix3 = FixedPulse(p.osc3Wave);
+    mW1Wt = (p.osc1Wave == kWavetable); mW2Wt = (p.osc2Wave == kWavetable); mW3Wt = (p.osc3Wave == kWavetable);
+    mNz1.Set(p.osc1Wave); mNz2.Set(p.osc2Wave); mNz3.Set(p.osc3Wave);
     mGateOn = p.gateOn; mGateSteps = p.GateMask(); mGateRate = p.gateRate < 0 ? 0 : (p.gateRate > 3 ? 3 : p.gateRate);
     mWtSet1 = ClampWtSet(p.osc1WtSet); mWtSet2 = ClampWtSet(p.osc2WtSet); mWtSet3 = ClampWtSet(p.osc3WtSet);   // step 2: each oscillator reads its own table
     mWt1Pos = Clamp01(p.osc1WtPos); mWt2Pos = Clamp01(p.osc2WtPos); mWt3Pos = Clamp01(p.osc3WtPos);
@@ -954,6 +956,8 @@ private:
       // modulates at audio rate), independent of its level and of its on switch; the three deflections add up in cents.
       // Low mode: a slow oscillator that does not follow the keyboard. Otherwise tracking on (and Kbd on): a clone of the
       // single-voice oscillator; tracking off: fixed pitch.
+      if (mNz1.on) mNz1.Step();
+      if (mNz2.on) mNz2.Step();
       if (mNz3.on) mNz3.Step();
       const bool mod1 = mOsc1ModCents != 0.0 || mPm1 != 0.0, mod2 = mOsc2ModCents != 0.0 || mPm2 != 0.0;
       const bool mod3 = (mOsc3ModCents != 0.0 || mPm3 != 0.0) && mTabOsc3 != nullptr;
@@ -1857,7 +1861,7 @@ private:
                p.filter2Mode, p.filter2Parallel, p.lfoOn, p.lfo2On, p.lfo3On, p.lfo1Shape, p.lfo2Shape, p.lfo3Shape,
                p.lfo1DestA * 32 + p.lfo1DestB, p.lfo2DestA * 32 + p.lfo2DestB, p.lfo3DestA * 32 + p.lfo3DestB, p.ringFollow,   // base above the largest target value, so the pair stays unique
                static_cast<int>(p.lfo4On), p.lfo4Shape, p.lfo4DestA * 32 + p.lfo4DestB,
-               static_cast<int>(p.osc3On), static_cast<int>(p.Osc3Wave()), p.osc3Octave,
+               static_cast<int>(p.osc3On), static_cast<int>(p.osc3Wave), p.osc3Octave,
                p.osc1Octave, p.osc2Octave, static_cast<int>(p.osc3LowMode), static_cast<int>(p.osc3ModTrack),
                static_cast<int>(p.osc1On), static_cast<int>(p.osc2On),
                p.osc1Semi, p.osc2Semi, p.osc3Semi,   // tuning step 1: the pitch of each oscillator is a selector like its octave
@@ -1922,11 +1926,11 @@ private:
     mOsc1LowMode = p.osc1LowMode; mOsc2LowMode = p.osc2LowMode; mOsc1ModTrack = p.osc1ModTrack; mOsc2ModTrack = p.osc2ModTrack;
     mKbd1 = p.osc1Kbd; mKbd2 = p.osc2Kbd; mKbd3 = p.osc3Kbd;   // the tables follow in RebuildOscillators
     mWheelDepth = p.wheelDepth < 0.0 ? 0.0 : (p.wheelDepth > 1.0 ? 1.0 : p.wheelDepth);
-    mRampAmp1 = RampAmp(p.osc1Wave); mRampAmp2 = RampAmp(p.osc2Wave); mRampAmp3 = RampAmp(p.Osc3Wave());
-    mW1Pulse = (p.osc1Wave == kPulse); mW2Pulse = (p.osc2Wave == kPulse); mW3Pulse = (p.Osc3Wave() == kPulse);
-    mFix1 = FixedPulse(p.osc1Wave); mFix2 = FixedPulse(p.osc2Wave); mFix3 = FixedPulse(p.Osc3Wave());
-    mW1Wt = (p.osc1Wave == kWavetable); mW2Wt = (p.osc2Wave == kWavetable); mW3Wt = (p.Osc3Wave() == kWavetable);
-    mNz3.Set(p.Osc3Wave());
+    mRampAmp1 = RampAmp(p.osc1Wave); mRampAmp2 = RampAmp(p.osc2Wave); mRampAmp3 = RampAmp(p.osc3Wave);
+    mW1Pulse = (p.osc1Wave == kPulse); mW2Pulse = (p.osc2Wave == kPulse); mW3Pulse = (p.osc3Wave == kPulse);
+    mFix1 = FixedPulse(p.osc1Wave); mFix2 = FixedPulse(p.osc2Wave); mFix3 = FixedPulse(p.osc3Wave);
+    mW1Wt = (p.osc1Wave == kWavetable); mW2Wt = (p.osc2Wave == kWavetable); mW3Wt = (p.osc3Wave == kWavetable);
+    mNz1.Set(p.osc1Wave); mNz2.Set(p.osc2Wave); mNz3.Set(p.osc3Wave);
     mGateOn = p.gateOn; mGateSteps = p.GateMask(); mGateRate = p.gateRate < 0 ? 0 : (p.gateRate > 3 ? 3 : p.gateRate);
     mWtSet1 = ClampWtSet(p.osc1WtSet); mWtSet2 = ClampWtSet(p.osc2WtSet); mWtSet3 = ClampWtSet(p.osc3WtSet);   // step 2: each oscillator reads its own table
     mNoiseType = (p.noiseType >= 0 && p.noiseType <= 3) ? p.noiseType : 0;
@@ -2345,7 +2349,7 @@ private:
   double mPwmInc1 = 0.0, mPwmInc2 = 0.0, mPwmInc3 = 0.0;
   double mPwmPhase1 = 0.0, mPwmPhase2 = 0.0, mPwmPhase3 = 0.0;
   double mNoiseLvl = 0.0; unsigned mNoiseState = 0x9E3779B9u;
-  OscNoise mNz3{0x1B873593u};   // noise waves of oscillator 3 (its wave knob in the original: sine, saw, triangle, 25 % pulse, white, pink noise)
+  OscNoise mNz1{0x2C1B3C6Du}, mNz2{0x297A2D39u}, mNz3{0x1B873593u};   // noise waves (white, pink) of each oscillator; its own generator state per oscillator
   int mNoiseType = 0; double mPink[2][7] = {}, mBrown[2] = {}, mCrackle[2] = {};
   int    mFilterMode = 0;
   double mKeyVelMul = 1.0;

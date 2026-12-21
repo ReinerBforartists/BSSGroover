@@ -57,14 +57,14 @@ inline bool SynthParamsFromJson(const nlohmann::json& j, SynthParams& p)
     return fallback;
   };
 
-  // Waveforms: bss::Wave as integer, osc 1/2/3 0..5; out-of-range keeps current.
+  // Waveforms: bss::Wave as integer, osc 1/2/3 0..10; out-of-range keeps current.
   auto wave = [&j](const char* key, int fallback) -> int {
     if (j.contains(key) && j[key].is_number_integer()) return j[key].get<int>();
     return fallback;
   };
-  { int w = wave("osc1Wave", static_cast<int>(p.osc1Wave)); if (w >= 0 && w <= 7) p.osc1Wave = static_cast<Wave>(w); }
-  { int w = wave("osc2Wave", static_cast<int>(p.osc2Wave)); if (w >= 0 && w <= 7) p.osc2Wave = static_cast<Wave>(w); }
-  { int w = wave("osc3Wave", static_cast<int>(p.osc3Wave)); if (w >= 0 && w <= 7) p.osc3Wave = static_cast<Wave>(w); }
+  { int w = wave("osc1Wave", static_cast<int>(p.osc1Wave)); if (w >= 0 && w <= 10) p.osc1Wave = static_cast<Wave>(w); }
+  { int w = wave("osc2Wave", static_cast<int>(p.osc2Wave)); if (w >= 0 && w <= 10) p.osc2Wave = static_cast<Wave>(w); }
+  { int w = wave("osc3Wave", static_cast<int>(p.osc3Wave)); if (w >= 0 && w <= 10) p.osc3Wave = static_cast<Wave>(w); }
   if (j.contains("osc3On") && j["osc3On"].is_boolean()) p.osc3On = j["osc3On"].get<bool>();
   if (j.contains("osc1Uni") && j["osc1Uni"].is_boolean()) p.osc1Uni = j["osc1Uni"].get<bool>();
   if (j.contains("osc2Uni") && j["osc2Uni"].is_boolean()) p.osc2Uni = j["osc2Uni"].get<bool>();
@@ -199,7 +199,8 @@ inline bool SynthParamsFromJson(const nlohmann::json& j, SynthParams& p)
   p.unisonDetuneCents = num("unisonDetuneCents", p.unisonDetuneCents);
   p.unisonSpread      = num("unisonSpread", p.unisonSpread);
   if (j.contains("oscSync") && j["oscSync"].is_boolean()) p.oscSync = j["oscSync"].get<bool>();
-  if (j.contains("osc3Special") && j["osc3Special"].is_number_integer()) { int w = j["osc3Special"].get<int>(); if (w >= 0 && w <= 3) p.osc3Special = w; }
+  // Key osc3Special (1 = 25 % pulse, 2 = white noise, 3 = pink noise) is read as the wave of oscillator 3 and replaces osc3Wave
+  if (j.contains("osc3Special") && j["osc3Special"].is_number_integer()) { const int w = j["osc3Special"].get<int>(); if (w == 1) p.osc3Wave = kPulse25; else if (w == 2) p.osc3Wave = kNoiseWhite; else if (w == 3) p.osc3Wave = kNoisePink; }
   if (j.contains("gateOn") && j["gateOn"].is_boolean()) p.gateOn = j["gateOn"].get<bool>();
   if (j.contains("gateStep1") && j["gateStep1"].is_boolean()) p.gateStep1 = j["gateStep1"].get<bool>();
   if (j.contains("gateStep2") && j["gateStep2"].is_boolean()) p.gateStep2 = j["gateStep2"].get<bool>();
