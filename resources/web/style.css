@@ -1220,7 +1220,9 @@ input:disabled, select:disabled, textarea:disabled { opacity:1; color:#D4D4D4; }
 #synthPanel { display:flex; gap:5px; padding:4px 12px 4px; flex:1 1 0; min-height:0; overflow:auto; }
 .ev-col { display:flex; flex-direction:column; gap:6px; min-width:0; min-height:0; flex:none; }
 /* Scrollable in both axes; columns and knob rows grow to their content width instead of being clipped. */
-.ev-c1 { min-width:327px; } .ev-c2 { min-width:184px; } .ev-c3 { min-width:346px; } .ev-c4 { min-width:346px; } .ev-c5 { min-width:382px; }
+.ev-c1 { min-width:327px; } .ev-c2 { min-width:184px; } .ev-c3 { min-width:407px; } .ev-c4 { min-width:346px; } .ev-c5 { min-width:382px; }
+/* Step UI 2026-12-21 (user): the Filters column is as wide as the Envelope/LFO cards (407 px measured) - the shared
+   filter graph on top of that card is an operating element and was squeezed too small at 282 px. */
 #synthPanel .ev-osc { width:max-content; }
 #synthPanel .ev-c1 > .ev-card { flex-shrink:0; }
 /* step 6 v7 (user request): Voice and Noise live in their own column (ev-c2) beside the oscillator
@@ -1338,8 +1340,8 @@ input:disabled, select:disabled, textarea:disabled { opacity:1; color:#D4D4D4; }
 .ev-vsec + .ev-vsec { border-top:1px solid #3A3E47; }
 /* Step 6 v16 (user): hidden controls keep their space so the Voice card layout stays rigid */
 .ev-ghost { visibility:hidden; }
-/* Step 6 v16 (user): the Noise card is only as wide as its content */
-.ev-noise { align-self:flex-start; }
+/* Step 6 v16 (user): the Noise card was only as wide as its content - user 2026-12-21 overrides this: every element of
+   a column uses the same width, so the shrink rule is gone and the Noise card stretches like the Voice card. */
 .ev-grp { background:#2B2E35; border:1px solid #3E424A; border-radius:5px; padding:3px 6px 8px; display:flex; flex-direction:column; gap:6px; min-width:0; }
 .ev-grpt { font-size:11px; letter-spacing:.1em; text-transform:uppercase; color:color-mix(in srgb, var(--acc) 35%, #fff); line-height:14px; height:14px; flex:none; }
 .ev-noiserow { display:flex; align-items:flex-start; gap:10px; }
@@ -1384,7 +1386,6 @@ input:disabled, select:disabled, textarea:disabled { opacity:1; color:#D4D4D4; }
 .ctrl .lm-dest { width:48px; height:13px; padding:0; border:0; border-bottom:1px solid var(--border); border-radius:0; background:var(--panel); color:#D0D5DB; font-size:11px; line-height:12px; text-align:center; text-align-last:center; appearance:none; -webkit-appearance:none; cursor:pointer; }
 .ctrl .lm-dest option { background:var(--well); color:var(--text); }
 .ev-ring { flex:none; }
-.ev-ringfollow { margin:20px 0 0 8px; }
 .lm-head { display:flex; gap:4px; height:20px; flex:none; }
 .lm-head .ev-tabs button { padding:0 7px; gap:4px; }
 .lm-head .ev-sel { height:20px; }
@@ -1617,7 +1618,18 @@ input[type="checkbox"] { accent-color:var(--green); }   /* like the switches */
 :is(#synthPanel, #ctlPanels, #neSideKnobs) .ctrl-label { overflow:visible; white-space:nowrap; text-overflow:clip; }
 #synthPanel .ctrl-label .lbl { overflow:visible; text-overflow:clip; }
 /* Ring modulator knobs on the same height as the lower LFO knob row. */
-.ev-f2 > .ev-grp.ev-ring { position:relative; top:4.6px; padding-bottom:3px; }
+/* Step 6 filter redesign (user decisions 2026-12-20): narrow column with the sections stacked like the oscillator and
+   voice cards; the Filter 2 pill sits in the card head like the LFO switches and is only shown on its tab; while
+   Filter 2 is off its tab content is greyed out as a whole. Step UI 2026-12-21 (user): the shared graph sits on top
+   under the tabs - it is an operating element (its points are draggable) and must not be squeezed at the bottom; the
+   card height stays rigid to the VCF tab, rigid like step 6 v16. */
+#synthPanel .ev-ringcard .ev-knobs, #synthPanel .ev-filters .ev-knobs { column-gap:6px; }
+#synthPanel .ev-filters > h3 .ev-f2sw { margin-left:auto; }
+#synthPanel .ev-filters:not([data-filt="f2"]) > h3 .ev-f2sw { display:none; }
+#synthPanel .ev-filtpanel { display:flex; flex-direction:column; gap:4px; min-height:0; }
+#synthPanel #evFiltF2 { flex:1 1 0; justify-content:flex-start; }   /* graph on top since 2026-12-21: content starts right below it, slack stays at the bottom */
+#synthPanel .ev-filtpanel.ev-off { opacity:.4; pointer-events:none; }
+#synthPanel .ev-filters { height:522px; }   /* rigid like step 6 v16: graph on top, the Filter 2 tab leaves slack below its content */
 
 /* Parameter toolbar inside the editor column, beside the sidebar */
 #seqSection .ne-main > .ctl-panels { padding:0; flex:0 0 auto; }

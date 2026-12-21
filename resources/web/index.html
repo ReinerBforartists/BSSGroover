@@ -783,43 +783,65 @@
       <section class="ev-card ev-noise" style="--acc:#3498DB"><h3>Noise</h3>
         <div class="ev-noiserow"><div class="ctrl"><div class="ctrl-label"><span class="lbl">Level</span><span class="val" id="synNoiseVal">0%</span></div><input type="range" id="synNoise" min="0" max="100" step="1" value="0"></div><div class="ev-type"><span>Type</span><select id="synNoiseType" class="ev-sel" data-tooltip="Noise type&#10;White = hiss, Pink = softer (wind, sea), Brown = deep rumble."><option value="0" selected>White</option><option value="1">Pink</option><option value="2">Brown</option><option value="3">Crackle</option></select></div></div>
       </section>
-    </div>
-    <div class="ev-col ev-c3">
-      <section class="ev-card ev-vcf ev-r1" style="--acc:#72B01D"><h3>VCF</h3>
-        <div class="ev-moderow"><select id="synFiltMode" class="ev-sel ev-filtmode" data-tooltip="Filter Mode&#10;LP24 = classic Moog ladder, LP12 softer slope, BP band-pass, HP high-pass, Wide = stretched transition band. The two measured types are the filter of the original with its own slope, resonance law and key tracking."><option value="0" selected>Lowpass 24 dB</option><option value="1">Lowpass 12 dB</option><option value="2">Bandpass</option><option value="3">Highpass</option><option value="4">Wide</option><option value="5">Lowpass 24 dB measured</option><option value="6">Lowpass 12 dB measured</option></select></div>
-        <div class="ev-disp"><canvas id="engVcf"></canvas></div>
+      <!-- Step UI 2026-12-21 (user): the ring modulator card moves down into this column, below Noise - in the signal
+           chain it sits before both filters (BssVoice.h: osc > ring > drive > ladder VCF > filter 2 > amp env), but as a
+           source-side effect it belongs with Voice and Noise here. The Follow button gets its own row above the knobs
+           and carries its full name now that there is room for it. -->
+      <section class="ev-card ev-ringcard" style="--acc:#0EA5E9"><h3>Ring Modulator</h3>
+        <div class="ev-btnrow"><label class="ev-switch ev-btnsw" data-tooltip="Follow&#10;The carrier moves with the played note."><input type="checkbox" id="synRingFollow" checked><span class="ev-btn-face">FOLLOW</span></label></div>
         <div class="ev-knobs">
-          <div class="ctrl t1"><div class="ctrl-label"><span class="lbl">Cutoff</span><span class="val" id="synCutoffVal">950 Hz</span></div><input type="range" id="synCutoff" min="10" max="16000" step="0.1" value="950"></div>
-          <div class="ctrl t1"><div class="ctrl-label"><span class="lbl">Reso</span><span class="val" id="synResoVal">0.60</span></div><input type="range" id="synReso" min="0" max="160" step="0.1" value="60"></div>
-          <div class="ctrl"><div class="ctrl-label"><span class="lbl">Drive</span><span class="val" id="synDriveVal">1.80</span></div><input type="range" id="synDrive" min="50" max="400" step="0.1" value="180"></div>
-          <div class="ctrl" data-tooltip="Res Trim&#10;Scales the ladder input trim that rises with resonance (100% = default curve, 0% = no trim: more saturation and growl under high resonance)."><div class="ctrl-label"><span class="lbl">Res Trim</span><span class="val" id="synResTrimVal">100%</span></div><input type="range" id="synResTrim" min="0" max="100" step="1" value="100"></div>
-          <div class="ctrl"><div class="ctrl-label"><span class="lbl">Key Track</span><span class="val" id="synKeyTrackVal">0%</span></div><input type="range" id="synKeyTrack" min="0" max="200" step="0.1" value="0"></div>
-          
-          
-          <label class="ev-switch" data-tooltip="Dist&#10;Clip Gain and the limits Clip + / Clip - take effect."><input type="checkbox" id="synClipDist"><span class="ev-switch-ui"></span><span>Dist</span></label>
-          <div class="ctrl" data-tooltip="Clip Gain&#10;Level into the output clip (behind filter and amp). 100% = unchanged."><div class="ctrl-label"><span class="lbl">Clip Gain</span><span class="val" id="synClipGainVal">100%</span></div><input type="range" id="synClipGain" min="0" max="500" step="1" value="100"></div>
-          <div class="ctrl" data-tooltip="Clip +&#10;Hard clip limit of the positive half wave, in percent of a full oscillator. 0 = off."><div class="ctrl-label"><span class="lbl">Clip +</span><span class="val" id="synClipHighVal">116%</span></div><input type="range" id="synClipHigh" min="0" max="200" step="1" value="116"></div>
-          <div class="ctrl" data-tooltip="Clip -&#10;Hard clip limit of the negative half wave, in percent of a full oscillator. 0 = off."><div class="ctrl-label"><span class="lbl">Clip -</span><span class="val" id="synClipLowVal">116%</span></div><input type="range" id="synClipLow" min="0" max="200" step="1" value="116"></div>
-          <div class="ctrl"><div class="ctrl-label"><span class="lbl">Vel &gt; Cut</span><span class="val" id="synVelCutVal">0 ST</span></div><input type="range" id="synVelCut" min="0" max="96" step="0.01" value="0"></div>
-            <div class="ctrl" data-tooltip="Vel Amp Curve&#10;How the velocity changes the loudness: 100 % = linear, 0 % = fixed loudness, as on the original."><div class="ctrl-label"><span class="lbl">Vel Amp Curve</span><span class="val" id="synVelAmpCurveVal">100%</span></div><input type="range" id="synVelAmpCurve" min="0" max="100" step="0.1" value="100"></div><div class="ctrl" data-tooltip="Vel Cut Anchor&#10;The velocity at which Vel &gt; Cut leaves the cutoff unchanged: 79 % = default, 100 % = as on the original (soft keys close the filter by up to Vel &gt; Cut)."><div class="ctrl-label"><span class="lbl">Vel Cut Anchor</span><span class="val" id="synVelCutAnchorVal">79%</span></div><input type="range" id="synVelCutAnchor" min="0" max="100" step="0.1" value="79"></div>
-          <div class="ctrl" data-tooltip="Aftertouch&#10;Channel pressure opens the main filter by this many octaves at full deflection (0 to 4). 0 = off."><div class="ctrl-label"><span class="lbl">Aftertouch</span><span class="val" id="synAftertouchVal">2.00 oct</span></div><input type="range" id="synAftertouch" min="0" max="4" step="0.01" value="2"></div>
+          <div class="ctrl t1" data-tooltip="Ring Mix&#10;0 = off."><div class="ctrl-label"><span class="lbl">Mix</span><span class="val" id="synRingMixVal"></span></div><input type="range" id="synRingMix" min="0" max="100" step="1" value="0"></div>
+          <div class="ctrl t1" data-tooltip="Carrier frequency&#10;With Follow on: the value at middle C."><div class="ctrl-label"><span class="lbl">Freq</span><span class="val" id="synRingHzVal"></span></div><input type="range" id="synRingHz" min="1" max="5000" step="1" value="220"></div>
+          <div class="ctrl t1" data-tooltip="Fine tune in cents"><div class="ctrl-label"><span class="lbl">Fine</span><span class="val" id="synRingFineVal"></span></div><input type="range" id="synRingFine" min="-100" max="100" step="1" value="0"></div>
         </div>
       </section>
-      <section class="ev-card ev-f2 ev-fill" style="--acc:#72B01D"><h3>Filter 2</h3>
-        <div class="ev-moderow"><select id="synF2Mode" class="ev-sel" data-tooltip="Filter 2&#10;A second 12 dB filter behind (or beside) the ladder: lowpass, bandpass, highpass or notch. Off = bypassed."><option value="0" selected>Off</option><option value="1">Lowpass</option><option value="2">Bandpass</option><option value="3">Highpass</option><option value="4">Notch</option></select><label class="ev-switch"><input type="checkbox" id="synF2Par"><span class="ev-switch-ui"></span><span>Parallel</span></label><label class="ev-switch" data-tooltip="Morph&#10;Blends Filter 2 continuously from lowpass over notch to highpass. Off = the mode selected above; the Morph knob is then ignored."><input type="checkbox" id="synF2MorphOn"><span class="ev-switch-ui"></span><span>Morph</span></label></div>
-        <div class="ev-disp"><canvas id="engF2"></canvas></div>
-        <div class="ev-knobs">
-          <div class="ctrl t1"><div class="ctrl-label"><span class="lbl">Cutoff</span><span class="val" id="synF2HzVal">1200 Hz</span></div><input type="range" id="synF2Hz" min="30" max="16000" step="1" value="1200"></div>
-          <div class="ctrl t1"><div class="ctrl-label"><span class="lbl">Reso</span><span class="val" id="synF2ResoVal">0.30</span></div><input type="range" id="synF2Reso" min="0" max="100" step="1" value="30"></div>
-          <div class="ctrl"><div class="ctrl-label"><span class="lbl">Follow</span><span class="val" id="synF2FollowVal">0%</span></div><input type="range" id="synF2Follow" min="0" max="100" step="1" value="0"></div>
-          <div class="ctrl" data-tooltip="Morph&#10;0 % lowpass, 50 % notch, 100 % highpass. The passband keeps its level across the whole range."><div class="ctrl-label"><span class="lbl">Morph</span><span class="val" id="synF2MorphVal">50%</span></div><input type="range" id="synF2Morph" min="0" max="100" step="1" value="50"></div>
+    </div>
+    <div class="ev-col ev-c3">
+      <!-- Step 6 filter redesign (user decisions 2026-12-20): one Filters card with tabs in signal-chain order; sections
+           and status buttons like the oscillator/voice cards; Filter 2 has no "Off" entry in its dropdown any more - a
+           hidden option value 0 carries the off state and the pill in the card head switches it, like the LFO switches;
+           while Filter 2 is off its tab content is greyed out as a whole. The F2 curve runs dashed over the VCF graph,
+           like the LFO references. Step UI 2026-12-21 (user): the shared graph sits on top under the tabs - it is an
+           operating element (its points are draggable) and must not be squeezed at the bottom; the column width follows
+           the Envelope/LFO cards. -->
+      <section class="ev-card ev-filters" id="engFiltCard" data-filt="vcf" style="--acc:#72B01D"><h3>Filters<label class="ev-switch ev-f2sw" data-tooltip="Filter 2 on/off&#10;Off bypasses the second filter and its curve leaves the graph; the mode selected in its tab stays armed for when it is switched back on."><input type="checkbox" id="synF2Sw"><span class="ev-switch-ui"></span></label></h3>
+        <div class="ev-tabs" id="engFiltTabs"><button type="button" class="on" data-filt="vcf">VCF</button><button type="button" data-filt="f2">Filter 2</button></div>
+        <div class="ev-disp"><canvas id="engVcf"></canvas></div>
+        <div class="ev-filtpanel" id="evFiltVcf">
+          <div class="ev-moderow"><select id="synFiltMode" class="ev-sel ev-filtmode" data-tooltip="Filter Mode&#10;LP24 = classic Moog ladder, LP12 softer slope, BP band-pass, HP high-pass, Wide = stretched transition band. The two measured types are the filter of the original with its own slope, resonance law and key tracking."><option value="0" selected>Lowpass 24 dB</option><option value="1">Lowpass 12 dB</option><option value="2">Bandpass</option><option value="3">Highpass</option><option value="4">Wide</option><option value="5">Lowpass 24 dB measured</option><option value="6">Lowpass 12 dB measured</option></select></div>
+          <div class="ev-vsec"><div class="ev-grpt">Filter</div>
+            <div class="ev-knobs">
+              <div class="ctrl t1"><div class="ctrl-label"><span class="lbl">Cutoff</span><span class="val" id="synCutoffVal">950 Hz</span></div><input type="range" id="synCutoff" min="10" max="16000" step="0.1" value="950"></div>
+              <div class="ctrl t1"><div class="ctrl-label"><span class="lbl">Reso</span><span class="val" id="synResoVal">0.60</span></div><input type="range" id="synReso" min="0" max="160" step="0.1" value="60"></div>
+              <div class="ctrl"><div class="ctrl-label"><span class="lbl">Drive</span><span class="val" id="synDriveVal">1.80</span></div><input type="range" id="synDrive" min="50" max="400" step="0.1" value="180"></div>
+              <div class="ctrl"><div class="ctrl-label"><span class="lbl">Key Track</span><span class="val" id="synKeyTrackVal">0%</span></div><input type="range" id="synKeyTrack" min="0" max="200" step="0.1" value="0"></div>
+            </div>
+          </div>
+          <div class="ev-vsec"><div class="ev-grpt">Character</div>
+            <div class="ev-knobs">
+              <div class="ctrl" data-tooltip="Res Trim&#10;Scales the ladder input trim that rises with resonance (100% = default curve, 0% = no trim: more saturation and growl under high resonance)."><div class="ctrl-label"><span class="lbl">Res Trim</span><span class="val" id="synResTrimVal">100%</span></div><input type="range" id="synResTrim" min="0" max="100" step="1" value="100"></div>
+              <div class="ctrl"><div class="ctrl-label"><span class="lbl">Vel &gt; Cut</span><span class="val" id="synVelCutVal">0 ST</span></div><input type="range" id="synVelCut" min="0" max="96" step="0.01" value="0"></div>
+              <div class="ctrl" data-tooltip="Vel Amp Curve&#10;How the velocity changes the loudness: 100 % = linear, 0 % = fixed loudness, as on the original."><div class="ctrl-label"><span class="lbl">Vel Amp Curve</span><span class="val" id="synVelAmpCurveVal">100%</span></div><input type="range" id="synVelAmpCurve" min="0" max="100" step="0.1" value="100"></div>
+              <div class="ctrl" data-tooltip="Vel Cut Anchor&#10;The velocity at which Vel &gt; Cut leaves the cutoff unchanged: 79 % = default, 100 % = as on the original (soft keys close the filter by up to Vel &gt; Cut)."><div class="ctrl-label"><span class="lbl">Vel Cut Anchor</span><span class="val" id="synVelCutAnchorVal">79%</span></div><input type="range" id="synVelCutAnchor" min="0" max="100" step="0.1" value="79"></div>
+              <div class="ctrl" data-tooltip="Aftertouch&#10;Channel pressure opens the main filter by this many octaves at full deflection (0 to 4). 0 = off."><div class="ctrl-label"><span class="lbl">Aftertouch</span><span class="val" id="synAftertouchVal">2.00 oct</span></div><input type="range" id="synAftertouch" min="0" max="4" step="0.01" value="2"></div>
+            </div>
+          </div>
+          <div class="ev-vsec"><div class="ev-grpt">Clip</div>
+            <div class="ev-knobs">
+              <label class="ev-switch ev-btnsw" data-tooltip="Dist&#10;Clip Gain and the limits Clip + / Clip - take effect."><input type="checkbox" id="synClipDist"><span class="ev-btn-face">DIST</span></label>
+              <div class="ctrl" data-tooltip="Clip Gain&#10;Level into the output clip (behind filter and amp). 100% = unchanged."><div class="ctrl-label"><span class="lbl">Clip Gain</span><span class="val" id="synClipGainVal">100%</span></div><input type="range" id="synClipGain" min="0" max="500" step="1" value="100"></div>
+              <div class="ctrl" data-tooltip="Clip +&#10;Hard clip limit of the positive half wave, in percent of a full oscillator. 0 = off."><div class="ctrl-label"><span class="lbl">Clip +</span><span class="val" id="synClipHighVal">116%</span></div><input type="range" id="synClipHigh" min="0" max="200" step="1" value="116"></div>
+              <div class="ctrl" data-tooltip="Clip -&#10;Hard clip limit of the negative half wave, in percent of a full oscillator. 0 = off."><div class="ctrl-label"><span class="lbl">Clip -</span><span class="val" id="synClipLowVal">116%</span></div><input type="range" id="synClipLow" min="0" max="200" step="1" value="116"></div>
+            </div>
+          </div>
         </div>
-        <div class="ev-grp ev-ring"><div class="ev-grpt">Ring Modulator</div>
+        <div class="ev-filtpanel" id="evFiltF2" hidden>
+          <div class="ev-moderow"><select id="synF2Mode" class="ev-sel" data-tooltip="Filter 2&#10;A second 12 dB filter behind (or beside) the ladder: lowpass, bandpass, highpass or notch. Off is switched with the pill in the card head; the hidden entry below only carries that state."><option value="0" hidden disabled selected>&#8212;</option><option value="1">Lowpass</option><option value="2">Bandpass</option><option value="3">Highpass</option><option value="4">Notch</option></select><label class="ev-switch ev-btnsw" data-tooltip="Parallel&#10;Mixes Filter 2 beside the ladder instead of behind it."><input type="checkbox" id="synF2Par"><span class="ev-btn-face">PAR</span></label><label class="ev-switch ev-btnsw" data-tooltip="Morph&#10;Blends Filter 2 continuously from lowpass over notch to highpass. Off = the mode selected above; the Morph knob is then ignored."><input type="checkbox" id="synF2MorphOn"><span class="ev-btn-face">MOR</span></label></div>
           <div class="ev-knobs">
-            <div class="ctrl t1" data-tooltip="Ring Mix&#10;0 = off."><div class="ctrl-label"><span class="lbl">Mix</span><span class="val" id="synRingMixVal"></span></div><input type="range" id="synRingMix" min="0" max="100" step="1" value="0"></div>
-            <div class="ctrl t1" data-tooltip="Carrier frequency&#10;With Follow on: the value at middle C."><div class="ctrl-label"><span class="lbl">Freq</span><span class="val" id="synRingHzVal"></span></div><input type="range" id="synRingHz" min="1" max="5000" step="1" value="220"></div>
-            <div class="ctrl t1" data-tooltip="Fine tune in cents"><div class="ctrl-label"><span class="lbl">Fine</span><span class="val" id="synRingFineVal"></span></div><input type="range" id="synRingFine" min="-100" max="100" step="1" value="0"></div>
-            <label class="ev-switch ev-ringfollow" data-tooltip="Follow&#10;The carrier moves with the played note."><input type="checkbox" id="synRingFollow" checked><span class="ev-switch-ui"></span>Follow</label>
+            <div class="ctrl t1"><div class="ctrl-label"><span class="lbl">Cutoff</span><span class="val" id="synF2HzVal">1200 Hz</span></div><input type="range" id="synF2Hz" min="30" max="16000" step="1" value="1200"></div>
+            <div class="ctrl t1"><div class="ctrl-label"><span class="lbl">Reso</span><span class="val" id="synF2ResoVal">0.30</span></div><input type="range" id="synF2Reso" min="0" max="100" step="1" value="30"></div>
+            <div class="ctrl"><div class="ctrl-label"><span class="lbl">Follow</span><span class="val" id="synF2FollowVal">0%</span></div><input type="range" id="synF2Follow" min="0" max="100" step="1" value="0"></div>
+            <div class="ctrl" data-tooltip="Morph&#10;0 % lowpass, 50 % notch, 100 % highpass. The passband keeps its level across the whole range."><div class="ctrl-label"><span class="lbl">Morph</span><span class="val" id="synF2MorphVal">50%</span></div><input type="range" id="synF2Morph" min="0" max="100" step="1" value="50"></div>
           </div>
         </div>
       </section>

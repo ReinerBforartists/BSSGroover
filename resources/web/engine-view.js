@@ -9,7 +9,7 @@
   const $ = (id) => document.getElementById(id);
   const num = (id) => { const e = $(id); return e ? (+e.value || 0) : 0; };
   const on = (id) => { const e = $(id); return e ? !!e.checked : false; };
-  const CANVASES = ['engVcf', 'engF2', 'engEnv', 'engLfo'];
+  const CANVASES = ['engVcf', 'engEnv', 'engLfo'];
   let scheduled = false;
 
   // ---- canvas helpers (geometry in canvas pixels of the scaled UI: uiRect / uiX / uiY) ----
@@ -134,41 +134,70 @@
     const fcDot = mode === 4 ? Math.max(fc, WIDE_FLOOR_HZ) : fc;   // wide never closes below its floor
     const cx = fToX(fcDot) * w, cy = dbToY(alone(fcDot), h);
     dashed(g, cx, cy, cx, h); dot(g, cx, cy, acc);
-    if (m2) {   // marker for the Filter 2 cutoff on the combined curve
-      const x2 = fToX(f2) * w, y2 = dbToY(dbAt(f2), h);
-      g.fillStyle = '#F0A030'; g.strokeStyle = '#141417'; g.lineWidth = 1.5;
-      g.beginPath(); g.moveTo(x2, y2 - 6); g.lineTo(x2 + 6, y2); g.lineTo(x2, y2 + 6); g.lineTo(x2 - 6, y2); g.closePath(); g.fill(); g.stroke();
+    if (m2) {   // Filter 2 as a dashed reference over the VCF graph, like the LFO references (user decision 2026-12-20):
+      // its own curve with its morph law applied, plus its cutoff dot; the legend names the three curves.
+      const morphOn = on('synF2MorphOn'), mm = Math.max(0, Math.min(1, num('synF2Morph') / 100));
+      const dbAt2 = (f) => cdb(morphOn ? svfMorphC(f, f2, r2, mm) : svfC(f, f2, r2, m2));
+      curve(g, w, h, dbAt2); g.strokeStyle = '#F0A030'; g.lineWidth = 1.4; g.setLineDash([5, 4]); g.stroke(); g.setLineDash([]);
+      const x2 = fToX(f2) * w, y2 = dbToY(dbAt2(f2), h);
+      dot(g, x2, y2, '#F0A030', 4);
+      g.font = '9px Inter, "Segoe UI", sans-serif'; g.textAlign = 'left';
+      const leg = [[acc, [], 'out'], ['rgba(160,160,170,.8)', [4, 4], 'VCF'], ['#F0A030', [5, 4], 'F2']];
+      const x0 = w - 6 - leg.length * 34;
+      leg.forEach((e, i) => {
+        const lx = x0 + i * 34;
+        g.strokeStyle = e[0]; g.lineWidth = 1.6; g.setLineDash(e[1]);
+        g.beginPath(); g.moveTo(lx, 9); g.lineTo(lx + 14, 9); g.stroke(); g.setLineDash([]);
+        g.fillStyle = 'rgba(210,214,220,.85)'; g.fillText(e[2], lx + 18, 12);
+      });
     }
   }
 
-  function drawF2() {
-    const s = setup('engF2'); if (!s) return;
-    const { g, w, h, acc } = s;
-    const mode = num('synF2Mode'), f2 = Math.max(30, num('synF2Hz')), r2 = num('synF2Reso') / 100;
-    if (!mode) {
-      const y = dbToY(0, h);
-      g.strokeStyle = 'rgba(176,176,176,.4)'; g.lineWidth = 1.2; g.setLineDash([4, 4]); g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); g.setLineDash([]);
-      g.fillStyle = '#D4D4D4'; g.font = '12px Inter, "Segoe UI", sans-serif'; g.textAlign = 'center'; g.fillText('Off', w / 2, y - 10); g.textAlign = 'start';
-      return;
-    }
-    // The morph switch overrides the mode selection (as in the DSP): the graph then shows the blended curve.
-    const morphOn = on('synF2MorphOn'), m = Math.max(0, Math.min(1, num('synF2Morph') / 100));
-    const dbAt = (f) => cdb(morphOn ? svfMorphC(f, f2, r2, m) : svfC(f, f2, r2, mode));
-    curve(g, w, h, dbAt); g.strokeStyle = acc; g.lineWidth = 2.4; g.stroke();
-    g.lineTo(w, h); g.lineTo(0, h); g.closePath(); g.fillStyle = fillGrad(g, h, acc, 0.5); g.fill();
-    const cx = fToX(f2) * w, cy = dbToY(dbAt(f2), h);
-    dashed(g, cx, cy, cx, h); dot(g, cx, cy, acc);
-  }
-
+  // One graph for both filters (user decision 2026-12-20): the drag follows the active tab - on VCF it moves cutoff and
+  // reso of the ladder, on Filter 2 its own cutoff and reso while that filter is on.
   function initFilterDrag() {
+    const f2Active = () => { const c = $('engFiltCard'); return !!c && c.dataset.filt === 'f2' && num('synF2Mode') !== 0; };
     dragGraph('engVcf', () => true, (p) => {
-      setSlider('synCutoff', xToF(p.x / p.w));
-      setSlider('synReso', Math.max(0, Math.min(1.6, (1 - p.y / p.h) * 1.9)) * 100);
-    }, () => commit(['synCutoff', 'synReso']));
-    dragGraph('engF2', () => num('synF2Mode') !== 0, (p) => {
-      setSlider('synF2Hz', xToF(p.x / p.w));
-      setSlider('synF2Reso', Math.max(0, Math.min(1, 1.15 - p.y / p.h * 1.3)) * 100);
-    }, () => commit(['synF2Hz', 'synF2Reso']));
+      if (f2Active()) {
+        setSlider('synF2Hz', xToF(p.x / p.w));
+        setSlider('synF2Reso', Math.max(0, Math.min(1, 1.15 - p.y / p.h * 1.3)) * 100);
+      } else {
+        setSlider('synCutoff', xToF(p.x / p.w));
+        setSlider('synReso', Math.max(0, Math.min(1.6, (1 - p.y / p.h) * 1.9)) * 100);
+      }
+    }, () => commit(f2Active() ? ['synF2Hz', 'synF2Reso'] : ['synCutoff', 'synReso']));
+  }
+
+  // ---- Filters card: tabs in signal-chain order and the Filter 2 pill (user decisions 2026-12-20). The dropdown has no
+  // "Off" entry any more: a hidden option value 0 carries the off state, the pill in the card head switches it like the
+  // LFO switches, and while Filter 2 is off its tab content is greyed out as a whole. ----
+  let lastF2Mode = 1;
+  function syncF2Pill() {
+    const sel = $('synF2Mode'), pill = $('synF2Sw'), panel = $('evFiltF2');
+    if (!sel || !pill) return;
+    const m = num('synF2Mode');
+    if (m !== 0) lastF2Mode = m;
+    pill.checked = m !== 0;
+    if (panel) panel.classList.toggle('ev-off', m === 0);
+  }
+  function initFiltTabs() {
+    const tabs = $('engFiltTabs'), card = $('engFiltCard'); if (!tabs || !card || !tabs.addEventListener) return;
+    tabs.addEventListener('click', (e) => {
+      const b = e.target.closest && e.target.closest('button[data-filt]'); if (!b) return;
+      card.dataset.filt = b.dataset.filt;
+      [...tabs.children].forEach((x) => x.classList.toggle('on', x === b));
+      const bodies = { vcf: $('evFiltVcf'), f2: $('evFiltF2') };
+      Object.keys(bodies).forEach((key) => { if (bodies[key]) bodies[key].hidden = key !== b.dataset.filt; });
+      schedule();
+    });
+    const pill = $('synF2Sw'), sel = $('synF2Mode');
+    if (pill && pill.addEventListener) pill.addEventListener('change', () => {
+      if (!sel) return;
+      sel.value = pill.checked ? String(lastF2Mode || 1) : '0';
+      commit(['synF2Mode']);
+    });
+    if (sel && sel.addEventListener) sel.addEventListener('change', () => syncF2Pill());
+    window.syncF2Pill = syncF2Pill;
   }
 
   // ---- Envelopes: one graph. The active one has drag nodes, the others run along dashed on the SAME time axis and with the same
@@ -520,9 +549,10 @@
       else if (el) el.classList.toggle('idle', idle);
     });
     const dests = ['synL1DestA', 'synL1DestB', 'synL2DestA', 'synL2DestB', 'synL3DestA', 'synL3DestB', 'synL4DestA', 'synL4DestB', 'synE3DestA', 'synE3DestB'].map(num);
-    dim(['synF2Hz', 'synF2Reso', 'synF2Follow', 'synF2Par', 'synF2MorphOn'], num('synF2Mode') === 0);
-    dim(['synF2Morph'], num('synF2Mode') === 0 || !on('synF2MorphOn'));   // the knob does nothing while Filter 2 is off or the morph switch is off
-    dim(['synRingHz', 'synRingFine', 'synRingFollow'], num('synRingMix') === 0 && !dests.includes(10));
+    // step 6 filter redesign (user decisions 2026-12-20): while Filter 2 is off its whole tab content is greyed out
+    // (syncF2Pill), so the per-control rules below it are gone; and the ring knobs stay active at Mix 0 - they are
+    // settings of a module that may be switched on again at any time, like the MKT buttons in step 6 v5b.
+    dim(['synF2Morph'], !on('synF2MorphOn'));   // the knob does nothing while the morph switch is off
     dim(['synPitchRange'], !dests.some((d) => d === 9 || d === 12 || d === 13));   // C2: nothing to scale while no pitch target is selected
     // a synced echo takes its time from the tempo; the LFO rate unit shows its own mode instead of dimming
     const waves = [num('synOsc1'), num('synOsc2'), num('synOsc3Wave')];
@@ -581,8 +611,8 @@
     scheduled = false;
     const sec = $('synthSection');
     if (!sec || sec.hidden) return;
-    syncOscTabs(); syncPulseUse(); syncIdle(); syncUnisonVisibility(); syncLfoUi(); syncFxSwitches();
-    drawVcf(); drawF2(); drawEnv(); if (window.lfoEditorDraw) window.lfoEditorDraw();
+    syncOscTabs(); syncPulseUse(); syncIdle(); syncUnisonVisibility(); syncLfoUi(); syncFxSwitches(); syncF2Pill();
+    drawVcf(); drawEnv(); if (window.lfoEditorDraw) window.lfoEditorDraw();
   }
   function schedule() { if (scheduled) return; scheduled = true; requestAnimationFrame(drawAll); }
 
@@ -603,7 +633,7 @@
         window.knobRefresh[id] = function () { f(); schedule(); };
       });
     }
-    initFilterDrag(); initEnvDrag(); initEnvTabs(); initOscTabs(); initLfoUi();
+    initFilterDrag(); initFiltTabs(); initEnvDrag(); initEnvTabs(); initOscTabs(); initLfoUi();
     if (window.lfoEditorInit) window.lfoEditorInit();
     schedule();
   };
