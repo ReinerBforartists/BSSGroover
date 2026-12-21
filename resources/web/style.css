@@ -1282,11 +1282,14 @@ input:disabled, select:disabled, textarea:disabled { opacity:1; color:#D4D4D4; }
 .ev-switch input { position:absolute; opacity:0; width:0; height:0; }
 .ev-switch-ui { position:relative; width:26px; height:14px; border-radius:7px; background:#3A3F49; flex:none; }
 .ev-switch-ui::after { content:""; position:absolute; top:2px; left:2px; width:10px; height:10px; border-radius:50%; background:#8B93A1; transition:left .12s; }
-.ev-switch input:checked + .ev-switch-ui { background:var(--green); }
+/* the On/Off pills and the status buttons light up in var(--info) - the blue of the oscillator knobs
+   (user 2026-12-21); green stays reserved for the status colours outside the toggles */
+.ev-switch input:checked + .ev-switch-ui { background:var(--info); }
 .ev-switch input:checked + .ev-switch-ui::after { left:14px; background:#fff; }
 
 /* Step 6 v4 (Nutzer-Wunsch): alle Schalter im Oszillatorbereich bis auf die On-Pills werden Status-Buttons —
-   graue Fläche bei aus, grüne bei an, kurzes Label mit höchstens drei Buchstaben. Das darunterliegende
+   graue Fläche bei aus, blaue bei an (Nutzer 2026-12-21: das Blau der Oszillator-Regler statt Grün),
+   kurzes Label mit höchstens drei Buchstaben. Das darunterliegende
    Checkbox-Element behält id und ev-switch-Klasse (Payload in params.js, hostParamIdAt, Dimm-Regeln in
    engine-view.js laufen unverändert darüber). */
 .ev-btnsw { gap:0; }
@@ -1294,8 +1297,8 @@ input:disabled, select:disabled, textarea:disabled { opacity:1; color:#D4D4D4; }
    wirkend) und die Schrift im Aus-Zustand heller lesbar */
 .ev-btn-face { display:inline-flex; align-items:center; justify-content:center; min-width:32px; padding:2px 7px; border:1px solid #565B66; border-radius:4px; background:#3A3F49; color:#C9CED7; font-size:10px; font-weight:700; letter-spacing:.6px; line-height:14px; transition:background .12s, border-color .12s, color .12s; }
 .ev-btnsw:hover .ev-btn-face { border-color:#6A7079; color:#E8EBEF; }
-.ev-btnsw input:checked + .ev-btn-face { background:var(--green); border-color:var(--green); color:#151A08; }
-.ev-btnsw input:focus-visible + .ev-btn-face { outline:1px solid var(--green); outline-offset:1px; }
+.ev-btnsw input:checked + .ev-btn-face { background:var(--info); border-color:var(--info); color:#fff; }
+.ev-btnsw input:focus-visible + .ev-btn-face { outline:1px solid var(--info); outline-offset:1px; }
 
 .ev-knobs { display:flex; flex-wrap:wrap; align-items:flex-start; gap:8px 10px; flex:none; }
 .ev-disp { position:relative; height:136px; flex:none; margin-bottom:4px; background:var(--well); border-radius:5px; overflow:hidden; }
@@ -1365,11 +1368,17 @@ input:disabled, select:disabled, textarea:disabled { opacity:1; color:#D4D4D4; }
 /* Step 6 v14 (user): the Voice card separates its sections with a line like the oscillator card, not with coloured boxes */
 .ev-vsec { display:flex; flex-direction:column; gap:6px; min-width:0; padding:7px 0; }
 .ev-vsec + .ev-vsec { border-top:1px solid #3A3E47; }
+/* Section head with a switch at the right end (user 2026-12-21): the Clip section is named and switched
+   like a module - label left, On/Off pill top right, the clipping knobs below. */
+.ev-sechead { display:flex; align-items:center; justify-content:space-between; gap:8px; min-width:0; }
 /* Step 6 v16 (user): hidden controls keep their space so the Voice card layout stays rigid */
 .ev-ghost { visibility:hidden; }
 /* Step 6 v16 (user): the Noise card was only as wide as its content - user 2026-12-21 overrides this: every element of
    a column uses the same width, so the shrink rule is gone and the Noise card stretches like the Voice card. */
-.ev-grp { background:#2B2E35; border:1px solid #3E424A; border-radius:5px; padding:3px 6px 8px; display:flex; flex-direction:column; gap:6px; min-width:0; }
+/* the effect groups are flat sections on the card background like the ones in the other cards - one
+   background colour for all cards (user 2026-12-21); a separator line keeps the stacked groups apart */
+.ev-grp { display:flex; flex-direction:column; gap:6px; min-width:0; padding:3px 0 5px; }
+.ev-fxgrp + .ev-fxgrp { border-top:1px solid #3A3E47; }
 .ev-grpt { font-size:11px; letter-spacing:.1em; text-transform:uppercase; color:color-mix(in srgb, var(--acc) 35%, #fff); line-height:14px; height:14px; flex:none; }
 .ev-noiserow { display:flex; align-items:flex-start; gap:10px; }
 .ev-type { display:flex; flex-direction:column; gap:2px; font-size:11px; color:#D0D5DB; flex:none; }
@@ -1618,7 +1627,7 @@ input:disabled, select:disabled, textarea:disabled { opacity:1; color:#D4D4D4; }
 .ev-tabs button:focus-visible { outline:1px solid rgb(var(--rgb)); outline-offset:2px; }
 :is(.btn.danger, #k#k#k#k).btn.danger { color:#FAC5C0 !important; }
 :is(.btn.danger, #k#k#k#k).btn.danger:hover:not(:disabled) { background:rgba(231,76,60,.18) !important; color:#FFC3BD !important; }
-input[type="checkbox"] { accent-color:var(--green); }   /* like the switches */
+input[type="checkbox"] { accent-color:var(--green); }   /* native menu checkboxes; the engine toggles are pills/buttons in var(--info) */
 /* Velocity sliders in the sidebar box "Selected notes". */
 .vel-panel { display:flex; flex-direction:column; gap:8px; }
 .vp-row { display:grid; grid-template-columns:34px 1fr 28px; align-items:center; gap:6px; font-size:12px; color:#D0D5DB; }

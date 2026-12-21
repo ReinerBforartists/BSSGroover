@@ -760,7 +760,7 @@
     <!-- Step 6 v7 (user request): Shared, Voice and Noise moved out of the oscillator column into their own
          column - there was no room left under the oscillators for them. -->
     <div class="ev-col ev-c2">
-      <section class="ev-card ev-voice" style="--acc:#4CAF50"><h3>Voice</h3>
+      <section class="ev-card ev-voice" style="--acc:#D9B26A"><h3>Voice</h3>
         <div class="ev-voicerow">
           <div class="ev-vsec"><div class="ev-grpt">Unison</div>
           <!-- Step 6 v13 (user decision): "we do not grey out, we hide" - while Voices is at 1 the unison-only
@@ -797,14 +797,14 @@
           </div>
         </div>
       </section>
-      <section class="ev-card ev-noise" style="--acc:#3498DB"><h3>Noise</h3>
+      <section class="ev-card ev-noise" style="--acc:#8E99A8"><h3>Noise</h3>
         <div class="ev-noiserow"><div class="ctrl"><div class="ctrl-label"><span class="lbl">Level</span><span class="val" id="synNoiseVal">0%</span></div><input type="range" id="synNoise" min="0" max="100" step="1" value="0"></div><div class="ev-type"><span>Type</span><select id="synNoiseType" class="ev-sel" data-tooltip="Noise type&#10;White = hiss, Pink = softer (wind, sea), Brown = deep rumble."><option value="0" selected>White</option><option value="1">Pink</option><option value="2">Brown</option><option value="3">Crackle</option></select></div></div>
       </section>
       <!-- Step UI 2026-12-21 (user): the ring modulator card moves down into this column, below Noise - in the signal
            chain it sits before both filters (BssVoice.h: osc > ring > drive > ladder VCF > filter 2 > amp env), but as a
            source-side effect it belongs with Voice and Noise here. The Follow button gets its own row above the knobs
            and carries its full name now that there is room for it. -->
-      <section class="ev-card ev-ringcard" style="--acc:#0EA5E9"><h3>Ring Modulator</h3>
+      <section class="ev-card ev-ringcard" style="--acc:#EF5B86"><h3>Ring Modulator</h3>
         <div class="ev-btnrow"><label class="ev-switch ev-btnsw" data-tooltip="Follow&#10;The carrier moves with the played note."><input type="checkbox" id="synRingFollow" checked><span class="ev-btn-face">FOLLOW</span></label></div>
         <div class="ev-knobs">
           <div class="ctrl t1" data-tooltip="Ring Mix&#10;0 = off."><div class="ctrl-label"><span class="lbl">Mix</span><span class="val" id="synRingMixVal"></span></div><input type="range" id="synRingMix" min="0" max="100" step="1" value="0"></div>
@@ -850,8 +850,7 @@
               <div class="ctrl" data-tooltip="Aftertouch&#10;Channel pressure opens the main filter by this many octaves at full deflection (0 to 4). 0 = off."><div class="ctrl-label"><span class="lbl">Aftertouch</span><span class="val" id="synAftertouchVal">2.00 oct</span></div><input type="range" id="synAftertouch" min="0" max="4" step="0.01" value="2"></div>
             </div>
           </div>
-          <div class="ev-vsec"><div class="ev-grpt">Clip</div>
-            <div class="ev-btnrow"><label class="ev-switch ev-btnsw" data-tooltip="Dist&#10;Clip Gain and the limits Clip + / Clip - take effect."><input type="checkbox" id="synClipDist"><span class="ev-btn-face">DIST</span></label></div>
+          <div class="ev-vsec"><div class="ev-sechead"><div class="ev-grpt">Clip</div><label class="ev-switch ev-clipsw" data-tooltip="Clip On/Off&#10;Off bypasses the output clip, its settings stay."><input type="checkbox" id="synClipDist"><span class="ev-switch-ui"></span></label></div>
             <div class="ev-knobs">
               <div class="ctrl" data-tooltip="Clip Gain&#10;Level into the output clip (behind filter and amp). 100% = unchanged."><div class="ctrl-label"><span class="lbl">Clip Gain</span><span class="val" id="synClipGainVal">100%</span></div><input type="range" id="synClipGain" min="0" max="500" step="1" value="100"></div>
               <div class="ctrl" data-tooltip="Clip +&#10;Hard clip limit of the positive half wave, in percent of a full oscillator. 0 = off."><div class="ctrl-label"><span class="lbl">Clip +</span><span class="val" id="synClipHighVal">116%</span></div><input type="range" id="synClipHigh" min="0" max="200" step="1" value="116"></div>
