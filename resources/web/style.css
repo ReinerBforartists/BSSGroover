@@ -1223,7 +1223,9 @@ input:disabled, select:disabled, textarea:disabled { opacity:1; color:#D4D4D4; }
 #synthPanel { display:flex; gap:5px; padding:4px 12px 4px; flex:1 1 0; min-height:0; overflow:auto; }
 .ev-col { display:flex; flex-direction:column; gap:6px; min-width:0; min-height:0; flex:none; }
 /* Scrollable in both axes; columns and knob rows grow to their content width instead of being clipped. */
-.ev-c1 { min-width:327px; } .ev-c2 { min-width:184px; } .ev-c3, .ev-c4, .ev-c5 { min-width:420px; width:420px; }
+/* user 2026-12-21: Filters / Envelope / LFO stand 36 px wider (420 -> 456) - there was free space at the right
+   edge; in tab mode the panel's right padding gives up 5 px of it so nothing overflows (ev-unimode rule below). */
+.ev-c1 { min-width:327px; } .ev-c2 { min-width:184px; } .ev-c3, .ev-c4, .ev-c5 { min-width:456px; width:456px; }
 /* the effects column scrolls at its right edge: the bar lives in a 10 px gutter OUTSIDE the card (padding-right
    reserves it, so the column keeps one width with and without the bar) and is wide enough to grab (user:
    "nothing worse than a scrollbar you hunt for with a magnifying glass") */
@@ -1502,6 +1504,10 @@ input:disabled, select:disabled, textarea:disabled { opacity:1; color:#D4D4D4; }
 .ev-unitabs button[data-uni="lfo"] { --rgb:217,83,79; }
 .ev-unibody { display:flex; flex-direction:column; min-width:0; }
 #synthPanel.ev-unimode .ev-c4, #synthPanel.ev-unimode .ev-c5 { display:none; }
+/* user 2026-12-21 (+36 px on the Filters/Envelope/LFO columns): measured free space at the right edge in tab mode
+   is 31 px; the other 5 px come out of the panel's right padding (12 -> 7) so the Effects column still ends inside
+   the canvas and no horizontal scroll bar appears. Side-by-side mode keeps the full 12 px - it scrolls anyway. */
+#synthPanel.ev-unimode { padding-right:7px; }
 
 /* transport row: preview + sound (Engine tab) and master volume */
 .tr-engine { margin-left:auto; display:flex; align-items:center; gap:16px; }
