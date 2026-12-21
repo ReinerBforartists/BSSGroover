@@ -115,19 +115,23 @@
       <div class="palette-add-buttons" id="optionsMenuWrap" style="position:relative;">
         <button class="btn btn-refresh" id="optionsMenuBtn" type="button" data-tooltip="Options&#10;UI scale and developer tools.">Options</button>
         <div id="optionsMenu" class="add-block-menu" style="display:none;">
-          <div class="add-block-menu-item options-submenu-trigger" id="uiScaleTrigger"><span>🔍 UI Scale</span><span class="menu-hotkey">▸</span></div>
-          <div class="add-block-menu submenu-flyout" id="uiScaleSubmenu">
-            <button class="add-block-menu-item" data-scale="0.75" type="button">75%</button>
-            <button class="add-block-menu-item" data-scale="1" type="button" data-tooltip="100%&#10;The default UI scale.">100%</button>
-            <button class="add-block-menu-item" data-scale="1.25" type="button">125%</button>
-            <button class="add-block-menu-item" data-scale="1.5" type="button">150%</button>
-            <button class="add-block-menu-item" data-scale="1.75" type="button">175%</button>
-            <button class="add-block-menu-item" data-scale="2" type="button">200%</button>
+          <div class="options-submenu">
+            <div class="add-block-menu-item options-submenu-trigger" id="uiScaleTrigger"><span>🔍 UI Scale</span><span class="menu-hotkey">▸</span></div>
+            <div class="add-block-menu submenu-flyout" id="uiScaleSubmenu">
+              <button class="add-block-menu-item" data-scale="0.75" type="button">75%</button>
+              <button class="add-block-menu-item" data-scale="1" type="button" data-tooltip="100%&#10;The default UI scale.">100%</button>
+              <button class="add-block-menu-item" data-scale="1.25" type="button">125%</button>
+              <button class="add-block-menu-item" data-scale="1.5" type="button">150%</button>
+              <button class="add-block-menu-item" data-scale="1.75" type="button">175%</button>
+              <button class="add-block-menu-item" data-scale="2" type="button">200%</button>
+            </div>
           </div>
-          <div class="add-block-menu-item options-submenu-trigger" id="engineLayoutTrigger"><span>🎛 Engine Layout</span><span class="menu-hotkey">▸</span></div>
-          <div class="add-block-menu submenu-flyout" id="engineLayoutSubmenu">
-            <button class="add-block-menu-item" data-engine-layout="tabs" type="button" data-tooltip="Tabs&#10;Filters, Envelope and LFO share one card with tabs - the panel fits without horizontal scrolling.">Tabs</button>
-            <button class="add-block-menu-item" data-engine-layout="side" type="button" data-tooltip="Side by side&#10;Filters, Envelope and LFO stand in their own columns next to each other.">Side by side</button>
+          <div class="options-submenu" id="engineLayoutWrap" style="display:none;">
+            <div class="add-block-menu-item options-submenu-trigger" id="engineLayoutTrigger"><span>🎛 Engine Layout</span><span class="menu-hotkey">▸</span></div>
+            <div class="add-block-menu submenu-flyout" id="engineLayoutSubmenu">
+              <button class="add-block-menu-item" data-engine-layout="tabs" type="button" data-tooltip="Tabs&#10;Filters, Envelope and LFO share one card with tabs - the panel fits without horizontal scrolling.">Tabs</button>
+              <button class="add-block-menu-item" data-engine-layout="side" type="button" data-tooltip="Side by side&#10;Filters, Envelope and LFO stand in their own columns next to each other.">Side by side</button>
+            </div>
           </div>
           <label class="gm-toggle" id="devToolsToggleLabel" data-tooltip="Developer tools&#10;Enables right-click Inspect for the web view (debugging). Leave off unless you need it."><input type="checkbox" id="devToolsToggle"> Developer tools</label>
           <div class="confirm-panel" id="confirmPanel">
@@ -720,24 +724,33 @@
           <div class="ev-modcol"><div class="ev-sech">Osc 1</div><div class="ev-btnrow">
             <label class="ev-switch ev-btnsw" data-tooltip="Kbd&#10;On: oscillator 1 follows the keyboard. Off: it holds a fixed pitch at middle C plus Transpose and its own tuning, without glide, pitch bend or vibrato."><input type="checkbox" id="synOsc1Kbd" checked><span class="ev-btn-face">KBD</span></label>
             <label class="ev-switch ev-btnsw" data-tooltip="Mod Key Track&#10;On: the oscillator 1 modulation follows the played note. Off: a fixed rate at middle C plus its own tuning. No effect while Kbd is off."><input type="checkbox" id="synOsc1ModTrack" checked><span class="ev-btn-face">MKT</span></label>
+          </div>
+          <div class="ev-btnrow ev-lowrow">
             <label class="ev-switch ev-btnsw" data-tooltip="Low Mode&#10;Takes oscillator 1 out of the audible signal: it keeps running as a slow modulation source only (Filter Mod), at about 3.4 Hz times its tuning."><input type="checkbox" id="synOsc1LowMode"><span class="ev-btn-face">LOW</span></label>
-          </div><div class="ev-knobs">
+          </div>
+          <div class="ev-knobs">
               <div class="ctrl" data-tooltip="Filter Mod&#10;Amount of the oscillator 1 signal moving the filter cutoff at audio rate: 100 % = +/- two octaves (+/- 2400 cents). The three oscillators add up; level and On do not matter."><div class="ctrl-label"><span class="lbl">Filter Mod</span><span class="val" id="synOsc1ModFilterVal">0%</span></div><input type="range" id="synOsc1ModFilter" min="0" max="100" step="0.01" value="0"></div>
               <div class="ctrl" data-tooltip="Pitch Mod&#10;Amount of the oscillator 1 signal bending the pitch of the other two oscillators (100 % = +/- 5 octaves, fine at the low end). Level and On of oscillator 1 do not matter."><div class="ctrl-label"><span class="lbl">Pitch Mod</span><span class="val" id="synOsc1ModPitchVal">0%</span></div><input type="range" id="synOsc1ModPitch" min="0" max="100" step="0.01" value="0"></div>
           </div></div>
           <div class="ev-modcol"><div class="ev-sech">Osc 2</div><div class="ev-btnrow">
             <label class="ev-switch ev-btnsw" data-tooltip="Kbd&#10;On: oscillator 2 follows the keyboard. Off: it holds a fixed pitch at middle C plus Transpose and its own tuning, without glide, pitch bend or vibrato."><input type="checkbox" id="synOsc2Kbd" checked><span class="ev-btn-face">KBD</span></label>
             <label class="ev-switch ev-btnsw" data-tooltip="Mod Key Track&#10;On: the oscillator 2 modulation follows the played note. Off: a fixed rate at middle C plus its own tuning. No effect while Kbd is off."><input type="checkbox" id="synOsc2ModTrack" checked><span class="ev-btn-face">MKT</span></label>
+          </div>
+          <div class="ev-btnrow ev-lowrow">
             <label class="ev-switch ev-btnsw" data-tooltip="Low Mode&#10;Takes oscillator 2 out of the audible signal: it keeps running as a slow modulation source only (Filter Mod), at about 3.4 Hz times its tuning."><input type="checkbox" id="synOsc2LowMode"><span class="ev-btn-face">LOW</span></label>
-          </div><div class="ev-knobs">
+          </div>
+          <div class="ev-knobs">
               <div class="ctrl" data-tooltip="Filter Mod&#10;Amount of the oscillator 2 signal moving the filter cutoff at audio rate: 100 % = +/- two octaves (+/- 2400 cents). The three oscillators add up; level and On do not matter."><div class="ctrl-label"><span class="lbl">Filter Mod</span><span class="val" id="synOsc2ModFilterVal">0%</span></div><input type="range" id="synOsc2ModFilter" min="0" max="100" step="0.01" value="0"></div>
               <div class="ctrl" data-tooltip="Pitch Mod&#10;Amount of the oscillator 2 signal bending the pitch of the other two oscillators (100 % = +/- 5 octaves, fine at the low end). Level and On of oscillator 2 do not matter."><div class="ctrl-label"><span class="lbl">Pitch Mod</span><span class="val" id="synOsc2ModPitchVal">0%</span></div><input type="range" id="synOsc2ModPitch" min="0" max="100" step="0.01" value="0"></div>
           </div></div>
           <div class="ev-modcol"><div class="ev-sech">Osc 3</div><div class="ev-btnrow">
             <label class="ev-switch ev-btnsw" data-tooltip="Kbd&#10;On: oscillator 3 follows the keyboard. Off: it holds a fixed pitch at middle C plus Transpose and its own tuning, without glide, pitch bend or vibrato."><input type="checkbox" id="synOsc3Kbd" checked><span class="ev-btn-face">KBD</span></label>
             <label class="ev-switch ev-btnsw" data-tooltip="Mod Key Track&#10;On: the oscillator 3 modulation follows the played note. Off: a fixed rate at middle C plus its own tuning. No effect while Kbd is off."><input type="checkbox" id="synOsc3ModTrack" checked><span class="ev-btn-face">MKT</span></label>
+          </div>
+          <div class="ev-btnrow ev-lowrow">
             <label class="ev-switch ev-btnsw" data-tooltip="Low Mode&#10;Takes oscillator 3 out of the audible signal: it keeps running as a slow modulation source only (Filter Mod), at about 3.4 Hz times its tuning."><input type="checkbox" id="synOsc3LowMode"><span class="ev-btn-face">LOW</span></label>
-          </div><div class="ev-knobs">
+          </div>
+          <div class="ev-knobs">
               <div class="ctrl" data-tooltip="Filter Mod&#10;Amount of the oscillator 3 signal moving the filter cutoff at audio rate: 100 % = +/- two octaves (+/- 2400 cents). The three oscillators add up; level and On do not matter."><div class="ctrl-label"><span class="lbl">Filter Mod</span><span class="val" id="synOsc3ModVal">0%</span></div><input type="range" id="synOsc3ModFilter" min="0" max="100" step="0.01" value="0"></div>
               <div class="ctrl" data-tooltip="Pitch Mod&#10;Amount of the oscillator 3 signal bending the pitch of the other two oscillators (100 % = +/- 5 octaves, fine at the low end). Level and On of oscillator 3 do not matter."><div class="ctrl-label"><span class="lbl">Pitch Mod</span><span class="val" id="synOsc3ModPitchVal">0%</span></div><input type="range" id="synOsc3ModPitch" min="0" max="100" step="0.01" value="0"></div>
           </div></div>

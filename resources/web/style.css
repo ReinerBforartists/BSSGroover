@@ -874,12 +874,15 @@ details[open] summary::before { content: '− '; }
 .btn-refresh:hover:not(:disabled) { border-color:var(--cyan) !important; background:rgba(14,165,233,.10) !important; }
 /* Dirty indicator — a single character in the toolbar ('*' next to the save button). */
 .dirty-indicator { color:color-mix(in srgb, var(--cyan) 35%, #fff); font-size:13px; font-weight:700; justify-self:center; }
-/* Options menu: UI-scale submenu flyout + dev-tools toggle row. */
+/* Options menu: submenu flyouts (UI scale, engine layout) + dev-tools toggle row. Each trigger and its
+   flyout form one relative block, so a flyout opens right beside its own trigger instead of stacking over
+   the other submenus, and it sizes to its longest entry. */
+.options-submenu { position:relative; }
 .options-submenu-trigger { cursor:pointer; }
 .confirm-panel { display:flex; flex-direction:column; gap:7px; border-top:1px solid var(--border2); margin-top:4px; padding:8px 8px 6px; white-space:nowrap; }
 .confirm-head { font-size:13px; letter-spacing:.08em; text-transform:uppercase; color:#D1D4DA; }
-.submenu-flyout { display:none; position:absolute; left:calc(100% - 4px); top:-4px; min-width:70px; z-index:51; }
-#optionsMenu:hover .submenu-flyout, .submenu-flyout:hover { display:block; }
+.submenu-flyout { display:none; position:absolute; left:calc(100% - 4px); top:0; min-width:70px; width:max-content; z-index:51; }
+.options-submenu:hover > .submenu-flyout { display:block; }
 .gm-toggle { display:flex; align-items:center; gap:6px; padding:6px 8px; font-size:11px; color:var(--text); cursor:pointer; }
 
 /* ── One full-width surface: menus, tabs and status in one row ── */
@@ -1293,7 +1296,8 @@ input:disabled, select:disabled, textarea:disabled { opacity:1; color:#D4D4D4; }
    Conditional groups are hidden, not dimmed. Step 6 v4: every switch except the On pills is a status
    button (.ev-btnsw, see above); the modulation switches keep their own row below the knob columns. */
 #synthPanel [hidden] { display:none !important; }
-.ev-oscs .ev-knobs, .ev-oscmod .ev-knobs { gap:8px 10px; align-items:flex-start; }
+/* Oscillator rows and modulation columns use the same knob spacing as the filter/envelope/LFO cards. */
+.ev-oscs .ev-knobs, .ev-oscmod .ev-knobs { gap:8px 6px; align-items:flex-start; }
 .ev-oscrows { display:flex; flex-direction:column; min-width:0; }
 .ev-oscrow { display:flex; flex-direction:column; border-top:1px solid #3A3E47; padding:6px 0; }
 .ev-oscrow:first-child { border-top:0; padding-top:2px; }
@@ -1304,9 +1308,11 @@ input:disabled, select:disabled, textarea:disabled { opacity:1; color:#D4D4D4; }
    frame - only a golden underline under the active label. Level stays visible on every tab. */
 .ev-osctabs { --rgb:255,215,86; margin-bottom:4px; }
 /* Engine details (user 2026-12-21): the On pill sits at the right end of the head line like the LFO and effects
-   switches, so the rows stand flush - the old indent that let the left pill stick out is gone. An off oscillator
-   dims its whole row except the On pill; dimmed stays operable (Filter Mod / Pitch Mod keep using its signal). */
+   switches. Tabs and knob rows stand 16 px indented under the head line so the parts stay visually separable.
+   An off oscillator dims its whole row except the On pill; dimmed stays operable (Filter Mod / Pitch Mod keep
+   using its signal). */
 .ev-oschead .ev-onsw { margin-left:auto; }
+.ev-oscrow .ev-osctabs, .ev-oscrow .ev-oscbody { margin-left:16px; }
 .ev-oscrow.ev-off .ev-oschead > :not(.ev-onsw), .ev-oscrow.ev-off .ev-tabs, .ev-oscrow.ev-off .ev-oscbody { opacity:.4; }
 .ev-oscpanel { display:flex; align-items:stretch; min-width:0; }
 .ev-oscname { width:46px; flex:none; font-weight:700; font-size:15px; line-height:18px; color:var(--text); padding-top:26px; white-space:nowrap; }
@@ -1323,6 +1329,10 @@ input:disabled, select:disabled, textarea:disabled { opacity:1; color:#D4D4D4; }
 .ev-modcol { flex:0 1 auto; padding:0 12px; border-left:1px solid #3A3E47; min-width:0; }
 .ev-modcol:first-child { border-left:0; padding-left:0; }
 .ev-btnrow { display:flex; gap:6px; align-items:center; margin:5px 0 7px; }   /* v4b: modulation toggles between the column label and the knobs */
+/* Osc Modulation card: LOW stands on its own line (.ev-lowrow) under KBD/MKT - with three buttons per row
+   this card was the widest element of column 1. Two real rows, because a wrapping flex row still sizes to
+   the sum of all its items. */
+#engModCard .ev-lowrow { margin-top:0; }
 /* step 6 v5: the .ev-behav row is gone - Wheel Depth moved into the card head (tr-head, like Transpose) */
 .ev-bname { font-size:11px; font-weight:700; color:var(--muted); }
 .ev-selbox { display:flex; flex-direction:column; gap:2px; align-items:flex-start; }

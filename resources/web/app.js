@@ -531,6 +531,9 @@ function setSection(name) {
   // Generate Song menu: only on the Song tab.
   const genSongWrap = document.getElementById('generateSongMenuWrap');
   if (genSongWrap) genSongWrap.style.display = (name === 'song') ? '' : 'none';
+  // Engine layout submenu: it arranges the cards of the Engine tab, so it is only offered there.
+  const engLayoutWrap = document.getElementById('engineLayoutWrap');
+  if (engLayoutWrap) engLayoutWrap.style.display = (name === 'synth') ? '' : 'none';
   // Add Block menu: hidden outside the Note Editor.
   const addBlockWrap = document.getElementById('addBlockMenuWrap');
   if (addBlockWrap) addBlockWrap.style.display = (name === 'song' || name === 'synth' || name === 'sounds' || name === 'howto') ? 'none' : '';
