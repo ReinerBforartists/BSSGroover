@@ -1016,7 +1016,12 @@ body.plugin-muted #statusText { display:none; }
 
 /* ── Own select popup (select-popup.js) ── */
 .custom-select-open { outline:1px solid var(--accent, var(--cyan)); border-color:var(--accent, var(--cyan)); }
-.custom-select-list { position:fixed; z-index:9999; background:var(--panel); border:1px solid var(--border2, var(--border)); border-radius:6px; box-shadow:0 4px 16px rgba(0,0,0,.4); padding:4px; max-height:min(320px,60vh); overflow-y:auto; font-family:'SF Mono','Fira Code',Consolas,Menlo,'DejaVu Sans Mono',monospace; font-size:12px; }
+/* The real cap is set by select-popup.js (the room of the direction the list opens in); this is only a fallback. */
+.custom-select-list { position:fixed; z-index:9999; background:var(--panel); border:1px solid var(--border2, var(--border)); border-radius:6px; box-shadow:0 4px 16px rgba(0,0,0,.4); padding:4px; max-height:min(760px,94vh); overflow-y:auto; font-family:'SF Mono','Fira Code',Consolas,Menlo,'DejaVu Sans Mono',monospace; font-size:12px; }
+/* A dropdown never makes you scroll (user rule 2026-12-22): while the entries do not fit into the room, select-popup.js
+   splits them into columns - column by column like a catalogue, every column as wide as the widest entry of the list. */
+.custom-select-list.multi { display:flex; align-items:flex-start; gap:2px; }
+.custom-select-col { display:flex; flex-direction:column; flex:0 0 auto; }
 .custom-select-item { padding:6px 10px; border-radius:4px; cursor:pointer; color:var(--text); white-space:nowrap; }
 .custom-select-item:hover { background:rgba(14,165,233,.12); }
 .custom-select-item.selected { color:color-mix(in srgb, var(--cyan) 35%, #fff); }
@@ -1721,6 +1726,9 @@ input[type="checkbox"] { accent-color:var(--green); }   /* native menu checkboxe
 #synthPanel .ev-gatesec .ev-gaterow > .tr-head > .lbl { font-size:11px; letter-spacing:.02em; text-transform:none; color:#D0D5DB; white-space:nowrap; }
 #synthPanel .ev-gatesec .ev-gaterow > .tr-head > .val { width:auto; min-width:56px; height:13px; line-height:13px; font-size:11px; color:var(--text); text-align:left; }
 #synthPanel .ev-gatesec .ev-gaterow > .tr-head .ev-knob { --ks:16px; }
+/* Step gate off (user 2026-12-22): everything below the head row is greyed out, so the block reads as inactive at a
+   glance. Like every other dimmed control in this tab it stays operable - the pattern can be set before the gate goes on. */
+.ev-gatesec.off > :not(.ev-sechead) { opacity:.45; filter:saturate(.25); }
 .ev-gsteps { display:flex; gap:3px; }
 .ev-gstep { position:relative; display:flex; flex:1 1 0; min-width:0; cursor:pointer; }
 .ev-gstep input { position:absolute; opacity:0; width:0; height:0; margin:0; }

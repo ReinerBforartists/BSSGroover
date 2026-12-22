@@ -607,6 +607,14 @@
     ['synUniDetune', 'synUniSpread'].forEach((id) => { const el = $(id), box = el && el.closest('.ctrl'); if (box) box.classList.toggle('ev-ghost', idle); });
   }
 
+  // Step gate (user 2026-12-22): while the switch in the head row is off, everything below it - rate, Length and the
+  // 32 step buttons - is greyed out, so the block reads as inactive at a glance. Like every other dimmed control in this
+  // tab it stays operable: the pattern can be set before the gate is switched on (the rule of the oscillator rows).
+  function syncGateOff() {
+    const sec = $('engGateRow');
+    if (sec && sec.classList) sec.classList.toggle('off', !on('synGateOn'));
+  }
+
   // An effect that is switched off stays open and editable, only dimmed.
   function syncFxSwitches() {
     if (!document.querySelectorAll) return;
@@ -690,7 +698,7 @@
     scheduled = false;
     const sec = $('synthSection');
     if (!sec || sec.hidden) return;
-    syncOscTabs(); syncPulseUse(); syncOscOff(); syncIdle(); syncUnisonVisibility(); syncLfoUi(); syncFxSwitches(); syncF2Pill();
+    syncOscTabs(); syncPulseUse(); syncOscOff(); syncIdle(); syncUnisonVisibility(); syncLfoUi(); syncGateOff(); syncFxSwitches(); syncF2Pill();
     drawVcf(); drawEnv(); if (window.lfoEditorDraw) window.lfoEditorDraw();
   }
   function schedule() { if (scheduled) return; scheduled = true; requestAnimationFrame(drawAll); }

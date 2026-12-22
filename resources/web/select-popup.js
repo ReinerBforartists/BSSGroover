@@ -45,6 +45,24 @@
     open = null;
   }
 
+  // A dropdown never makes you scroll (user rule 2026-12-22): the list takes all the room the viewport offers in its
+  // direction and splits the entries into columns while they still do not fit - column by column, like a catalogue.
+  // POPUP_MAX_COLS is the break-away: a very long list (the preset library has hundreds of entries) stays one column
+  // and scrolls instead of turning into a wall of columns.
+  const POPUP_MAX_COLS = 4;
+
+  function buildPopupColumns(list, items, cols, colW) {
+    list.textContent = '';   // the entry nodes stay alive with their click handlers
+    const per = Math.ceil(items.length / cols);
+    for (let c = 0; c < cols; c++) {
+      const col = document.createElement('div');
+      col.className = 'custom-select-col';
+      col.style.minWidth = colW + 'px';   // every column is as wide as the widest entry of the whole list
+      items.slice(c * per, (c + 1) * per).forEach((it) => col.appendChild(it));
+      list.appendChild(col);
+    }
+  }
+
   function openPopupFor(selectEl) {
     if (selectEl.disabled) return;
     if (open && open.selectEl === selectEl) { closePopup(); return; }
@@ -56,10 +74,10 @@
     list.className = 'custom-select-list';
     list.style.left = rect.left + 'px';
     list.style.top = rect.bottom + 'px';
-    list.style.minWidth = (rect.width / scale) + 'px';
     list.style.transform = 'scale(' + scale + ')';
     list.style.transformOrigin = 'top left';
 
+    const items = [];
     Array.from(selectEl.options).forEach((opt) => {
       if (opt.hidden) return;   // entries the interface hides are not offered in the list
       const item = document.createElement('div');
@@ -75,20 +93,54 @@
           closePopup();
         });
       }
+      items.push(item);
       list.appendChild(item);
     });
 
     document.body.appendChild(list);
+    if (!items.length) { list.remove(); return; }   // an empty select opens nothing instead of an empty box
 
-    let lr = list.getBoundingClientRect();
-    if (lr.bottom > window.innerHeight) {
+    // --- room and columns -------------------------------------------------
+    // Everything is measured in canvas pixels: the list is scaled by --ui-scale, its left/top are screen pixels.
+    list.style.maxHeight = 'none';   // measure unhindered - style.css only carries a fallback cap
+    list.style.minWidth = '0px';     // the entries decide the column width, not the width of the select
+    const n = items.length;
+    const itemH = items[0].offsetHeight || 1;
+    const colW = Math.max.apply(null, items.map((it) => it.offsetWidth));
+    const chrome = Math.max(0, list.offsetHeight - n * itemH);   // padding + border of the list
+    const roomDown = (window.innerHeight - rect.bottom) / scale;
+    const roomUp = rect.top / scale;
+    const heightOf = (c) => Math.ceil(n / c) * itemH + chrome;
+
+    const room = Math.max(roomDown, roomUp);
+    // Columns may help only when the maximum number of them fits into that room. A list of hundreds of entries (the
+    // sound library) stays one narrow column and scrolls: four columns of it would be wide and still not fit.
+    const canSplit = heightOf(POPUP_MAX_COLS) <= room;
+
+    let cols = 1;
+    while (canSplit && cols < POPUP_MAX_COLS && heightOf(cols) > room) cols++;
+
+    // opens downwards as before; upwards when the entries do not fit below and above has the better of it
+    const flip = heightOf(cols) > roomDown && (heightOf(cols) <= roomUp || roomUp > roomDown);
+    if (flip) {
       list.style.top = 'auto';
       list.style.bottom = (window.innerHeight - rect.top) + 'px';
       list.style.transformOrigin = 'bottom left';
-      lr = list.getBoundingClientRect();
     }
+
+    list.style.minWidth = (rect.width / scale) + 'px';
+    if (cols > 1) { list.classList.add('multi'); buildPopupColumns(list, items, cols, colW); }
+    list.style.maxHeight = Math.max(80, (flip ? roomUp : roomDown)) + 'px';
+
+    // safety net for font metrics and rounding: a column that still overflows costs one more column
+    let guard = 0;
+    while (canSplit && cols < POPUP_MAX_COLS && guard++ < POPUP_MAX_COLS && list.scrollHeight > list.clientHeight + 1) {
+      cols++; buildPopupColumns(list, items, cols, colW);
+    }
+
+    let lr = list.getBoundingClientRect();
     if (lr.right > window.innerWidth) {
-      list.style.left = (rect.left - (lr.right - window.innerWidth + 8)) + 'px';
+      list.style.left = Math.max(4, rect.left - (lr.right - window.innerWidth + 8)) + 'px';
     }
     selectEl.classList.add('custom-select-open');
     open = { list, selectEl };
