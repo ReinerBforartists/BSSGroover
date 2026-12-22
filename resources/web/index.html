@@ -136,12 +136,12 @@
           <label class="gm-toggle" id="devToolsToggleLabel" data-tooltip="Developer tools&#10;Enables right-click Inspect for the web view (debugging). Leave off unless you need it."><input type="checkbox" id="devToolsToggle"> Developer tools</label>
           <div class="confirm-panel" id="confirmPanel">
             <div class="confirm-head">Confirmations</div>
-            <label class="ev-switch"><input type="checkbox" data-confirm="discardEdits" checked><span class="ev-switch-ui"></span>Discard edits</label>
-            <label class="ev-switch"><input type="checkbox" data-confirm="newProject" checked><span class="ev-switch-ui"></span>New project</label>
-            <label class="ev-switch"><input type="checkbox" data-confirm="loadProject" checked><span class="ev-switch-ui"></span>Load project</label>
-            <label class="ev-switch"><input type="checkbox" data-confirm="saveOverSound" checked><span class="ev-switch-ui"></span>Overwrite sound on save</label>
-            <label class="ev-switch"><input type="checkbox" data-confirm="renameOverSound" checked><span class="ev-switch-ui"></span>Overwrite sound on rename</label>
-            <label class="ev-switch"><input type="checkbox" data-confirm="deleteSound" checked><span class="ev-switch-ui"></span>Delete sound</label>
+            <label class="ev-switch ev-btnsw"><input type="checkbox" data-confirm="discardEdits" checked><span class="ev-btn-face">Discard edits</span></label>
+            <label class="ev-switch ev-btnsw"><input type="checkbox" data-confirm="newProject" checked><span class="ev-btn-face">New project</span></label>
+            <label class="ev-switch ev-btnsw"><input type="checkbox" data-confirm="loadProject" checked><span class="ev-btn-face">Load project</span></label>
+            <label class="ev-switch ev-btnsw"><input type="checkbox" data-confirm="saveOverSound" checked><span class="ev-btn-face">Overwrite sound on save</span></label>
+            <label class="ev-switch ev-btnsw"><input type="checkbox" data-confirm="renameOverSound" checked><span class="ev-btn-face">Overwrite sound on rename</span></label>
+            <label class="ev-switch ev-btnsw"><input type="checkbox" data-confirm="deleteSound" checked><span class="ev-btn-face">Delete sound</span></label>
           </div>
         </div>
       </div>
@@ -177,7 +177,7 @@
     <button class="btn primary" id="playBtn" data-tooltip="Play&#10;Starts playback, a second click stops it."><span class="led" aria-hidden="true"></span>Play</button>
     <div class="ctrl t1 tr-vol" id="trVol" data-tooltip="Volume&#10;100 % is the normal level (mark). Double-click resets to 100 %."><input type="range" id="masterVol" min="0" max="400" value="100"><span class="val" id="volVal">100%</span></div>
     <div class="ctrl tr-bpm" id="trBpm" data-tooltip="BPM&#10;Tempo of Play and of the MIDI export, 10 to 500."><span class="tr-bpm-label">BPM</span><input type="number" id="bpm" min="10" max="500" step="1" value="108"></div>
-    <label class="ev-switch" data-tooltip="Sync BPM to Host&#10;BPM follows the tempo of the DAW. Play and MIDI export use it too."><input type="checkbox" id="bpmSync" checked><span class="ev-switch-ui"></span>Sync</label>
+    <label class="ev-switch ev-btnsw" data-tooltip="Sync BPM to Host&#10;BPM follows the tempo of the DAW. Play and MIDI export use it too."><input type="checkbox" id="bpmSync" checked><span class="ev-btn-face">SYNC</span></label>
     <div class="tr-pattern" id="trPattern"><select id="presetSelect" class="ev-sel" data-tooltip="Pattern Preset&#10;Sets the parameters of the open block, BPM and the grid. The block type remains.">
         <option value="" disabled selected>-- Select Pattern --</option>
         <optgroup label="Classic Mode">
@@ -396,8 +396,7 @@
         <option value="every5">Every 5th Step</option>
         <option value="offbeat16">16th-Note Offbeats</option>
       </select>
-      <label class="field-label">ONBEAT</label>
-      <label class="ev-switch"><input type="checkbox" id="anchorOnbeat" class="checkbox-field"><span class="ev-switch-ui"></span></label>
+      <label class="ev-switch ev-btnsw"><input type="checkbox" id="anchorOnbeat" class="checkbox-field"><span class="ev-btn-face">ONBEAT</span></label>
     </div>
   </div>
 
@@ -590,7 +589,7 @@
           <div class="vp-row" data-tooltip="Vel&#10;Raises or lowers the velocity of the selected note(s)."><span class="vp-lbl">Vel</span><input type="range" id="velShift" min="-63" max="63" step="1" value="0"><span class="vp-val" id="velShiftVal">0</span></div>
           <div class="vp-row" data-tooltip="Dyn&#10;More or less contrast around the average velocity of the selected notes."><span class="vp-lbl">Dyn</span><input type="range" id="velDyn" min="-100" max="100" step="1" value="0"><span class="vp-val" id="velDynVal">0</span></div>
           <div class="vp-row" data-tooltip="Rnd&#10;Random spread of the velocity of the selected note(s)."><span class="vp-lbl">Rnd</span><input type="range" id="velRnd" min="0" max="100" step="1" value="0"><span class="vp-val" id="velRndVal">0</span></div>
-          <div class="vp-head"><span>Block</span><label class="ev-switch" data-tooltip="Ramp&#10;Velocity ramp over the whole block, from Start to End. The notes stay unchanged; playback and MIDI export follow."><input type="checkbox" id="velRampOn"><span class="ev-switch-ui"></span>Ramp</label></div>
+          <div class="vp-head"><span>Block</span><label class="ev-switch ev-btnsw" data-tooltip="Ramp&#10;Velocity ramp over the whole block, from Start to End. The notes stay unchanged; playback and MIDI export follow."><input type="checkbox" id="velRampOn"><span class="ev-btn-face">RAMP</span></label></div>
           <div class="vp-row" data-tooltip="Start&#10;Velocity of the loudest note at the beginning of the block."><span class="vp-lbl">Start</span><input type="range" id="velStart" min="0" max="127" step="1" value="0" disabled><span class="vp-val" id="velStartVal">0</span></div>
           <div class="vp-row" data-tooltip="End&#10;Velocity of the loudest note at the end of the block."><span class="vp-lbl">End</span><input type="range" id="velEnd" min="0" max="127" step="1" value="100" disabled><span class="vp-val" id="velEndVal">100</span></div>
         </div>
@@ -873,7 +872,7 @@
       <!-- Step UI small fixes follow-up 2 (user): envelope and LFO stand side by side, each as high as its content -
            no card fills a column. -->
       <section class="ev-card ev-env" id="engEnvCard" data-env="amp"><h3>Envelope
-          <label class="ev-switch ev-env3sw" data-tooltip="Invert&#10;Mirrors the whole curve of Env 3 (1 - v), the release included. Env 3 is off while both amounts are 0."><input type="checkbox" id="synE3Inv"><span class="ev-switch-ui"></span><span>Inv</span></label></h3>
+          <label class="ev-switch ev-env3sw ev-btnsw" data-tooltip="Invert&#10;Mirrors the whole curve of Env 3 (1 - v), the release included. Env 3 is off while both amounts are 0."><input type="checkbox" id="synE3Inv"><span class="ev-btn-face">INV</span></label></h3>
         <div class="ev-tabs" id="engEnvTabs"><button type="button" class="on" data-env="amp">Amp</button><button type="button" data-env="filt">Filter</button><button type="button" data-env="env3">Env 3</button><span class="ctrl tr-head" data-tooltip="Env Curve&#10;Shape of the Amp, Filter and Env 3 envelopes: 0 % = classic curves, 100 % = the measured shapes of the original with the VCA law (the decay time then depends on the sustain level); in between a mix of both."><span class="lbl">Env Curve</span><input type="range" id="synEnvCurve" min="0" max="100" step="0.1" value="0"><span class="val" id="synEnvCurveVal">0%</span></span></div>
         <div class="ev-disp"><canvas id="engEnv"></canvas></div>
         <div id="engEnvAmp">
@@ -1011,8 +1010,7 @@
       <section class="ev-card ev-fx" style="--acc:#FFC107"><h3>Effects</h3>
         <div class="ev-fxcols">
           <div class="ev-grp ev-fxgrp" data-fx="dist"><div class="ev-fxhead"><span class="ev-grpt">Distortion</span><label class="ev-switch ev-fxsw" data-tooltip="Distortion On/Off&#10;Off bypasses the effect, its settings stay."><input type="checkbox" id="fxDistOn" checked><span class="ev-switch-ui"></span></label></div>
-        <div class="ev-type"><span>Type</span><select id="fxDistType" class="ev-sel" data-tooltip="Distortion type&#10;Soft = warm tube-like clipping, Tube = asymmetric (even harmonics)."><option value="0" selected>Soft</option><option value="1">Tube</option><option value="2">Fold</option><option value="3">Crush</option></select></div>
-        <div class="ev-knobs">
+        <div class="ev-fxrow"><label class="ev-type ev-typeline"><span>Type</span><select id="fxDistType" class="ev-sel" data-tooltip="Distortion type&#10;Soft = warm tube-like clipping, Tube = asymmetric (even harmonics)."><option value="0" selected>Soft</option><option value="1">Tube</option><option value="2">Fold</option><option value="3">Crush</option></select></label>
           <div class="ctrl"><div class="ctrl-label"><span class="lbl">Dist</span><span class="val" id="fxDistVal">0%</span></div><input type="range" id="fxDist" min="0" max="100" step="1" value="0"></div>
         </div>
           </div>
@@ -1040,21 +1038,36 @@
         </div>
           </div>
           <div class="ev-grp ev-fxgrp" data-fx="echo"><div class="ev-fxhead"><span class="ev-grpt">Echo</span><label class="ev-switch ev-fxsw" data-tooltip="Echo On/Off&#10;Off bypasses the effect, its settings stay."><input type="checkbox" id="fxDelayOn" checked><span class="ev-switch-ui"></span></label></div>
-        <div class="ev-type"><span>Sync</span><select id="fxDelaySync" class="ev-sel" data-tooltip="Echo Sync&#10;Locks the echo time to the tempo (note values). Free = the Time knob."><option value="0" selected>Free</option><option value="1">1/2</option><option value="2">1/4</option><option value="3">1/8 dotted</option><option value="4">1/8</option><option value="5">1/8 triplet</option><option value="6">1/16</option><option value="7">1/4 dotted</option><option value="8">1/1</option><option value="9">1/32</option><option value="10">1/64</option></select></div>
-        <div class="ev-knobs">
-          <div class="ctrl t1"><div class="ctrl-label"><span class="lbl">Time</span><span class="val" id="fxDelayTimeVal">350 ms</span></div><input type="range" id="fxDelayTime" min="10" max="5000" step="1" value="350"></div>
-          <div class="ctrl"><div class="ctrl-label"><span class="lbl">Feedback</span><span class="val" id="fxDelayFbVal">45%</span></div><input type="range" id="fxDelayFb" min="0" max="100" step="0.1" value="45"></div>
-          <div class="ctrl"><div class="ctrl-label"><span class="lbl">Mix</span><span class="val" id="fxDelayMixVal">25%</span></div><input type="range" id="fxDelayMix" min="0" max="100" step="0.1" value="25"></div>
-          <div class="ctrl"><div class="ctrl-label"><span class="lbl">Ping-Pong</span><span class="val" id="fxDelayPPVal">0%</span></div><input type="range" id="fxDelayPP" min="0" max="100" step="1" value="0"></div>
-          <div class="ctrl"><div class="ctrl-label"><span class="lbl">Damp</span><span class="val" id="fxDelayDampVal">30%</span></div><input type="range" id="fxDelayDamp" min="0" max="100" step="1" value="30"></div>
-          <div class="ctrl" data-tooltip="Echo Wow&#10;Slow tape-speed wobble of the repeats: depth is the peak deviation of the delay time in ms, rate its speed in Hz. Depth 0 = off."><div class="ctrl-label"><span class="lbl">Wow</span><span class="val" id="fxDelayWowDepthVal">0.00 ms</span></div><input type="range" id="fxDelayWowDepth" min="0" max="200" step="1" value="0"></div>
-          <div class="ctrl" data-tooltip="Echo Wow Rate&#10;Speed of the slow wobble in Hz (tape wow band about 0.3-1 Hz)."><div class="ctrl-label"><span class="lbl">Wow Rate</span><span class="val" id="fxDelayWowRateVal">0.50 Hz</span></div><input type="range" id="fxDelayWowRate" min="10" max="200" step="1" value="50"></div>
-          <div class="ctrl" data-tooltip="Echo Flutter&#10;Fast, smaller wobble of the repeats: depth is the peak deviation of the delay time in ms. Depth 0 = off."><div class="ctrl-label"><span class="lbl">Flutter</span><span class="val" id="fxDelayFlutterDepthVal">0.00 ms</span></div><input type="range" id="fxDelayFlutterDepth" min="0" max="100" step="1" value="0"></div>
-          <div class="ctrl" data-tooltip="Echo Flutter Rate&#10;Speed of the fast wobble in Hz (tape flutter band about 5-10 Hz)."><div class="ctrl-label"><span class="lbl">Flutter Rate</span><span class="val" id="fxDelayFlutterRateVal">7.00 Hz</span></div><input type="range" id="fxDelayFlutterRate" min="200" max="1500" step="1" value="700"></div>
-          <div class="ctrl" data-tooltip="Echo Saturation&#10;Tape saturation of the repeats: every pass through the echo feedback loop runs through a soft tanh stage, like a band. 0 = off."><div class="ctrl-label"><span class="lbl">Saturation</span><span class="val" id="fxDelaySatVal">0%</span></div><input type="range" id="fxDelaySat" min="0" max="100" step="1" value="0"></div>
-          <div class="ctrl" data-tooltip="Echo Tone&#10;Low-pass of the echoes behind the feedback loop; 20000 Hz = off."><div class="ctrl-label"><span class="lbl">Tone</span><span class="val" id="fxDelayToneVal">20000 Hz</span></div><input type="range" id="fxDelayTone" min="200" max="20000" step="1" value="20000"></div>
-          <div class="ctrl" data-tooltip="Echo Feed&#10;Where the echo is fed from: 0 % = the sum after chorus, phaser and flanger, 100 % = from before the chorus, so the echoes do not depend on the chorus. The direct signal always stays, Mix is the level of the first echo."><div class="ctrl-label"><span class="lbl">Feed</span><span class="val" id="fxDelayFeedVal">0%</span></div><input type="range" id="fxDelayFeed" min="0" max="100" step="1" value="0"></div>
-          <label class="ev-switch" data-tooltip="Right x2&#10;The right side runs at twice the echo time."><input type="checkbox" id="fxDelayDouble"><span class="ev-switch-ui"></span><span>R x2</span></label>
+        <div class="ev-fxsec"><div class="ev-sech">Time</div>
+          <div class="ev-fxrow"><label class="ev-type ev-typeline"><span>Sync</span><select id="fxDelaySync" class="ev-sel" data-tooltip="Echo Sync&#10;Locks the echo time to the tempo (note values). Free = the Time knob."><option value="0" selected>Free</option><option value="1">1/2</option><option value="2">1/4</option><option value="3">1/8 dotted</option><option value="4">1/8</option><option value="5">1/8 triplet</option><option value="6">1/16</option><option value="7">1/4 dotted</option><option value="8">1/1</option><option value="9">1/32</option><option value="10">1/64</option></select></label>
+            <label class="ev-switch ev-btnsw" data-tooltip="Right x2&#10;The right side runs at twice the echo time."><input type="checkbox" id="fxDelayDouble"><span class="ev-btn-face">R X2</span></label>
+          </div>
+          <div class="ev-knobs">
+            <div class="ctrl t1"><div class="ctrl-label"><span class="lbl">Time</span><span class="val" id="fxDelayTimeVal">350 ms</span></div><input type="range" id="fxDelayTime" min="10" max="5000" step="1" value="350"></div>
+            <div class="ctrl" data-tooltip="Echo Ping-Pong&#10;How much the repeats jump between left and right. 0 = off."><div class="ctrl-label"><span class="lbl">Ping</span><span class="val" id="fxDelayPPVal">0%</span></div><input type="range" id="fxDelayPP" min="0" max="100" step="1" value="0"></div>
+          </div>
+        </div>
+        <div class="ev-fxsec"><div class="ev-sech">Level</div>
+          <div class="ev-knobs">
+            <div class="ctrl"><div class="ctrl-label"><span class="lbl">Feedback</span><span class="val" id="fxDelayFbVal">45%</span></div><input type="range" id="fxDelayFb" min="0" max="100" step="0.1" value="45"></div>
+            <div class="ctrl"><div class="ctrl-label"><span class="lbl">Mix</span><span class="val" id="fxDelayMixVal">25%</span></div><input type="range" id="fxDelayMix" min="0" max="100" step="0.1" value="25"></div>
+            <div class="ctrl" data-tooltip="Echo Feed&#10;Where the echo is fed from: 0 % = the sum after chorus, phaser and flanger, 100 % = from before the chorus, so the echoes do not depend on the chorus. The direct signal always stays, Mix is the level of the first echo."><div class="ctrl-label"><span class="lbl">Feed</span><span class="val" id="fxDelayFeedVal">0%</span></div><input type="range" id="fxDelayFeed" min="0" max="100" step="1" value="0"></div>
+          </div>
+        </div>
+        <div class="ev-fxsec"><div class="ev-sech">Tone</div>
+          <div class="ev-knobs">
+            <div class="ctrl" data-tooltip="Echo Tone&#10;Low-pass of the echoes behind the feedback loop; 20000 Hz = off."><div class="ctrl-label"><span class="lbl">Tone</span><span class="val" id="fxDelayToneVal">20000 Hz</span></div><input type="range" id="fxDelayTone" min="200" max="20000" step="1" value="20000"></div>
+            <div class="ctrl"><div class="ctrl-label"><span class="lbl">Damp</span><span class="val" id="fxDelayDampVal">30%</span></div><input type="range" id="fxDelayDamp" min="0" max="100" step="1" value="30"></div>
+            <div class="ctrl" data-tooltip="Echo Saturation&#10;Tape saturation of the repeats: every pass through the echo feedback loop runs through a soft tanh stage, like a band. 0 = off."><div class="ctrl-label"><span class="lbl">Sat</span><span class="val" id="fxDelaySatVal">0%</span></div><input type="range" id="fxDelaySat" min="0" max="100" step="1" value="0"></div>
+          </div>
+        </div>
+        <div class="ev-fxsec"><div class="ev-sech">Tape</div>
+          <div class="ev-knobs">
+            <div class="ctrl" data-tooltip="Echo Wow&#10;Slow tape-speed wobble of the repeats: depth is the peak deviation of the delay time in ms, rate its speed in Hz. Depth 0 = off."><div class="ctrl-label"><span class="lbl">Wow</span><span class="val" id="fxDelayWowDepthVal">0.00 ms</span></div><input type="range" id="fxDelayWowDepth" min="0" max="200" step="1" value="0"></div>
+            <div class="ctrl" data-tooltip="Echo Wow Rate&#10;Speed of the slow wobble in Hz (tape wow band about 0.3-1 Hz)."><div class="ctrl-label"><span class="lbl">Rate</span><span class="val" id="fxDelayWowRateVal">0.50 Hz</span></div><input type="range" id="fxDelayWowRate" min="10" max="200" step="1" value="50"></div>
+            <div class="ctrl" data-tooltip="Echo Flutter&#10;Fast, smaller wobble of the repeats: depth is the peak deviation of the delay time in ms. Depth 0 = off."><div class="ctrl-label"><span class="lbl">Flutter</span><span class="val" id="fxDelayFlutterDepthVal">0.00 ms</span></div><input type="range" id="fxDelayFlutterDepth" min="0" max="100" step="1" value="0"></div>
+            <div class="ctrl" data-tooltip="Echo Flutter Rate&#10;Speed of the fast wobble in Hz (tape flutter band about 5-10 Hz)."><div class="ctrl-label"><span class="lbl">Rate</span><span class="val" id="fxDelayFlutterRateVal">7.00 Hz</span></div><input type="range" id="fxDelayFlutterRate" min="200" max="1500" step="1" value="700"></div>
+          </div>
         </div>
           </div>
           <div class="ev-grp ev-fxgrp" data-fx="reverb"><div class="ev-fxhead"><span class="ev-grpt">Reverb</span><label class="ev-switch ev-fxsw" data-tooltip="Reverb On/Off&#10;Off bypasses the effect, its settings stay."><input type="checkbox" id="fxRevOn" checked><span class="ev-switch-ui"></span></label></div>

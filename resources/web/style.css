@@ -880,6 +880,8 @@ details[open] summary::before { content: '− '; }
 .options-submenu { position:relative; }
 .options-submenu-trigger { cursor:pointer; }
 .confirm-panel { display:flex; flex-direction:column; gap:7px; border-top:1px solid var(--border2); margin-top:4px; padding:8px 8px 6px; white-space:nowrap; }
+.confirm-panel .ev-btn-face { flex:1; text-transform:uppercase; }
+.confirm-panel .ev-btnsw { display:flex; }
 .confirm-head { font-size:13px; letter-spacing:.08em; text-transform:uppercase; color:#D1D4DA; }
 .submenu-flyout { display:none; position:absolute; left:calc(100% - 4px); top:0; min-width:70px; width:max-content; z-index:51; }
 .options-submenu:hover > .submenu-flyout { display:block; }
@@ -1505,6 +1507,17 @@ input:disabled, select:disabled, textarea:disabled { opacity:1; color:#D4D4D4; }
 .ev-fxcols > .ev-fxgrp { flex:0 0 auto; gap:8px; }
 .ev-fxgrp .ev-knobs { max-width:264px; gap:8px 6px; }
 .ev-fxhead { display:flex; align-items:center; justify-content:space-between; height:14px; flex:none; cursor:pointer; user-select:none; }
+/* the head is the accordion tab: triangle behind the name, pointing right while closed and down while open */
+.ev-fxhead .ev-grpt::after { content:'\25BE'; display:inline-block; width:1em; margin-left:6px; font-size:13px; }
+.ev-fxgrp.collapsed .ev-fxhead .ev-grpt::after { content:'\25B8'; }
+.ev-fxhead:hover .ev-grpt { color:#fff; }
+/* dropdown, its label and the neighbouring control on one line */
+.ev-fxrow { display:flex; align-items:center; gap:12px; min-width:0; }
+.ev-typeline { flex-direction:row; align-items:center; gap:6px; }
+.ev-typeline .ev-sel { width:120px; }
+/* the echo controls in named sections */
+.ev-fxsec { display:flex; flex-direction:column; gap:6px; min-width:0; }
+.ev-fxsec + .ev-fxsec { border-top:1px solid #3A3E47; padding-top:7px; }
 .ev-fxgrp.collapsed > :not(.ev-fxhead) { display:none; }
 .ev-fxgrp.collapsed { padding-bottom:4px; }
 .ev-fxgrp.off > :not(.ev-fxhead), .ev-fxgrp.off .ev-grpt { opacity:.5; }

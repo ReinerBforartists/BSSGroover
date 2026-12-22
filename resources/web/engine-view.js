@@ -621,16 +621,21 @@
     document.querySelectorAll('.ev-fxgrp').forEach((g) => { const sw = g.querySelector('.ev-fxsw input'); if (sw) g.classList.toggle('off', !sw.checked); });
   }
 
-  // Engine details (user 2026-12-21): every effects group folds away at its head - the head keeps name and switch,
-  // the body goes. Session-only like the LFO "More" section: nothing is saved. The On pill keeps its own job.
+  // Effects accordion: at most one group is open, Echo at the start. The head line (name and triangle) opens and
+  // closes its group; the On pill keeps its own job. Session-only, nothing is saved.
   function initFxGroups() {
     if (!document.querySelectorAll) return;
-    document.querySelectorAll('.ev-fxgrp').forEach((g) => {
+    const groups = Array.from(document.querySelectorAll('.ev-fxgrp'));
+    groups.forEach((g) => {
+      g.classList.toggle('collapsed', !(g.dataset && g.dataset.fx === 'echo'));
       const head = g.querySelector ? g.querySelector('.ev-fxhead') : null;
       if (!head || !head.addEventListener) return;
       head.addEventListener('click', (e) => {
         if (e.target && e.target.closest && e.target.closest('.ev-switch')) return;
-        g.classList.toggle('collapsed'); schedule();
+        const open = g.classList.contains('collapsed');
+        groups.forEach((o) => o.classList.add('collapsed'));
+        if (open) g.classList.remove('collapsed');
+        schedule();
       });
     });
   }
