@@ -275,8 +275,25 @@ inline constexpr HostParam kHostParams[] = {
   { "synAftertouch", "Aftertouch Depth", HostKind::Knob, 0, 4, 0.01, 2, false },
   { "synBendRange", "Bend Range", HostKind::Knob, 0, 24, 1, 2, false },
   { "synVelCutAnchor", "Vel Cut Anchor", HostKind::Knob, 0, 100, 0.1, 79, false },
+  { "synGate17", "Step Gate 17", HostKind::Switch, 0, 1, 1, 1, false },
+  { "synGate18", "Step Gate 18", HostKind::Switch, 0, 1, 1, 1, false },
+  { "synGate19", "Step Gate 19", HostKind::Switch, 0, 1, 1, 1, false },
+  { "synGate20", "Step Gate 20", HostKind::Switch, 0, 1, 1, 1, false },
+  { "synGate21", "Step Gate 21", HostKind::Switch, 0, 1, 1, 1, false },
+  { "synGate22", "Step Gate 22", HostKind::Switch, 0, 1, 1, 1, false },
+  { "synGate23", "Step Gate 23", HostKind::Switch, 0, 1, 1, 1, false },
+  { "synGate24", "Step Gate 24", HostKind::Switch, 0, 1, 1, 1, false },
+  { "synGate25", "Step Gate 25", HostKind::Switch, 0, 1, 1, 1, false },
+  { "synGate26", "Step Gate 26", HostKind::Switch, 0, 1, 1, 1, false },
+  { "synGate27", "Step Gate 27", HostKind::Switch, 0, 1, 1, 1, false },
+  { "synGate28", "Step Gate 28", HostKind::Switch, 0, 1, 1, 1, false },
+  { "synGate29", "Step Gate 29", HostKind::Switch, 0, 1, 1, 1, false },
+  { "synGate30", "Step Gate 30", HostKind::Switch, 0, 1, 1, 1, false },
+  { "synGate31", "Step Gate 31", HostKind::Switch, 0, 1, 1, 1, false },
+  { "synGate32", "Step Gate 32", HostKind::Switch, 0, 1, 1, 1, false },
+  { "synGateLen", "Step Gate Length", HostKind::Knob, 1, 32, 1, 32, false },
 };
-inline constexpr int kNumHostParams = 251;
+inline constexpr int kNumHostParams = 268;
 inline constexpr int kHostGate = 35;
 
 inline constexpr HostChoice kHostChoices[] = {
@@ -914,6 +931,23 @@ inline void ApplyHostParam(int i, double v, SynthParams& s, FxParams& f)
     case 248: s.aftertouchOct = v; break;
     case 249: s.bendRangeSemi = static_cast<int>(v); break;
     case 250: s.velCutAnchor = v / 100.0; break;
+    case 251: s.gateStep17 = v > 0.5; break;
+    case 252: s.gateStep18 = v > 0.5; break;
+    case 253: s.gateStep19 = v > 0.5; break;
+    case 254: s.gateStep20 = v > 0.5; break;
+    case 255: s.gateStep21 = v > 0.5; break;
+    case 256: s.gateStep22 = v > 0.5; break;
+    case 257: s.gateStep23 = v > 0.5; break;
+    case 258: s.gateStep24 = v > 0.5; break;
+    case 259: s.gateStep25 = v > 0.5; break;
+    case 260: s.gateStep26 = v > 0.5; break;
+    case 261: s.gateStep27 = v > 0.5; break;
+    case 262: s.gateStep28 = v > 0.5; break;
+    case 263: s.gateStep29 = v > 0.5; break;
+    case 264: s.gateStep30 = v > 0.5; break;
+    case 265: s.gateStep31 = v > 0.5; break;
+    case 266: s.gateStep32 = v > 0.5; break;
+    case 267: s.gateLength = static_cast<int>(v); break;
     default: break;
   }
 }
@@ -1171,6 +1205,23 @@ inline double HostParamFrom(int i, const SynthParams& s, const FxParams& f)
     case 248: return s.aftertouchOct;
     case 249: return static_cast<double>(s.bendRangeSemi);
     case 250: return s.velCutAnchor * 100.0;
+    case 251: return s.gateStep17 ? 1.0 : 0.0;
+    case 252: return s.gateStep18 ? 1.0 : 0.0;
+    case 253: return s.gateStep19 ? 1.0 : 0.0;
+    case 254: return s.gateStep20 ? 1.0 : 0.0;
+    case 255: return s.gateStep21 ? 1.0 : 0.0;
+    case 256: return s.gateStep22 ? 1.0 : 0.0;
+    case 257: return s.gateStep23 ? 1.0 : 0.0;
+    case 258: return s.gateStep24 ? 1.0 : 0.0;
+    case 259: return s.gateStep25 ? 1.0 : 0.0;
+    case 260: return s.gateStep26 ? 1.0 : 0.0;
+    case 261: return s.gateStep27 ? 1.0 : 0.0;
+    case 262: return s.gateStep28 ? 1.0 : 0.0;
+    case 263: return s.gateStep29 ? 1.0 : 0.0;
+    case 264: return s.gateStep30 ? 1.0 : 0.0;
+    case 265: return s.gateStep31 ? 1.0 : 0.0;
+    case 266: return s.gateStep32 ? 1.0 : 0.0;
+    case 267: return static_cast<double>(s.gateLength);
     default: return kHostParams[i].def;
   }
 }

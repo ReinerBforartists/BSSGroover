@@ -5,7 +5,7 @@
 
 // Defaults of all Engine controls; they have to match index.html.
 const SYNTH_BASE = {
-  synGateOn: 0, synGateRate: 2, synGate1: 1, synGate2: 1, synGate3: 1, synGate4: 1, synGate5: 1, synGate6: 1, synGate7: 1, synGate8: 1, synGate9: 1, synGate10: 1, synGate11: 1, synGate12: 1, synGate13: 1, synGate14: 1, synGate15: 1, synGate16: 1,
+  synGateOn: 0, synGateRate: 2, synGateLen: 32, synGate1: 1, synGate2: 1, synGate3: 1, synGate4: 1, synGate5: 1, synGate6: 1, synGate7: 1, synGate8: 1, synGate9: 1, synGate10: 1, synGate11: 1, synGate12: 1, synGate13: 1, synGate14: 1, synGate15: 1, synGate16: 1, synGate17: 1, synGate18: 1, synGate19: 1, synGate20: 1, synGate21: 1, synGate22: 1, synGate23: 1, synGate24: 1, synGate25: 1, synGate26: 1, synGate27: 1, synGate28: 1, synGate29: 1, synGate30: 1, synGate31: 1, synGate32: 1,
   synRingMix: 0, synRingHz: 220, synRingFine: 0, synRingFollow: 1,
   synL1DestA: 0, synL1AmtA: 0, synL1DestB: 0, synL1AmtB: 0, synL2DestA: 0, synL2AmtA: 0, synL2DestB: 0, synL2AmtB: 0,
   synL1Trig: 0, synL1Delay: 0, synL1Smooth: 0, synL1Phase: 0, synL1Curve: '', synL2Trig: 0, synL2Delay: 0, synL2Smooth: 0, synL2Phase: 0, synL2Curve: '',
@@ -305,16 +305,34 @@ const SYNTH_PRESETS = {
     fxLevel: 10, fxLevel: 9 },                           // loudness matched like the other presets (level_presets.js procedure, target -10 LUFS short-term)
 };
 
+// Gate steps 17..32 were appended on 2026-12-21 (the pattern is 32 steps long now, user request). A saved state that only
+// knows the first sixteen keeps its old pattern by repeating it in the second half: the gate then opens exactly where it
+// opened before, so those sounds stay bit-identical. Missing steps are filled, present ones are never overwritten.
+// G1 (2026-12-21): the pattern length synGateLen joins them - data without it gets its length from the steps it carries:
+// upper half present -> 32, only the first sixteen -> 16 (the old pattern). A present value is never overwritten.
+function migrateGateSteps(vals) {
+  if (!vals || vals.synGate1 === undefined) return vals;
+  const out = Object.assign({}, vals);
+  if (out.synGateLen === undefined) {
+    let upperSeen = false;
+    for (let n = 17; n <= 32 && !upperSeen; ++n) if (out['synGate' + n] !== undefined) upperSeen = true;
+    out.synGateLen = upperSeen ? 32 : 16;
+  }
+  for (let n = 17; n <= 32; ++n) { const k = 'synGate' + n; if (out[k] === undefined) out[k] = out['synGate' + (n - 16)]; }
+  return out;
+}
+
 // Sets the Engine controls to a preset (all other controls back to SYNTH_BASE), refreshes knobs/graphs, sends to the engine.
 function applySynthPreset(name) {
   const p = SYNTH_PRESETS[name];
   if (!p) return false;
-  applySynthValues(Object.assign({}, SYNTH_BASE, p));
+  applySynthValues(Object.assign({}, SYNTH_BASE, migrateGateSteps(p)));
   return true;
 }
 
 /** Writes a complete set of Engine values into the controls and sends the sound to the engine. */
 function applySynthValues(vals) {
+  vals = migrateGateSteps(vals);
   Object.keys(vals).forEach((id) => {
     const el = document.getElementById(id);
     if (!el) return;
@@ -325,6 +343,7 @@ function applySynthValues(vals) {
     if (typeof _updateFxVal === 'function') _updateFxVal(id);
   });
   if (typeof syncHiddenOptions === 'function') syncHiddenOptions();   // a sound may set a type that is not offered
+  if (typeof syncGateLengthVisibility === 'function') syncGateLengthVisibility();   // G1: the length hides the step buttons beyond it
   // A new sound starts from silence: the engine fades out, drops all notes and tails, then takes the new values.
   if (typeof pushSoundChange === 'function') pushSoundChange();
   if (typeof pushSynthParams === 'function') pushSynthParams();

@@ -218,7 +218,43 @@ inline bool SynthParamsFromJson(const nlohmann::json& j, SynthParams& p)
   if (j.contains("gateStep14") && j["gateStep14"].is_boolean()) p.gateStep14 = j["gateStep14"].get<bool>();
   if (j.contains("gateStep15") && j["gateStep15"].is_boolean()) p.gateStep15 = j["gateStep15"].get<bool>();
   if (j.contains("gateStep16") && j["gateStep16"].is_boolean()) p.gateStep16 = j["gateStep16"].get<bool>();
+  if (j.contains("gateStep17") && j["gateStep17"].is_boolean()) p.gateStep17 = j["gateStep17"].get<bool>();
+  if (j.contains("gateStep18") && j["gateStep18"].is_boolean()) p.gateStep18 = j["gateStep18"].get<bool>();
+  if (j.contains("gateStep19") && j["gateStep19"].is_boolean()) p.gateStep19 = j["gateStep19"].get<bool>();
+  if (j.contains("gateStep20") && j["gateStep20"].is_boolean()) p.gateStep20 = j["gateStep20"].get<bool>();
+  if (j.contains("gateStep21") && j["gateStep21"].is_boolean()) p.gateStep21 = j["gateStep21"].get<bool>();
+  if (j.contains("gateStep22") && j["gateStep22"].is_boolean()) p.gateStep22 = j["gateStep22"].get<bool>();
+  if (j.contains("gateStep23") && j["gateStep23"].is_boolean()) p.gateStep23 = j["gateStep23"].get<bool>();
+  if (j.contains("gateStep24") && j["gateStep24"].is_boolean()) p.gateStep24 = j["gateStep24"].get<bool>();
+  if (j.contains("gateStep25") && j["gateStep25"].is_boolean()) p.gateStep25 = j["gateStep25"].get<bool>();
+  if (j.contains("gateStep26") && j["gateStep26"].is_boolean()) p.gateStep26 = j["gateStep26"].get<bool>();
+  if (j.contains("gateStep27") && j["gateStep27"].is_boolean()) p.gateStep27 = j["gateStep27"].get<bool>();
+  if (j.contains("gateStep28") && j["gateStep28"].is_boolean()) p.gateStep28 = j["gateStep28"].get<bool>();
+  if (j.contains("gateStep29") && j["gateStep29"].is_boolean()) p.gateStep29 = j["gateStep29"].get<bool>();
+  if (j.contains("gateStep30") && j["gateStep30"].is_boolean()) p.gateStep30 = j["gateStep30"].get<bool>();
+  if (j.contains("gateStep31") && j["gateStep31"].is_boolean()) p.gateStep31 = j["gateStep31"].get<bool>();
+  if (j.contains("gateStep32") && j["gateStep32"].is_boolean()) p.gateStep32 = j["gateStep32"].get<bool>();
   if (j.contains("gateRate") && j["gateRate"].is_number_integer()) { int g = j["gateRate"].get<int>(); if (g >= 0 && g <= 3) p.gateRate = g; }
+  // Pattern length in steps (G1, 2026-12-21): clamped to 1..32 like the bend range, fractions truncate toward zero.
+  if (j.contains("gateLength") && j["gateLength"].is_number()) { double L = j["gateLength"].get<double>(); p.gateLength = L < 1.0 ? 1 : (L > 32.0 ? 32 : static_cast<int>(L)); }
+  // Gate steps 17..32 were appended on 2026-12-21 (the pattern is 32 steps long now). A state that only knows the first
+  // sixteen keeps its old pattern by repeating it in the second half: the gate then opens exactly where it opened before,
+  // so those sounds stay bit-identical. Steps that are present are never overwritten.
+  {
+    bool upperSeen = false;
+    for (int i = 17; i <= 32 && !upperSeen; ++i) if (j.contains(std::string("gateStep") + std::to_string(i))) upperSeen = true;
+    // G1: data without the length key gets it from the steps it carries - upper half present -> 32, only the first
+    // sixteen -> 16 (the old pattern). A present value is never overwritten.
+    if (!j.contains("gateLength")) p.gateLength = upperSeen ? 32 : 16;
+    if (!upperSeen)
+    {
+      bool* st[32] = { &p.gateStep1, &p.gateStep2, &p.gateStep3, &p.gateStep4, &p.gateStep5, &p.gateStep6, &p.gateStep7, &p.gateStep8,
+                       &p.gateStep9, &p.gateStep10, &p.gateStep11, &p.gateStep12, &p.gateStep13, &p.gateStep14, &p.gateStep15, &p.gateStep16,
+                       &p.gateStep17, &p.gateStep18, &p.gateStep19, &p.gateStep20, &p.gateStep21, &p.gateStep22, &p.gateStep23, &p.gateStep24,
+                       &p.gateStep25, &p.gateStep26, &p.gateStep27, &p.gateStep28, &p.gateStep29, &p.gateStep30, &p.gateStep31, &p.gateStep32 };
+      for (int i = 0; i < 16; ++i) *st[i + 16] = *st[i];
+    }
+  }
   if (j.contains("mono") && j["mono"].is_boolean()) p.mono = j["mono"].get<bool>();
   if (j.contains("legato") && j["legato"].is_boolean()) p.legato = j["legato"].get<bool>();
   p.glideMs           = num("glideMs", p.glideMs);

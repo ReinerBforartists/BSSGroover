@@ -148,7 +148,7 @@ public:
   void SetTempo(double bpm) { mLiveBpm.store(bpm > 0.0 ? bpm : 120.0, std::memory_order_relaxed); }
   // Position of the gate clock in beats at the start of the block (host PPQ, or the internal clock); audio thread, once per block.
   void SetGateBeat(double beat) { mGateBeat = beat; }
-  // Clock position (beats) of the latest note-on of the instrument: the gate pattern starts with the grid step that contains it (measured on the original: every note-on restarts the 16-step pattern on the step grid, all voices follow the latest one). < 0: none yet, the pattern is anchored at the clock's zero.
+  // Clock position (beats) of the latest note-on of the instrument: the gate pattern starts with the grid step that contains it (measured on the original: every note-on restarts the gate pattern on the step grid, all voices follow the latest one). < 0: none yet, the pattern is anchored at the clock's zero.
   void SetGateNoteBeat(double beat) { mGateNoteBeat = beat; }
   // Transport position of the LFO clock in beats at the start of a segment (host PPQ while the DAW transport runs; B3).
   // A tempo-synced LFO takes its phase from it - the original runs the absolute phase from transport 0 - so restarts and
@@ -749,7 +749,7 @@ private:
     mFix1 = FixedPulse(p.osc1Wave); mFix2 = FixedPulse(p.osc2Wave); mFix3 = FixedPulse(p.osc3Wave);
     mW1Wt = (p.osc1Wave == kWavetable); mW2Wt = (p.osc2Wave == kWavetable); mW3Wt = (p.osc3Wave == kWavetable);
     mNz1.Set(p.osc1Wave); mNz2.Set(p.osc2Wave); mNz3.Set(p.osc3Wave);
-    mGateOn = p.gateOn; mGateSteps = p.GateMask(); mGateRate = p.gateRate < 0 ? 0 : (p.gateRate > 3 ? 3 : p.gateRate);
+    mGateOn = p.gateOn; mGateSteps = p.GateMask(); mGateRate = p.gateRate < 0 ? 0 : (p.gateRate > 3 ? 3 : p.gateRate); mGateLen = ClampGateLen(p.gateLength);
     mWtSet1 = ClampWtSet(p.osc1WtSet); mWtSet2 = ClampWtSet(p.osc2WtSet); mWtSet3 = ClampWtSet(p.osc3WtSet);   // step 2: each oscillator reads its own table
     mWt1Pos = Clamp01(p.osc1WtPos); mWt2Pos = Clamp01(p.osc2WtPos); mWt3Pos = Clamp01(p.osc3WtPos);
     mF2Mode = (p.filter2Mode >= 1 && p.filter2Mode <= 4) ? p.filter2Mode : 0;
@@ -1605,13 +1605,18 @@ public:
 
   void SetupGate(const SynthParams& p, double ampNow)
   {
-    mGateOn = p.gateOn; mGateSteps = p.GateMask(); mGateRate = p.gateRate < 0 ? 0 : (p.gateRate > 3 ? 3 : p.gateRate);
+    mGateOn = p.gateOn; mGateSteps = p.GateMask(); mGateRate = p.gateRate < 0 ? 0 : (p.gateRate > 3 ? 3 : p.gateRate); mGateLen = ClampGateLen(p.gateLength);
     mGOpen = false; mGN = 0; mGRelN = 0; mGLevel = ampNow; mGAttStart = ampNow; mGRelStart = ampNow;
   }
 
-  // Amp envelope of the gate mode, one sample. The gate is open while the note is held and the current step of the 16-step pattern is
-  // active, for min(S, S / 2 + 39.4 ms) after the step starts (S = step length; the original's pulses measure min(S - 5.2 ms, S / 2 + 33.9 ms) wide at 50 %).
-  // Every opening restarts attack/decay from the level the envelope has (soft retrigger, measured); closing starts the release from there.
+  // G1 (2026-12-21): the pattern length clamps into 1..32 like the rate; a value outside keeps the nearest end.
+  static int ClampGateLen(int L) { return L < 1 ? 1 : (L > 32 ? 32 : L); }
+
+  // Amp envelope of the gate mode, one sample. The gate is open while the note is held and the current step of the pattern is
+  // active - its position is the grid step mod mGateLen (G1), so the pattern runs over the first mGateLen steps and starts
+  // again there - for min(S, S / 2 + 39.4 ms) after the step starts (S = step length; the original's pulses measure
+  // min(S - 5.2 ms, S / 2 + 33.9 ms) wide at 50 %). Every opening restarts attack/decay from the level the envelope has
+  // (soft retrigger, measured); closing starts the release from there.
   double GateAmp()
   {
     const double bpm = mLiveBpm.load(std::memory_order_relaxed);
@@ -1622,7 +1627,11 @@ public:
     {
       const double st = std::floor(beat / stepBeats);
       const double origin = mGateNoteBeat >= 0.0 ? std::floor(mGateNoteBeat / stepBeats) : 0.0;
-      if ((mGateSteps >> static_cast<int>(static_cast<long long>(st - origin) & 15)) & 1)
+      const long long rel = static_cast<long long>(st - origin);
+      int pos;
+      if (mGateLen >= 32) pos = static_cast<int>(rel & 31u);                                // the full pattern: the old bits, unchanged
+      else { pos = static_cast<int>(rel % mGateLen); if (pos < 0) pos += mGateLen; }         // G1: position = grid step mod length
+      if ((mGateSteps >> pos) & 1u)
       {
         const double sSec = stepBeats * 60.0 / bpm;
         const double tIn = (beat - st * stepBeats) * 60.0 / bpm;
@@ -1931,7 +1940,7 @@ private:
     mFix1 = FixedPulse(p.osc1Wave); mFix2 = FixedPulse(p.osc2Wave); mFix3 = FixedPulse(p.osc3Wave);
     mW1Wt = (p.osc1Wave == kWavetable); mW2Wt = (p.osc2Wave == kWavetable); mW3Wt = (p.osc3Wave == kWavetable);
     mNz1.Set(p.osc1Wave); mNz2.Set(p.osc2Wave); mNz3.Set(p.osc3Wave);
-    mGateOn = p.gateOn; mGateSteps = p.GateMask(); mGateRate = p.gateRate < 0 ? 0 : (p.gateRate > 3 ? 3 : p.gateRate);
+    mGateOn = p.gateOn; mGateSteps = p.GateMask(); mGateRate = p.gateRate < 0 ? 0 : (p.gateRate > 3 ? 3 : p.gateRate); mGateLen = ClampGateLen(p.gateLength);
     mWtSet1 = ClampWtSet(p.osc1WtSet); mWtSet2 = ClampWtSet(p.osc2WtSet); mWtSet3 = ClampWtSet(p.osc3WtSet);   // step 2: each oscillator reads its own table
     mNoiseType = (p.noiseType >= 0 && p.noiseType <= 3) ? p.noiseType : 0;
     if (p.oscSync && !mSync) AlignForSync();
@@ -2368,8 +2377,9 @@ private:
   double mSlotAmt[10] = {}, mMod[kDestCount] = {}, mAmpSlotMul = 1.0, mPitch1Mul = 1.0, mPitch2Mul = 1.0, mPitch3Mul = 1.0;
   double mPitchModScale = 1.0;        // C2: factor for the three pitch targets - the octaves per unit amount, pitchModRange (default 1.0)
   std::atomic<double> mLiveBpm{120.0};
-  // Gate steps (see SynthParams): clock position in beats, pattern, rate, and the state of the gate envelope
-  bool mGateOn = false, mGOpen = false; int mGateSteps = 0xFFFF, mGateRate = 2, mGN = 0, mGRelN = 0;
+  // Gate steps (see SynthParams): clock position in beats, pattern, rate, length and the state of the gate envelope
+  bool mGateOn = false, mGOpen = false; unsigned mGateSteps = 0xFFFFFFFFu, mGateRate = 2, mGN = 0, mGRelN = 0;
+  int mGateLen = 32;   // G1 (2026-12-21): pattern length in steps (1..32); the step position is the grid step mod this length
   double mGateBeat = 0.0, mGateNoteBeat = -1.0, mGLevel = 0.0, mGAttStart = 0.0, mGRelStart = 0.0;
   static constexpr double kGateGapSec = 0.0, kGateHoldSec = 0.0394;   // measured on the original (tools/mmva_gate_probe.py): 50 % width min(S - 5.2 ms, S/2 + 33.9 ms); the edges of this voice's envelope take ~5.5 ms off the width, so the gate itself is that much longer
   bool   mLfoOn = true, mLfo2On = false, mLfo3On = false, mLfo4On = false;

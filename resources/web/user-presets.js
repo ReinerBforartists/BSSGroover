@@ -41,13 +41,16 @@ function userSoundSnap(id, v) {
   probe.value = String(v);
   return Number(probe.value);
 }
-/** True if the Engine controls differ from the selected sound, or no sound is selected. */
+/** True if the Engine controls differ from the selected sound, or no sound is selected. The comparison runs against
+ *  the effective state of the preset (through the load migration, G1): an old gate pattern applied through
+ *  migrateGateSteps must not look modified right after it was loaded. */
 function userSoundDirty() {
   const sel = userSoundEl('synthPresetSelect'), p = sel && sel.value ? SYNTH_PRESETS[sel.value] : null;
   if (!p) return true;
+  const eff = typeof migrateGateSteps === 'function' ? Object.assign({}, SYNTH_BASE, migrateGateSteps(p)) : Object.assign({}, SYNTH_BASE, p);
   const now = userSoundValues();
   return Object.keys(now).some((id) => {
-    const want = id in p ? p[id] : SYNTH_BASE[id];
+    const want = id in eff ? eff[id] : SYNTH_BASE[id];
     return typeof SYNTH_BASE[id] === 'string' ? now[id] !== String(want) : now[id] !== userSoundSnap(id, Number(want));
   });
 }

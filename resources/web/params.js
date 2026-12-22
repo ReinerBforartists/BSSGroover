@@ -6,7 +6,7 @@
 // =========================================
 // VOICE PARAMETERS: the Engine tab controls of the synth voice (audible in the plugin only).
 
-const SYNTH_KNOBS = ['synGateOn','synGate1','synGate2','synGate3','synGate4','synGate5','synGate6','synGate7','synGate8','synGate9','synGate10','synGate11','synGate12','synGate13','synGate14','synGate15','synGate16','synClipGain','synClipHigh','synClipLow','synClipDist','synEnvCurve','synGlideCurve','synVelAmpCurve','synVelCutAnchor','synCutoff','synReso','synDrive','synResTrim','synFAmt','synFAtt','synFDec','synFSus','synAAtt','synACurve','synDrift','synADec','synASus','synRel','synLfoRate','synLfoDepth','synOsc3Level','synDetune','synPitch',
+const SYNTH_KNOBS = ['synGateOn','synGate1','synGate2','synGate3','synGate4','synGate5','synGate6','synGate7','synGate8','synGate9','synGate10','synGate11','synGate12','synGate13','synGate14','synGate15','synGate16','synGate17','synGate18','synGate19','synGate20','synGate21','synGate22','synGate23','synGate24','synGate25','synGate26','synGate27','synGate28','synGate29','synGate30','synGate31','synGate32','synGateLen','synClipGain','synClipHigh','synClipLow','synClipDist','synEnvCurve','synGlideCurve','synVelAmpCurve','synVelCutAnchor','synCutoff','synReso','synDrive','synResTrim','synFAmt','synFAtt','synFDec','synFSus','synAAtt','synACurve','synDrift','synADec','synASus','synRel','synLfoRate','synLfoDepth','synOsc3Level','synDetune','synPitch',
   'synUniVoices','synUniDetune','synUniSpread','synNoise','synOsc1Lvl','synOsc2Lvl','synFiltMode','synKeyTrack','synVelCut','synGlide','synSlide','synSync','synOsc3Sync','synOsc1ModPitch','synOsc2ModPitch','synOsc3ModPitch','synWheelDepth','synOsc1ModFilter','synOsc1ModTrack','synOsc1LowMode','synOsc2ModFilter','synOsc2ModTrack','synOsc2LowMode','synOsc1Kbd','synOsc2Kbd','synOsc3Kbd','synOsc1Uni','synOsc2Uni',
   'synL1Shape','synL1Sync','synL1BeatsExt','synL1Fade','synL1Pitch','synL1Amp','synL1Pwm','synL2On','synL2Rate','synL2Shape','synL2Sync','synL2BeatsExt','synL2Fade','synL2Cut','synL2Pitch','synL2Amp','synL2Pwm','synFRel','synNoiseType','synOsc3Oct','synOsc1Wt','synOsc2Wt','synF2Mode','synF2Hz','synF2Reso','synF2Follow','synF2Par','synF2MorphOn','synF2Morph','synL1On','synMono','synLegato','synGate',
   'synL1Trig','synL1Delay','synL1Smooth','synL1Phase','synL1Curve','synL2Trig','synL2Delay','synL2Smooth','synL2Phase','synL2Curve',
@@ -112,6 +112,7 @@ const SYNTH_FMT = {
   synVelCut:   v => '+' + v + ' ST',
   synAftertouch: v => (+v === 0 ? 'off' : Number(v).toFixed(2) + ' oct'),
   synBendRange: v => (+v === 0 ? 'off' : Math.round(v) + ' st'),
+  synGateLen:  v => Math.round(+v || 1) + ' steps',   // G1: the pattern length, shown in steps
   synGlide:    v => (+v === 0 ? 'off' : _fmtMs(v)),
   synSlide:    _fmtMs,
   synL1Fade:   v => (+v === 0 ? 'off' : _fmtMs(v)),
@@ -187,6 +188,22 @@ function syncHiddenOptions() {
       opt.hidden = HIDDEN_TYPE_OPTIONS[id].indexOf(opt.value) >= 0 && opt.value !== el.value;
     });
   });
+}
+
+// G1 (2026-12-21, user rule "wir grauen nicht aus, wir hiden"): the pattern length hides the step buttons beyond it -
+// hidden, not dimmed, and they keep their place (ev-ghost = visibility:hidden), so the card geometry stays rigid when
+// the length changes. The hidden steps keep their value in the DOM and in the payload.
+function syncGateLengthVisibility() {
+  const el = document.getElementById('synGateLen');
+  if (!el) return;
+  let n = Math.round(+el.value);
+  if (!isFinite(n)) n = 32;
+  n = n < 1 ? 1 : (n > 32 ? 32 : n);
+  for (let i = 1; i <= 32; ++i) {
+    const box = document.getElementById('synGate' + i);
+    const label = box && box.closest ? box.closest('.ev-gstep') : null;
+    if (label) label.classList.toggle('ev-ghost', i > n);
+  }
 }
 
 // Drawn LFO curve (lfo-editor.js): JSON points, [] = use the built-in shape.
@@ -304,7 +321,7 @@ function synthPayloadFromUI() {
     glideMs: g('synGlide'),
     slideMs: g('synSlide') || 70,
     oscSync: document.getElementById('synSync').checked,
-    gateOn: document.getElementById('synGateOn').checked,   // step gate (see SynthParams): rate and the 16 steps
+    gateOn: document.getElementById('synGateOn').checked,   // step gate (see SynthParams): rate and the 32 steps
     gateRate: sel('synGateRate'),
     gateStep1: document.getElementById('synGate1').checked,
     gateStep2: document.getElementById('synGate2').checked,
@@ -322,6 +339,23 @@ function synthPayloadFromUI() {
     gateStep14: document.getElementById('synGate14').checked,
     gateStep15: document.getElementById('synGate15').checked,
     gateStep16: document.getElementById('synGate16').checked,
+    gateStep17: document.getElementById('synGate17').checked,
+    gateStep18: document.getElementById('synGate18').checked,
+    gateStep19: document.getElementById('synGate19').checked,
+    gateStep20: document.getElementById('synGate20').checked,
+    gateStep21: document.getElementById('synGate21').checked,
+    gateStep22: document.getElementById('synGate22').checked,
+    gateStep23: document.getElementById('synGate23').checked,
+    gateStep24: document.getElementById('synGate24').checked,
+    gateStep25: document.getElementById('synGate25').checked,
+    gateStep26: document.getElementById('synGate26').checked,
+    gateStep27: document.getElementById('synGate27').checked,
+    gateStep28: document.getElementById('synGate28').checked,
+    gateStep29: document.getElementById('synGate29').checked,
+    gateStep30: document.getElementById('synGate30').checked,
+    gateStep31: document.getElementById('synGate31').checked,
+    gateStep32: document.getElementById('synGate32').checked,
+    gateLength: g('synGateLen'),            // G1 (2026-12-21): pattern length in steps (1..32); the pattern runs over the first gateLength steps and starts again
     osc1ModPitch: g('synOsc1ModPitch') / 100,
     osc2ModPitch: g('synOsc2ModPitch') / 100,
     osc3ModPitch: g('synOsc3ModPitch') / 100,
@@ -551,6 +585,7 @@ function applyHostParams(values) {
   }
   if (!changed) return;
   syncHiddenOptions();
+  if (typeof syncGateLengthVisibility === 'function') syncGateLengthVisibility();   // G1: an automated length hides the step buttons beyond it
   if (typeof window.engineViewRedraw === 'function') window.engineViewRedraw();
   if (typeof scheduleCacheState === 'function') scheduleCacheState();
 }

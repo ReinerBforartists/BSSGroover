@@ -323,6 +323,10 @@
   // data stores; the unit shows the effective state — the extended division wins while it is on, like the engine —
   // and an edit writes the mechanism that carries it. Loading never goes through here: it only reads.
   const RATE_LIST_LABEL = { 1: '4 bars', 2: '2 bars', 3: '1 bar', 4: '1/2', 5: '1/4', 6: '1/8', 7: '1/16' };
+  // The option texts of the division select carry both units (user 2026-12-22): "2 bars / 8 beats" - the dropdown is
+  // the only place the cycle length is shown now, so it names the division and translates it into beats in one go.
+  const RATE_LIST_LABEL2 = { 1: '4 bars / 16 beats', 2: '2 bars / 8 beats', 3: '1 bar / 4 beats', 4: '1/2 / 2 beats',
+                             5: '1/4 / 1 beat', 6: '1/8 / 0.5 beats', 7: '1/16 / 0.25 beats' };
   const RATE_EXT_LABEL = { 20: '20/3 beats', 96: '32 beats', 192: '64 beats', 384: '128 beats' };
   const SYNC_BEATS_UI = [0, 16, 8, 4, 2, 1, 0.5, 0.25];   // cycle length of the Sync-list divisions, in beats
   /** Effective state of one LFO from the stores (read-only): free, or a list/extended division — the extended wins. */
@@ -334,14 +338,16 @@
   }
   /** Cycle length in beats of the effective state (0 = free). */
   function lfoRateBeats(n) { const s = lfoRateState(n); return s.mode === 'free' ? 0 : (s.kind === 'ext' ? s.raw / 3 : SYNC_BEATS_UI[s.div]); }
-  /** Value line of the rate unit in Sync mode: the division name, or the cycle length when the stores hold a value
-   *  the list does not carry (a host value outside the option lists). Since L1 the extended branch formats through
-   *  SYNTH_FMT like the other numeric controls; the label map stays as the fallback for contexts without params.js. */
+  /** Display label of the rate unit in Sync mode (user 2026-12-22): the division with its cycle length in one text -
+   *  list divisions as "2 bars / 8 beats", extended ones as they are named ("32 beats"), and for a host value outside
+   *  both option lists the plain cycle length ("4 beats"). Free keeps the Hz formatting of the knob via _updateSynthVal. */
   function lfoRateText(n) {
     const s = lfoRateState(n);
     if (s.mode === 'free') return '';
-    if (s.kind === 'ext') { const f = typeof SYNTH_FMT !== 'undefined' && SYNTH_FMT[LFO[n].beats]; if (f) return f(s.raw); return RATE_EXT_LABEL[s.raw] || String(Math.round(lfoRateBeats(n) * 100) / 100) + ' beats'; }
-    return RATE_LIST_LABEL[s.div] || '';
+    const b = Math.round(lfoRateBeats(n) * 100) / 100;
+    const beats = b + (b === 1 ? ' beat' : ' beats');
+    if (s.kind === 'ext') return RATE_EXT_LABEL[s.raw] || beats;
+    return RATE_LIST_LABEL2[s.div] || beats;
   }
   /** An edit of the rate unit: 'free' resets both divisions, 'sync' enters Sync (1/4 when coming from Free), a division
    *  value writes the mechanism that carries it — a list division clears the extended one and vice versa, so exactly
@@ -368,67 +374,53 @@
     ctrl.classList.toggle('sync', sync);
     Array.prototype.forEach.call(ctrl.querySelectorAll('.lm-fsb'), (b) => { b.classList.toggle('on', (+b.dataset.fs === 1) === sync); });
     const divSel = ctrl.querySelector('.lm-div');
-    if (divSel && divSel.value !== undefined) { const v = sync ? String(s.kind === 'ext' ? s.raw : s.div) : ''; if (divSel.value !== v) divSel.value = v; }
+    if (divSel && divSel.value !== undefined) {
+      const v = sync ? String(s.kind === 'ext' ? s.raw : s.div) : '';
+      // The option list carries the seven list divisions and the four extended ones; a value outside both lists
+      // (a host automation lane, a preset like BS Polymeter) gets one dynamic option, so the closed select never
+      // shows blank - the dropdown is the only place the cycle length is shown now.
+      let dyn = divSel.querySelector('option[data-dyn]');
+      if (v !== '' && !divSel.querySelector('option[value="' + v + '"]')) {
+        if (!dyn) { dyn = document.createElement('option'); dyn.setAttribute('data-dyn', '1'); divSel.appendChild(dyn); }
+        dyn.value = v;
+        const t = lfoRateText(n);
+        if (dyn.textContent !== t) dyn.textContent = t;
+      } else if (dyn) { dyn.remove(); }
+      if (divSel.value !== v) divSel.value = v;
+    }
     const valSpan = ctrl.querySelector('.val');
     if (valSpan) {
-      // In Sync the value line is a readout of the division; in Free it stays the Hz formatting of the knob.
-      if (sync) { const t = lfoRateText(n); if (valSpan.textContent !== t) valSpan.textContent = t; }
+      // In Sync the dropdown names division and cycle length; in Free the value line stays the Hz formatting of the knob.
+      if (sync) { if (valSpan.textContent !== '') valSpan.textContent = ''; }
       else if (typeof _updateSynthVal === 'function') _updateSynthVal(LFO[n].rate);
       if (valSpan.style) valSpan.style.pointerEvents = sync ? 'none' : '';
     }
   }
 
-  // ---- LFO card "more" area: Trig, Delay, Rise, Smooth, Phase, Slot B and Pitch ×5 collapse into one section. While
-  // it is closed a compact line mirrors their values of the shown LFO, so nothing acts unnoticed; the open state lives
-  // only in the .open class of the section and is not a parameter.
-  const LM_TRIG_TEXT = { 0: 'Free', 1: 'Retrig', 2: 'Env' };
-  function lmFmtMs(v) { v = +v || 0; return v === 0 ? 'off' : (v >= 1000 ? String(+(v / 1000).toFixed(3)) + ' s' : v + ' ms'); }
+  // ---- LFO card Sample & Hold line (user 2026-12-22): Quant of the shown LFO plus the global scale grid sit together
+  // as their own first row, hidden while no shape runs sample & hold (LFO 3 and 4 carry no Quant switch). The pitch-
+  // range knob belongs to the targets: it is re-parented into the active set's target row so the single instance sits
+  // beside Slot A and Slot B.
   function lmMoreSync(card, n) {
-    const more = card.querySelector ? card.querySelector('.lm-more') : null;
-    if (!more || !more.classList || !more.querySelectorAll) return;
-    const open = more.classList.contains('open');
-    card.classList.toggle('lm-open', open);
-    const body = more.querySelector('.lm-morebody');
-    if (body && body.hidden !== !open) body.hidden = !open;
-    const put = (v, text, cls) => {
-      const mv = more.querySelector('.lm-mv[data-v="' + v + '"]');
-      if (!mv || !mv.classList) return null;
-      const b = mv.querySelector('b');
-      if (b && b.textContent !== text) b.textContent = text;
-      if (cls) mv.classList.toggle(cls, !!cls);
-      return mv;
-    };
-    const trig = $('synL' + n + 'Trig');
-    put('trig', LM_TRIG_TEXT[trig ? +trig.value : 0] || 'Free');
-    put('delay', lmFmtMs(($('synL' + n + 'Delay') || {}).value));
-    put('rise', lmFmtMs(($('synL' + n + 'Fade') || {}).value));
-    put('smooth', ((+$('synL' + n + 'Smooth').value) || 0) + '%');
-    put('phase', ((+$('synL' + n + 'Phase').value) || 0) + '\u00b0');
-    const dest = $('synL' + n + 'DestB'), amt = $('synL' + n + 'AmtB');
-    const dTxt = dest && dest.selectedOptions && dest.selectedOptions.length ? dest.selectedOptions[0].textContent : '';
-    const mvb = put('slotb', dest && +dest.value !== 0 ? (dTxt ? dTxt + ' ' : '') + ((+((amt || {}).value)) || 0) + '%' : '—');
-    // LFO 3 and LFO 4 carry Slot B in their main row (they have no depth bar), so the strip does not mirror it.
-    if (mvb && mvb.style) mvb.style.display = (n === 3 || n === 4) ? 'none' : '';
-    // Quantized S&H: the switch of an LFO shows only while its shape is sample & hold, and LFO 3 and LFO 4 carry no
-    // switch at all - for them the line entry stays hidden like Slot B does. The scale grid is global: it shows while
-    // either LFO 1 or LFO 2 runs sample & hold, so it does not depend on the tab that is open.
-    const qSw = $('synL' + n + 'Quant');
-    const shIsSH = num(LFO[n].shape) === 4;
-    const mvq = put('quant', qSw && qSw.checked ? 'on' : 'off');
-    if (mvq) {
-      if (mvq.classList) mvq.classList.toggle('on', !!(qSw && qSw.checked));
-      if (mvq.style) mvq.style.display = (!qSw || !shIsSH) ? 'none' : '';
-    }
-    const qBox = qSw && qSw.closest ? qSw.closest('.ev-switch') : null;
-    if (qBox) qBox.hidden = !shIsSH;
-    const grid = more.querySelector('.lm-qgrid');
-    if (grid) grid.hidden = !(num(LFO[1].shape) === 4 || num(LFO[2].shape) === 4);
-    const x5 = $('synPitchRange');
-    const mvx = put('x5', (x5 ? +x5.value : 1) + ' oct', 'on');
-    if (mvx) {
-      const box = x5 && x5.closest ? x5.closest('.ctrl') : null;
-      mvx.classList.toggle('idle', !!(box && box.classList && box.classList.contains('idle')));
-    }
+    const row = card.querySelector ? card.querySelector('.lm-shrow') : null;
+    if (!row || !row.querySelectorAll) return;
+    const sh = (k) => num(LFO[k].shape) === 4;
+    [1, 2].forEach((k) => {
+      const qSw = $('synL' + k + 'Quant');
+      const qBox = qSw && qSw.closest ? qSw.closest('.ev-switch') : null;
+      if (qBox) qBox.hidden = !(k === n && sh(k));
+    });
+    // Root and Scale only snap the held S&H value, so they show while any quantize switch is on - not merely while a
+    // shape runs sample & hold (user 2026-12-22: without an active Quant they do nothing, so they are not shown).
+    const qOn = (k) => { const s = $('synL' + k + 'Quant'); return !!(s && s.checked); };
+    const quantActive = [1, 2].some((k) => qOn(k) && sh(k));
+    const grid = row.querySelector('.lm-qgrid');
+    if (grid) grid.hidden = !quantActive;
+    row.hidden = !(sh(1) || sh(2));
+    const prEl = $('synPitchRange');
+    const prBox = prEl && prEl.closest ? prEl.closest('.ctrl') : null;
+    const trow = card.querySelector('.ev-lfoset:not([hidden]) .lm-trow');
+    if (prBox && trow && prBox.parentElement !== trow) trow.appendChild(prBox);
   }
 
   // Everything of the LFO card that depends on values (presets and state restore set them without events).
@@ -437,6 +429,8 @@
     const n = curLfo();
     card.classList.toggle('off', !on(LFO[n].on));
     card.querySelectorAll('.ev-lfoset').forEach((x) => { x.hidden = +x.dataset.set !== n; });
+    // the Trig select follows the tab like the sets do (user 2026-12-22): it lives in the head, one per LFO
+    [1, 2, 3, 4].forEach((k) => { const t = $('synL' + k + 'Trig'); if (t) t.hidden = k !== n; });
     card.querySelectorAll('.ev-lfotabs button').forEach((b) => {
       const k = +b.dataset.lfo;
       b.classList.toggle('on', k === n);
@@ -444,13 +438,19 @@
       const p = b.querySelector('path'); if (p) p.setAttribute('d', LFO_ICON[num(LFO[k].shape)] || LFO_ICON[0]);
     });
     Array.prototype.forEach.call(card.querySelectorAll('.lm-shapebtn'), (b) => {
-      const d = b.dataset.shape;
-      if (d === 'draw') {
-        b.classList.toggle('on', !!(window.lfoDrawMode && window.lfoDrawMode(n)));
-        const cv = $('synL' + n + 'Curve');
-        b.classList.toggle('drawn', !!(cv && cv.value && cv.value !== '[]'));
-      } else b.classList.toggle('on', num(LFO[n].shape) === +d);
+      b.classList.toggle('on', num(LFO[n].shape) === +b.dataset.shape);
     });
+    // Draw mode is a status button now (user 2026-12-22): checked follows the edit mode of the shown LFO, the white
+    // dot marks a drawn curve, and the button hides while that shape ignores drawn curves - then the mode switches off.
+    const drawBtn = card.querySelector('.lm-drawbtn');
+    if (drawBtn && drawBtn.querySelectorAll) {
+      const cb = drawBtn.querySelector('input');
+      if (num(LFO[n].shape) === 4 && window.lfoDrawMode && window.lfoDrawMode(n)) window.lfoSetDrawMode(n, false);
+      if (cb) cb.checked = !!(window.lfoDrawMode && window.lfoDrawMode(n));
+      const cv = $('synL' + n + 'Curve');
+      drawBtn.classList.toggle('drawn', !!(cv && cv.value && cv.value !== '[]'));
+      drawBtn.hidden = num(LFO[n].shape) === 4;
+    }
     lfoRateSync(1); lfoRateSync(2); lfoRateSync(3); lfoRateSync(4);
     lmMoreSync(card, n);
   }
@@ -463,11 +463,21 @@
       if (!b.addEventListener) return;
       b.addEventListener('click', () => {
         const n = curLfo(), d = b.dataset.shape;
-        if (d === 'draw') { if (window.lfoSetDrawMode) window.lfoSetDrawMode(n, !(window.lfoDrawMode && window.lfoDrawMode(n))); }
-        else { const sel = $('synL' + n + 'Shape'); if (sel) { sel.value = String(+d); sel.dispatchEvent(new Event('change')); } }
+        const sel = $('synL' + n + 'Shape'); if (sel) { sel.value = String(+d); sel.dispatchEvent(new Event('change')); }
         schedule();
       });
     });
+    // Draw button toggles the curve editor's edit mode of the shown LFO (user 2026-12-22). The listener sits on the
+    // checkbox, not on the label: a label click also synthesizes one on its input, which would toggle twice.
+    const drawBtn = card.querySelector('.lm-drawbtn');
+    if (drawBtn && drawBtn.querySelectorAll) {
+      const dcb = drawBtn.querySelector('input');
+      if (dcb && dcb.addEventListener) dcb.addEventListener('change', () => {
+        const n = curLfo();
+        if (window.lfoSetDrawMode) window.lfoSetDrawMode(n, dcb.checked);
+        schedule();
+      });
+    }
     // Rate units: the mode buttons and the division select write the stores; while Sync carries the rate the wheel
     // stays out of the hidden knob.
     [1, 2, 3, 4].forEach((n) => {
@@ -481,10 +491,6 @@
       const divSel = ctrl.querySelector('.lm-div');
       if (divSel && divSel.addEventListener) divSel.addEventListener('change', () => lfoRateApply(n, +divSel.value));
     });
-    // "More" section: the button opens and closes it; while it is closed the strip line shows the values.
-    const more = card.querySelector ? card.querySelector('.lm-more') : null;
-    const mbtn = more && more.querySelector ? more.querySelector('.lm-morebtn') : null;
-    if (mbtn && mbtn.addEventListener) mbtn.addEventListener('click', () => { more.classList.toggle('open'); schedule(); });
   }
 
   // Step 6 v9: per-oscillator tabs. Tuning is always available; Pulse only for pulse / wavetable waves,
@@ -564,10 +570,21 @@
     // (syncF2Pill), so the per-control rules below it are gone; and the ring knobs stay active at Mix 0 - they are
     // settings of a module that may be switched on again at any time, like the MKT buttons in step 6 v5b.
     dim(['synF2Morph'], !on('synF2MorphOn'));   // the knob does nothing while the morph switch is off
-    dim(['synPitchRange'], !dests.some((d) => d === 9 || d === 12 || d === 13));   // C2: nothing to scale while no pitch target is selected
+    // user 2026-12-22 (same rule as the PWM knobs below): a control without effect in the current state is not shown
+    // at all. Pitch Range scales the pitch targets only, so it appears while any LFO or Env 3 slot targets Pitch 1/2/3
+    // (dests 9/12/13); the global line hides with it whenever the scale grid is hidden too (same S&H condition as
+    // lmMoreSync), so no empty row is left behind.
+    const hasPitchDest = dests.some((d) => d === 9 || d === 12 || d === 13);
+    const prEl = $('synPitchRange');
+    const prBox = prEl && prEl.closest ? prEl.closest('.ctrl') : null;
+    if (prBox) prBox.hidden = !hasPitchDest;
     // a synced echo takes its time from the tempo; the LFO rate unit shows its own mode instead of dimming
-    const waves = [num('synOsc1'), num('synOsc2'), num('synOsc3Wave')];
-    dim(['synL1Pwm', 'synL2Pwm'], !waves.includes(4) && !waves.includes(5));
+    // user 2026-12-22, refined the same day: a control without effect in the current state is not shown at all - the
+    // LFO PWM knobs appear only while an oscillator runs "Pulse (PWM)" (wave 4) or Wavetable (wave 5), the two waves
+    // the DSP modulates pulse width on (BssVoice.h; the fixed pulse variants carry a fixed width and ignore it).
+    // Hiding keeps the row closed up instead of leaving a greyed-out knob behind ("we do not grey out, we hide").
+    const hasPulse = [num('synOsc1'), num('synOsc2'), num('synOsc3Wave')].some((w) => w === 4 || w === 5);
+    ['synL1Pwm', 'synL2Pwm'].forEach((id) => { const el = $(id), box = el && el.closest ? el.closest('.ctrl') : null; if (box) box.hidden = !hasPulse; });
     dim(['synClipGain', 'synClipHigh', 'synClipLow'], !on('synClipDist'));
     dim(['synResTrim'], num('synFiltMode') >= 5);
     // step UI small fixes (user): the noise type stays active at Level 0 - it is a setting of the module that

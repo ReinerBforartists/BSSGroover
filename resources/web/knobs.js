@@ -16,12 +16,14 @@ function knobParseNumber(str) {
 }
 
 /** Default of a control. Engine controls: the value of the selected sound preset (preset over SYNTH_BASE, as
- *  applySynthPreset does it). Everything else, or no preset selected: the value attribute in index.html. */
+ *  applySynthPreset does it - through the load migration, so e.g. an old gate pattern resets to its effective length).
+ *  Everything else, or no preset selected: the value attribute in index.html. */
 function knobDefault(slider) {
   const sel = document.getElementById('synthPresetSelect');
   if (sel && sel.value && typeof SYNTH_PRESETS !== 'undefined' && SYNTH_PRESETS[sel.value] && slider.id in SYNTH_BASE) {
     const p = SYNTH_PRESETS[sel.value];
-    return parseFloat(slider.id in p ? p[slider.id] : SYNTH_BASE[slider.id]);
+    const eff = typeof migrateGateSteps === 'function' ? Object.assign({}, SYNTH_BASE, migrateGateSteps(p)) : p;
+    return parseFloat(slider.id in eff ? eff[slider.id] : SYNTH_BASE[slider.id]);
   }
   return parseFloat(slider.defaultValue);
 }

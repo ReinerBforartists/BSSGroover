@@ -1282,9 +1282,9 @@ input:disabled, select:disabled, textarea:disabled { opacity:1; color:#D4D4D4; }
 .ev-switch input { position:absolute; opacity:0; width:0; height:0; }
 .ev-switch-ui { position:relative; width:26px; height:14px; border-radius:7px; background:#3A3F49; flex:none; }
 .ev-switch-ui::after { content:""; position:absolute; top:2px; left:2px; width:10px; height:10px; border-radius:50%; background:#8B93A1; transition:left .12s; }
-/* the On/Off pills and the status buttons light up in var(--info) - the blue of the oscillator knobs
-   (user 2026-12-21); green stays reserved for the status colours outside the toggles */
-.ev-switch input:checked + .ev-switch-ui { background:var(--info); }
+/* The On/Off pills are green again (user 2026-12-21, correction of the same day): green is the colour of a switch
+   that is on; only the status buttons below the labels (.ev-btnsw) light up in var(--info), the blue of the knob. */
+.ev-switch input:checked + .ev-switch-ui { background:var(--green); }
 .ev-switch input:checked + .ev-switch-ui::after { left:14px; background:#fff; }
 
 /* Step 6 v4 (Nutzer-Wunsch): alle Schalter im Oszillatorbereich bis auf die On-Pills werden Status-Buttons —
@@ -1427,6 +1427,10 @@ input:disabled, select:disabled, textarea:disabled { opacity:1; color:#D4D4D4; }
 .lm-head .ev-tabs button { padding:0 7px; gap:4px; }
 .lm-head .ev-sel { height:20px; }
 .lm-head .lm-shape { width:78px; }
+/* Trig lives in the head next to the tabs (user 2026-12-22): it is a trigger mode of the LFO, not a fine control,
+   so it no longer shares a row with Delay/Rise/Smooth/Phase. One select per LFO, the hidden ones follow the tab. */
+.lm-head .lm-trig { width:78px; font-size:11px; padding:0 2px; }
+.lm-trigl { font-size:10px; text-transform:uppercase; letter-spacing:.05em; color:#7A8290; line-height:20px; flex:none; }
 .lm-head [hidden], .lm-tools [hidden] { display:none !important; }
 .lm-ed { position:relative; flex:1; min-height:0; background:var(--well); border-radius:5px; overflow:hidden; }
 .lm-ed canvas { position:absolute; inset:0; width:100%; height:100%; display:block; touch-action:none; }
@@ -1435,47 +1439,43 @@ input:disabled, select:disabled, textarea:disabled { opacity:1; color:#D4D4D4; }
 .lm-tools .lm-grid { width:48px; }
 .ev-lfoset { flex:none; display:flex; flex-direction:column; gap:8px; }
 .ev-lfoset[hidden] { display:none; }
-.ev-knobs.ev-lforow { flex-wrap:nowrap; gap:8px 6px; }
+/* user 2026-12-22: the set rows carry all non-target regulators in row one and both targets in row two - with PWM
+   and Quant visible at once the row wraps instead of overflowing. */
+.ev-knobs.ev-lforow { flex-wrap:wrap; gap:8px 6px; }
 
-/* LFO card "more" area: Trig, Delay, Rise, Smooth, Phase, Slot B and Pitch ×5 collapse into one section. While it is
-   collapsed a compact line shows their values, so nothing acts unnoticed; the open state is UI only, not a parameter. */
-.lm-more { display:flex; flex-direction:column; gap:6px; flex:none; }
-/* Open, the fine controls cost more height than the card has to spare: the body scrolls inside the card and the curve
-   editor keeps a minimum height, so opening never squeezes it away. The head stays pinned so the button remains reachable. */
-#engLfoCard.lm-open .ev-lfobody { overflow-y:auto; overflow-x:hidden; }
-#engLfoCard.lm-open .lm-ed { min-height:96px; }
-.lm-morehead { display:flex; align-items:center; gap:6px; height:20px; flex:none; position:sticky; top:0; z-index:2; background:var(--panel); }
-.lm-morebtn { width:20px; height:18px; padding:0; display:flex; align-items:center; justify-content:center; background:none; border:1px solid var(--border); border-radius:3px; cursor:pointer; color:#D1D4DA; flex:none; }
-.lm-morebtn svg { width:7px; height:7px; transition:transform .12s; }
-.lm-morebtn svg path { fill:none; stroke:currentColor; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; }
-.lm-more.open .lm-morebtn { color:#fff; background:rgba(var(--rgb),.45); border-color:rgba(var(--rgb),.8); }
-.lm-more.open .lm-morebtn svg { transform:rotate(90deg); }
-.lm-morestrip { display:flex; align-items:center; gap:7px; flex:1; min-width:0; overflow:hidden; white-space:nowrap; font-size:10px; }
-.lm-more.open .lm-morestrip { display:none; }
-.lm-mv i { font-style:normal; text-transform:uppercase; letter-spacing:.05em; color:#7A8290; margin-right:3px; }
-.lm-mv b { font-weight:500; color:#D0D5DB; font-variant-numeric:tabular-nums; }
-.lm-mx5.on b, .lm-mq.on b { color:var(--green); }
-.lm-mv.idle { opacity:.4; }
-.lm-mset .ev-lforow { flex-wrap:wrap; gap:8px 4px; }
-.lm-mset .lm-trigbox { width:64px; }
-.lm-mset .lm-trigbox select.ev-sel { width:100%; height:20px; font-size:11px; padding:0 2px; }
-.lm-mglobal { display:flex; align-items:center; gap:12px; height:20px; flex:none; }
-/* Quantized S&H: the switch of an LFO and the global scale grid only appear while its shape is sample & hold. */
-.lm-mset .lm-quant { font-size:11px; }
+/* LFO card Sample & Hold line (user 2026-12-22): Quant of the shown LFO plus the global scale grid sit together as
+   their own row - first row of the body, hidden while no shape runs sample & hold. The pitch-range knob is not here:
+   it belongs to the targets and lives in the active set's target row (re-parented by the view). */
+.lm-shrow { align-items:center; }
+/* Visible indent (user 2026-12-22): the Quant/S&H line and the rate line are children of the curve-settings block
+   (head, editor, tools) and sit 16 px in; the regulator and target rows stay at the card edge - with the indent on
+   all rows the eighth knob (PWM at the row end) would no longer fit one line. */
+.ev-lfobody > .lm-shrow, .ev-lfoset > .ev-knobs.ev-lforow:first-child { margin-left:16px; }
+/* Quantized S&H: the toggle button of an LFO and the global scale grid only appear while its shape is sample & hold.
+   The toggle is a status button like Snap/Draw (user 2026-12-22): grey off, var(--info) on. */
 .lm-qgrid { display:flex; align-items:center; gap:4px; }
 .lm-qgrid .lbl { font-size:10px; text-transform:uppercase; letter-spacing:.05em; color:#7A8290; }
 .lm-qgrid select.ev-sel { height:20px; font-size:11px; padding:0 2px; }
 
 /* LFO rate unit: one control for Free/Sync and all divisions. The Sync/BeatsExt selects behind it stay hidden data
    stores; the unit shows the effective state (the extended division wins while it is on) and writes the mechanism
-   that carries an edit. */
-#synthPanel .ctrl.lm-rate { width:100px; }
-.lm-rate .ctrl-label { gap:6px; }
+   that carries an edit. User 2026-12-22: one line instead of stacked label/control/value rows - mode buttons left,
+   knob or division select in the middle, readout right; in Sync the readout names the cycle length in beats so it
+   complements the dropdown (which names the division) instead of repeating it. */
+#synthPanel .ctrl.lm-rate { width:100%; flex-direction:row; align-items:center; justify-content:flex-start; gap:8px; padding:0 4px; min-width:0; text-align:left; }
+/* Rate row packed left (user 2026-12-22): no spreading over the full width - label, mode toggles, knob or division
+   select and readout sit together. The synthPanel ctrl-label rule centres its content with justify-content:center
+   and width:100%, so this overrides it with a higher-specificity selector; the division select joins the flow in
+   Sync so the slot sizes to it instead of staying an absolute overlay. */
+#synthPanel .ctrl.lm-rate .ctrl-label { display:flex; justify-content:flex-start; align-items:center; gap:6px; width:auto; }
+#synthPanel .ctrl.lm-rate .lm-rslot { position:relative; flex:none; width:auto; height:32px; display:flex; align-items:center; justify-content:center; }
+#synthPanel .ctrl.lm-rate .lm-div { position:static; transform:none; left:auto; top:auto; width:124px; }
+#synthPanel .ctrl.lm-rate .val { margin:0; min-width:0; text-align:left; }
 .lm-fs { display:inline-flex; gap:2px; }
 .lm-fsb { height:13px; padding:0 4px; font-size:9px; line-height:12px; letter-spacing:.04em; text-transform:uppercase; color:#8F98A8; background:none; border:1px solid var(--border); border-radius:2px; cursor:pointer; }
 .lm-fsb.on { color:#fff; background:rgba(var(--rgb),.45); border-color:rgba(var(--rgb),.8); }
-.lm-rslot { position:relative; width:100%; height:34px; display:flex; align-items:center; justify-content:center; }
-.lm-rate .lm-div { display:none; position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); width:92px; height:18px; padding:0 2px; border:1px solid var(--border); border-radius:3px; background:var(--well); color:#D0D5DB; font-size:11px; text-align:center; text-align-last:center; appearance:none; -webkit-appearance:none; cursor:pointer; }
+
+.lm-rate .lm-div { display:none; position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); width:124px; height:18px; padding:0 2px; border:1px solid var(--border); border-radius:3px; background:var(--well); color:#D0D5DB; font-size:11px; text-align:center; text-align-last:center; appearance:none; -webkit-appearance:none; cursor:pointer; }
 .lm-rate .lm-div option { background:var(--well); color:var(--text); }
 .lm-rate.sync .ev-knob { display:none; }
 .lm-rate.sync .lm-div { display:block; }
@@ -1486,7 +1486,11 @@ input:disabled, select:disabled, textarea:disabled { opacity:1; color:#D4D4D4; }
 .lm-shapebtn svg { width:16px; height:9px; }
 .lm-shapebtn svg path { fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
 .lm-shapebtn.on { color:#fff; background:rgba(var(--rgb),.45); border-color:rgba(var(--rgb),.8); }
-.lm-shapebtn.drawn::after { content:''; position:absolute; top:1px; right:1px; width:3px; height:3px; border-radius:50%; background:#fff; }
+/* Draw mode (user 2026-12-22): a status button like Snap - grey off, blue on - set apart from the shape buttons,
+   and hidden while the shown shape ignores drawn curves (S&H). The white dot marks a drawn curve of this LFO. */
+.lm-tools .lm-drawbtn { margin-left:8px; }
+.lm-drawbtn .ev-btn-face { position:relative; }
+.lm-drawbtn.drawn .ev-btn-face::after { content:''; position:absolute; top:1px; right:1px; width:3px; height:3px; border-radius:50%; background:#fff; }
 
 /* effects (user 2026-12-21, corrected to "eine Spalte" plus a scroll bar outside the card): the six groups
    stand stacked in a single column, every group as wide as the widest knob row - five knobs per line
@@ -1706,8 +1710,21 @@ input[type="checkbox"] { accent-color:var(--green); }   /* native menu checkboxe
 /* fixed width: the step value changes with Sync and must not resize the field */
 .transport .tr-bpm input#bpm { box-sizing:border-box; flex:0 0 72px; width:72px; min-width:72px; max-width:72px; }
 
-/* Step gate row in the amp envelope card: switch, rate, 16 step toggles */
-.ev-gaterow { display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; margin-top:6px; }
-.ev-gsteps { display:flex; flex-wrap:wrap; gap:2px; }
-.ev-gstep { display:flex; flex-direction:column; align-items:center; gap:1px; font-size:9px; line-height:1; color:var(--ev-dim, #8F98A8); cursor:pointer; }
-.ev-gstep input { margin:0; width:12px; height:12px; accent-color:#4FB3A9; cursor:pointer; }
+/* Step gate block in the amp envelope card (user 2026-12-21): a separator line above it, its name on the left and
+   the On/Off pill at the right end of the head row like every other switch, the rate below and the pattern as two
+   rows of 16 small toggle buttons - 32 steps in all. The checkbox stays inside its label (id unchanged), so payload,
+   host list and dimming rules run over it as before; off is the neutral grey of the status buttons, on their blue. */
+.ev-gatesec { display:flex; flex-direction:column; gap:5px; min-width:0; border-top:1px solid #3A3E47; margin-top:6px; padding-top:7px; }
+.ev-gaterow { display:flex; align-items:center; gap:8px; }
+/* G1 (user 2026-12-21): the pattern Length knob sits next to the rate box in the gate row, compact like Transpose */
+#synthPanel .ev-gatesec .ev-gaterow > .tr-head { flex-direction:row; align-items:center; width:auto; height:15px; gap:5px; margin:0; }
+#synthPanel .ev-gatesec .ev-gaterow > .tr-head > .lbl { font-size:11px; letter-spacing:.02em; text-transform:none; color:#D0D5DB; white-space:nowrap; }
+#synthPanel .ev-gatesec .ev-gaterow > .tr-head > .val { width:auto; min-width:56px; height:13px; line-height:13px; font-size:11px; color:var(--text); text-align:left; }
+#synthPanel .ev-gatesec .ev-gaterow > .tr-head .ev-knob { --ks:16px; }
+.ev-gsteps { display:flex; gap:3px; }
+.ev-gstep { position:relative; display:flex; flex:1 1 0; min-width:0; cursor:pointer; }
+.ev-gstep input { position:absolute; opacity:0; width:0; height:0; margin:0; }
+.ev-gstep > span { display:flex; align-items:center; justify-content:center; width:100%; height:18px; border:1px solid #565B66; border-radius:3px; background:#3A3F49; color:#C9CED7; font-size:9px; font-weight:700; line-height:1; transition:background .12s, border-color .12s, color .12s; }
+.ev-gstep:hover > span { border-color:#6A7079; color:#E8EBEF; }
+.ev-gstep input:checked + span { background:var(--info); border-color:var(--info); color:#fff; }
+.ev-gstep input:focus-visible + span { outline:1px solid var(--info); outline-offset:1px; }

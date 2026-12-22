@@ -184,10 +184,15 @@ struct SynthParams
   double unisonDetuneCents = 12.0;  // outermost voices +/- this many cents
   double unisonSpread = 0.8;        // stereo spread of the unison voices 0..1
   bool   oscSync = false;           // osc2 hard-synced to osc1
-  // Gate steps of the original (measured, tools/MMVA_ORIGINALVERHALTEN.md): 16 steps on the tempo grid; every active step opens the amp envelope
+  // Gate steps of the original (measured, tools/MMVA_ORIGINALVERHALTEN.md): 32 steps on the tempo grid; every active step opens the amp envelope
   // (soft retrigger from the level it has), the filter envelope keeps running with the held note. gateRate: 0 = 1/8, 1 = 1/4T, 2 = 1/16, 3 = 1/32.
+  // Steps 17..32 were appended on 2026-12-21 (user: the rate list reaches 1/32 and 1/8 needs a longer pattern); saved sounds
+  // without them load with all steps open, like the first 16.
   bool   gateOn = false;
   int    gateRate = 2;
+  int    gateLength = 32;       // G1 (2026-12-21): pattern length in steps (1..32) - the pattern runs over the first gateLength
+                                // steps and starts again there; the rate (step length) is untouched, so a short length against
+                                // the tempo gives polymeter. Data without the key: upper steps present -> 32, else 16.
   bool   gateStep1 = true;
   bool   gateStep2 = true;
   bool   gateStep3 = true;
@@ -204,10 +209,27 @@ struct SynthParams
   bool   gateStep14 = true;
   bool   gateStep15 = true;
   bool   gateStep16 = true;
-  int GateMask() const
+  bool   gateStep17 = true;
+  bool   gateStep18 = true;
+  bool   gateStep19 = true;
+  bool   gateStep20 = true;
+  bool   gateStep21 = true;
+  bool   gateStep22 = true;
+  bool   gateStep23 = true;
+  bool   gateStep24 = true;
+  bool   gateStep25 = true;
+  bool   gateStep26 = true;
+  bool   gateStep27 = true;
+  bool   gateStep28 = true;
+  bool   gateStep29 = true;
+  bool   gateStep30 = true;
+  bool   gateStep31 = true;
+  bool   gateStep32 = true;
+  unsigned GateMask() const
   {
-    const bool st[16] = { gateStep1, gateStep2, gateStep3, gateStep4, gateStep5, gateStep6, gateStep7, gateStep8, gateStep9, gateStep10, gateStep11, gateStep12, gateStep13, gateStep14, gateStep15, gateStep16 };
-    int m = 0; for (int i = 0; i < 16; ++i) if (st[i]) m |= 1 << i;
+    const bool st[32] = { gateStep1, gateStep2, gateStep3, gateStep4, gateStep5, gateStep6, gateStep7, gateStep8, gateStep9, gateStep10, gateStep11, gateStep12, gateStep13, gateStep14, gateStep15, gateStep16,
+                          gateStep17, gateStep18, gateStep19, gateStep20, gateStep21, gateStep22, gateStep23, gateStep24, gateStep25, gateStep26, gateStep27, gateStep28, gateStep29, gateStep30, gateStep31, gateStep32 };
+    unsigned m = 0; for (int i = 0; i < 32; ++i) if (st[i]) m |= 1u << i;
     return m;
   }
   bool   mono = true;            // one voice: every new note fades out the sounding one (handled by the voice allocation)

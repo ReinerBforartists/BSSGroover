@@ -276,6 +276,7 @@ function applyHostState(text) {
   if (typeof _updateSynthVal === 'function') { SYNTH_KNOBS.forEach(_updateSynthVal); pushSynthParams(); }
   if (typeof _updateFxVal === 'function') { FX_KNOBS.forEach(_updateFxVal); pushFxParams(); }
   if (typeof syncHiddenOptions === 'function') syncHiddenOptions();   // restored values may set a type that is not offered
+  if (typeof syncGateLengthVisibility === 'function') syncGateLengthVisibility();   // G1: a restored length hides the step buttons beyond it
   if (typeof window !== 'undefined' && typeof window.engineViewRedraw === 'function') window.engineViewRedraw();
   scheduleCacheState();   // a loaded project file must also reach the C++ copy that the host saves
   // The restore set #numerator without any event; sync the editor's tracker.
@@ -436,6 +437,8 @@ function initEngineKnobs() {
 
   bind(SYNTH_KNOBS, (id) => _updateSynthVal(id), () => pushSynthParams());
   document.getElementById('synGate')?.addEventListener('change', resendSequence);
+  // G1: the pattern length hides the step buttons beyond it while it is dragged (the payload follows on change).
+  document.getElementById('synGateLen')?.addEventListener('input', () => { if (typeof syncGateLengthVisibility === 'function') syncGateLengthVisibility(); });
   // Oscillator selects and the oscillator on/off switches are no knobs: just send on change.
   ['synOsc1', 'synOsc2', 'synOsc1On', 'synOsc2On', 'synOsc3Wave', 'synOsc3On'].forEach(id => document.getElementById(id)?.addEventListener('change', pushSynthParams));
   window.synthFmt = SYNTH_FMT;   // the knobs format their values with it
@@ -446,6 +449,7 @@ function initEngineKnobs() {
   window.synthFmt = Object.assign(window.synthFmt || {}, FX_FMT);
   if (embedded()) pushFxParams();
   if (typeof syncHiddenOptions === 'function') syncHiddenOptions();   // start state: the unoffered types stay hidden
+  if (typeof syncGateLengthVisibility === 'function') syncGateLengthVisibility();   // G1 start state: length 32 shows all steps
 }
 
 function initTransport() {
