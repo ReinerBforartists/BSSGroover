@@ -209,6 +209,8 @@ inline bool SynthParamsFromJson(const nlohmann::json& j, SynthParams& p)
   p.ctl2Dest          = static_cast<int>(num("ctl2Dest", p.ctl2Dest));
   p.ctl2Amt           = num("ctl2Amt", p.ctl2Amt);
   p.osc1SuperCents    = num("osc1SuperCents", p.osc1SuperCents);
+  p.osc2SuperCents    = num("osc2SuperCents", p.osc2SuperCents);
+  p.osc3SuperCents    = num("osc3SuperCents", p.osc3SuperCents);
   p.ctl1Cc            = static_cast<int>(num("ctl1Cc", p.ctl1Cc));
   p.ctl2Cc            = static_cast<int>(num("ctl2Cc", p.ctl2Cc));
   if (j.contains("ctl1Par") && j["ctl1Par"].is_string()) p.ctl1Par = CtlParamIndex(j["ctl1Par"].get<std::string>().c_str());

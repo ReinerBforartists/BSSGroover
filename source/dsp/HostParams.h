@@ -339,8 +339,10 @@ inline constexpr HostParam kHostParams[] = {
   { "fxDistMix", "Distortion Mix", HostKind::Knob, 0, 100, 1, 100, false },
   { "fxDistBits", "Crush Bits", HostKind::Knob, 0, 16, 1, 0, false },
   { "fxDistHold", "Crush Hold", HostKind::Knob, 0, 64, 1, 0, false },
+  { "synOsc2Super", "Osc 2 Stack", HostKind::Knob, 0, 140, 1, 0, false },
+  { "synOsc3Super", "Osc 3 Stack", HostKind::Knob, 0, 140, 1, 0, false },
 };
-inline constexpr int kNumHostParams = 315;
+inline constexpr int kNumHostParams = 317;
 inline constexpr int kHostGate = 35;
 
 inline constexpr HostChoice kHostChoices[] = {
@@ -1155,6 +1157,8 @@ inline void ApplyHostParam(int i, double v, SynthParams& s, FxParams& f)
     case 312: f.distMix = v / 100.0; break;
     case 313: f.distBits = v; break;
     case 314: f.distHold = v; break;
+    case 315: s.osc2SuperCents = v; break;
+    case 316: s.osc3SuperCents = v; break;
     default: break;
   }
 }
@@ -1476,6 +1480,8 @@ inline double HostParamFrom(int i, const SynthParams& s, const FxParams& f)
     case 312: return f.distMix * 100.0;
     case 313: return f.distBits;
     case 314: return f.distHold;
+    case 315: return s.osc2SuperCents;
+    case 316: return s.osc3SuperCents;
     default: return kHostParams[i].def;
   }
 }

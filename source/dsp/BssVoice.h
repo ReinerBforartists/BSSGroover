@@ -1139,17 +1139,19 @@ private:
         if (mRingOsc) oscRing = Clamp01(oscRing + mMod[kDestRingMix]);
       }
       if (fmI > 0.0) fmI = FmIndex(fmI);
-      if (mSuper) for (int k = 0; k < 8; ++k) mSupOff[k] = Frac(mSupOff[k] + mOsc1Inc * mPitch1Mul * mSupDrift[k]);
+      AdvanceStack(0, mOsc1Inc * mPitch1Mul);
+      AdvanceStack(1, mOsc2Inc * mPitch2Mul);
+      AdvanceStack(2, mOsc3Inc * mPitch3Mul);
       if (!stereo)
       {
         // --- Oscillators (without unison) ---
         // D3.3: an oscillator that is switched off leaves the mix; its phase keeps running so that osc sync still
         // restarts osc 2 at every wrap of osc 1. With both on the expression is the one from before (bit-identical).
         double x = (mOsc1On && !mOsc1LowMode ? SatShape(Osc1Stack(mOsc1Phase, pw1) * lv1, mSat1) : 0.0)
-                 + (mOsc2On && !mOsc2LowMode ? SatShape(Osc2(mOsc2Phase, pw2) * lv2, mSat2) : 0.0);
+                 + (mOsc2On && !mOsc2LowMode ? SatShape(Osc2Stack(mOsc2Phase, pw2) * lv2, mSat2) : 0.0);
         if (oscRing > 0.0) x = (1.0 - oscRing) * x + oscRing * Osc1(mOsc1Phase, pw1) * Osc2(mOsc2Phase, pw2) * lv1;
         if (mOsc3On && mTabOsc3 != nullptr && !mOsc3LowMode)   // low mode: osc 3 leaves the audio path, it keeps running as modulation source
-          x += SatShape(Osc3(mOsc3Phase, pw3) * lvOsc3, mSat3);
+          x += SatShape(Osc3Stack(mOsc3Phase, pw3) * lvOsc3, mSat3);
         if (lvNoise > 0.0) x += NoiseSample(0) * lvNoise;
 
         mOsc1Phase += i1 * f1 * mPitch1Mul * mDriftMul1 * (fmI > 0.0 ? 1.0 + fmI * Osc2(mOsc2Phase, pw2) : 1.0);
@@ -1168,8 +1170,8 @@ private:
         const bool o3loop = mOsc3On && mTabOsc3 != nullptr && mOsc3Uni;
         const bool o3one = mTabOsc3 != nullptr && !mOsc3Uni && (mOsc3On || mSync3);
         const double s1 = (mOsc1On && !mOsc1Uni && !mOsc1LowMode) ? SatShape(Osc1Stack(mOsc1Phase, pw1) * lv1, mSat1) : 0.0;
-        const double s2 = (mOsc2On && !mOsc2Uni && !mOsc2LowMode) ? SatShape(Osc2(mOsc2Phase, pw2) * lv2, mSat2) : 0.0;
-        const double s3 = (o3one && mOsc3On && !mOsc3LowMode) ? SatShape(Osc3(mOsc3Phase, pw3) * lvOsc3, mSat3) : 0.0;
+        const double s2 = (mOsc2On && !mOsc2Uni && !mOsc2LowMode) ? SatShape(Osc2Stack(mOsc2Phase, pw2) * lv2, mSat2) : 0.0;
+        const double s3 = (o3one && mOsc3On && !mOsc3LowMode) ? SatShape(Osc3Stack(mOsc3Phase, pw3) * lvOsc3, mSat3) : 0.0;
         bool wrap = false;   // the single voice of osc 1 has just started a new cycle
         if (SingleMasterRuns())
         {
@@ -1184,13 +1186,13 @@ private:
           const bool transposed = mUniIv != 0 && u > 0;
           if (transposed) SwapIntervalTables();
           double o = (mOsc1On && mOsc1Uni && !mOsc1LowMode ? SatShape(Osc1Stack(mPh1[u], pw1) * lv1, mSat1) : 0.0)   // D3.3: off leaves the mix
-                   + (mOsc2On && mOsc2Uni && !mOsc2LowMode ? SatShape(Osc2(mPh2[u], pw2) * lv2, mSat2) : 0.0);
+                   + (mOsc2On && mOsc2Uni && !mOsc2LowMode ? SatShape(Osc2Stack(mPh2[u], pw2) * lv2, mSat2) : 0.0);
           if (oscRing > 0.0)
           {
             // the product belongs to the unison copies as soon as one of the two oscillators has copies
             if (mOsc1Uni || mOsc2Uni) o = (1.0 - oscRing) * o + oscRing * Osc1(mOsc1Uni ? mPh1[u] : mOsc1Phase, pw1) * Osc2(mOsc2Uni ? mPh2[u] : mOsc2Phase, pw2) * lv1;
           }
-          if (o3loop && !mOsc3LowMode) o += SatShape(Osc3(mPh3[u], pw3) * lvOsc3, mSat3);
+          if (o3loop && !mOsc3LowMode) o += SatShape(Osc3Stack(mPh3[u], pw3) * lvOsc3, mSat3);
           sumL += o * mUniGL[u]; sumR += o * mUniGR[u];
           mPh1[u] += i1 * mUniRatio[u] * f1 * mPitch1Mul * mDriftMul1 * (fmI > 0.0 ? 1.0 + fmI * Osc2(mOsc2Uni ? mPh2[u] : mOsc2Phase, pw2) : 1.0);
           if (mPh1[u] < 0.0) mPh1[u] = Frac(mPh1[u]);
@@ -1438,23 +1440,45 @@ private:
       else mHasDest = true;
     }
   }
-  // Osc 1 stack: eight copies beside the oscillator, at +-1/7, 3/7, 5/7 and 1 of the spread. Each is the oscillator's
+  // Oscillator stack: eight copies beside an oscillator, at +-1/7, 3/7, 5/7 and 1 of its spread. Each is the oscillator's
   // phase plus an offset that drifts with the frequency difference, so it follows every pitch change and unison copy.
   void SetSuper(const SynthParams& p)
   {
-    const double c = p.osc1SuperCents < 0.0 ? 0.0 : (p.osc1SuperCents > 140.0 ? 140.0 : p.osc1SuperCents);
-    const bool on = c > 0.0;
-    if (on && !mSuper) for (double& o : mSupOff) o = 0.5 + 0.5 * NextNoise();
-    mSuper = on;
-    static constexpr double kPos[8] = { -1.0, -5.0 / 7.0, -3.0 / 7.0, -1.0 / 7.0, 1.0 / 7.0, 3.0 / 7.0, 5.0 / 7.0, 1.0 };
-    for (int k = 0; k < 8; ++k) mSupDrift[k] = on ? std::pow(2.0, kPos[k] * c / 1200.0) - 1.0 : 0.0;
+    SetStack(0, p.osc1SuperCents); SetStack(1, p.osc2SuperCents); SetStack(2, p.osc3SuperCents);
   }
-  double Osc1Stack(double ph, double pw)
+  void SetStack(int osc, double cents)
+  {
+    const double c = cents < 0.0 ? 0.0 : (cents > 140.0 ? 140.0 : cents);
+    const bool on = c > 0.0;
+    if (on && !mSuper[osc]) for (double& o : mSupOff[osc]) o = 0.5 + 0.5 * NextNoise();
+    mSuper[osc] = on;
+    static constexpr double kPos[8] = { -1.0, -5.0 / 7.0, -3.0 / 7.0, -1.0 / 7.0, 1.0 / 7.0, 3.0 / 7.0, 5.0 / 7.0, 1.0 };
+    for (int k = 0; k < 8; ++k) mSupDrift[osc][k] = on ? std::pow(2.0, kPos[k] * c / 1200.0) - 1.0 : 0.0;
+  }
+  void AdvanceStack(int osc, double inc)
+  {
+    if (mSuper[osc]) for (int k = 0; k < 8; ++k) mSupOff[osc][k] = Frac(mSupOff[osc][k] + inc * mSupDrift[osc][k]);
+  }
+  double Osc1Stack(double ph, double pw) const
   {
     double sum = Osc1(ph, pw);
-    if (!mSuper) return sum;
-    for (int k = 0; k < 8; ++k) sum += Osc1(Frac(ph + mSupOff[k]), pw);
+    if (!mSuper[0]) return sum;
+    for (int k = 0; k < 8; ++k) sum += Osc1(Frac(ph + mSupOff[0][k]), pw);
     return 0.3 * sum;   // nine copies sound about as loud as one
+  }
+  double Osc2Stack(double ph, double pw) const
+  {
+    double sum = Osc2(ph, pw);
+    if (!mSuper[1]) return sum;
+    for (int k = 0; k < 8; ++k) sum += Osc2(Frac(ph + mSupOff[1][k]), pw);
+    return 0.3 * sum;
+  }
+  double Osc3Stack(double ph, double pw) const
+  {
+    double sum = Osc3(ph, pw);
+    if (!mSuper[2]) return sum;
+    for (int k = 0; k < 8; ++k) sum += Osc3(Frac(ph + mSupOff[2][k]), pw);
+    return 0.3 * sum;
   }
   double CtlValue(int c) const { return mCtlAmt[c] * (mCtlSrc[c] == 1 ? mWheel : (mCtlSrc[c] == 2 ? mPress : mCtlExt[c])); }
   double CtlSum(int dest) const { return (mCtlDest[0] == dest ? CtlValue(0) : 0.0) + (mCtlDest[1] == dest ? CtlValue(1) : 0.0); }
@@ -2553,8 +2577,8 @@ private:
   int    mCtlSrc[2] = { 0, 0 }, mCtlDest[2] = { 0, 0 };
   double mCtlAmt[2] = { 0.0, 0.0 };
   double mCtlExt[2] = { 0.0, 0.0 };
-  bool   mSuper = false;
-  double mSupOff[8] = {}, mSupDrift[8] = {};
+  bool   mSuper[3] = {};
+  double mSupOff[3][8] = {}, mSupDrift[3][8] = {};
   bool   mWheelAssigned = false, mCtlDepth = false, mCtlRate = false;
   int    mSlotDest[10] = {};
   double mSlotAmt[10] = {}, mMod[kDestCount] = {}, mAmpSlotMul = 1.0, mPitch1Mul = 1.0, mPitch2Mul = 1.0, mPitch3Mul = 1.0;

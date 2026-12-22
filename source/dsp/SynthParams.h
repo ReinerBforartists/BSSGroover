@@ -199,6 +199,8 @@ struct SynthParams
   int    ctl2Dest = 0;
   double ctl2Amt = 0.0;
   double osc1SuperCents = 0.0;      // 0..140: osc 1 as a stack of nine, spread up to +- this; 0 = one oscillator
+  double osc2SuperCents = 0.0;      // the same stack for osc 2
+  double osc3SuperCents = 0.0;      // the same stack for osc 3
   int    polyphony = 32;            // 1..32 voices a polyphonic sound may use
   double oscPhase = 0.0;            // 0 = oscillators run free; above 0 they restart from silence, osc 2 shifted by this part of a cycle
   int    unisonInterval = 0;        // semitones -24..24: all unison copies but the first are transposed by this
