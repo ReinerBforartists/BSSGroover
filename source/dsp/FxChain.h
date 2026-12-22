@@ -20,12 +20,12 @@ struct FxParams
   // --- Chorus, echo and hall extensions (defaults: off / neutral) ---
   double chorusMix = 0.0;       // ensemble chorus wet amount, 0..1
   double chorusRateHz = 0.6;    // 0.01..8
-  double chorusDepthMs = 3.0;   // 0..12
+  double chorusDepthMs = 3.0;   // 0..30
   double delayFeed = 0.0;       // 0..1: the echo is fed from after the chorus/phaser/flanger (0) or from before the chorus (1)
   bool   delayDouble = false;   // right side at twice the time
   double delayToneHz = 20000.0; // low-pass of the echoes behind the feedback loop; 20000 = off
   double chorusFeedback = 0.0;  // 0..0.8: the chorus wet fed back into its lines; 0 = none
-  int    delaySyncDiv = 0;      // 0 = free time (delayTimeMs); 1=1/2 2=1/4 3=dotted 1/8 4=1/8 5=1/8T 6=1/16 7=dotted 1/4
+  int    delaySyncDiv = 0;      // 0 = free time (delayTimeMs); 1=1/2 2=1/4 3=dotted 1/8 4=1/8 5=1/8T 6=1/16 7=dotted 1/4, up to 21 (see DelaySyncBeats)
   double delayPingPong = 0.0;   // 0 = parallel L/R, 1 = repeats alternate between the channels
   double delayDamp = 0.3;       // 0..1 — darkening of the repeats
   double revPreDelayMs = 0.0;   // 0..200
@@ -33,10 +33,14 @@ struct FxParams
   double outGainDb = 0.0;       // output level of the sound, applied after the whole chain (level match between presets)
   // --- Shaper type, phaser, flanger (defaults: off / soft clip) ---
   int    distType = 0;          // 0 soft clip (tanh), 1 tube (asymmetric, even harmonics), 2 wavefolder, 3 bitcrusher
+  int    phaserStages = 6;      // 2..12 all-pass stages, even
+  double phaserCenterHz = 600.0; // 100..4000 sweep centre
+  double phaserSpread = 1.0;    // 0..1 phase offset of the right channel
+  bool   phaserTri = false;     // triangle sweep instead of sine
   double phaserMix = 0.0;       // 0..1; 0 = bypass
-  double phaserRateHz = 0.3;    // 0.02..5
+  double phaserRateHz = 0.3;    // 0.02..20
   double phaserDepth = 0.6;     // 0..1 sweep width
-  double phaserFeedback = 0.4;  // 0..0.9 resonance of the notches
+  double phaserFeedback = 0.4;  // 0..0.97 resonance of the notches
   double flangerMix = 0.0;      // 0..1; 0 = bypass
   double flangerRateHz = 0.2;   // 0.02..5
   double flangerDepthMs = 2.0;  // 0..5 sweep width in ms
@@ -55,6 +59,33 @@ struct FxParams
   bool flangerOn = true;
   bool delayOn = true;
   bool revOn = true;
+  // --- Equalizer: one parametric band plus a tone filter, stereo, behind the reverb. Level 0 dB with tone 0 is off (exact identity). ---
+  double distToneHz = 20000.0;  // low-pass behind the distortion, 20000 = off
+  double distLevelDb = 0.0;     // -24..+12, gain behind the distortion
+  double distMix = 1.0;         // share of the distorted signal
+  int    distBits = 0;          // bit crusher: bit depth 1..16, 0 = follows the amount
+  int    distHold = 0;          // bit crusher: samples held 1..64, 0 = follows the amount
+  bool   ringOn = true;
+  double ringMix = 0.0;         // 0..1: ring modulator over the whole sound
+  double ringHz = 440.0;        // 1..8000, its sine carrier
+  bool   compOn = true;
+  double delaySpreadMs = 0.0;   // -100..100: above 0 the right echo comes later, below 0 the left one
+  bool   delayStereo = false;   // the echo takes the two sides as they are instead of their sum
+  bool   delayCross = false;    // cross delay: both sides take the input, the repeats change sides
+  double delayLowCutHz = 20.0;  // high-pass on the echoes, 20 = off
+  double chorusDelayMs = 14.0;  // 0.5..30, centre delay of the chorus voices
+  int    chorusVoices = 3;      // 1..4
+  double distBoostDb = 0.0;     // 0..36 dB into the shaper
+  double distPeak = 0.0;        // 0..1: resonance of the tone filter; 0 = one-pole
+  double distLowCutHz = 20.0;   // high-pass behind the shaper, 20 = off
+  double compAmount = 0.0;     // 0..1: lower threshold and higher ratio together, 0 = no compression
+  double compAttackMs = 10.0;  // 0.1..200
+  double compLevelDb = 0.0;    // 0..24 dB gain behind the compressor
+  bool   eqOn = true;
+  double eqLevelDb = 0.0;      // -24..+24 dB, boost or cut of the band
+  double eqFreqHz = 1000.0;    // 50..16000, centre of the band
+  double eqQ = 1.0;            // 0.3..8
+  double eqTone = 0.0;         // -1..1: below 0 a low-pass (20 kHz down to 200 Hz), above 0 a high-pass (20 Hz up to 4 kHz)
 };
 
 inline const FxParams& DefaultFxParams() { static const FxParams p; return p; }

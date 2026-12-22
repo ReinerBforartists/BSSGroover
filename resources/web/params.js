@@ -7,7 +7,7 @@
 // VOICE PARAMETERS: the Engine tab controls of the synth voice (audible in the plugin only).
 
 const SYNTH_KNOBS = ['synGateOn','synGate1','synGate2','synGate3','synGate4','synGate5','synGate6','synGate7','synGate8','synGate9','synGate10','synGate11','synGate12','synGate13','synGate14','synGate15','synGate16','synGate17','synGate18','synGate19','synGate20','synGate21','synGate22','synGate23','synGate24','synGate25','synGate26','synGate27','synGate28','synGate29','synGate30','synGate31','synGate32','synGateLen','synClipGain','synClipHigh','synClipLow','synClipDist','synEnvCurve','synGlideCurve','synVelAmpCurve','synVelCutAnchor','synCutoff','synReso','synDrive','synResTrim','synFAmt','synFAtt','synFDec','synFSus','synAAtt','synACurve','synDrift','synADec','synASus','synRel','synLfoRate','synLfoDepth','synOsc3Level','synDetune','synPitch',
-  'synUniVoices','synUniDetune','synUniSpread','synNoise','synOsc1Lvl','synOsc2Lvl','synFiltMode','synKeyTrack','synVelCut','synGlide','synSlide','synSync','synOsc3Sync','synOsc1ModPitch','synOsc2ModPitch','synOsc3ModPitch','synWheelDepth','synOsc1ModFilter','synOsc1ModTrack','synOsc1LowMode','synOsc2ModFilter','synOsc2ModTrack','synOsc2LowMode','synOsc1Kbd','synOsc2Kbd','synOsc3Kbd','synOsc1Uni','synOsc2Uni',
+  'synUniVoices','synUniDetune','synUniSpread','synUniPhase','synUniInt','synPoly','synOsc1Super','synC1Src','synC1Cc','synC1Par','synC1Dest','synC1Amt','synC2Src','synC2Cc','synC2Par','synC2Dest','synC2Amt','synGlideAuto','synPan','synPhase','synFm','synRingOsc','synNoise','synOsc1Lvl','synOsc2Lvl','synFiltMode','synKeyTrack','synVelCut','synGlide','synSlide','synSync','synOsc3Sync','synOsc1ModPitch','synOsc2ModPitch','synOsc3ModPitch','synWheelDepth','synOsc1ModFilter','synOsc1ModTrack','synOsc1LowMode','synOsc2ModFilter','synOsc2ModTrack','synOsc2LowMode','synOsc1Kbd','synOsc2Kbd','synOsc3Kbd','synOsc1Uni','synOsc2Uni',
   'synL1Shape','synL1Sync','synL1BeatsExt','synL1Fade','synL1Pitch','synL1Amp','synL1Pwm','synL2On','synL2Rate','synL2Shape','synL2Sync','synL2BeatsExt','synL2Fade','synL2Cut','synL2Pitch','synL2Amp','synL2Pwm','synFRel','synNoiseType','synOsc3Oct','synOsc1Wt','synOsc2Wt','synF2Mode','synF2Hz','synF2Reso','synF2Follow','synF2Par','synF2MorphOn','synF2Morph','synL1On','synMono','synLegato','synGate',
   'synL1Trig','synL1Delay','synL1Smooth','synL1Phase','synL1Curve','synL2Trig','synL2Delay','synL2Smooth','synL2Phase','synL2Curve',
   'synL1DestA','synL1AmtA','synL1DestB','synL1AmtB','synL2DestA','synL2AmtA','synL2DestB','synL2AmtB','synPitchRange',   // C2: range of the pitch targets
@@ -46,7 +46,7 @@ const SYNTH_FMT = {
   synClipGain: v => v + '%',
   synClipHigh: v => +v === 0 ? 'off' : v + '%',
   synClipLow:  v => +v === 0 ? 'off' : v + '%',
-  synFAmt:     v => '+' + v + ' ST',
+  synFAmt:     v => (v > 0 ? '+' : '') + v + ' ST',
   synFAtt:     _fmtMs,
   synFDec:     _fmtMs,
   synFSus:     v => v + '%',
@@ -107,6 +107,7 @@ const SYNTH_FMT = {
   synUniVoices: v => String(v),
   synUniDetune: v => v + ' ct',
   synUniSpread: v => v + '%',
+  synPan: v => (v == 0 ? 'C' : (v < 0 ? 'L ' : 'R ') + Math.abs(v)),
   synNoise:    v => v + '%',
   synKeyTrack: v => v + '%',
   synVelCut:   v => '+' + v + ' ST',
@@ -149,6 +150,9 @@ const SYNTH_FMT = {
   synE3Sus:    v => v + '%',
   synE3Rel:    v => (+v === 0 ? 'hold' : _fmtMs(v)),   // release 0 holds the level, like the filter envelope
   synE3AmtA:   v => v + '%',
+  synC1Amt:    v => v + '%',
+  synOsc1Super: v => +v === 0 ? 'off' : v + ' ct',
+  synC2Amt:    v => v + '%',
   synE3AmtB:   v => v + '%',
   synRingMix:  v => (+v === 0 ? 'off' : v + '%'),
   synRingHz:   v => v + ' Hz',
@@ -290,6 +294,25 @@ function synthPayloadFromUI() {
     unisonVoices: g('synUniVoices') || 1,
     unisonDetuneCents: g('synUniDetune'),
     unisonSpread: g('synUniSpread') / 100,
+    pan: g('synPan') / 100,
+    oscPhase: g('synPhase') / 100,
+    unisonPhase: g('synUniPhase') / 100,
+    unisonInterval: g('synUniInt'),
+    polyphony: g('synPoly'),
+    osc1SuperCents: g('synOsc1Super'),
+    ctl1Src: sel('synC1Src'),
+    ctl1Cc: g('synC1Cc'),
+    ctl1Par: document.getElementById('synC1Par').value || undefined,
+    ctl1Dest: sel('synC1Dest'),
+    ctl1Amt: g('synC1Amt') / 100,
+    ctl2Src: sel('synC2Src'),
+    ctl2Cc: g('synC2Cc'),
+    ctl2Par: document.getElementById('synC2Par').value || undefined,
+    ctl2Dest: sel('synC2Dest'),
+    ctl2Amt: g('synC2Amt') / 100,
+    glideAuto: document.getElementById('synGlideAuto').checked,
+    fm: g('synFm') / 100,
+    ringOsc: document.getElementById('synRingOsc').checked,
     osc1WtSet: sel('synOsc1WtSet'),   // step 2 (ARCHITEKTUR_OSZILLATOREN 5.2): table selection per oscillator
     osc2WtSet: sel('synOsc2WtSet'),
     osc3WtSet: sel('synOsc3WtSet'),
@@ -540,7 +563,7 @@ const _hostEdited = {};    // id -> time of the last change made here
 
 function hostParamIds() {
   return SYNTH_KNOBS.concat(FX_KNOBS, ['synOsc1', 'synOsc2', 'synOsc1On', 'synOsc2On', 'synOsc3On', 'synOsc3Wave', 'synOsc3LowMode', 'synOsc3ModTrack', 'synGateRate'])
-    .filter((id) => id !== 'synL1Curve' && id !== 'synL2Curve' && id !== 'synL3Curve' && id !== 'synL4Curve');   // the drawn LFO shapes are no single value
+    .filter((id) => id !== 'synC1Par' && id !== 'synC2Par' && id !== 'synL1Curve' && id !== 'synL2Curve' && id !== 'synL3Curve' && id !== 'synL4Curve');   // the drawn LFO shapes are no single value
 }
 function _hostValue(el) { return el.type === 'checkbox' ? (el.checked ? 1 : 0) : +el.value; }
 
@@ -618,8 +641,9 @@ if (typeof document !== 'undefined' && document.addEventListener) {
 const FX_KNOBS = ['fxDist','fxDelayTime','fxDelayFb','fxDelayMix','fxRevSize','fxRevDamp','fxRevMix',
   'fxChorusMix','fxChorusRate','fxChorusDepth','fxDelaySync','fxDelayPP','fxDelayDamp','fxRevPre','fxRevWidth',
   'fxDelayWowDepth','fxDelayWowRate','fxDelayFlutterDepth','fxDelayFlutterRate','fxDelaySat',
-  'fxDistType','fxPhMix','fxPhRate','fxPhDepth','fxPhFb','fxFlMix','fxFlRate','fxFlDepth','fxFlFb',
-  'fxDistOn','fxChorusOn','fxChorusFb','fxDelayFeed','fxDelayDouble','fxDelayTone','fxPhOn','fxFlOn','fxDelayOn','fxRevOn','fxLevel'];
+  'fxDistType','fxPhStages','fxPhCenter','fxPhSpread','fxPhMix','fxPhRate','fxPhDepth','fxPhFb','fxFlMix','fxFlRate','fxFlDepth','fxFlFb',
+  'fxDistOn','fxChorusOn','fxChorusFb','fxDelayFeed','fxDelayDouble','fxDelayTone','fxPhOn','fxPhTri','fxFlOn','fxDelayOn','fxRevOn','fxLevel',
+  'fxDistBoost','fxDistPeak','fxDistLowCut','fxEqOn','fxEqLevel','fxEqFreq','fxEqQ','fxEqTone','fxCompOn','fxComp','fxCompAtt','fxCompLevel','fxDelaySpread','fxDelayCross','fxDelayStereo','fxDelayLowCut','fxDistTone','fxDistLevel','fxDistMix','fxDistBits','fxDistHold','fxRingOn','fxRing','fxRingHz','fxChorusTime','fxChorusVoices'];
 
 const FX_FMT = {
   fxDist:      v => v + '%',
@@ -649,10 +673,38 @@ const FX_FMT = {
   fxPhRate:    v => (v / 100).toFixed(2) + ' Hz',
   fxPhDepth:   v => v + '%',
   fxPhFb:      v => v + '%',
+  fxPhCenter:  v => v + ' Hz',
+  fxPhSpread:  v => v + '%',
   fxFlMix:     v => v + '%',
   fxFlRate:    v => (v / 100).toFixed(2) + ' Hz',
   fxFlDepth:   v => (v / 10).toFixed(1) + ' ms',
-  fxFlFb:      v => v + '%'
+  fxFlFb:      v => v + '%',
+  fxDelaySpread: v => +v === 0 ? 'off' : (v > 0 ? 'R +' : 'L +') + Math.abs(v) + ' ms',
+  fxDelayLowCut: v => +v <= 20 ? 'off' : v + ' Hz',
+  fxChorusTime: v => (v / 10).toFixed(1) + ' ms',
+  fxChorusVoices: v => v,
+  fxDistTone:  v => +v >= 20000 ? 'off' : v + ' Hz',
+  fxDistBoost: v => +v === 0 ? 'off' : '+' + v + ' dB',
+  fxDistPeak:  v => +v === 0 ? 'off' : v + '%',
+  fxDistLowCut: v => +v <= 20 ? 'off' : v + ' Hz',
+  fxDistLevel: v => (v > 0 ? '+' : '') + v + ' dB',
+  fxDistMix:   v => v + '%',
+  fxDistBits:  v => +v === 0 ? 'auto' : v,
+  fxDistHold:  v => +v === 0 ? 'auto' : v,
+  fxRing:      v => v + '%',
+  fxRingHz:    v => v + ' Hz',
+  fxComp:      v => v + '%',
+  fxCompAtt:   v => (v / 10).toFixed(1) + ' ms',
+  fxCompLevel: v => (v > 0 ? '+' : '') + (+v).toFixed(1) + ' dB',
+  synFm:       v => v + '%',
+  synUniInt:   v => (v > 0 ? '+' : '') + v + ' ST',
+  synPhase:    v => +v === 0 ? 'free' : Math.round(v * 3.6) + '°',
+  synUniPhase: v => +v === 0 ? 'free' : v + '%',
+  fxEqLevel:   v => (v > 0 ? '+' : '') + (+v).toFixed(1) + ' dB',
+  fxEqFreq:    v => Math.round(v) + ' Hz',
+  fxEqQ:       v => (v / 10).toFixed(1),
+  // the corner of the tone filter, the same law as StereoEq::ToneHz
+  fxEqTone:    v => +v === 0 ? 'off' : (v < 0 ? 'LP ' + Math.round(20000 * Math.pow(0.01, -v / 100)) : 'HP ' + Math.round(20 * Math.pow(200, v / 100)))
 };
 
 function _updateFxVal(id) {
@@ -689,6 +741,10 @@ function fxPayloadFromUI() {
     revPreDelayMs: g('fxRevPre'),
     revWidth:      g('fxRevWidth') / 100,
     distType:      g('fxDistType'),
+    phaserStages:  g('fxPhStages'),
+    phaserCenterHz: g('fxPhCenter'),
+    phaserSpread:  g('fxPhSpread') / 100,
+    phaserTri:     on('fxPhTri'),
     phaserMix:     g('fxPhMix') / 100,
     phaserRateHz:  g('fxPhRate') / 100,
     phaserDepth:   g('fxPhDepth') / 100,
@@ -707,7 +763,33 @@ function fxPayloadFromUI() {
     phaserOn:      on('fxPhOn'),
     flangerOn:     on('fxFlOn'),
     delayOn:       on('fxDelayOn'),
-    revOn:         on('fxRevOn')
+    revOn:         on('fxRevOn'),
+    delaySpreadMs: g('fxDelaySpread'),
+    delayCross:    on('fxDelayCross'),
+    delayStereo:   on('fxDelayStereo'),
+    delayLowCutHz: g('fxDelayLowCut'),
+    chorusDelayMs: g('fxChorusTime') / 10,
+    chorusVoices:  g('fxChorusVoices'),
+    distBoostDb:   g('fxDistBoost'),
+    distPeak:      g('fxDistPeak') / 100,
+    distLowCutHz:  g('fxDistLowCut'),
+    distToneHz:    g('fxDistTone'),
+    distLevelDb:   g('fxDistLevel'),
+    distMix:       g('fxDistMix') / 100,
+    distBits:      g('fxDistBits'),
+    distHold:      g('fxDistHold'),
+    ringOn:        on('fxRingOn'),
+    ringMix:       g('fxRing') / 100,
+    ringHz:        g('fxRingHz'),
+    compOn:        on('fxCompOn'),
+    compAmount:    g('fxComp') / 100,
+    compAttackMs:  g('fxCompAtt') / 10,
+    compLevelDb:   g('fxCompLevel'),
+    eqOn:          on('fxEqOn'),
+    eqLevelDb:     g('fxEqLevel'),
+    eqFreqHz:      g('fxEqFreq'),
+    eqQ:           g('fxEqQ') / 10,
+    eqTone:        g('fxEqTone') / 100
   };
 }
 

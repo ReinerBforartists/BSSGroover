@@ -12,6 +12,7 @@
 #include <vector>
 
 #include "dsp/BssVoice.h"
+#include "dsp/CtlMap.h"
 #include "dsp/Keyboard.h"
 #include "dsp/MidiQueue.h"
 #include "dsp/Tail.h"
@@ -197,6 +198,11 @@ private:
   bss::Keyboard mKeyboard;
   bss::MidiQueue<IMidiMsg> mMidiQueue;   // messages of the coming block, played at their sample positions
   void HandleMidi(const IMidiMsg& msg);
+  void ApplyControllers();
+  std::atomic<bool> mCtlDirty{false};           // a controller has moved or the assignments have changed
+  bss::CtlInput mCtlIn;                         // audio thread writes; read with mSynthMutex held
+  bss::SynthParams mCtlSynth;                   // the set values with the assignments applied, mSynthMutex held
+  bss::FxParams mCtlFx;                         // the same for the effects, mFxMutex held
 
   // Mono (SynthParams::mono): called before every new note, from all three note sources (keyboard, preview,
   // sequencer). The note then plays on kMonoVoice, which carries on (oscillators, filter, level); voices still
@@ -219,6 +225,8 @@ private:
   void WriteOutput(sample** outputs, int nFrames, int nChans);
   std::atomic<bool> mMono{true};   // UI thread writes in HandleSynthParams, audio thread reads
   std::atomic<bool> mLegato{false};
+  std::atomic<bool> mGlideAuto{false};
+  std::atomic<int> mPoly{kNumVoices};
   std::atomic<double> mReleaseMs{400.0};   // amp release, part of the tail told to the host
   std::atomic<bool> mDcSilenceBleed{false};   // measured shapes (envCurve > 0) or measured filter type (filterMode >= 5): DC blocker bleeds its charge during exact silence (D7 Ausklang)
 

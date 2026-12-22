@@ -26,7 +26,8 @@ namespace bss {
 // WtPos: shared wavetable position target - added to the morph position of every oscillator reading a wavetable,
 // beside the PWM side effect that moves the position too; amount 1.0 = +/-1.0 of the position range (clamped to
 // 0..1 in the read), oscillators with another wave ignore it, zero is an exact no-op.
-enum LfoDest { kDestOff = 0, kDestReso, kDestF2Cut, kDestF2Reso, kDestDrive, kDestOsc1, kDestOsc2, kDestNoise, kDestOsc3, kDestPitch2, kDestRingMix, kDestRingHz, kDestPitch1, kDestPitch3, kDestAmpDecay, kDestFltDecay, kDestCutoff, kDestAmp, kDestVibrato, kDestPw, kDestWtPos, kDestCount };
+enum LfoDest { kDestOff = 0, kDestReso, kDestF2Cut, kDestF2Reso, kDestDrive, kDestOsc1, kDestOsc2, kDestNoise, kDestOsc3, kDestPitch2, kDestRingMix, kDestRingHz, kDestPitch1, kDestPitch3, kDestAmpDecay, kDestFltDecay, kDestCutoff, kDestAmp, kDestVibrato, kDestPw, kDestWtPos, kDestPan, kDestPitchMod, kDestFm, kDestCount };
+inline constexpr int kCtlLfo1Depth = kDestCount, kCtlLfo1Rate = kDestCount + 1, kCtlParameter = kDestCount + 2;   // targets only a controller can take
 
 // A drawn LFO cycle, sampled from the editor's points (see SynthParamsJson.h). on = false: the LFO uses its built-in shape.
 inline constexpr int kLfoTabN = 1024;
@@ -40,7 +41,7 @@ struct LfoCurve
 enum LfoTrig { kLfoFree = 0, kLfoRetrig = 1, kLfoEnvelope = 2 };
 
 // Waveforms for the band-limited wavetable oscillators.
-enum Wave { kSine = 0, kSaw = 1, kSquare = 2, kTriangle = 3, kPulse = 4, kWavetable = 5, kPulse35 = 6, kPulse15 = 7, kNoiseWhite = 8, kNoisePink = 9, kPulse25 = 10 };   // kPulse = variable pulse width (PWM), built from two saws;
+enum Wave { kSine = 0, kSaw = 1, kSquare = 2, kTriangle = 3, kPulse = 4, kWavetable = 5, kPulse35 = 6, kPulse15 = 7, kNoiseWhite = 8, kNoisePink = 9, kPulse25 = 10, kNoisePitched = 11 };   // kPulse = variable pulse width (PWM), built from two saws;
 // kNoiseWhite / kNoisePink / kPulse25: a 25 % pulse and two noise waves (measured against the original: white and -3 dB/oct); every oscillator can select them
 // kPulse35 / kPulse15 = the two fixed pulses of the original: always the same level span as the square, not renormalised
 
@@ -144,8 +145,8 @@ struct SynthParams
                                     // 1 = today's curve, 0 = no trim: more saturation and growl under high
                                     // resonance. Clamp01 at the point of use.
 
-  // --- Filter envelope: boosts the cutoff by fEnvAmtSemi at note start, decays to base ---
-  double fEnvAmtSemi = 12.0;        // boost in semitones (how far the cutoff blooms open)
+  // --- Filter envelope: moves the cutoff by fEnvAmtSemi at its peak and decays to the sustain fraction of it ---
+  double fEnvAmtSemi = 12.0;        // semitones at the peak, -120..+120: above 0 the filter blooms open, below 0 it closes
   double fEnvAttackMs = 350.0;      // slow attack: the note "blooms" open
   double fEnvDecayMs = 2500.0;      // slow close after the bloom
   double fEnvSustain = 0.3;         // fraction of the boost held (0..1)
@@ -183,6 +184,27 @@ struct SynthParams
   int    unisonVoices = 1;          // 1..7 detuned copies of both oscillators (stereo-spread)
   double unisonDetuneCents = 12.0;  // outermost voices +/- this many cents
   double unisonSpread = 0.8;        // stereo spread of the unison voices 0..1
+  double fm = 0.0;                  // linear FM 0..1: osc 2 modulates the frequency of osc 1
+  bool ringOsc = false;             // ring modulator: false = own sine carrier, true = osc 1 x osc 2
+  // Two controller assignments: source 0 off, 1 mod wheel, 2 aftertouch, 3 pitch bend, 4 MIDI CC number ctlCc; target =
+  // LfoDest, LFO 1 depth / rate, or any parameter (kCtlParameter, its index in ctlPar); amount -1..1.
+  int    ctl1Src = 0;
+  int    ctl1Cc = 11;
+  int    ctl1Par = -1;
+  int    ctl1Dest = 0;
+  double ctl1Amt = 0.0;
+  int    ctl2Src = 0;
+  int    ctl2Cc = 11;
+  int    ctl2Par = -1;
+  int    ctl2Dest = 0;
+  double ctl2Amt = 0.0;
+  double osc1SuperCents = 0.0;      // 0..140: osc 1 as a stack of nine, spread up to +- this; 0 = one oscillator
+  int    polyphony = 32;            // 1..32 voices a polyphonic sound may use
+  double oscPhase = 0.0;            // 0 = oscillators run free; above 0 they restart from silence, osc 2 shifted by this part of a cycle
+  int    unisonInterval = 0;        // semitones -24..24: all unison copies but the first are transposed by this
+  bool   glideAuto = false;         // portamento only while the previous note is still held
+  double unisonPhase = 0.0;         // above 0 the unison copies restart too, spread over this part of a cycle
+  double pan = 0.0;                 // position of the voice in the stereo field -1..1, 0 = centre
   bool   oscSync = false;           // osc2 hard-synced to osc1
   // Gate steps of the original (measured, tools/MMVA_ORIGINALVERHALTEN.md): 32 steps on the tempo grid; every active step opens the amp envelope
   // (soft retrigger from the level it has), the filter envelope keeps running with the held note. gateRate: 0 = 1/8, 1 = 1/4T, 2 = 1/16, 3 = 1/32.
@@ -236,7 +258,7 @@ struct SynthParams
   bool   legato = false;            // mono, MIDI keyboard: a key played while another is down does not restart the envelopes
   double glideMs = 0.0;             // portamento time (0 = off)
   double slideMs = 70.0;            // glide time of notes marked "slide" in the sequence (legato slide)
-  int    filterMode = 0;            // 0 LP24, 1 LP12, 2 BP, 3 HP, 4 Wide (stretched-pole ladder), 5 LP24 measured, 6 LP12 measured (the original's filter)
+  int    filterMode = 0;            // 0 LP24, 1 LP12, 2 BP, 3 HP, 4 Wide (stretched-pole ladder), 5 LP24 measured, 6 LP12 measured (the original's filter), 7 LP soft (unbuffered ladder)
   double keyTrack = 0.0;            // cutoff follows the note, 0..2 (1 = one octave per octave, centred on MIDI 60)
   double velToCutoffSemi = 0.0;     // cutoff shift in semitones per unit velocity (relative to vel 0.79)
   double aftertouchOct = 2.0;       // channel pressure opens the main filter by this many octaves at full deflection (0..4); 0 switches the effect off

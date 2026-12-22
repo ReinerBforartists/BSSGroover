@@ -7,6 +7,7 @@
 
 #include <cmath>
 
+#include "CtlMap.h"
 #include "SynthParams.h"
 
 namespace bss {
@@ -62,9 +63,9 @@ inline bool SynthParamsFromJson(const nlohmann::json& j, SynthParams& p)
     if (j.contains(key) && j[key].is_number_integer()) return j[key].get<int>();
     return fallback;
   };
-  { int w = wave("osc1Wave", static_cast<int>(p.osc1Wave)); if (w >= 0 && w <= 10) p.osc1Wave = static_cast<Wave>(w); }
-  { int w = wave("osc2Wave", static_cast<int>(p.osc2Wave)); if (w >= 0 && w <= 10) p.osc2Wave = static_cast<Wave>(w); }
-  { int w = wave("osc3Wave", static_cast<int>(p.osc3Wave)); if (w >= 0 && w <= 10) p.osc3Wave = static_cast<Wave>(w); }
+  { int w = wave("osc1Wave", static_cast<int>(p.osc1Wave)); if (w >= 0 && w <= 11) p.osc1Wave = static_cast<Wave>(w); }
+  { int w = wave("osc2Wave", static_cast<int>(p.osc2Wave)); if (w >= 0 && w <= 11) p.osc2Wave = static_cast<Wave>(w); }
+  { int w = wave("osc3Wave", static_cast<int>(p.osc3Wave)); if (w >= 0 && w <= 11) p.osc3Wave = static_cast<Wave>(w); }
   if (j.contains("osc3On") && j["osc3On"].is_boolean()) p.osc3On = j["osc3On"].get<bool>();
   if (j.contains("osc1Uni") && j["osc1Uni"].is_boolean()) p.osc1Uni = j["osc1Uni"].get<bool>();
   if (j.contains("osc2Uni") && j["osc2Uni"].is_boolean()) p.osc2Uni = j["osc2Uni"].get<bool>();
@@ -198,6 +199,25 @@ inline bool SynthParamsFromJson(const nlohmann::json& j, SynthParams& p)
   p.unisonVoices      = static_cast<int>(num("unisonVoices", p.unisonVoices));
   p.unisonDetuneCents = num("unisonDetuneCents", p.unisonDetuneCents);
   p.unisonSpread      = num("unisonSpread", p.unisonSpread);
+  p.pan               = num("pan", p.pan);
+  p.oscPhase          = num("oscPhase", p.oscPhase);
+  p.unisonPhase       = num("unisonPhase", p.unisonPhase);
+  p.ctl1Src           = static_cast<int>(num("ctl1Src", p.ctl1Src));
+  p.ctl1Dest          = static_cast<int>(num("ctl1Dest", p.ctl1Dest));
+  p.ctl1Amt           = num("ctl1Amt", p.ctl1Amt);
+  p.ctl2Src           = static_cast<int>(num("ctl2Src", p.ctl2Src));
+  p.ctl2Dest          = static_cast<int>(num("ctl2Dest", p.ctl2Dest));
+  p.ctl2Amt           = num("ctl2Amt", p.ctl2Amt);
+  p.osc1SuperCents    = num("osc1SuperCents", p.osc1SuperCents);
+  p.ctl1Cc            = static_cast<int>(num("ctl1Cc", p.ctl1Cc));
+  p.ctl2Cc            = static_cast<int>(num("ctl2Cc", p.ctl2Cc));
+  if (j.contains("ctl1Par") && j["ctl1Par"].is_string()) p.ctl1Par = CtlParamIndex(j["ctl1Par"].get<std::string>().c_str());
+  if (j.contains("ctl2Par") && j["ctl2Par"].is_string()) p.ctl2Par = CtlParamIndex(j["ctl2Par"].get<std::string>().c_str());
+  p.polyphony         = static_cast<int>(num("polyphony", p.polyphony));
+  p.unisonInterval    = static_cast<int>(num("unisonInterval", p.unisonInterval));
+  if (j.contains("glideAuto") && j["glideAuto"].is_boolean()) p.glideAuto = j["glideAuto"].get<bool>();
+  p.fm                = num("fm", p.fm);
+  if (j.contains("ringOsc") && j["ringOsc"].is_boolean()) p.ringOsc = j["ringOsc"].get<bool>();
   if (j.contains("oscSync") && j["oscSync"].is_boolean()) p.oscSync = j["oscSync"].get<bool>();
   // Key osc3Special (1 = 25 % pulse, 2 = white noise, 3 = pink noise) is read as the wave of oscillator 3 and replaces osc3Wave
   if (j.contains("osc3Special") && j["osc3Special"].is_number_integer()) { const int w = j["osc3Special"].get<int>(); if (w == 1) p.osc3Wave = kPulse25; else if (w == 2) p.osc3Wave = kNoiseWhite; else if (w == 3) p.osc3Wave = kNoisePink; }
@@ -366,7 +386,7 @@ inline bool SynthParamsFromJson(const nlohmann::json& j, SynthParams& p)
   if (j.contains("pitchSemi") && j["pitchSemi"].is_number_integer())
   {
     int s = j["pitchSemi"].get<int>();
-    if (s >= -12 && s <= 12) p.pitchSemi = s;
+    if (s >= -24 && s <= 24) p.pitchSemi = s;
   }
 
   // Legacy tolerance (D3.0 5.2c): data saved before osc 3 replaced the sub oscillator still carries the sub keys.

@@ -16,12 +16,16 @@ class Keyboard
 public:
   static constexpr int kMonoVoice = 0;
 
+  // Voices a polyphonic note may use, from the first one on.
+  void SetLimit(int n) { mLimit = n < 1 ? 1 : n; }
   void Init(BssVoice* voices, int count) { mVoices = voices; mCount = count; Clear(); }
 
   // lastMidi: previous note of the playing line (portamento), updated here.
-  void NoteOn(int midi, double vel, bool mono, bool legato, int& lastMidi)
+  // autoGlide: the portamento applies only while another key is still down.
+  void NoteOn(int midi, double vel, bool mono, bool legato, int& lastMidi, bool autoGlide = false)
   {
     midi &= 127;
+    const int from = autoGlide && mDown == 0 ? -1 : lastMidi;
     const bool tied = mono && legato && mDown > 0 && mVoice[midi] != kMonoVoice && Holds(kMonoVoice);
     Push(midi, vel);
     mPedalOnly[midi] = false;
@@ -31,12 +35,12 @@ public:
       mVoice.fill(-1);
       mVoice[midi] = kMonoVoice;
       if (tied) mVoices[kMonoVoice].MoveTo(midi, lastMidi);
-      else mVoices[kMonoVoice].TriggerHeld(midi, vel, 1.0, lastMidi);
+      else mVoices[kMonoVoice].TriggerHeld(midi, vel, 1.0, from);
     }
     else
     {
       const int idx = Alloc(midi);
-      mVoices[idx].TriggerHeld(midi, vel, 1.0, lastMidi);
+      mVoices[idx].TriggerHeld(midi, vel, 1.0, from);
       mVoice[midi] = idx;
     }
     lastMidi = midi;
@@ -119,12 +123,13 @@ private:
   {
     const int same = mVoice[midi];
     if (same >= 0 && mVoices[same].IsActive()) return same;
-    for (int i = 0; i < mCount; ++i) if (!mVoices[i].IsActive()) return i;
+    const int count = mLimit < mCount ? mLimit : mCount;
+    for (int i = 0; i < count; ++i) if (!mVoices[i].IsActive()) return i;
     int idx = -1;
     for (int pass = 0; pass < 2 && idx < 0; ++pass)
     {
       double best = -1.0;
-      for (int i = 0; i < mCount; ++i)
+      for (int i = 0; i < count; ++i)
       {
         if (pass == 0 && Holds(i)) continue;
         const double p = mVoices[i].ProgressFrac();
@@ -136,7 +141,7 @@ private:
   }
 
   BssVoice* mVoices = nullptr;
-  int mCount = 0;
+  int mLimit = 32, mCount = 0;
   std::array<int, 128> mVoice{};        // voice sounding for this key, -1 = none
   std::array<bool, 128> mPedalOnly{};   // key is up, the pedal keeps the note
   std::array<int, 128> mStack{};        // keys that are down, oldest first

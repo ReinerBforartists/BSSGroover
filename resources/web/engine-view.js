@@ -120,7 +120,7 @@
   function drawVcf() {
     const s = setup('engVcf'); if (!s) return;
     const { g, w, h, acc } = s;
-    const fc = Math.max(30, num('synCutoff')), k = num('synReso') / 100, mode = num('synFiltMode') % 5;
+    const fc = Math.max(30, num('synCutoff')), k = num('synReso') / 100, mode = num('synFiltMode') === 7 ? 0 : num('synFiltMode') % 5;
     const m2 = num('synF2Mode'), f2 = Math.max(30, num('synF2Hz')), r2 = num('synF2Reso') / 100, par = on('synF2Par');
     const alone = (f) => cdb(ladderC(f, fc, k, mode));
     const dbAt = (f) => {
@@ -209,7 +209,7 @@
   const curEnv = () => { const c = $('engEnvCard'); return (c && c.dataset && c.dataset.env) || 'amp'; };
   function envVals(k) { const i = ENV_IDS[k]; return { A: num(i.A), D: num(i.D), S: num(i.S) / 100, R: num(i.R) }; }
   /** Env 3 does something only while one of its two amounts is above zero (it has no switch of its own). */
-  function env3Active() { return num('synE3AmtA') > 0 || num('synE3AmtB') > 0; }
+  function env3Active() { return num('synE3AmtA') !== 0 || num('synE3AmtB') !== 0; }
   function envAxis() {
     if (envDrag) return envDrag;
     const a = envVals('amp'), f = envVals('filt');
@@ -316,7 +316,7 @@
     3: { on: 'synL3On', shape: 'synL3Shape', sync: 'synL3Sync', beats: 'synL3BeatsExt', rate: 'synL3Rate' },
     4: { on: 'synL4On', shape: 'synL4Shape', sync: 'synL4Sync', beats: 'synL4BeatsExt', rate: 'synL4Rate' }
   };
-  const LFO_ICON = ['M1 7 Q9 -6 17 7 T33 7', 'M1 12 L9 2 L17 12 L25 2 L33 12', 'M1 12 L10 2 L10 12 L19 2 L19 12 L28 2 L28 12 L33 6', 'M1 2 H10 V12 H20 V2 H30 V12 H33', 'M1 9 H7 V4 H13 V11 H19 V6 H25 V10 H31 V3 H33'];
+  const LFO_ICON = ['M1 7 Q9 -6 17 7 T33 7', 'M1 12 L9 2 L17 12 L25 2 L33 12', 'M1 12 L10 2 L10 12 L19 2 L19 12 L28 2 L28 12 L33 6', 'M1 2 H10 V12 H20 V2 H30 V12 H33', 'M1 9 H7 V4 H13 V11 H19 V6 H25 V10 H31 V3 H33', 'M1 2 L9 12 L9 2 L17 12 L17 2 L25 12 L25 2 L33 12', 'M1 9 C5 9 5 3 9 3 S14 11 19 11 S24 5 28 5 S31 8 33 8'];
   const curLfo = () => { const c = $('engLfoCard'); return +((c && c.dataset && c.dataset.lfo) || 1); };
 
   // ---- LFO rate unit: one control per LFO for Free/Sync and all divisions. The Sync/BeatsExt selects stay hidden
@@ -445,11 +445,11 @@
     const drawBtn = card.querySelector('.lm-drawbtn');
     if (drawBtn && drawBtn.querySelectorAll) {
       const cb = drawBtn.querySelector('input');
-      if (num(LFO[n].shape) === 4 && window.lfoDrawMode && window.lfoDrawMode(n)) window.lfoSetDrawMode(n, false);
+      if ((num(LFO[n].shape) === 4 || num(LFO[n].shape) === 6) && window.lfoDrawMode && window.lfoDrawMode(n)) window.lfoSetDrawMode(n, false);
       if (cb) cb.checked = !!(window.lfoDrawMode && window.lfoDrawMode(n));
       const cv = $('synL' + n + 'Curve');
       drawBtn.classList.toggle('drawn', !!(cv && cv.value && cv.value !== '[]'));
-      drawBtn.hidden = num(LFO[n].shape) === 4;
+      drawBtn.hidden = num(LFO[n].shape) === 4 || num(LFO[n].shape) === 6;
     }
     lfoRateSync(1); lfoRateSync(2); lfoRateSync(3); lfoRateSync(4);
     lmMoreSync(card, n);
@@ -569,6 +569,8 @@
     // step 6 filter redesign (user decisions 2026-12-20): while Filter 2 is off its whole tab content is greyed out
     // (syncF2Pill), so the per-control rules below it are gone; and the ring knobs stay active at Mix 0 - they are
     // settings of a module that may be switched on again at any time, like the MKT buttons in step 6 v5b.
+    // the sine carrier and its knobs have no part in the oscillator product
+    ['synRingFollow', 'synRingHz', 'synRingFine'].forEach((id) => { const el = $(id), box = el && el.closest ? el.closest('.ctrl, .ev-switch') : null; if (box) box.hidden = on('synRingOsc'); });
     dim(['synF2Morph'], !on('synF2MorphOn'));   // the knob does nothing while the morph switch is off
     // user 2026-12-22 (same rule as the PWM knobs below): a control without effect in the current state is not shown
     // at all. Pitch Range scales the pitch targets only, so it appears while any LFO or Env 3 slot targets Pitch 1/2/3
@@ -586,7 +588,7 @@
     const hasPulse = [num('synOsc1'), num('synOsc2'), num('synOsc3Wave')].some((w) => w === 4 || w === 5);
     ['synL1Pwm', 'synL2Pwm'].forEach((id) => { const el = $(id), box = el && el.closest ? el.closest('.ctrl') : null; if (box) box.hidden = !hasPulse; });
     dim(['synClipGain', 'synClipHigh', 'synClipLow'], !on('synClipDist'));
-    dim(['synResTrim'], num('synFiltMode') >= 5);
+    dim(['synResTrim'], num('synFiltMode') >= 5);   // the measured types and the soft ladder have no resonance trim
     // step UI small fixes (user): the noise type stays active at Level 0 - it is a setting of the module that
     // takes effect as soon as the level rises, like the MKT buttons in step 6 v5b.
     // step 6 v5b: no dim rule for the MKT buttons - like Wheel Depth (v5) they exist at every setting; greying them
@@ -604,7 +606,7 @@
   // survives Voices 1 and takes effect as soon as Voices rises, so hiding them would make it unadjustable.
   function syncUnisonVisibility() {
     const idle = num('synUniVoices') < 2;
-    ['synUniDetune', 'synUniSpread'].forEach((id) => { const el = $(id), box = el && el.closest('.ctrl'); if (box) box.classList.toggle('ev-ghost', idle); });
+    ['synUniDetune', 'synUniSpread', 'synUniPhase', 'synUniInt'].forEach((id) => { const el = $(id), box = el && el.closest('.ctrl'); if (box) box.classList.toggle('ev-ghost', idle); });
   }
 
   // Step gate (user 2026-12-22): while the switch in the head row is off, everything below it - rate, Length and the
@@ -699,11 +701,26 @@
   }
   function isControl(t) { return t && (t.tagName === 'SELECT' || (t.tagName === 'INPUT' && (t.type === 'range' || t.type === 'checkbox'))); }
 
+  // Controller assignments: the CC number only with the source CC, the parameter list only with the target Param.
+  function syncCtlUi() {
+    [1, 2].forEach((n) => {
+      const cc = $('synC' + n + 'Cc'), par = $('synC' + n + 'Par');
+      if (cc && cc.closest) cc.closest('.ctrl').hidden = num('synC' + n + 'Src') !== 4;
+      if (par) par.hidden = num('synC' + n + 'Dest') !== 26;
+    });
+  }
+
+  // The crusher has no tone resonance and no low cut.
+  function syncDistUi() {
+    ['fxDistPeak', 'fxDistLowCut'].forEach((id) => { const e = $(id); if (e && e.closest) e.closest('.ctrl').hidden = num('fxDistType') === 3; });
+    ['fxDistBits', 'fxDistHold'].forEach((id) => { const e = $(id); if (e && e.closest) e.closest('.ctrl').hidden = num('fxDistType') !== 3; });
+  }
+
   function drawAll() {
     scheduled = false;
     const sec = $('synthSection');
     if (!sec || sec.hidden) return;
-    syncOscTabs(); syncPulseUse(); syncOscOff(); syncIdle(); syncUnisonVisibility(); syncLfoUi(); syncGateOff(); syncFxSwitches(); syncF2Pill();
+    syncOscTabs(); syncPulseUse(); syncOscOff(); syncIdle(); syncUnisonVisibility(); syncLfoUi(); syncGateOff(); syncFxSwitches(); syncF2Pill(); syncCtlUi(); syncDistUi();
     drawVcf(); drawEnv(); if (window.lfoEditorDraw) window.lfoEditorDraw();
   }
   function schedule() { if (scheduled) return; scheduled = true; requestAnimationFrame(drawAll); }

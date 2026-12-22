@@ -4,7 +4,7 @@
 
 // Stereo effects behind the voices:
 // 
-//   mono > [shaper: soft/tube/fold/crush] > [ensemble chorus -> L/R] > [phaser] > [flanger] > [ping-pong echo] > [stereo hall]
+//   mono > [shaper: soft/tube/fold/crush] > [ensemble chorus -> L/R] > [phaser] > [flanger] > [ping-pong echo] > [stereo hall] > [equalizer]
 // 
 // The voice is mono, the width comes from the effects: a slow 3-voice ensemble chorus (decorrelates L/R), a
 // tempo-syncable echo that bounces between the channels and a stereo hall (8 damped combs + 4 allpasses per side, the
@@ -33,6 +33,17 @@ inline double DelaySyncBeats(int div)
     case 7: return 1.5;          // dotted 1/4
     case 8: return 4.0;          // 1/1
     case 9: return 0.125;        // 1/32
+    case 11: return 3.0;         // dotted 1/2
+    case 12: return 4.0 / 3.0;   // 1/2 triplet
+    case 13: return 2.0 / 3.0;   // 1/4 triplet
+    case 14: return 0.375;       // dotted 1/16
+    case 15: return 1.0 / 6.0;   // 1/16 triplet
+    case 16: return 0.1875;      // dotted 1/32
+    case 17: return 1.0 / 12.0;  // 1/32 triplet
+    case 18: return 0.875;       // 1/8 + 1/16 + 1/32
+    case 19: return 8.0 / 3.0;   // 1/1 triplet
+    case 20: return 1.75;        // 1/4 + 1/8 + 1/16
+    case 21: return 3.5;         // 1/2 + 1/4 + 1/8
     case 10: return 0.0625;      // 1/64
     default: return 0.0;
   }
@@ -127,32 +138,36 @@ public:
     mL.Resize(static_cast<size_t>(0.06 * mSr));
     mR.Resize(static_cast<size_t>(0.06 * mSr));
   }
-  void SetRate(double hz) { mInc = (hz < 0.01 ? 0.01 : (hz > 8.0 ? 8.0 : hz)) / mSr; }
-  void SetDepthMs(double ms) { mDepth = (ms < 0.0 ? 0.0 : (ms > 12.0 ? 12.0 : ms)) * mSr / 1000.0; }
-  void SetFeedback(double g) { mFb = g < 0.0 ? 0.0 : (g > 0.8 ? 0.8 : g); }   // wet signal fed back into the lines; 0 = none (exact identity)
+  void SetRate(double hz) { mInc = (hz < 0.01 ? 0.01 : (hz > 400.0 ? 400.0 : hz)) / mSr; }
+  void SetDepthMs(double ms) { mDepth = (ms < 0.0 ? 0.0 : (ms > 30.0 ? 30.0 : ms)) * mSr / 1000.0; }
+  void SetFeedback(double g) { mFb = g < -0.97 ? -0.97 : (g > 0.97 ? 0.97 : g); }   // wet signal fed back into the lines, negative = inverted; 0 = none (exact identity)
+  void SetDelayMs(double ms) { mDelayMs = ms < 0.5 ? 0.5 : (ms > 30.0 ? 30.0 : ms); }
+  void SetVoices(int n) { mVoices = n < 1 ? 1 : (n > 4 ? 4 : n); }
   void Clear() { mL.Clear(); mR.Clear(); mLastL = mLastR = 0.0; }
 
   void Process(double x, double& wetL, double& wetR)
   {
     mL.Write(x + mFb * mLastL); mR.Write(x + mFb * mLastR);
-    const double base = 0.014 * mSr;   // 14 ms centre delay
+    const double base = mDelayMs / 1000.0 * mSr;
     double l = 0.0, r = 0.0;
-    for (int v = 0; v < 3; ++v)
+    for (int v = 0; v < mVoices; ++v)
     {
-      const double ph = mPhase + v / 3.0;
+      const double ph = mPhase + v / static_cast<double>(mVoices);
       const double sl = std::sin(2.0 * 3.14159265358979 * ph);
       const double sr = std::sin(2.0 * 3.14159265358979 * (ph + 0.5));
-      l += mL.Read(base + mDepth * sl);
-      r += mR.Read(base + mDepth * sr);
+      l += mL.Read(std::max(1.0, base + mDepth * sl));
+      r += mR.Read(std::max(1.0, base + mDepth * sr));
     }
     mPhase += mInc; if (mPhase >= 1.0) mPhase -= 1.0;
-    wetL = l * (1.0 / 3.0);
-    wetR = r * (1.0 / 3.0);
+    wetL = l * (1.0 / mVoices);
+    wetR = r * (1.0 / mVoices);
     mLastL = wetL; mLastR = wetR;
   }
 
 private:
   double mSr = 44100.0, mInc = 0.6 / 44100.0, mDepth = 3.0 * 44.1, mPhase = 0.0, mFb = 0.0, mLastL = 0.0, mLastR = 0.0;
+  double mDelayMs = 14.0;
+  int mVoices = 3;
   FracLine mL, mR;
 };
 
@@ -165,9 +180,46 @@ class Shaper
 public:
   void SetType(int t) { mType = (t < 0 || t > 3) ? 0 : t; Recalc(); }
   void SetAmount(double a) { mAmt = Clamped01(a); Recalc(); }
+  // Behind the shaper: low-pass (20 kHz and above = off), output gain and the share of the shaped signal.
+  void SetOutput(double toneHz, double levelDb, double mix, double sr)
+  {
+    mToneK = toneHz >= 20000.0 ? 0.0 : 1.0 - std::exp(-2.0 * 3.14159265358979323846 * (toneHz < 200.0 ? 200.0 : toneHz) / sr);
+    mGain = std::pow(10.0, (levelDb < -24.0 ? -24.0 : (levelDb > 12.0 ? 12.0 : levelDb)) / 20.0);
+    mMix = Clamped01(mix);
+  }
+  // Around the shaper: extra gain into it, a resonant two-pole in place of the one-pole tone filter (peak 0 = the one-pole)
+  // and a high-pass behind it (20 Hz = off). The crusher keeps the one-pole and has no high-pass.
+  void SetEdge(double boostDb, double peak, double lowCutHz, double toneHz, double sr)
+  {
+    mPre = std::pow(10.0, (boostDb < 0.0 ? 0.0 : (boostDb > 36.0 ? 36.0 : boostDb)) / 20.0);
+    mCutK = mType == 3 || lowCutHz <= 20.0 ? 0.0 : 1.0 - std::exp(-2.0 * 3.14159265358979323846 * (lowCutHz > 2000.0 ? 2000.0 : lowCutHz) / sr);
+    const bool res = mType != 3 && peak > 0.0 && toneHz < 20000.0;
+    if (res != mRes) { mRes = res; mS1 = mS2 = 0.0; }
+    if (!res) return;
+    const double f = toneHz < 200.0 ? 200.0 : (toneHz > 0.45 * sr ? 0.45 * sr : toneHz);
+    mG = std::tan(3.14159265358979323846 * f / sr);
+    mQinv = 1.0 / (0.5 + 4.5 * Clamped01(peak));
+  }
+  // Bit crusher only: bit depth and hold length of their own; 0 = both follow the amount.
+  void SetCrush(int bits, int hold) { mBits = bits < 0 ? 0 : (bits > 16 ? 16 : bits); mOwnHold = hold < 0 ? 0 : (hold > 64 ? 64 : hold); Recalc(); }
   double Process(double x)
   {
     if (mAmt <= 0.0) return x;
+    double y = Shape(mPre == 1.0 ? x : mPre * x);
+    if (mRes)   // trapezoidal state-variable low-pass
+    {
+      const double hp = (y - (mQinv + mG) * mS1 - mS2) / (1.0 + mG * (mG + mQinv));
+      const double bp = mG * hp + mS1; mS1 = mG * hp + bp;
+      y = mG * bp + mS2; mS2 = mG * bp + y;
+    }
+    else if (mToneK > 0.0) { mLp += mToneK * (y - mLp); y = mLp; }
+    if (mCutK > 0.0) { mHp += mCutK * (y - mHp); y -= mHp; }
+    if (mGain != 1.0) y *= mGain;
+    return mMix >= 1.0 ? y : x + mMix * (y - x);
+  }
+private:
+  double Shape(double x)
+  {
     switch (mType)
     {
       case 1: return (std::tanh(mK * x + kBias) - mBiasOut) / mNorm;
@@ -185,16 +237,19 @@ public:
       default: return std::tanh(mK * x) / mNorm;
     }
   }
-private:
   static constexpr double kBias = 0.35;
   void Recalc()
   {
     if (mType == 0) { mK = 1.0 + 2.0 * mAmt; mNorm = std::tanh(mK); }
     else if (mType == 1) { mK = 1.0 + 2.5 * mAmt; mBiasOut = std::tanh(kBias); mNorm = std::tanh(mK - kBias) + mBiasOut; }   // normalise by the larger (negative) peak
     else if (mType == 2) mK = 1.0 + 5.0 * mAmt;
-    else { mLevels = std::pow(2.0, 12.0 - 9.0 * mAmt - 1.0); mHold = 1 + static_cast<int>(mAmt * 7.0); }
+    else { mLevels = std::pow(2.0, mBits > 0 ? mBits - 1.0 : 12.0 - 9.0 * mAmt - 1.0); mHold = mOwnHold > 0 ? mOwnHold : 1 + static_cast<int>(mAmt * 7.0); }
   }
   int mType = 0, mHold = 1, mCnt = 0; double mAmt = 0.0, mK = 1.0, mNorm = 1.0, mBiasOut = 0.0, mLevels = 2048.0, mHeld = 0.0;
+  int mBits = 0, mOwnHold = 0;
+  double mToneK = 0.0, mGain = 1.0, mMix = 1.0, mLp = 0.0;
+  double mPre = 1.0, mCutK = 0.0, mHp = 0.0, mG = 0.0, mQinv = 2.0, mS1 = 0.0, mS2 = 0.0;
+  bool mRes = false;
 };
 
 // --- Phaser: 6 first-order allpasses per channel swept by a sine LFO (right channel a quarter cycle apart), with feedback.
@@ -203,17 +258,23 @@ class Phaser
 {
 public:
   void SetSampleRate(double sr) { mSr = sr > 0.0 ? sr : 44100.0; mInc = mRate / mSr; }
-  void SetRate(double hz) { mRate = hz < 0.02 ? 0.02 : (hz > 5.0 ? 5.0 : hz); mInc = mRate / mSr; }
+  void SetRate(double hz) { mRate = hz < 0.02 ? 0.02 : (hz > 20.0 ? 20.0 : hz); mInc = mRate / mSr; }
   void SetDepth(double d) { mDepth = Clamped01(d); }
-  void SetFeedback(double f) { mFb = f < 0.0 ? 0.0 : (f > 0.9 ? 0.9 : f); }
+  void SetFeedback(double f) { mFb = f < 0.0 ? 0.0 : (f > 0.97 ? 0.97 : f); }
+  // Sweep: centre frequency, sine or triangle, right channel offset (1 = a quarter turn, 0 = both sides alike).
+  void SetCenter(double hz) { mCenter = hz < 100.0 ? 100.0 : (hz > 4000.0 ? 4000.0 : hz); }
+  void SetTriangle(bool t) { mTri = t; }
+  void SetSpread(double s) { mSpread = Clamped01(s); }
   void SetMix(double m) { mMix = Clamped01(m); }
+  // All-pass stages 2..12 in steps of two: one notch per pair.
+  void SetStages(int n) { const int s = n < 2 ? 2 : (n > 12 ? 12 : n - n % 2); if (s != mStages) { mStages = s; Clear(); } }
   bool Active() const { return mMix > 0.0; }
   void Clear() { for (int c = 0; c < 2; ++c) { for (double& z : mZ[c]) z = 0.0; mLast[c] = 0.0; } }
 
   void Process(double inL, double inR, double& outL, double& outR)
   {
     if (mMix <= 0.0) { outL = inL; outR = inR; return; }
-    if ((mCtr++ & 15) == 0) { UpdateCoef(0, mPhase); UpdateCoef(1, mPhase + 0.25); }
+    if ((mCtr++ & 15) == 0) { UpdateCoef(0, mPhase); UpdateCoef(1, mPhase + 0.25 * mSpread); }
     mPhase += mInc; if (mPhase >= 1.0) mPhase -= 1.0;
     const double yl = Run(0, inL), yr = Run(1, inR);
     outL = inL * (1.0 - mMix) + mMix * 0.5 * (inL + yl);
@@ -222,21 +283,26 @@ public:
 private:
   void UpdateCoef(int ch, double ph)
   {
-    const double l = std::sin(2.0 * 3.14159265358979 * ph);                 // -1..1
-    const double f = 600.0 * std::pow(2.0, l * 3.0 * mDepth);               // 75 Hz .. 4.8 kHz at full depth
+    const double w = ph - std::floor(ph);
+    const double l = mTri ? (w < 0.25 ? 4.0 * w : (w < 0.75 ? 2.0 - 4.0 * w : 4.0 * w - 4.0))
+                          : std::sin(2.0 * 3.14159265358979 * ph);            // -1..1
+    const double f = mCenter * std::pow(2.0, l * 3.0 * mDepth);               // three octaves each way at full depth
     const double t = std::tan(3.14159265358979 * (f < 20.0 ? 20.0 : (f > 0.45 * mSr ? 0.45 * mSr : f)) / mSr);
     mA[ch] = (t - 1.0) / (t + 1.0);
   }
   double Run(int ch, double x)
   {
     double v = x + mFb * mLast[ch];
-    for (int i = 0; i < 6; ++i) { const double y = mA[ch] * v + mZ[ch][i]; mZ[ch][i] = v - mA[ch] * y; v = y; }
+    for (int i = 0; i < mStages; ++i) { const double y = mA[ch] * v + mZ[ch][i]; mZ[ch][i] = v - mA[ch] * y; v = y; }
     mLast[ch] = v;
     return v;
   }
   double mSr = 44100.0, mRate = 0.3, mInc = 0.3 / 44100.0, mDepth = 0.6, mFb = 0.4, mMix = 0.0, mPhase = 0.0;
-  double mA[2] = { 0.0, 0.0 }, mZ[2][6] = {}, mLast[2] = { 0.0, 0.0 };
+  double mA[2] = { 0.0, 0.0 }, mZ[2][12] = {}, mLast[2] = { 0.0, 0.0 };
   unsigned mCtr = 0;
+  int mStages = 6;
+  double mCenter = 600.0, mSpread = 1.0;
+  bool mTri = false;
 };
 
 // --- Flanger: very short modulated delay (0.3 .. ~5 ms) with feedback; right channel a quarter cycle apart.
@@ -277,15 +343,20 @@ public:
   void SetSampleRate(double sr)
   {
     mSr = sr > 0.0 ? sr : 44100.0;
-    mL.Resize(static_cast<size_t>(kMaxSec * mSr));
-    mR.Resize(static_cast<size_t>(2.0 * kMaxSec * mSr));
+    mL.Resize(static_cast<size_t>((kMaxSec + 0.11) * mSr));
+    mR.Resize(static_cast<size_t>((2.0 * kMaxSec + 0.11) * mSr));
     mCur = mTarget = Clamp(mTimeSec * mSr);
+    SetSpread(mSpreadMs); mSpread = mSpreadT;
     mLpL = mLpR = 0.0;
     mWob.SetSampleRate(mSr);
   }
   void SetTimeSec(double sec) { mTimeSec = sec; mTarget = Clamp(sec * mSr); }
   void SetFeedback(double g) { mFb = g < 0.0 ? 0.0 : (g > 1.0 ? 1.0 : g); }
   void SetDouble(bool on) { mDouble = on; }   // right side at twice the time
+  // ms > 0: the right echo comes that much later, below 0 the left one.
+  void SetSpread(double ms) { mSpreadT = (ms < -100.0 ? -100.0 : (ms > 100.0 ? 100.0 : ms)) * mSr / 1000.0; mSpreadMs = ms; }
+  void SetCross(bool on) { mCross = on; }   // both sides take the input, the repeats change sides
+  void SetLowCut(double hz) { mCutK = hz <= 20.0 ? 0.0 : 1.0 - std::exp(-2.0 * 3.14159265358979323846 * (hz > 8000.0 ? 8000.0 : hz) / mSr); }   // 6 dB high-pass on the echoes; 20 Hz = off
   // Low-pass on the echoes behind the feedback loop (6 dB); 20 kHz and above = off (exact identity).
   void SetTone(double hz)
   {
@@ -297,31 +368,43 @@ public:
   void SetWobble(double wowMs, double wowHz, double flutMs, double flutHz) { mWob.SetWow(wowMs, wowHz); mWob.SetFlutter(flutMs, flutHz); }
   // Tape saturation of the repeats on the read side; amount 0 = off (exact identity).
   void SetSaturation(double a) { mSat.SetAmount(a); }
-  void Clear() { mL.Clear(); mR.Clear(); mLpL = mLpR = mTnL = mTnR = 0.0; }
+  void Clear() { mL.Clear(); mR.Clear(); mLpL = mLpR = mTnL = mTnR = mHpL = mHpR = 0.0; }
 
   // x = mono input; returns the wet-only stereo signal: the first echo has the level of the input, the repeats follow
   // the feedback.
-  void Process(double x, double& wetL, double& wetR)
+  void Process(double x, double& wetL, double& wetR) { Process(x, x, wetL, wetR); }
+  // Stereo input: each side feeds its own line, cross swaps them, ping-pong takes the sum on the left.
+  void Process(double inL, double inR, double& wetL, double& wetR)
   {
     mCur += (mTarget - mCur) * 0.0008;   // tape-style glide when the time changes
     double dl = mCur, dr = mDouble ? 2.0 * mCur : mCur;
+    if (mSpread != mSpreadT) { mSpread += (mSpreadT - mSpread) * 0.0008; if (std::fabs(mSpreadT - mSpread) < 1e-6) mSpread = mSpreadT; }
+    if (mSpread > 0.0) dr += mSpread; else if (mSpread < 0.0) dl -= mSpread;
     if (mWob.Active()) { const double w = mWob.Step(); dl += w; dr += w; }   // wow & flutter on the read position; depth 0 keeps the plain mCur (exact identity)
     const double oL = mSat.Process(mL.Read(dl)), oR = mSat.Process(mR.Read(dr));   // playback through the saturation stage
     const double a = 1.0 - mDamp * 0.85;   // one-pole lowpass in the feedback path
     mLpL += a * (oL - mLpL);
     mLpR += a * (oR - mLpR);
     // pp = 0: two parallel mono echoes; pp = 1: the repeat alternates between the channels (input enters left).
-    mL.Write(x + mFb * ((1.0 - mPP) * mLpL + mPP * mLpR));
-    mR.Write(mFb * ((1.0 - mPP) * mLpR + mPP * mLpL) + (1.0 - mPP) * x);
+    if (mCross) { mL.Write(inR + mFb * mLpR); mR.Write(inL + mFb * mLpL); }
+    else
+    {
+      mL.Write(inL + mPP * (0.5 * (inL + inR) - inL) + mFb * ((1.0 - mPP) * mLpL + mPP * mLpR));
+      mR.Write(mFb * ((1.0 - mPP) * mLpR + mPP * mLpL) + (1.0 - mPP) * inR);
+    }
     if (mToneK > 0.0) { mTnL += mToneK * (oL - mTnL); mTnR += mToneK * (oR - mTnR); wetL = mTnL; wetR = mTnR; }
     else { wetL = oL; wetR = oR; }
+    if (mCutK > 0.0) { mHpL += mCutK * (wetL - mHpL); mHpR += mCutK * (wetR - mHpR); wetL -= mHpL; wetR -= mHpR; }
   }
 
 private:
-  double Clamp(double d) const { const double mx = kMaxSec * mSr - 8.0; return d < 8.0 ? 8.0 : (d > mx ? mx : d); }
+  double Clamp(double d) const { const double mx = kMaxSec * mSr - 8.0; return d < 2.0 ? 2.0 : (d > mx ? mx : d); }
   double mSr = 44100.0, mTimeSec = 0.35, mCur = 15000.0, mTarget = 15000.0;
   double mFb = 0.45, mPP = 0.0, mDamp = 0.3, mLpL = 0.0, mLpR = 0.0, mToneK = 0.0, mTnL = 0.0, mTnR = 0.0;
   bool mDouble = false;
+  double mSpread = 0.0, mSpreadT = 0.0, mSpreadMs = 0.0;
+  bool mCross = false;
+  double mCutK = 0.0, mHpL = 0.0, mHpR = 0.0;
   FracLine mL, mR;
   TapeWobble mWob;
   TapeSat mSat;
@@ -440,6 +523,142 @@ private:
   int mZeroRun = 0;
 };
 
+// --- Equalizer: a parametric bell and a 12 dB tone filter in series, both channels (state-variable form, bilinear).
+// The settings glide, so a turned knob does not crackle. At rest with level 0 dB and tone 0 nothing runs.
+// Stereo-linked peak compressor. Amount lowers the threshold (-6 down to -36 dBFS) and raises the ratio (1 up to 10 : 1)
+// together; the release is fixed at 150 ms.
+class StereoComp
+{
+public:
+  void SetSampleRate(double sr) { mSr = sr > 0.0 ? sr : 44100.0; mSmooth = 1.0 - std::exp(-1.0 / (0.01 * mSr)); mRelease = 1.0 - std::exp(-1.0 / (0.15 * mSr)); Clear(); }
+  void Set(double amount, double attackMs, double levelDb, bool snap)
+  {
+    mAmountT = amount < 0.0 ? 0.0 : (amount > 1.0 ? 1.0 : amount);
+    mLevelT = levelDb < 0.0 ? 0.0 : (levelDb > 24.0 ? 24.0 : levelDb);
+    const double a = attackMs < 0.1 ? 0.1 : (attackMs > 200.0 ? 200.0 : attackMs);
+    mAttack = 1.0 - std::exp(-1.0 / (a * 0.001 * mSr));
+    if (snap) { mAmount = mAmountT; mLevel = mLevelT; }
+  }
+  bool Active() const { return mAmount != 0.0 || mAmountT != 0.0 || mLevel != 0.0 || mLevelT != 0.0; }
+  void Clear() { mEnv = 0.0; }
+  void Process(double& l, double& r)
+  {
+    Glide(mAmount, mAmountT); Glide(mLevel, mLevelT);
+    const double peak = std::max(std::fabs(l), std::fabs(r));
+    mEnv += (peak - mEnv) * (peak > mEnv ? mAttack : mRelease);
+    if (mEnv < 1e-12) mEnv = 0.0;
+    const double threshold = -6.0 - 30.0 * mAmount, over = mEnv > 0.0 ? 20.0 * std::log10(mEnv) - threshold : -1.0;
+    double db = mLevel;
+    if (over > 0.0) db -= 0.9 * mAmount * over;
+    const double g = std::pow(10.0, db / 20.0);
+    l *= g; r *= g;
+  }
+
+private:
+  void Glide(double& v, double target) const { if (v != target) { v += (target - v) * mSmooth; if (std::fabs(target - v) < 1e-6) v = target; } }
+  double mSr = 44100.0, mSmooth = 1.0, mRelease = 1.0, mAttack = 1.0, mEnv = 0.0;
+  double mAmount = 0.0, mAmountT = 0.0, mLevel = 0.0, mLevelT = 0.0;
+};
+
+// Ring modulator over both channels with one sine carrier.
+class StereoRing
+{
+public:
+  void SetSampleRate(double sr) { mSr = sr > 0.0 ? sr : 44100.0; mSmooth = 1.0 - std::exp(-1.0 / (0.01 * mSr)); Clear(); }
+  void Set(double mix, double hz, bool snap)
+  {
+    mMixT = mix < 0.0 ? 0.0 : (mix > 1.0 ? 1.0 : mix);
+    mInc = (hz < 1.0 ? 1.0 : (hz > 8000.0 ? 8000.0 : hz)) / mSr;
+    if (snap) mMix = mMixT;
+  }
+  bool Active() const { return mMix != 0.0 || mMixT != 0.0; }
+  void Clear() { mPhase = 0.0; }
+  void Process(double& l, double& r)
+  {
+    if (mMix != mMixT) { mMix += (mMixT - mMix) * mSmooth; if (std::fabs(mMixT - mMix) < 1e-6) mMix = mMixT; }
+    mPhase += mInc; if (mPhase >= 1.0) mPhase -= 1.0;
+    const double g = 1.0 - mMix + mMix * std::sin(2.0 * 3.14159265358979323846 * mPhase);
+    l *= g; r *= g;
+  }
+
+private:
+  double mSr = 44100.0, mSmooth = 1.0, mInc = 0.01, mPhase = 0.0, mMix = 0.0, mMixT = 0.0;
+};
+
+class StereoEq
+{
+public:
+  void SetSampleRate(double sr) { mSr = sr > 0.0 ? sr : 44100.0; mSmooth = 1.0 - std::exp(-kStep / (0.01 * mSr)); Update(); Clear(); }
+  void Set(double levelDb, double freqHz, double q, double tone, bool snap)
+  {
+    mLevelT = levelDb < -24.0 ? -24.0 : (levelDb > 24.0 ? 24.0 : levelDb);
+    mFreqT = std::log(freqHz < 50.0 ? 50.0 : (freqHz > 16000.0 ? 16000.0 : freqHz));
+    mQT = q < 0.3 ? 0.3 : (q > 8.0 ? 8.0 : q);
+    mToneT = tone < -1.0 ? -1.0 : (tone > 1.0 ? 1.0 : tone);
+    if (snap) { mLevel = mLevelT; mFreq = mFreqT; mQ = mQT; mTone = mToneT; }
+    mMoving = mLevel != mLevelT || mFreq != mFreqT || mQ != mQT || mTone != mToneT;
+    Update();
+  }
+  bool Active() const { return mMoving || mLevel != 0.0 || mTone != 0.0; }
+  void Clear() { mBell = Stage(); mCut = Stage(); mCount = 0; }
+
+  void Process(double& l, double& r)
+  {
+    if (mMoving && ++mCount >= kStep) { mCount = 0; Glide(); }
+    if (mLevel != 0.0) { l = Bell(l, 0); r = Bell(r, 1); } else mBell = Stage();
+    if (mTone != 0.0) { l = Cut(l, 0); r = Cut(r, 1); } else mCut = Stage();
+  }
+
+  // Corner frequency of the tone filter at a tone setting other than 0.
+  static double ToneHz(double tone) { return tone < 0.0 ? 20000.0 * std::pow(0.01, -tone) : 20.0 * std::pow(200.0, tone); }
+
+private:
+  struct Stage { double a[2] = {}, b[2] = {}; };
+  struct Coef { double a1 = 0.0, a2 = 0.0, a3 = 0.0, k = 1.0, m = 0.0; };
+
+  static Coef Make(double g, double k)
+  {
+    Coef c; c.k = k; c.a1 = 1.0 / (1.0 + g * (g + k)); c.a2 = g * c.a1; c.a3 = g * c.a2;
+    return c;
+  }
+  double Warp(double hz) const { return std::tan(3.14159265358979323846 * (hz < 0.45 * mSr ? hz : 0.45 * mSr) / mSr); }
+  void Update()
+  {
+    const double amp = std::pow(10.0, mLevel / 40.0);
+    mB = Make(Warp(std::exp(mFreq)), 1.0 / (mQ * amp));
+    mB.m = mB.k * (amp * amp - 1.0);
+    if (mTone != 0.0) mC = Make(Warp(ToneHz(mTone)), 1.41421356237309504880);
+  }
+  void Glide()
+  {
+    bool moving = false;
+    auto step = [&](double& v, double target, double eps) { v += mSmooth * (target - v); if (std::fabs(target - v) < eps) v = target; else moving = true; };
+    step(mLevel, mLevelT, 1e-3); step(mFreq, mFreqT, 1e-4); step(mQ, mQT, 1e-3); step(mTone, mToneT, 1e-4);
+    mMoving = moving;
+    Update();
+  }
+  static void Tick(const Coef& c, Stage& s, int ch, double x, double& v1, double& v2)
+  {
+    const double v3 = x - s.b[ch];
+    v1 = c.a1 * s.a[ch] + c.a2 * v3;
+    v2 = s.b[ch] + c.a2 * s.a[ch] + c.a3 * v3;
+    s.a[ch] = 2.0 * v1 - s.a[ch]; s.b[ch] = 2.0 * v2 - s.b[ch];
+    if (std::fabs(s.a[ch]) < 1e-20) s.a[ch] = 0.0;
+    if (std::fabs(s.b[ch]) < 1e-20) s.b[ch] = 0.0;
+  }
+  double Bell(double x, int ch) { double v1, v2; Tick(mB, mBell, ch, x, v1, v2); return x + mB.m * v1; }
+  double Cut(double x, int ch) { double v1, v2; Tick(mC, mCut, ch, x, v1, v2); return mTone < 0.0 ? v2 : x - mC.k * v1 - v2; }
+
+  static constexpr int kStep = 16;
+  double mSr = 44100.0, mSmooth = 1.0;
+  double mLevel = 0.0, mFreq = 6.907755278982137, mQ = 1.0, mTone = 0.0;
+  double mLevelT = 0.0, mFreqT = 6.907755278982137, mQT = 1.0, mToneT = 0.0;
+  bool mMoving = false;
+  int mCount = 0;
+  Coef mB, mC;
+  Stage mBell, mCut;
+};
+
 // --- The chain.
 class StereoFxChain
 {
@@ -447,7 +666,7 @@ public:
   void SetSampleRate(double sr)
   {
     mSr = sr;
-    mChorus.SetSampleRate(sr); mEcho.SetSampleRate(sr); mHall.SetSampleRate(sr); mPhaser.SetSampleRate(sr); mFlanger.SetSampleRate(sr);
+    mChorus.SetSampleRate(sr); mEcho.SetSampleRate(sr); mHall.SetSampleRate(sr); mPhaser.SetSampleRate(sr); mFlanger.SetSampleRate(sr); mEq.SetSampleRate(sr); mComp.SetSampleRate(sr); mRing.SetSampleRate(sr);
     Apply();
   }
 
@@ -487,6 +706,16 @@ public:
       dL = mShapeL.Process(inL); dR = mShapeR.Process(inR);
       if (mGate[kDist] < 1.0) { dL = inL + mGate[kDist] * (dL - inL); dR = inR + mGate[kDist] * (dR - inR); }
     }
+    if (mGate[kRing] > 0.0 && mRing.Active())
+    {
+      double ql = dL, qr = dR; mRing.Process(ql, qr);
+      dL += mGate[kRing] * (ql - dL); dR += mGate[kRing] * (qr - dR);
+    }
+    if (mGate[kComp] > 0.0 && mComp.Active())
+    {
+      double ql = dL, qr = dR; mComp.Process(ql, qr);
+      dL += mGate[kComp] * (ql - dL); dR += mGate[kComp] * (qr - dR);
+    }
     const double d = 0.5 * (dL + dR);
     const double chorusMix = mChorusMix * mGate[kChorus], delayMix = mDelayMix * mGate[kDelay], revMix = mRevMix * mGate[kRev];
     // chorus: dry stays centred, wet is the decorrelated stereo ensemble
@@ -508,7 +737,8 @@ public:
     {
       // Echo Feed: 0 = fed from the sum after chorus, phaser and flanger, 1 = from before the chorus (the echoes then do not
       // depend on the chorus); the direct signal stays, the mix is the level of the first echo
-      double wl, wr; mEcho.Process((1.0 - mDelayFeed) * 0.5 * (cl + cr) + mDelayFeed * d, wl, wr);
+      double wl, wr; if (mP.delayStereo) mEcho.Process((1.0 - mDelayFeed) * cl + mDelayFeed * dL, (1.0 - mDelayFeed) * cr + mDelayFeed * dR, wl, wr);
+      else mEcho.Process((1.0 - mDelayFeed) * 0.5 * (cl + cr) + mDelayFeed * d, wl, wr);
       el = cl + wl * delayMix; er = cr + wr * delayMix;
     }
     // hall
@@ -519,6 +749,12 @@ public:
       rl = el * (1.0 - revMix) + wl * revMix;
       rr = er * (1.0 - revMix) + wr * revMix;
     }
+    // equalizer, both channels; its switch fades between the signal with and without it
+    if (mGate[kEq] > 0.0 && mEq.Active())
+    {
+      double ql = rl, qr = rr; mEq.Process(ql, qr);
+      rl += mGate[kEq] * (ql - rl); rr += mGate[kEq] * (qr - rr);
+    }
     // output level of the sound: linear gain behind everything, slewed so a preset change does not click
     mOutGain += (mOutGainTarget - mOutGain) * 0.002;
     outL = rl * mOutGain;
@@ -526,7 +762,7 @@ public:
   }
 
 private:
-  enum { kDist, kChorus, kPhaser, kFlanger, kDelay, kRev, kFxCount };
+  enum { kDist, kChorus, kPhaser, kFlanger, kDelay, kRev, kEq, kComp, kRing, kFxCount };
 
   // On/off gates: 1 = on, 0 = bypassed. A switch fades over ~15 ms (no click); an effect that has faded out is cleared, so
   // switching it on again does not replay an old echo or reverb tail.
@@ -552,11 +788,14 @@ private:
     else if (i == kFlanger) mFlanger.Clear();
     else if (i == kDelay) mEcho.Clear();
     else if (i == kRev) mHall.Clear();
+    else if (i == kEq) mEq.Clear();
+    else if (i == kComp) mComp.Clear();
+    else if (i == kRing) mRing.Clear();
   }
 
   void Apply()
   {
-    const bool want[kFxCount] = { mP.distOn, mP.chorusOn, mP.phaserOn, mP.flangerOn, mP.delayOn, mP.revOn };
+    const bool want[kFxCount] = { mP.distOn, mP.chorusOn, mP.phaserOn, mP.flangerOn, mP.delayOn, mP.revOn, mP.eqOn, mP.compOn, mP.ringOn };
     for (int i = 0; i < kFxCount; ++i)
     {
       mGateTarget[i] = want[i] ? 1.0 : 0.0;
@@ -564,25 +803,30 @@ private:
       else if (mGate[i] != mGateTarget[i]) mFading = true;
     }
     mShapeL.SetType(mP.distType); mShapeR.SetType(mP.distType); mShapeL.SetAmount(mP.distAmount); mShapeR.SetAmount(mP.distAmount);
-    mPhaser.SetRate(mP.phaserRateHz); mPhaser.SetDepth(mP.phaserDepth); mPhaser.SetFeedback(mP.phaserFeedback); mPhaser.SetMix(mP.phaserMix * mGate[kPhaser]);
+    for (Shaper* s : { &mShapeL, &mShapeR }) { s->SetOutput(mP.distToneHz, mP.distLevelDb, mP.distMix, mSr); s->SetCrush(mP.distBits, mP.distHold); s->SetEdge(mP.distBoostDb, mP.distPeak, mP.distLowCutHz, mP.distToneHz, mSr); }
+    mPhaser.SetStages(mP.phaserStages); mPhaser.SetCenter(mP.phaserCenterHz); mPhaser.SetSpread(mP.phaserSpread); mPhaser.SetTriangle(mP.phaserTri); mPhaser.SetRate(mP.phaserRateHz); mPhaser.SetDepth(mP.phaserDepth); mPhaser.SetFeedback(mP.phaserFeedback); mPhaser.SetMix(mP.phaserMix * mGate[kPhaser]);
     mFlanger.SetRate(mP.flangerRateHz); mFlanger.SetDepthMs(mP.flangerDepthMs); mFlanger.SetFeedback(mP.flangerFeedback); mFlanger.SetMix(mP.flangerMix * mGate[kFlanger]);
     mChorusMix = Clamped01(mP.chorusMix);
     mChorus.SetRate(mP.chorusRateHz); mChorus.SetDepthMs(mP.chorusDepthMs); mChorus.SetFeedback(mP.chorusFeedback);
+    mChorus.SetDelayMs(mP.chorusDelayMs); mChorus.SetVoices(mP.chorusVoices);
     const double beats = DelaySyncBeats(mP.delaySyncDiv);
     mEcho.SetTimeSec(beats > 0.0 ? beats * 60.0 / mBpm : mP.delayTimeMs / 1000.0);
-    mEcho.SetDouble(mP.delayDouble); mEcho.SetTone(mP.delayToneHz); mDelayFeed = Clamped01(mP.delayFeed);
+    mEcho.SetDouble(mP.delayDouble); mEcho.SetSpread(mP.delaySpreadMs); mEcho.SetCross(mP.delayCross); mEcho.SetLowCut(mP.delayLowCutHz); mEcho.SetTone(mP.delayToneHz); mDelayFeed = Clamped01(mP.delayFeed);
     mEcho.SetFeedback(mP.delayFeedback); mEcho.SetPingPong(mP.delayPingPong); mEcho.SetDamp(mP.delayDamp);
     mEcho.SetWobble(mP.delayWowDepthMs, mP.delayWowRateHz, mP.delayFlutterDepthMs, mP.delayFlutterRateHz);
     mEcho.SetSaturation(mP.delaySaturate);
     mDelayMix = Clamped01(mP.delayMix);
     mHall.SetSize(mP.revSize); mHall.SetDamping(mP.revDamp); mHall.SetWidth(mP.revWidth); mHall.SetPreDelayMs(mP.revPreDelayMs);
     mRevMix = Clamped01(mP.revMix);
+    mRing.Set(mP.ringMix, mP.ringHz, !mRunning);
+    mComp.Set(mP.compAmount, mP.compAttackMs, mP.compLevelDb, !mRunning);
+    mEq.Set(mP.eqLevelDb, mP.eqFreqHz, mP.eqQ, mP.eqTone, !mRunning);
     mOutGainTarget = std::pow(10.0, (mP.outGainDb < -30.0 ? -30.0 : (mP.outGainDb > 30.0 ? 30.0 : mP.outGainDb)) / 20.0);
     if (!mRunning) mOutGain = mOutGainTarget;
   }
 
   double mSr = 44100.0, mBpm = 120.0, mChorusMix = 0.0, mDelayMix = 0.0, mDelayFeed = 0.0, mRevMix = 0.0;
-  double mGate[kFxCount] = { 1.0, 1.0, 1.0, 1.0, 1.0, 1.0 }, mGateTarget[kFxCount] = { 1.0, 1.0, 1.0, 1.0, 1.0, 1.0 };
+  double mGate[kFxCount] = { 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0 }, mGateTarget[kFxCount] = { 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0 };
   bool mRunning = false, mFading = false;
   double mOutGain = 1.0, mOutGainTarget = 1.0;
   FxParams mP;
@@ -592,6 +836,7 @@ private:
   EnsembleChorus mChorus;
   PingPongEcho mEcho;
   StereoHall mHall;
+  StereoEq mEq; StereoComp mComp; StereoRing mRing;
 };
 
 } // namespace bss

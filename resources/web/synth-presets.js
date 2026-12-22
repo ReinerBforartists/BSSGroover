@@ -43,7 +43,7 @@ const SYNTH_BASE = {
   // Saturation per oscillator (D5): 0 = linear = today's behaviour; all three have a knob in their oscillator row.
   synOsc1Sat: 0, synOsc2Sat: 0, synOsc3Sat: 0,
   synFDec: 2500, synFSus: 30, synAAtt: 250, synACurve: 0, synDrift: 0, synADec: 2000, synASus: 70, synRel: 400, synLfoRate: 70, synLfoDepth: 300,
-  synDetune: 7, synPitch: 0, synOsc1Lvl: 100, synOsc2Lvl: 100, synUniVoices: 1, synUniDetune: 12, synUniSpread: 80,
+  synDetune: 7, synPitch: 0, synOsc1Lvl: 100, synOsc2Lvl: 100, synUniVoices: 1, synUniDetune: 12, synUniSpread: 80, synPan: 0, synPhase: 0, synUniPhase: 0, synUniInt: 0, synPoly: 32, synOsc1Super: 0, synC1Src: 0, synC1Cc: 11, synC1Par: '', synC1Dest: 0, synC1Amt: 0, synC2Src: 0, synC2Cc: 11, synC2Par: '', synC2Dest: 0, synC2Amt: 0, synGlideAuto: 0, synFm: 0, synRingOsc: 0,
   synNoise: 0, synFiltMode: 0, synKeyTrack: 0, synVelCut: 0, synAftertouch: 2, synBendRange: 2, synGlide: 0, synSlide: 70, synSync: 0, synOsc3Sync: 0, synOsc1Uni: 1, synOsc2Uni: 1, synL1Shape: 0, synL1Sync: 0, synL1Fade: 0,
   synL1Pitch: 0, synL1Amp: 0, synL1Pwm: 0, synL2On: 0, synL2Rate: 20, synL2Shape: 0, synL2Sync: 0, synL2Fade: 0, synL2Cut: 0,
   synL2Pitch: 0, synL2Amp: 0, synL2Pwm: 0, synFRel: 0, synL1On: 1, synNoiseType: 0, synOsc1Wt: 0, synOsc2Wt: 0, synF2Mode: 0, synF2Hz: 1200, synF2Reso: 30, synF2Follow: 0, synF2Par: 0, synF2MorphOn: 0, synF2Morph: 50, synMono: 1, synLegato: 0, synGate: 90,
@@ -72,8 +72,8 @@ const SYNTH_BASE = {
   fxDelayWowDepth: 0, fxDelayWowRate: 50, fxDelayFlutterDepth: 0, fxDelayFlutterRate: 700,
   // Tape echo saturation: soft tanh on every pass through the echo loop; 0 = off, old sounds keep this default.
   fxDelaySat: 0,
-  fxDistType: 0, fxPhMix: 0, fxPhRate: 30, fxPhDepth: 60, fxPhFb: 40, fxFlMix: 0, fxFlRate: 20, fxFlDepth: 20, fxFlFb: 50,
-  fxDistOn: 1, fxChorusOn: 1, fxChorusFb: 0, fxDelayFeed: 0, fxDelayDouble: 0, fxDelayTone: 20000, fxPhOn: 1, fxFlOn: 1, fxDelayOn: 1, fxRevOn: 1, fxLevel: 0
+  fxDistType: 0, fxDistBoost: 0, fxDistPeak: 0, fxDistLowCut: 20, fxPhStages: 6, fxPhCenter: 600, fxPhSpread: 100, fxPhTri: 0, fxPhMix: 0, fxPhRate: 30, fxPhDepth: 60, fxPhFb: 40, fxFlMix: 0, fxFlRate: 20, fxFlDepth: 20, fxFlFb: 50,
+  fxDistOn: 1, fxChorusOn: 1, fxChorusFb: 0, fxDelayFeed: 0, fxDelayDouble: 0, fxDelayTone: 20000, fxPhOn: 1, fxFlOn: 1, fxDelayOn: 1, fxRevOn: 1, fxDelaySpread: 0, fxDelayCross: 0, fxDelayStereo: 0, fxDelayLowCut: 20, fxChorusTime: 140, fxChorusVoices: 3, fxDistTone: 20000, fxDistLevel: 0, fxDistMix: 100, fxDistBits: 0, fxDistHold: 0, fxRingOn: 1, fxRing: 0, fxRingHz: 440, fxCompOn: 1, fxComp: 0, fxCompAtt: 100, fxCompLevel: 0, fxEqOn: 1, fxEqLevel: 0, fxEqFreq: 1000, fxEqQ: 10, fxEqTone: 0, fxLevel: 0
 };
 
 // Waves: 0 sine, 1 saw, 2 square, 3 triangle, 4 pulse. Filter mode: 0 LP24, 1 LP12, 2 BP, 3 HP. LFO shape: 0 sine, 1 tri, 2 saw,
@@ -366,18 +366,20 @@ const RANDOM_SECTIONS = [/^syn(AAtt|ADec|ASus|ACurve|Rel|FAmt|FAtt|FDec|FSus|FRe
 // Knob limits [min, max, step, log] as in index.html (synth_presets_test compares them).
 const RANDOM_SPREAD = 0.25;
 const RANDOM_BOUNDS = {
-  synLfoRate: [1, 1500, 0.001, 1], synL2Rate: [1, 3000, 1, 1], synL3Rate: [1, 3000, 1, 1], synL4Rate: [1, 3000, 1, 1],
+  synLfoRate: [1, 10000, 0.001, 1], synL2Rate: [1, 10000, 1, 1], synL3Rate: [1, 10000, 1, 1], synL4Rate: [1, 10000, 1, 1],
   synE3Att: [1, 16000, 0.1, 1], synE3Dec: [1, 45000, 1, 1], synE3Sus: [0, 100, 0.1, 0], synE3Rel: [0, 45000, 1, 1],
 };
 ['synL1', 'synL2', 'synL3', 'synL4', 'synE3'].forEach((p) => {
-  RANDOM_BOUNDS[p + 'AmtA'] = [0, 100, 0.01, 0]; RANDOM_BOUNDS[p + 'AmtB'] = [0, 100, 0.01, 0];
+  const low = p === 'synE3' ? -100 : 0;   // the Env 3 amounts carry a sign
+  RANDOM_BOUNDS[p + 'AmtA'] = [low, 100, 0.01, 0]; RANDOM_BOUNDS[p + 'AmtB'] = [low, 100, 0.01, 0];
   if (p !== 'synE3') { RANDOM_BOUNDS[p + 'Fade'] = [0, 5000, 1, 0]; RANDOM_BOUNDS[p + 'Delay'] = [0, 5000, 1, 0]; }
 });
-const slotUsed = (v, p) => (v[p + 'DestA'] !== 0 && v[p + 'AmtA'] > 0) || (v[p + 'DestB'] !== 0 && v[p + 'AmtB'] > 0);
+const wheelDepth = (v) => (v.synC1Src > 0 && v.synC1Dest === 24) || (v.synC2Src > 0 && v.synC2Dest === 24);   // a controller brings in the LFO 1 depth
+const slotUsed = (v, p) => (v[p + 'DestA'] !== 0 && v[p + 'AmtA'] !== 0) || (v[p + 'DestB'] !== 0 && v[p + 'AmtB'] !== 0);
 const fixedUsed = (v, p) => ['Pitch', 'Amp', 'Pwm', 'Cut'].some((k) => v[p + k] > 0);
 // Module table: active test and the keys that scatter. rate/sync/beats: the rate scatters only for a free-running LFO.
 const RANDOM_MODULES = [
-  { id: 'lfo1', pre: 'synL1', rate: 'synLfoRate', active: (v) => v.synL1On !== 0 && (slotUsed(v, 'synL1') || v.synLfoDepth > 0 || fixedUsed(v, 'synL1')) },
+  { id: 'lfo1', pre: 'synL1', rate: 'synLfoRate', active: (v) => v.synL1On !== 0 && (slotUsed(v, 'synL1') || v.synLfoDepth > 0 || fixedUsed(v, 'synL1') || wheelDepth(v)) },
   { id: 'lfo2', pre: 'synL2', rate: 'synL2Rate', active: (v) => v.synL2On !== 0 && (slotUsed(v, 'synL2') || fixedUsed(v, 'synL2')) },
   { id: 'lfo3', pre: 'synL3', rate: 'synL3Rate', active: (v) => v.synL3On !== 0 },
   { id: 'lfo4', pre: 'synL4', rate: 'synL4Rate', active: (v) => v.synL4On !== 0 },
@@ -392,6 +394,7 @@ function randomKey(out, id, rnd) {
   const p2 = Math.min(1, Math.max(0, pos + (rnd() - 0.5) * RANDOM_SPREAD));
   let nv = b[3] ? Math.exp(f(lo) + p2 * (f(hi) - f(lo))) : lo + p2 * (hi - lo);
   nv = Math.min(hi, Math.max(b[0], Math.round(nv / b[2]) * b[2]));
+  if (nv === 0 && v !== 0 && /Amt[AB]$/.test(id)) nv = v < 0 ? -b[2] : b[2];   // a used slot stays used
   out[id] = +nv.toFixed(3);
 }
 function randomModules(out, rnd) {

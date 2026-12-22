@@ -40,6 +40,10 @@ inline bool FxParamsFromJson(const nlohmann::json& j, FxParams& p)
   p.revWidth      = num("revWidth", p.revWidth);
   p.outGainDb     = num("outGainDb", p.outGainDb);
   p.distType        = static_cast<int>(num("distType", p.distType));
+  p.phaserStages    = static_cast<int>(num("phaserStages", p.phaserStages));
+  p.phaserCenterHz  = num("phaserCenterHz", p.phaserCenterHz);
+  p.phaserSpread    = num("phaserSpread", p.phaserSpread);
+  if (j.contains("phaserTri") && j["phaserTri"].is_boolean()) p.phaserTri = j["phaserTri"].get<bool>();
   p.phaserMix       = num("phaserMix", p.phaserMix);
   p.phaserRateHz    = num("phaserRateHz", p.phaserRateHz);
   p.phaserDepth     = num("phaserDepth", p.phaserDepth);
@@ -67,6 +71,32 @@ inline bool FxParamsFromJson(const nlohmann::json& j, FxParams& p)
   p.flangerOn = flag("flangerOn", p.flangerOn);
   p.delayOn   = flag("delayOn", p.delayOn);
   p.revOn     = flag("revOn", p.revOn);
+  p.distToneHz    = num("distToneHz", p.distToneHz);
+  p.distLevelDb   = num("distLevelDb", p.distLevelDb);
+  p.distMix       = num("distMix", p.distMix);
+  p.distBits      = static_cast<int>(num("distBits", p.distBits));
+  p.distHold      = static_cast<int>(num("distHold", p.distHold));
+  p.ringOn        = flag("ringOn", p.ringOn);
+  p.ringMix       = num("ringMix", p.ringMix);
+  p.ringHz        = num("ringHz", p.ringHz);
+  p.compOn       = flag("compOn", p.compOn);
+  p.delaySpreadMs = num("delaySpreadMs", p.delaySpreadMs);
+  p.delayLowCutHz = num("delayLowCutHz", p.delayLowCutHz);
+  if (j.contains("delayStereo") && j["delayStereo"].is_boolean()) p.delayStereo = j["delayStereo"].get<bool>();
+  if (j.contains("delayCross") && j["delayCross"].is_boolean()) p.delayCross = j["delayCross"].get<bool>();
+  p.chorusDelayMs = num("chorusDelayMs", p.chorusDelayMs);
+  p.chorusVoices  = static_cast<int>(num("chorusVoices", p.chorusVoices));
+  p.distBoostDb  = num("distBoostDb", p.distBoostDb);
+  p.distPeak     = num("distPeak", p.distPeak);
+  p.distLowCutHz = num("distLowCutHz", p.distLowCutHz);
+  p.compAmount   = num("compAmount", p.compAmount);
+  p.compAttackMs = num("compAttackMs", p.compAttackMs);
+  p.compLevelDb  = num("compLevelDb", p.compLevelDb);
+  p.eqOn      = flag("eqOn", p.eqOn);
+  p.eqLevelDb = num("eqLevelDb", p.eqLevelDb);
+  p.eqFreqHz  = num("eqFreqHz", p.eqFreqHz);
+  p.eqQ       = num("eqQ", p.eqQ);
+  p.eqTone    = num("eqTone", p.eqTone);
   return true;
 }
 

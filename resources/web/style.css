@@ -1749,3 +1749,7 @@ input[type="checkbox"] { accent-color:var(--green); }   /* native menu checkboxe
 .ev-gstep:hover > span { border-color:#6A7079; color:#E8EBEF; }
 .ev-gstep input:checked + span { background:var(--info); border-color:var(--info); color:#fff; }
 .ev-gstep input:focus-visible + span { outline:1px solid var(--info); outline-offset:1px; }
+
+/* Controller assignments: the two selects need room for their words */
+:is(#synthPanel, #trEngine) .ctrl.ctl-slot { width: 76px; }
+:is(#synthPanel, #trEngine) .ctrl.ctl-slot select.lm-dest { width: 74px; }

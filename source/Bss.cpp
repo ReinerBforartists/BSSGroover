@@ -472,7 +472,8 @@ void Bss::HandleMidi(const IMidiMsg& msg)
       else   // master volume is applied behind the effects, not per voice
       {
         mGateNoteBeat = mGateBeatPos;
-        mKeyboard.NoteOn(msg.mData1, msg.mData2 / 127.0, mono, legato, mLastMidi);
+        mKeyboard.SetLimit(mPoly.load(std::memory_order_relaxed));
+        mKeyboard.NoteOn(msg.mData1, msg.mData2 / 127.0, mono, legato, mLastMidi, mGlideAuto.load(std::memory_order_relaxed));
       }
       break;
 
@@ -482,13 +483,18 @@ void Bss::HandleMidi(const IMidiMsg& msg)
 
     case IMidiMsg::kPitchWheel:
       for (auto& v : mVoices) v.SetBend(msg.PitchWheel());   // the bend range parameter scales it in the voice
+      mCtlIn.bend = msg.PitchWheel(); mCtlDirty = true;
       break;
 
     case IMidiMsg::kChannelAftertouch:
       for (auto& v : mVoices) v.SetPressure(msg.mData1 / 127.0);
+      mCtlIn.touch = msg.mData1 / 127.0; mCtlDirty = true;
       break;
 
     case IMidiMsg::kControlChange:
+      mCtlIn.cc[msg.mData1 & 127] = msg.mData2 / 127.0; mCtlDirty = true;
+      if (msg.mData1 == 1) mCtlIn.wheel = msg.mData2 / 127.0;
+      if (msg.mData1 == 121) mCtlIn = bss::CtlInput();
       switch (msg.mData1)
       {
         case 1:  for (auto& v : mVoices) v.SetModWheel(msg.mData2 / 127.0); break;
@@ -522,7 +528,8 @@ bool Bss::ChokeForMono()
 // A free voice, or -1.
 int Bss::IdleVoice() const
 {
-  for (int i = 0; i < kNumVoices; ++i)
+  const int poly = mPoly.load(std::memory_order_relaxed);
+  for (int i = 0; i < poly; ++i)
     if (!mVoices[i].IsActive()) return i;
   return -1;
 }
@@ -574,7 +581,8 @@ int Bss::SequencerVoice()
   int idx = IdleVoice();
   if (idx >= 0) return idx;
   double bestProgress = -1.0;
-  for (int i = 0; i < kNumVoices; ++i)
+  const int poly = mPoly.load(std::memory_order_relaxed);
+  for (int i = 0; i < poly; ++i)
   {
     const double p = mVoices[i].ProgressFrac();
     if (p > bestProgress) { bestProgress = p; idx = i; }
@@ -624,7 +632,11 @@ void Bss::RenderVoices(int nFrames)
       const bss::DueEvent& ev = mDue[evIdx];
       mGateNoteBeat = mGateBeatPos;
       const double gate = mGate.load(std::memory_order_relaxed) / std::max(1.0, mSeqGate.load(std::memory_order_relaxed));
-      mVoices[SequencerVoice()].Trigger(ev.midi, ev.vel / 127.0, ev.durSec * gate, 1.0, mLastMidi, ev.slide);
+      // Auto portamento: without a note still held there is nothing to glide from; a slide note always glides.
+      bool held = false;
+      for (int i = 0; i < kNumVoices; ++i) held = held || mVoices[i].IsHeld();
+      const int from = mGlideAuto.load(std::memory_order_relaxed) && !held && !ev.slide ? -1 : mLastMidi;
+      mVoices[SequencerVoice()].Trigger(ev.midi, ev.vel / 127.0, ev.durSec * gate, 1.0, from, ev.slide);
       mLastMidi = ev.midi;
     }
 
@@ -682,7 +694,14 @@ void Bss::ApplyEffects(int nFrames)
   if (!mCutPending.load(std::memory_order_acquire) && mFxDirty.load(std::memory_order_acquire) && mFxMutex.try_lock())
   {
     mFxDirty.store(false, std::memory_order_relaxed);
-    mFx.SetParams(mFxParams, bpm);
+    mCtlFx = mFxParams;
+    if (mSynthMutex.try_lock())   // the assignments belong to the sound
+    {
+      mCtlSynth = mSynthParams;
+      bss::CtlApply(mSynthParams, mCtlIn, mCtlSynth, mCtlFx);
+      mSynthMutex.unlock();
+    }
+    mFx.SetParams(mCtlFx, bpm);
     mFxMutex.unlock();
   }
   mFx.SetTempo(bpm);
@@ -735,6 +754,7 @@ void Bss::ProcessBlock(sample** inputs, sample** outputs, int nFrames)
 
   mHostTempo.store(GetTempo(), std::memory_order_relaxed);   // shown by the UI's "Sync" switch
   ApplyHostChanges();
+  ApplyControllers();
   if (!mCutPending.load(std::memory_order_acquire)) TriggerPreviews();   // else they would be cut with the old sound
   CollectDueNotes(nFrames);
   RenderVoices(nFrames);
@@ -1109,6 +1129,7 @@ void Bss::HandleSoundChange(const nlohmann::json& payload)
   std::lock_guard<std::mutex> fxLock(mFxMutex);
   mSynthParams = synth;
   mFxParams = fx;
+  mCtlDirty.store(true, std::memory_order_release);
   mCutPending.store(true, std::memory_order_release);
 #endif // IPLUG_DSP
 }
@@ -1122,19 +1143,47 @@ void Bss::HandleSynthParams(const nlohmann::json& payload)
   std::lock_guard<std::mutex> lock(mSynthMutex);
   mSynthParams = p;
   SetVoiceParams();
+  mCtlDirty.store(true, std::memory_order_release);
+  mFxDirty.store(true, std::memory_order_release);   // the assignments also reach into the effects
 #endif // IPLUG_DSP
 }
 
 #if IPLUG_DSP
+// Hands the controller values to the voices and recomputes what the parameter assignments move.
+void Bss::ApplyControllers()
+{
+  if (!mCtlDirty.load(std::memory_order_acquire) || !mSynthMutex.try_lock()) return;   // never wait for the UI thread
+  mCtlDirty.store(false, std::memory_order_relaxed);
+  const int src[2] = { mSynthParams.ctl1Src, mSynthParams.ctl2Src }, cc[2] = { mSynthParams.ctl1Cc, mSynthParams.ctl2Cc };
+  const int dest[2] = { mSynthParams.ctl1Dest, mSynthParams.ctl2Dest };
+  bool param = false;
+  for (int c = 0; c < 2; ++c)
+  {
+    for (auto& v : mVoices) v.SetCtl(c, bss::CtlSourceValue(src[c], cc[c], mCtlIn));
+    param = param || (src[c] > 0 && dest[c] == bss::kCtlParameter);
+  }
+  if (param)
+  {
+    SetVoiceParams();
+    mFxDirty.store(true, std::memory_order_release);
+  }
+  mSynthMutex.unlock();
+}
+
 void Bss::SetVoiceParams()
 {
   if (mCutPending.load(std::memory_order_acquire)) return;   // CutSound() applies them
-  for (auto& v : mVoices) v.SetParams(mSynthParams);
-  mMono.store(mSynthParams.mono, std::memory_order_relaxed);
-  mLegato.store(mSynthParams.legato, std::memory_order_relaxed);
-  mReleaseMs.store(mSynthParams.aReleaseMs, std::memory_order_relaxed);
+  mCtlSynth = mSynthParams;
+  bss::FxParams unused;
+  bss::CtlApply(mSynthParams, mCtlIn, mCtlSynth, unused);
+  for (auto& v : mVoices) v.SetParams(mCtlSynth);
+  mMono.store(mCtlSynth.mono, std::memory_order_relaxed);
+  mLegato.store(mCtlSynth.legato, std::memory_order_relaxed);
+  mGlideAuto.store(mCtlSynth.glideAuto, std::memory_order_relaxed);
+  mPoly.store(std::max(1, std::min(kNumVoices, mCtlSynth.polyphony)), std::memory_order_relaxed);
+  mReleaseMs.store(mCtlSynth.aReleaseMs, std::memory_order_relaxed);
   // Moog mode (D7 Ausklang): the DC blocker may bleed its stored charge during exact silence; classic sounds keep ringing.
-  mDcSilenceBleed.store(mSynthParams.envCurve > 0.0 || mSynthParams.filterMode >= 5, std::memory_order_relaxed);
+  mDcSilenceBleed.store(mCtlSynth.envCurve > 0.0 || mCtlSynth.filterMode == 5 || mCtlSynth.filterMode == 6, std::memory_order_relaxed);
 }
 
 void Bss::InitHostParams()

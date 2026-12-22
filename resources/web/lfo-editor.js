@@ -12,7 +12,9 @@
     () => [P(0, 0, 0.707), P(0.25, 1, 0.293), P(0.5, 0, 0.707), P(0.75, -1, 0.293), P(1, 0)],
     () => [P(0, 1), P(0.5, -1), P(1, 1)],
     () => [P(0, -1), P(1, 1)],
-    () => [P(0, 1), P(0.5, 1), P(0.5, -1), P(1, -1)]
+    () => [P(0, 1), P(0.5, 1), P(0.5, -1), P(1, -1)],
+    null,   // sample & hold has no start curve
+    () => [P(0, 1), P(1, -1)]
   ];
   const SH_PREVIEW = [0.3, -0.6, 0.8, 0.1, -0.9, 0.55, -0.2, -0.45];
   const SYNC_BEATS = [0, 16, 8, 4, 2, 1, 0.5, 0.25];
@@ -28,12 +30,12 @@
   const card = () => $('engLfoCard');
   const lfo = () => { const c = card(); return +((c && c.dataset && c.dataset.lfo) || 1); };
   const shape = (n) => +$('synL' + n + 'Shape').value;
-  const isSH = () => shape(lfo()) === 4;
+  const isSH = () => shape(lfo()) === 4 || shape(lfo()) === 6;   // both random shapes ignore drawn curves
   const stored = (n) => ($('synL' + n + 'Curve') || {}).value || '';
   function parse(text) {
     try { const a = JSON.parse(text); return Array.isArray(a) && a.length >= 2 ? a : null; } catch (_) { return null; }
   }
-  const points = (n) => work || parse(stored(n)) || SHAPE_POINTS[shape(n) < 4 ? shape(n) : 0]();
+  const points = (n) => work || parse(stored(n)) || (SHAPE_POINTS[shape(n)] || SHAPE_POINTS[0])();
   const segT = (m, t) => (t <= 0 ? 0 : t >= 1 ? 1 : Math.pow(t, Math.log(m) / Math.log(0.5)));
   function valueAt(pts, x) {
     let i = 0;
@@ -119,7 +121,7 @@
     const onEl = $('synL' + m + 'On');
     if (!onEl || !onEl.checked) return;
     g.beginPath();
-    if (shape(m) === 4) SH_PREVIEW.forEach((v, i) => { g.lineTo(px(r, i / 8), py(r, v)); g.lineTo(px(r, (i + 1) / 8), py(r, v)); });
+    if (shape(m) === 4 || shape(m) === 6) SH_PREVIEW.forEach((v, i) => { g.lineTo(px(r, i / 8), py(r, v)); g.lineTo(px(r, (i + 1) / 8), py(r, v)); });
     else {
       const drawn = parse(stored(m)), pts = drawn || SHAPE_POINTS[shape(m)]();
       for (let k = 0; k <= 400; k++) {
