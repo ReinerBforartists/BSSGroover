@@ -617,6 +617,7 @@ function applyHostParams(values) {
   }
   if (!changed) return;
   syncHiddenOptions();
+  syncFxPresets();
   if (typeof syncGateLengthVisibility === 'function') syncGateLengthVisibility();   // G1: an automated length hides the step buttons beyond it
   if (typeof window.engineViewRedraw === 'function') window.engineViewRedraw();
   if (typeof scheduleCacheState === 'function') scheduleCacheState();
@@ -720,6 +721,144 @@ const FX_FMT = {
   // the corner of the tone filter, the same law as StereoEq::ToneHz
   fxEqTone:    v => +v === 0 ? 'off' : (v < 0 ? 'LP ' + Math.round(20000 * Math.pow(0.01, -v / 100)) : 'HP ' + Math.round(20 * Math.pow(200, v / 100)))
 };
+
+// =========================================
+// EFFECT PRESETS: the "Preset" box of an effect group. A preset only moves the controls of its group; it is not a
+// parameter and nothing of it is stored. The box shows the preset whose values the controls hold, else "Preset".
+
+// Control units. Every preset sets all controls of its group; Mix is left to the player.
+// Echo: saturation raises the loop gain of a quiet repeat by k/tanh(k), k = 1 + 2*Sat/100: with Sat on, Feedback stays low.
+const ECHO_PRESET_BASE = {
+  fxDelaySync: 2, fxDelayTime: 350, fxDelayFb: 45, fxDelayPP: 0, fxDelayDouble: 0, fxDelayCross: 0, fxDelayStereo: 0,
+  fxDelaySpread: 0, fxDelayLowCut: 20, fxDelayFeed: 0, fxDelayTone: 20000, fxDelayDamp: 30, fxDelaySat: 0,
+  fxDelayWowDepth: 0, fxDelayWowRate: 50, fxDelayFlutterDepth: 0, fxDelayFlutterRate: 700
+};
+const ECHO_PRESETS = {
+  'Quarter':       {},
+  'Dotted Eighth': { fxDelaySync: 3, fxDelayFb: 50 },
+  'Ping-Pong':     { fxDelaySync: 4, fxDelayFb: 55, fxDelayPP: 100 },
+  'Cross Dotted':  { fxDelaySync: 3, fxDelayFb: 55, fxDelayCross: 1, fxDelayStereo: 1, fxDelaySpread: 20 },
+  'Double Time':   { fxDelaySync: 4, fxDelayFb: 45, fxDelayDouble: 1 },
+  'Wide':          { fxDelayFb: 40, fxDelaySpread: 30, fxDelayDamp: 25 },
+  'Tape Warm':     { fxDelaySync: 3, fxDelayFb: 32, fxDelaySat: 20, fxDelayDamp: 45, fxDelayTone: 6000,
+                     fxDelayWowDepth: 40 },
+  'Worn Tape':     { fxDelayFb: 30, fxDelaySat: 35, fxDelayDamp: 60, fxDelayTone: 3500, fxDelayLowCut: 120,
+                     fxDelayWowDepth: 150, fxDelayWowRate: 80, fxDelayFlutterDepth: 30 },
+  'Slapback':      { fxDelaySync: 0, fxDelayTime: 110, fxDelayFb: 5, fxDelaySat: 15, fxDelayTone: 7000 },
+  'Berlin Drone':  { fxDelaySync: 7, fxDelayFb: 50, fxDelaySat: 30, fxDelayDamp: 55, fxDelayTone: 5000, fxDelayLowCut: 100,
+                     fxDelayWowDepth: 45, fxDelayFlutterDepth: 10 },
+  'Dub':           { fxDelayFb: 42, fxDelaySat: 25, fxDelayDamp: 50, fxDelayTone: 2200, fxDelayLowCut: 400 },
+  'Endless':       { fxDelaySync: 1, fxDelayFb: 96, fxDelayDamp: 15, fxDelayLowCut: 80 }
+};
+
+// Rate in 1/100 Hz, Depth and Time in 1/10 ms.
+const CHORUS_PRESET_BASE = { fxChorusRate: 60, fxChorusDepth: 30, fxChorusFb: 0, fxChorusTime: 140, fxChorusVoices: 3 };
+const CHORUS_PRESETS = {
+  'Classic':         {},
+  'Strings':         { fxChorusRate: 65, fxChorusDepth: 40, fxChorusTime: 110 },
+  'Wide':            { fxChorusRate: 30, fxChorusDepth: 50, fxChorusTime: 220, fxChorusVoices: 2 },
+  'Slow Drift':      { fxChorusRate: 12, fxChorusDepth: 80, fxChorusTime: 180, fxChorusVoices: 4 },
+  'Fast Wobble':     { fxChorusRate: 480, fxChorusDepth: 15, fxChorusTime: 80, fxChorusVoices: 1 },
+  'Doubling':        { fxChorusRate: 20, fxChorusDepth: 15, fxChorusTime: 280, fxChorusVoices: 1 },
+  'Metallic':        { fxChorusRate: 25, fxChorusDepth: 25, fxChorusTime: 60, fxChorusFb: 70, fxChorusVoices: 2 }
+};
+const PHASER_PRESET_BASE = { fxPhStages: 6, fxPhCenter: 600, fxPhSpread: 100, fxPhTri: 0, fxPhRate: 30, fxPhDepth: 60, fxPhFb: 40 };
+const PHASER_PRESETS = {
+  'Classic':      {},
+  'Slow Sweep':   { fxPhCenter: 700, fxPhRate: 6, fxPhDepth: 85 },
+  'Deep Jet':     { fxPhStages: 12, fxPhRate: 15, fxPhDepth: 90, fxPhFb: 75 },
+  'Stereo Swirl': { fxPhStages: 4, fxPhRate: 80, fxPhDepth: 70 },
+  'Vintage':      { fxPhStages: 4, fxPhSpread: 0, fxPhTri: 1, fxPhRate: 45, fxPhFb: 10 },
+  'Resonant':     { fxPhStages: 8, fxPhCenter: 900, fxPhRate: 10, fxPhFb: 90 }
+};
+const FLANGER_PRESET_BASE = { fxFlRate: 20, fxFlDepth: 20, fxFlFb: 50 };
+const FLANGER_PRESETS = {
+  'Classic':   {},
+  'Slow Comb': { fxFlRate: 6, fxFlDepth: 35, fxFlFb: 60 },
+  'Jet':       { fxFlRate: 15, fxFlDepth: 45, fxFlFb: 85 },
+  'Metallic':  { fxFlRate: 4, fxFlDepth: 5, fxFlFb: 90 },
+  'Vibe':      { fxFlRate: 180, fxFlDepth: 10, fxFlFb: 15 }
+};
+const REVERB_PRESET_BASE = { fxRevSize: 60, fxRevDamp: 50, fxRevPre: 0, fxRevWidth: 100 };
+const REVERB_PRESETS = {
+  'Room':          { fxRevSize: 20, fxRevDamp: 60, fxRevWidth: 70 },
+  'Plate':         { fxRevSize: 50, fxRevDamp: 15, fxRevPre: 10 },
+  'Hall':          { fxRevSize: 70, fxRevDamp: 45, fxRevPre: 25 },
+  'Cathedral':     { fxRevSize: 85, fxRevPre: 45 },
+  'Bright Air':    { fxRevSize: 75, fxRevDamp: 5, fxRevPre: 20 },
+  'Ambient Wash':  { fxRevSize: 92, fxRevDamp: 35, fxRevPre: 30 },
+  'Dark Cave':     { fxRevSize: 88, fxRevDamp: 90, fxRevPre: 60 },
+  'Endless Space': { fxRevSize: 100, fxRevDamp: 30 }
+};
+// Attack in 1/10 ms, Level in dB.
+const COMP_PRESET_BASE = { fxComp: 25, fxCompAtt: 200, fxCompLevel: 1 };
+const COMP_PRESETS = {
+  'Gentle': {},
+  'Glue':   { fxComp: 40, fxCompAtt: 300, fxCompLevel: 3 },
+  'Punch':  { fxComp: 55, fxCompAtt: 600, fxCompLevel: 5 },
+  'Squash': { fxComp: 90, fxCompAtt: 20, fxCompLevel: 15 }
+};
+
+// sel: the box; on: the switch of the group; mix: raised to mixDefault when it is 0
+const FX_PRESET_GROUPS = {
+  comp:    { sel: 'compPreset',    on: 'fxCompOn',   base: COMP_PRESET_BASE,    presets: COMP_PRESETS },
+  chorus:  { sel: 'chorusPreset',  on: 'fxChorusOn', base: CHORUS_PRESET_BASE,  presets: CHORUS_PRESETS,  mix: 'fxChorusMix', mixDefault: 50 },
+  phaser:  { sel: 'phaserPreset',  on: 'fxPhOn',     base: PHASER_PRESET_BASE,  presets: PHASER_PRESETS,  mix: 'fxPhMix',     mixDefault: 50 },
+  flanger: { sel: 'flangerPreset', on: 'fxFlOn',     base: FLANGER_PRESET_BASE, presets: FLANGER_PRESETS, mix: 'fxFlMix',     mixDefault: 50 },
+  echo:    { sel: 'echoPreset',    on: 'fxDelayOn',  base: ECHO_PRESET_BASE,    presets: ECHO_PRESETS,    mix: 'fxDelayMix',  mixDefault: 25 },
+  reverb:  { sel: 'revPreset',     on: 'fxRevOn',    base: REVERB_PRESET_BASE,  presets: REVERB_PRESETS,  mix: 'fxRevMix',    mixDefault: 25 }
+};
+
+function fxPresetValues(group, name) { const g = FX_PRESET_GROUPS[group]; return Object.assign({}, g.base, g.presets[name]); }
+
+/** Name of the preset the controls of the group stand on, '' when none. With Echo Sync on, the Time knob has no effect. */
+function fxPresetMatch(group) {
+  const read = id => { const el = document.getElementById(id); return !el ? NaN : el.type === 'checkbox' ? (el.checked ? 1 : 0) : +el.value; };
+  return Object.keys(FX_PRESET_GROUPS[group].presets).find(name => {
+    const v = fxPresetValues(group, name);
+    return Object.keys(v).every(id => (id === 'fxDelayTime' && v.fxDelaySync > 0) || read(id) === v[id]);
+  }) || '';
+}
+
+function syncFxPreset(group) {
+  const sel = document.getElementById(FX_PRESET_GROUPS[group].sel);
+  if (sel) sel.value = fxPresetMatch(group);
+}
+function syncFxPresets() { Object.keys(FX_PRESET_GROUPS).forEach(syncFxPreset); }
+
+/** Sets the controls of a group to a preset and switches the effect on. A Mix of 0 is raised so that it can be heard. */
+function applyFxPreset(group, name) {
+  const g = FX_PRESET_GROUPS[group];
+  if (!g || !g.presets[name]) return;
+  const vals = Object.assign({ [g.on]: 1 }, fxPresetValues(group, name));
+  if (g.mix && +document.getElementById(g.mix).value === 0) vals[g.mix] = g.mixDefault;
+  for (const id of Object.keys(vals)) {
+    const el = document.getElementById(id);
+    if (!el) continue;
+    if (el.type === 'checkbox') el.checked = !!vals[id]; else el.value = String(vals[id]);
+    if (window.knobRefresh && window.knobRefresh[id]) window.knobRefresh[id]();
+    _updateFxVal(id);
+  }
+  syncFxPreset(group);
+  pushFxParams();
+  if (typeof scheduleCacheState === 'function') scheduleCacheState();
+  if (typeof window.engineViewRedraw === 'function') window.engineViewRedraw();
+}
+
+function initFxPresets() {
+  Object.keys(FX_PRESET_GROUPS).forEach(group => {
+    const g = FX_PRESET_GROUPS[group], sel = document.getElementById(g.sel);
+    if (!sel || !sel.addEventListener) return;
+    sel.addEventListener('change', () => applyFxPreset(group, sel.value));
+    Object.keys(g.base).forEach(id => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.addEventListener('input', () => syncFxPreset(group));
+      el.addEventListener('change', () => syncFxPreset(group));
+    });
+    syncFxPreset(group);
+  });
+}
 
 function _updateFxVal(id) {
   const el = document.getElementById(id);

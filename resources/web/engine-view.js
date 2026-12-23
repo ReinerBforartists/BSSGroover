@@ -667,7 +667,7 @@
       const head = g.querySelector ? g.querySelector('.ev-fxhead') : null;
       if (!head || !head.addEventListener) return;
       head.addEventListener('click', (e) => {
-        if (e.target && e.target.closest && e.target.closest('.ev-switch')) return;
+        if (e.target && e.target.closest && e.target.closest('.ev-switch, select')) return;
         const open = g.classList.contains('collapsed');
         if (!fxMany) groups.forEach((o) => o.classList.add('collapsed'));
         g.classList.toggle('collapsed', !open);

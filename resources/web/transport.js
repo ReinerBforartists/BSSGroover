@@ -193,7 +193,7 @@ function collectHostState() {
     'octaveDriftEvo', 'evoGrip', 'evoChaos', 'evolutionCurve', 'evoMutationStyle', 'evoRootMode',
     'evoRootInterval', 'evoRootPalette', 'evoRootRange', 'evoSeedValue', 'evoStartBlock']);
   document.querySelectorAll('input[id], select[id]').forEach(el => {
-    if (EVO_PERSIST_SKIP.has(el.id) || el.id === 'blockBars' || el.id === 'beatsSelect') return;   // blockBars only shows the open block's length
+    if (EVO_PERSIST_SKIP.has(el.id) || el.id === 'blockBars' || el.id === 'beatsSelect' || (el.dataset && el.dataset.fxPreset)) return;   // blockBars only shows the open block's length
     if (el.type === 'checkbox') state[el.id] = el.checked;
     else state[el.id] = el.value;
   });
@@ -275,6 +275,7 @@ function applyHostState(text) {
   if (st.section && typeof setSection === 'function') setSection(st.section);
   if (typeof _updateSynthVal === 'function') { SYNTH_KNOBS.forEach(_updateSynthVal); pushSynthParams(); }
   if (typeof _updateFxVal === 'function') { FX_KNOBS.forEach(_updateFxVal); pushFxParams(); }
+  if (typeof syncFxPresets === 'function') syncFxPresets();
   if (typeof syncHiddenOptions === 'function') syncHiddenOptions();   // restored values may set a type that is not offered
   if (typeof syncGateLengthVisibility === 'function') syncGateLengthVisibility();   // G1: a restored length hides the step buttons beyond it
   if (typeof window !== 'undefined' && typeof window.engineViewRedraw === 'function') window.engineViewRedraw();
@@ -447,6 +448,7 @@ function initEngineKnobs() {
   if (embedded()) pushSynthParams();
 
   bind(FX_KNOBS, (id) => _updateFxVal(id), () => pushFxParams());
+  if (typeof initFxPresets === 'function') initFxPresets();
   window.synthFmt = Object.assign(window.synthFmt || {}, FX_FMT);
   if (embedded()) pushFxParams();
   if (typeof syncHiddenOptions === 'function') syncHiddenOptions();   // start state: the unoffered types stay hidden

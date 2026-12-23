@@ -1524,6 +1524,8 @@ input:disabled, select:disabled, textarea:disabled { opacity:1; color:#D4D4D4; }
 .ev-fxgrp.collapsed .ev-fxhead .ev-grpt::after { content:'\25B8'; }
 .ev-fxhead:hover .ev-grpt { color:#fff; }
 /* dropdown, its label and the neighbouring control on one line */
+.ev-fxhead .ev-fxpreset { margin-left:auto; margin-right:8px; width:96px; min-width:0; flex:none; height:18px; padding:0 2px; font-size:10px; }
+.ev-fxhead .ev-fxpreset + .ev-fxsw { margin-left:0; }
 .ev-fxrow { display:flex; align-items:center; gap:12px; min-width:0; }
 .ev-typeline { flex-direction:row; align-items:center; gap:6px; }
 .ev-typeline .ev-sel { width:120px; }

@@ -411,6 +411,7 @@ function applySynthValues(vals) {
     if (typeof _updateSynthVal === 'function') _updateSynthVal(id);
     if (typeof _updateFxVal === 'function') _updateFxVal(id);
   });
+  if (typeof syncFxPresets === 'function') syncFxPresets();
   if (typeof syncHiddenOptions === 'function') syncHiddenOptions();   // a sound may set a type that is not offered
   if (typeof syncGateLengthVisibility === 'function') syncGateLengthVisibility();   // G1: the length hides the step buttons beyond it
   // A new sound starts from silence: the engine fades out, drops all notes and tails, then takes the new values.
