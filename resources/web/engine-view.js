@@ -200,6 +200,24 @@
     window.syncF2Pill = syncF2Pill;
   }
 
+  // ---- Ring Modulator carrier: Fixed | Follow | Osc 1x2, stored in the two switches synRingFollow / synRingOsc. ----
+  function syncRingMode() {
+    const seg = $('ringModeSeg'); if (!seg || !seg.querySelectorAll) return;
+    const mode = on('synRingOsc') ? 'osc' : (on('synRingFollow') ? 'follow' : 'fixed');
+    seg.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.ring === mode));
+  }
+  function initRingMode() {
+    const seg = $('ringModeSeg'); if (!seg || !seg.addEventListener) return;
+    seg.addEventListener('click', (e) => {
+      const b = e.target.closest && e.target.closest('button[data-ring]'); if (!b) return;
+      const osc = $('synRingOsc'), follow = $('synRingFollow'); if (!osc || !follow) return;
+      osc.checked = b.dataset.ring === 'osc';
+      if (!osc.checked) follow.checked = b.dataset.ring === 'follow';
+      commit(['synRingOsc', 'synRingFollow']);
+      schedule();
+    });
+  }
+
   // ---- Envelopes: one graph. The active one has drag nodes, the others run along dashed on the SAME time axis and with the same
   // note end. Filter and Env 3 release 0 = "hold": their curve stays on its sustain level after the note end. Env 3 is a free
   // ADSR that modulates through its two slots, so it only counts as a reference while one of them is above zero. ----
@@ -570,7 +588,8 @@
     // (syncF2Pill), so the per-control rules below it are gone; and the ring knobs stay active at Mix 0 - they are
     // settings of a module that may be switched on again at any time, like the MKT buttons in step 6 v5b.
     // the sine carrier and its knobs have no part in the oscillator product
-    ['synRingFollow', 'synRingHz', 'synRingFine'].forEach((id) => { const el = $(id), box = el && el.closest ? el.closest('.ctrl, .ev-switch') : null; if (box) box.hidden = on('synRingOsc'); });
+    ['synRingHz', 'synRingFine'].forEach((id) => { const el = $(id), box = el && el.closest ? el.closest('.ctrl') : null; if (box) box.hidden = on('synRingOsc'); });
+    syncRingMode();
     dim(['synF2Morph'], !on('synF2MorphOn'));   // the knob does nothing while the morph switch is off
     // user 2026-12-22 (same rule as the PWM knobs below): a control without effect in the current state is not shown
     // at all. Pitch Range scales the pitch targets only, so it appears while any LFO or Env 3 slot targets Pitch 1/2/3
@@ -661,7 +680,7 @@
   // one tab card. Pure UI state - no parameter, and only the mode itself is stored (localStorage, like the developer
   // tools switch); engine-view moves the three sections while the option is switched. ----
   const LAYOUT_KEY = 'bssEngineLayout.v1';
-  const UNI_IDS = { filters: 'engFiltCard', env: 'engEnvCard', lfo: 'engLfoCard' };
+  const UNI_IDS = { filters: 'engFiltCard', env: 'engEnvCard', lfo: 'engLfoCard', ctl: 'engCtlCard' };
   let uniMode = false, uniCur = 'filters';
   function storedLayout() {
     try { return localStorage.getItem(LAYOUT_KEY) === 'side' ? 'side' : 'tabs'; } catch (_) { return 'tabs'; }
@@ -812,7 +831,7 @@
         window.knobRefresh[id] = function () { f(); schedule(); };
       });
     }
-    initEqDrag(); initFilterDrag(); initFiltTabs(); initEnvDrag(); initEnvTabs(); initOscTabs(); initLfoUi(); initFxGroups(); initEngineLayout();
+    initEqDrag(); initFilterDrag(); initFiltTabs(); initRingMode(); initEnvDrag(); initEnvTabs(); initOscTabs(); initLfoUi(); initFxGroups(); initEngineLayout();
     if (window.lfoEditorInit) window.lfoEditorInit();
     schedule();
   };

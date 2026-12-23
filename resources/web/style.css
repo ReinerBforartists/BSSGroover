@@ -1233,11 +1233,11 @@ input:disabled, select:disabled, textarea:disabled { opacity:1; color:#D4D4D4; }
 /* Scrollable in both axes; columns and knob rows grow to their content width instead of being clipped. */
 /* user 2026-12-21: Filters / Envelope / LFO stand 36 px wider (420 -> 456) - there was free space at the right
    edge; in tab mode the panel's right padding gives up 5 px of it so nothing overflows (ev-unimode rule below). */
-.ev-c1 { min-width:327px; } .ev-c2 { min-width:184px; } .ev-c3, .ev-c4, .ev-c5 { min-width:456px; width:456px; }
+.ev-c1 { min-width:327px; } .ev-c2 { min-width:242px; width:242px; } .ev-c3, .ev-c4, .ev-c5 { min-width:456px; width:456px; }
 /* the effects column scrolls at its right edge: the bar lives in a 10 px gutter OUTSIDE the card (padding-right
    reserves it, so the column keeps one width with and without the bar) and is wide enough to grab (user:
    "nothing worse than a scrollbar you hunt for with a magnifying glass") */
-.ev-c6 { min-width:308px; width:308px; overflow-y:auto; overflow-x:hidden; padding-right:10px; }
+.ev-c6 { min-width:318px; width:318px; overflow-y:auto; overflow-x:hidden; padding-right:10px; }
 /* the card keeps its natural height so the column - not the card's overflow:hidden - is what scrolls */
 #synthPanel .ev-c6 > .ev-card { flex:none; }
 .ev-c6::-webkit-scrollbar { width:10px; }
@@ -1254,6 +1254,7 @@ input:disabled, select:disabled, textarea:disabled { opacity:1; color:#D4D4D4; }
    step 6 v8 (user request): Voice and Noise no longer carry ev-grow - they must be as high as their
    content really is, not stretched to fill the gap down to the bottom of the column. */
 #synthPanel .ev-c2 > .ev-card { flex-shrink:0; }
+#synthPanel .ev-c5 > .ev-card { flex-shrink:0; }
 .ev-card { position:relative; background:var(--panel); border:1px solid var(--border); border-radius:5px; padding:5px 9px 6px; display:flex; flex-direction:column; gap:4px; min-width:0; min-height:0; overflow:hidden; }
 .ev-card::before { content:''; position:absolute; top:0; left:0; right:0; height:3px; background:linear-gradient(90deg,var(--acc),transparent 85%); }
 .ev-card > h3 { display:flex; align-items:center; gap:8px; height:15px; flex:none; margin:0; font-size:13px; font-weight:600; letter-spacing:.09em; text-transform:uppercase; color:color-mix(in srgb, var(--acc) 35%, #fff); }
@@ -1373,6 +1374,9 @@ input:disabled, select:disabled, textarea:disabled { opacity:1; color:#D4D4D4; }
 
 /* voice, noise */
 .ev-voicerow { display:flex; flex-direction:column; gap:6px; flex:1; }
+.ev-voice .ev-btnrow { margin:0; gap:4px; }
+.ev-voice .ev-voicerow, .ev-voice .ev-vsec { gap:4px; }
+.ev-voice .ev-vsec { padding:3px 0; }
 /* Step 6 v14 (user): the Voice card separates its sections with a line like the oscillator card, not with coloured boxes */
 .ev-vsec { display:flex; flex-direction:column; gap:6px; min-width:0; padding:7px 0; }
 .ev-vsec + .ev-vsec { border-top:1px solid #3A3E47; }
@@ -1479,9 +1483,16 @@ input:disabled, select:disabled, textarea:disabled { opacity:1; color:#D4D4D4; }
 #synthPanel .ctrl.lm-rate .lm-rslot { position:relative; flex:none; width:auto; height:32px; display:flex; align-items:center; justify-content:center; }
 #synthPanel .ctrl.lm-rate .lm-div { position:static; transform:none; left:auto; top:auto; width:124px; }
 #synthPanel .ctrl.lm-rate .val { margin:0; min-width:0; text-align:left; }
-.lm-fs { display:inline-flex; gap:2px; }
-.lm-fsb { height:13px; padding:0 4px; font-size:9px; line-height:12px; letter-spacing:.04em; text-transform:uppercase; color:#8F98A8; background:none; border:1px solid var(--border); border-radius:2px; cursor:pointer; }
-.lm-fsb.on { color:#fff; background:rgba(var(--rgb),.45); border-color:rgba(var(--rgb),.8); }
+/* Segmented switch (one of several): joined segments, the look and colour of the status buttons. */
+.lm-fs { display:inline-flex; }
+.lm-fsb { height:22px; padding:0 8px; font-size:10px; font-weight:700; line-height:14px; letter-spacing:.6px; text-transform:uppercase; color:#C9CED7; background:#3A3F49; border:1px solid #565B66; border-radius:0; cursor:pointer; }
+.lm-fsb + .lm-fsb { margin-left:-1px; }
+.lm-fsb:first-child { border-radius:4px 0 0 4px; }
+.lm-fsb:last-child { border-radius:0 4px 4px 0; }
+.lm-fsb:hover { color:#E8EBEF; border-color:#6A7079; }
+.lm-fsb.on { position:relative; color:#fff; background:var(--info); border-color:var(--info); }
+.lm-fsb:focus-visible { position:relative; outline:1px solid var(--info); outline-offset:1px; }
+#synthPanel .ctrl.lm-rate .ctrl-label { height:22px; }
 
 .lm-rate .lm-div { display:none; position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); width:124px; height:18px; padding:0 2px; border:1px solid var(--border); border-radius:3px; background:var(--well); color:#D0D5DB; font-size:11px; text-align:center; text-align-last:center; appearance:none; -webkit-appearance:none; cursor:pointer; }
 .lm-rate .lm-div option { background:var(--well); color:var(--text); }
@@ -1506,7 +1517,7 @@ input:disabled, select:disabled, textarea:disabled { opacity:1; color:#D4D4D4; }
    gutter outside the card whenever the expanded groups outgrow it; every group still folds away at its head */
 .ev-fxcols { display:flex; flex-direction:column; align-items:stretch; gap:8px; }
 .ev-fxcols > .ev-fxgrp { flex:0 0 auto; gap:8px; }
-.ev-fxgrp .ev-knobs { max-width:264px; gap:8px 6px; }
+.ev-fxgrp .ev-knobs { max-width:272px; gap:8px 8px; }
 .ev-fxhead { display:flex; align-items:center; justify-content:space-between; height:14px; flex:none; cursor:pointer; user-select:none; }
 /* the head is the accordion tab: triangle behind the name, pointing right while closed and down while open */
 .ev-fxhead .ev-grpt::after { content:'\25BE'; display:inline-block; width:1em; margin-left:6px; font-size:13px; }
@@ -1537,7 +1548,18 @@ input:disabled, select:disabled, textarea:disabled { opacity:1; color:#D4D4D4; }
 .ev-unitabs button[data-uni="filters"] { --rgb:114,176,29; }
 .ev-unitabs button[data-uni="env"] { --rgb:155,89,182; }
 .ev-unitabs button[data-uni="lfo"] { --rgb:217,83,79; }
+.ev-unitabs button[data-uni="ctl"] { --rgb:79,179,191; }
+/* Controller card: the two assignments stand side by side. */
+.ev-ctlcard { display:grid; grid-template-columns:auto auto; justify-content:start; column-gap:12px; }
+.ctl-cap { font-size:10px; line-height:12px; color:#8A919E; }
+.ev-ctlcard > h3 { grid-column:1 / -1; }
+.ev-ctlcard .ev-vsec + .ev-vsec { border-top:0; border-left:1px solid #3A3E47; padding-left:12px; }
 .ev-unibody { display:flex; flex-direction:column; min-width:0; }
+/* In tab mode the tab already names the card: the head text goes, its switches move to the right end of the first row. */
+#synthPanel #engUniBody > .ev-card { padding-top:8px; }
+#synthPanel #engUniBody > .ev-card > h3 { position:absolute; top:8px; right:9px; height:20px; gap:0; margin:0; font-size:0; z-index:2; }
+#synthPanel #engUniBody > .ev-lfo .lm-head { padding-right:34px; }
+#synthPanel #engUniBody > .ev-env[data-env="env3"] #engEnvTabs { padding-right:46px; }
 #synthPanel.ev-unimode .ev-c4, #synthPanel.ev-unimode .ev-c5 { display:none; }
 /* user 2026-12-21 (+36 px on the Filters/Envelope/LFO columns): measured free space at the right edge in tab mode
    is 31 px; the other 5 px come out of the panel's right padding (12 -> 7) so the Effects column still ends inside
@@ -1709,11 +1731,8 @@ input[type="checkbox"] { accent-color:var(--green); }   /* native menu checkboxe
 #synthPanel .ev-filters > h3 .ev-f2sw { margin-left:auto; }
 #synthPanel .ev-filters:not([data-filt="f2"]) > h3 .ev-f2sw { display:none; }
 #synthPanel .ev-filtpanel { display:flex; flex-direction:column; gap:4px; min-height:0; }
-#synthPanel #evFiltF2 { flex:1 1 0; justify-content:flex-start; }   /* graph on top since 2026-12-21: content starts right below it, slack stays at the bottom */
 #synthPanel .ev-filtpanel.ev-off { opacity:.4; pointer-events:none; }
-#synthPanel .ev-filters { height:556px; }   /* rigid like step 6 v16: graph on top, the Filter 2 tab leaves slack below its content.
-   Step UI small fixes (user): the DIST button became a row of its own above the clip knobs - that row needs the
-   space the 522 px height no longer had (content measured 552 px). */
+/* The Filters card is as high as its content, like the Envelope and LFO cards. */
 
 /* Parameter toolbar inside the editor column, beside the sidebar */
 #seqSection .ne-main > .ctl-panels { padding:0; flex:0 0 auto; }
@@ -1759,9 +1778,9 @@ input[type="checkbox"] { accent-color:var(--green); }   /* native menu checkboxe
 :is(#synthPanel, #trEngine) .ctrl.ctl-slot select.lm-dest { width: 74px; }
 
 /* Limiter scope in its effect card. */
-.ev-eqgraph { width:264px; cursor:pointer; touch-action:none; }
+.ev-eqgraph { width:272px; cursor:pointer; touch-action:none; }
 .ev-eqgraph canvas { display:block; width:100%; height:128px; background:#1B1E24; border:1px solid #3A3E47; border-radius:5px; box-sizing:border-box; --acc:#F0C040; }
-.ev-limscope { display:flex; flex-direction:column; gap:2px; width:264px; cursor:pointer; }
+.ev-limscope { display:flex; flex-direction:column; gap:2px; width:272px; cursor:pointer; }
 .ev-limscope canvas { display:block; width:100%; height:96px; background:#1B1E24; border:1px solid #3A3E47; border-radius:5px; box-sizing:border-box; }
 .ev-limpk { font-size:11px; color:#8A919E; }
 .ev-limpk b { display:inline-block; min-width:8ch; font-family:Consolas, monospace; font-weight:600; color:#E6E9F0; }

@@ -148,7 +148,7 @@ section('Evolution', `
 
 section('Synthesizer: how it works', `
 <p>The Engine tab is a subtractive synthesizer: oscillators make a bright raw tone, filters take away, envelopes and LFOs make it move. One sound plays the whole project.</p>
-<p><b>The path of a note:</b><br>Oscillator 1 + Oscillator 2 + Oscillator 3 + Noise → Ring Modulator → Drive → VCF → Filter 2 → amplitude envelope<br>then for all voices together: Distortion → Ring Mod → Compressor → Chorus → Phaser → Flanger → Echo → Reverb → EQ → Level → Volume.</p>
+<p><b>The path of a note:</b><br>Oscillator 1 + Oscillator 2 + Oscillator 3 + Noise → Ring Modulator → Drive → VCF → Filter 2 → amplitude envelope<br>then for all voices together: Distortion → Ring FX → Compressor → Chorus → Phaser → Flanger → Echo → Reverb → EQ → Level → Volume.</p>
 <p><b>When do you hear a change?</b> Transpose, Cutoff, Reso, Drive and the effects act at once. Everything else is taken over by the next note — keep the sequence running while you turn.</p>
 <p><b>Use the pictures.</b> Drag the filter curves to set cutoff and resonance, drag the points of the envelope, draw the LFO curves.</p>
 <p><b>While it sounds.</b> The controls act on notes that are already sounding. From the next note on: both Attack times and the attack Curve, Gate, Unison Voices, Glide, Slide and Mono.</p>`);

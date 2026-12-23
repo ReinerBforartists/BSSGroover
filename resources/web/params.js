@@ -38,8 +38,11 @@ function _fmtMs(v) { v = +v; return v >= 1000 ? String(+((v / 1000).toFixed(3)))
 // whole beats as "6 beats", thirds as "20/3 beats", anything else rounded to two decimals; 0 = off.
 function _fmtBeats(v) { v = +v || 0; if (v === 0) return 'off'; if (v % 3 === 0) return (v / 3) + ' beats'; if (Number.isInteger(v)) return v + '/3 beats'; return Math.round((v / 3) * 100) / 100 + ' beats'; }
 
+/** Frequency of a knob value; from 10 kHz on in kHz, so that it fits under the knob. */
+function hzText(v) { return Math.round(v) >= 10000 ? Math.round(v / 100) / 10 + ' kHz' : Math.round(v) + ' Hz'; }
+
 const SYNTH_FMT = {
-  synCutoff:   v => (v < 100 ? Math.round(v * 10) / 10 : Math.round(v)) + ' Hz',
+  synCutoff:   v => (v < 100 ? Math.round(v * 10) / 10 + ' Hz' : hzText(v)),
   synReso:     v => (+v / 100).toFixed(2),
   synDrive:    v => (+v / 100).toFixed(2),
   synResTrim:  v => v + '%',
@@ -168,7 +171,7 @@ const SYNTH_FMT = {
   synOsc1Wt:   v => v + '%',
   synOsc2Wt:   v => v + '%',
   synOsc3Wt:   v => v + '%',
-  synF2Hz:     v => Math.round(v) + ' Hz',
+  synF2Hz:     v => hzText(v),
   synF2Reso:   v => (+v / 100).toFixed(2),
   synF2Follow: v => v + '%',
   synF2Morph:  v => v + '%'
@@ -670,7 +673,7 @@ const FX_FMT = {
   fxDelayFlutterDepth: v => (v / 100).toFixed(2) + ' ms',
   fxDelayFlutterRate:  v => (v / 100).toFixed(2) + ' Hz',
   fxDelaySat:      v => v + '%',
-  fxDelayTone: v => Math.round(v) + ' Hz',
+  fxDelayTone: v => hzText(v),
   fxChorusFb: v => v + '%',
   fxDelayFeed: v => v + '%',
   fxRevPre:    v => v + ' ms',
@@ -689,7 +692,7 @@ const FX_FMT = {
   fxDelayLowCut: v => +v <= 20 ? 'off' : v + ' Hz',
   fxChorusTime: v => (v / 10).toFixed(1) + ' ms',
   fxChorusVoices: v => v,
-  fxDistTone:  v => +v >= 20000 ? 'off' : v + ' Hz',
+  fxDistTone:  v => +v >= 20000 ? 'off' : hzText(v),
   fxDistBoost: v => +v === 0 ? 'off' : '+' + v + ' dB',
   fxDistPeak:  v => +v === 0 ? 'off' : v + '%',
   fxDistLowCut: v => +v <= 20 ? 'off' : v + ' Hz',
@@ -709,7 +712,7 @@ const FX_FMT = {
   synPhase:    v => +v === 0 ? 'free' : Math.round(v * 3.6) + '°',
   synUniPhase: v => +v === 0 ? 'free' : v + '%',
   fxEqLevel:   v => (v > 0 ? '+' : '') + (+v).toFixed(1) + ' dB',
-  fxEqFreq:    v => Math.round(v) + ' Hz',
+  fxEqFreq:    v => hzText(v),
   fxLimCeiling: v => (+v).toFixed(1) + ' dB',
   fxLimAttack:  v => (+v).toFixed(1) + ' ms',
   fxLimRelease: v => Math.round(v) + ' ms',

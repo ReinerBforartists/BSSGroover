@@ -12,6 +12,7 @@ function knobParseNumber(str) {
   let n = parseFloat(s.replace(',', '.'));
   if (isNaN(n)) return NaN;
   if (/\d\s*s$/i.test(s) && !/ms$/i.test(s)) n *= 1000;
+  if (/khz$/i.test(s)) n *= 1000;
   return n;
 }
 
@@ -120,7 +121,7 @@ function knobCommitTyped(slider, text) {
     const n = knobParseNumber(knobFormat(slider, v));
     if (isNaN(n)) continue;
     const d = Math.abs(n - typed);
-    if (d < bestD) { bestD = d; best = v; }
+    if (d < bestD || (d === bestD && Math.abs(v - typed) < Math.abs(best - typed))) { bestD = d; best = v; }
   }
   knobSet(slider, best === null ? typed : best);
   slider.dispatchEvent(new Event('change'));
