@@ -1133,6 +1133,7 @@
         </div>
           </div>
           <div class="ev-grp ev-fxgrp" data-fx="eq"><div class="ev-fxhead"><span class="ev-grpt">EQ</span><label class="ev-switch ev-fxsw" data-tooltip="EQ On/Off&#10;Off bypasses the effect, its settings stay."><input type="checkbox" id="fxEqOn" checked><span class="ev-switch-ui"></span></label></div>
+        <div class="ev-eqgraph" data-tooltip="EQ Curve&#10;Drag the point: across = Freq, up and down = Boost. Mouse wheel on the point = Q. Double click = Boost 0."><canvas id="engEq"></canvas></div>
         <div class="ev-knobs">
           <div class="ctrl" data-tooltip="EQ Boost&#10;Boost or cut around the EQ frequency, -24 to +24 dB. 0 = the band does nothing."><div class="ctrl-label"><span class="lbl">Boost</span><span class="val" id="fxEqLevelVal">0.0 dB</span></div><input type="range" id="fxEqLevel" min="-24" max="24" step="0.1" value="0"></div>
           <div class="ctrl" data-tooltip="EQ Frequency&#10;Centre of the boosted or cut band, 50 Hz to 16 kHz."><div class="ctrl-label"><span class="lbl">Freq</span><span class="val" id="fxEqFreqVal">1000 Hz</span></div><input type="range" id="fxEqFreq" min="50" max="16000" step="1" value="1000"></div>

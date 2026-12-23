@@ -9,7 +9,7 @@
   const $ = (id) => document.getElementById(id);
   const num = (id) => { const e = $(id); return e ? (+e.value || 0) : 0; };
   const on = (id) => { const e = $(id); return e ? !!e.checked : false; };
-  const CANVASES = ['engVcf', 'engEnv', 'engLfo'];
+  const CANVASES = ['engVcf', 'engEnv', 'engLfo', 'engEq'];
   let scheduled = false;
 
   // ---- canvas helpers (geometry in canvas pixels of the scaled UI: uiRect / uiX / uiY) ----
@@ -731,12 +731,67 @@
     ['fxDistBits', 'fxDistHold'].forEach((id) => { const e = $(id); if (e && e.closest) e.closest('.ctrl').hidden = num('fxDistType') !== 3; });
   }
 
+  // ---- EQ graph: the response of StereoEq (StereoFx.h) - the bell and the 12 dB tone filter, at 48 kHz. The point is
+  // the bell (across = frequency, up = boost), the wheel over it sets Q, a double click sets the boost to 0. ----
+  const EQ_SR = 48000, EQ_DB = 27, EQ_PAD = 7;
+  const eqY = (db, h) => h / 2 - Math.max(-EQ_DB - 6, Math.min(EQ_DB + 6, db)) / EQ_DB * (h / 2 - EQ_PAD);
+  const eqDbAtY = (y, h) => (h / 2 - y) / (h / 2 - EQ_PAD) * EQ_DB;
+  const eqWarp = (f) => Math.tan(Math.PI * Math.min(f, 0.45 * EQ_SR) / EQ_SR);
+  function eqDb(f, p) {
+    const t = Math.tan(Math.PI * Math.min(f, 0.499 * EQ_SR) / EQ_SR);
+    const a = Math.pow(10, p.boost / 40), w = t / eqWarp(p.freq), re = 1 - w * w;
+    let db = 10 * Math.log10((re * re + Math.pow(w * a / p.q, 2)) / (re * re + Math.pow(w / (a * p.q), 2)));
+    if (p.tone !== 0) {   // Butterworth: low-pass left of the middle, high-pass right of it
+      const u = t / eqWarp(p.tone < 0 ? 20000 * Math.pow(0.01, -p.tone) : 20 * Math.pow(200, p.tone));
+      db += 10 * Math.log10((p.tone < 0 ? 1 : Math.pow(u, 4)) / (1 + Math.pow(u, 4)));
+    }
+    return db;
+  }
+  const eqValues = () => ({ boost: num('fxEqLevel'), freq: Math.max(50, num('fxEqFreq')), q: Math.max(3, num('fxEqQ')) / 10, tone: num('fxEqTone') / 100 });
+  function drawEq() {
+    const s = setup('engEq'); if (!s) return;
+    const { g, w, h, acc } = s, p = eqValues();
+    g.font = '9px Consolas, monospace'; g.textBaseline = 'alphabetic'; g.textAlign = 'left'; g.lineWidth = 1;
+    [100, 1000, 10000].forEach((f) => {
+      const x = fToX(f) * w;
+      g.strokeStyle = '#2C3038'; g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke();
+      g.fillStyle = '#8A919E'; g.fillText(f < 1000 ? String(f) : (f / 1000) + 'k', x + 2, h - 2);
+    });
+    [12, 0, -12].forEach((d) => {
+      const y = eqY(d, h);
+      g.strokeStyle = d === 0 ? '#5A606C' : '#33373F'; g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke();
+      g.fillStyle = '#8A919E'; g.fillText((d > 0 ? '+' : '') + d, 2, y - 2);
+    });
+    const path = () => { g.beginPath(); for (let x = 0; x <= w; x++) { const y = eqY(eqDb(xToF(x / w), p), h); if (x) g.lineTo(x, y); else g.moveTo(x, y); } };
+    path(); g.lineTo(w, eqY(0, h)); g.lineTo(0, eqY(0, h)); g.closePath(); g.fillStyle = 'rgba(' + rgb(acc) + ',.22)'; g.fill();
+    path(); g.strokeStyle = acc; g.lineWidth = 2.2; g.stroke();
+    dot(g, fToX(p.freq) * w, eqY(p.boost, h), acc, 5);
+  }
+  function initEqDrag() {
+    const ids = ['fxEqLevel', 'fxEqFreq'];
+    dragGraph('engEq', () => true, (pos) => {
+      const db = eqDbAtY(pos.y, pos.h);
+      setSlider('fxEqFreq', xToF(pos.x / pos.w));
+      setSlider('fxEqLevel', Math.abs(db) < 0.8 ? 0 : db);   // catches at 0
+    }, () => commit(ids));
+    const c = $('engEq'), box = c && c.parentElement;
+    if (!box || !box.style || !box.addEventListener) return;
+    box.addEventListener('dblclick', (e) => { e.preventDefault(); setSlider('fxEqLevel', 0); commit(['fxEqLevel']); schedule(); });
+    box.addEventListener('wheel', (e) => {   // only on the point: elsewhere the wheel scrolls the effects column
+      const pos = posIn(c, e), p = eqValues();
+      if (Math.hypot(pos.x - fToX(p.freq) * pos.w, pos.y - eqY(p.boost, pos.h)) > 18) return;
+      e.preventDefault(); e.stopPropagation();
+      const q = num('fxEqQ'), next = e.deltaY < 0 ? Math.max(q + 1, q * 1.15) : Math.min(q - 1, q / 1.15);
+      setSlider('fxEqQ', next); commit(['fxEqQ']); schedule();
+    }, { passive: false });
+  }
+
   function drawAll() {
     scheduled = false;
     const sec = $('synthSection');
     if (!sec || sec.hidden) return;
     syncOscTabs(); syncPulseUse(); syncOscOff(); syncIdle(); syncUnisonVisibility(); syncLfoUi(); syncGateOff(); syncFxSwitches(); syncF2Pill(); syncCtlUi(); syncDistUi();
-    drawVcf(); drawEnv(); if (window.lfoEditorDraw) window.lfoEditorDraw();
+    drawVcf(); drawEnv(); drawEq(); if (window.lfoEditorDraw) window.lfoEditorDraw();
   }
   function schedule() { if (scheduled) return; scheduled = true; requestAnimationFrame(drawAll); }
 
@@ -757,7 +812,7 @@
         window.knobRefresh[id] = function () { f(); schedule(); };
       });
     }
-    initFilterDrag(); initFiltTabs(); initEnvDrag(); initEnvTabs(); initOscTabs(); initLfoUi(); initFxGroups(); initEngineLayout();
+    initEqDrag(); initFilterDrag(); initFiltTabs(); initEnvDrag(); initEnvTabs(); initOscTabs(); initLfoUi(); initFxGroups(); initEngineLayout();
     if (window.lfoEditorInit) window.lfoEditorInit();
     schedule();
   };
