@@ -328,6 +328,12 @@ function initOptionsMenu() {
         });
       });
     }
+    // Effect panels (engine-view.js): one open at a time or several; engine-view stores the choice itself.
+    const fxToggle = document.getElementById('fxPanelsToggle');
+    if (fxToggle) {
+      fxToggle.checked = typeof window.fxPanelsMany === 'function' && window.fxPanelsMany();
+      fxToggle.addEventListener('change', (e) => { if (typeof window.fxPanelsSetMany === 'function') window.fxPanelsSetMany(e.target.checked); });
+    }
     const devToggle = document.getElementById('devToolsToggle');
     if (devToggle) {
       try { devToggle.checked = localStorage.getItem(DEVTOOLS_KEY) === '1'; } catch (e) { devToggle.checked = false; }

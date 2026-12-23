@@ -111,9 +111,9 @@
         </div>
       </div>
 
-      <!-- Options menu: UI scale + developer tools. -->
+      <!-- Options menu: UI scale, engine layout, effect panels, developer tools, confirmations. -->
       <div class="palette-add-buttons" id="optionsMenuWrap" style="position:relative;">
-        <button class="btn btn-refresh" id="optionsMenuBtn" type="button" data-tooltip="Options&#10;UI scale and developer tools.">Options</button>
+        <button class="btn btn-refresh" id="optionsMenuBtn" type="button" data-tooltip="Options&#10;UI scale, effect panels and developer tools.">Options</button>
         <div id="optionsMenu" class="add-block-menu" style="display:none;">
           <div class="options-submenu">
             <div class="add-block-menu-item options-submenu-trigger" id="uiScaleTrigger"><span>🔍 UI Scale</span><span class="menu-hotkey">▸</span></div>
@@ -133,6 +133,7 @@
               <button class="add-block-menu-item" data-engine-layout="side" type="button" data-tooltip="Side by side&#10;Filters, Envelope and LFO stand in their own columns next to each other.">Side by side</button>
             </div>
           </div>
+          <label class="gm-toggle" id="fxPanelsToggleLabel" data-tooltip="Several effect panels&#10;Engine tab. On: open as many effect panels as you like. Off: opening one closes the others."><input type="checkbox" id="fxPanelsToggle"> Several effect panels</label>
           <label class="gm-toggle" id="devToolsToggleLabel" data-tooltip="Developer tools&#10;Enables right-click Inspect for the web view (debugging). Leave off unless you need it."><input type="checkbox" id="devToolsToggle"> Developer tools</label>
           <div class="confirm-panel" id="confirmPanel">
             <div class="confirm-head">Confirmations</div>

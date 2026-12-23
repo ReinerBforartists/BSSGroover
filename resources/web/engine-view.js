@@ -623,10 +623,25 @@
     document.querySelectorAll('.ev-fxgrp').forEach((g) => { const sw = g.querySelector('.ev-fxsw input'); if (sw) g.classList.toggle('off', !sw.checked); });
   }
 
-  // Effects accordion: at most one group is open, Echo at the start. The head line (name and triangle) opens and
-  // closes its group; the On pill keeps its own job. Session-only, nothing is saved.
+  // Effect panels: Echo is open at the start. The head line (name and triangle) opens and closes its group; the On pill
+  // keeps its own job. Which groups are open is session-only. How many may be open at once is an option (Options menu,
+  // stored in localStorage): one - the default - or as many as you like.
+  const FX_MANY_KEY = 'bssFxPanelsMany.v1';
+  let fxMany = false;
+  window.fxPanelsMany = function () { return fxMany; };
+  window.fxPanelsSetMany = function (many) {
+    fxMany = !!many;
+    try { localStorage.setItem(FX_MANY_KEY, fxMany ? '1' : '0'); } catch (_) {}
+    if (fxMany || !document.querySelectorAll) return;
+    // back to one: the first open group stays
+    Array.from(document.querySelectorAll('.ev-fxgrp')).filter((g) => !g.classList.contains('collapsed')).slice(1)
+      .forEach((g) => g.classList.add('collapsed'));
+    schedule();
+  };
+
   function initFxGroups() {
     if (!document.querySelectorAll) return;
+    try { fxMany = localStorage.getItem(FX_MANY_KEY) === '1'; } catch (_) { fxMany = false; }
     const groups = Array.from(document.querySelectorAll('.ev-fxgrp'));
     groups.forEach((g) => {
       g.classList.toggle('collapsed', !(g.dataset && g.dataset.fx === 'echo'));
@@ -635,8 +650,8 @@
       head.addEventListener('click', (e) => {
         if (e.target && e.target.closest && e.target.closest('.ev-switch')) return;
         const open = g.classList.contains('collapsed');
-        groups.forEach((o) => o.classList.add('collapsed'));
-        if (open) g.classList.remove('collapsed');
+        if (!fxMany) groups.forEach((o) => o.classList.add('collapsed'));
+        g.classList.toggle('collapsed', !open);
         schedule();
       });
     });
