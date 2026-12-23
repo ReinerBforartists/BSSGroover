@@ -97,6 +97,10 @@ inline bool FxParamsFromJson(const nlohmann::json& j, FxParams& p)
   p.eqFreqHz  = num("eqFreqHz", p.eqFreqHz);
   p.eqQ       = num("eqQ", p.eqQ);
   p.eqTone    = num("eqTone", p.eqTone);
+  p.limOn        = flag("limOn", p.limOn);
+  p.limCeilingDb = num("limCeilingDb", p.limCeilingDb);
+  p.limAttackMs  = num("limAttackMs", p.limAttackMs);
+  p.limReleaseMs = num("limReleaseMs", p.limReleaseMs);
   return true;
 }
 

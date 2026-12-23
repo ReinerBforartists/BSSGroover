@@ -31,6 +31,11 @@ struct FxParams
   double revPreDelayMs = 0.0;   // 0..200
   double revWidth = 1.0;        // 0 = mono hall, 1 = full stereo
   double outGainDb = 0.0;       // output level of the sound, applied after the whole chain (level match between presets)
+  // --- Look-ahead limiter, the very last stage (behind the output level). Attack is the look-ahead and delays the signal.
+  bool   limOn = false;   // off for a bare chain; every sound sets it
+  double limCeilingDb = -0.3;
+  double limAttackMs = 0.5;
+  double limReleaseMs = 50.0;
   // --- Shaper type, phaser, flanger (defaults: off / soft clip) ---
   int    distType = 0;          // 0 soft clip (tanh), 1 tube (asymmetric, even harmonics), 2 wavefolder, 3 bitcrusher
   int    phaserStages = 6;      // 2..12 all-pass stages, even

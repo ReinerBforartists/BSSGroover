@@ -1753,3 +1753,9 @@ input[type="checkbox"] { accent-color:var(--green); }   /* native menu checkboxe
 /* Controller assignments: the two selects need room for their words */
 :is(#synthPanel, #trEngine) .ctrl.ctl-slot { width: 76px; }
 :is(#synthPanel, #trEngine) .ctrl.ctl-slot select.lm-dest { width: 74px; }
+
+/* Limiter scope in its effect card. */
+.ev-limscope { display:flex; flex-direction:column; gap:2px; width:264px; cursor:pointer; }
+.ev-limscope canvas { display:block; width:100%; height:96px; background:#1B1E24; border:1px solid #3A3E47; border-radius:5px; box-sizing:border-box; }
+.ev-limpk { font-size:11px; color:#8A919E; }
+.ev-limpk b { display:inline-block; min-width:8ch; font-family:Consolas, monospace; font-weight:600; color:#E6E9F0; }

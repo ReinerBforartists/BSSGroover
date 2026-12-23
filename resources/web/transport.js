@@ -329,6 +329,7 @@ function initHostMessages() {
     }
   });
 
+  hostBridge.on('limMeter', (p) => { if (p && typeof limScopePush === 'function') limScopePush(+p.in, +p.out, +p.gain); });
   hostBridge.on('hostTempo', (p) => { if (p) onHostTempo(+p.bpm); });
   // The DAW transport started: the plugin stopped the internal playback, the Play button follows.
   hostBridge.on('previewStopped', () => { if (playing) _setPlayingUI(false, 'DAW is playing', false); });

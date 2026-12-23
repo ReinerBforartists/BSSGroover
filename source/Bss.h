@@ -270,6 +270,11 @@ private:
   std::atomic<double> mFxBpm{120.0};      // tempo the synced echo follows (host tempo when armed+running, else the preview BPM)
   std::atomic<double> mHostTempo{0.0};    // DAW tempo (audio thread writes, OnIdle sends it to the UI)
   double mHostTempoSent = 0.0;            // UI thread: last value sent (0 = send again)
+  // Limiter: what it did since OnIdle last looked (audio thread raises, OnIdle takes), and the delay it adds.
+  std::atomic<double> mLimIn{0.0}, mLimOut{0.0}, mLimGain{1.0};
+  std::atomic<int> mLimLatency{0};
+  int mLimLatencySent = -1;               // UI thread
+  bool mLimMeterQuiet = true;             // UI thread: the last values sent were silence
   std::atomic<double> mFreeBpm{120.0};    // BPM of the internal preview (previewPlay/previewSwap)
   std::vector<double> mFxL, mFxR;
   bss::DcBlocker mDcL, mDcR;              // removes the DC offset left by saturating filters and long drones

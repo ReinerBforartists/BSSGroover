@@ -749,3 +749,46 @@
   window.engineViewRedraw = schedule;
   window.lfoRate = { state: lfoRateState, beats: lfoRateBeats, text: lfoRateText, apply: lfoRateApply, sync: lfoRateSync };
 })();
+
+// ───────────── Limiter scope (after DrumGroover's): one column per meter message, newest at the right ─────────────
+// White: the output (heard). Violet: the input where it was above the ceiling. Green: the ceiling. Orange, hanging from
+// the top: the gain reduction. Scale +12 .. -32 dB.
+(() => {
+  const N = 240, TOP = 12, BOT = -32;
+  const inB = new Float32Array(N).fill(-100), outB = new Float32Array(N).fill(-100), grB = new Float32Array(N);
+  let at = 0, pkIn = -100, pkOut = -100, pending = false;
+  const db = (x) => x > 1e-5 ? 20 * Math.log10(x) : -100;
+  const text = (v) => v <= -99 ? '-' : (v > 0 ? '+' : '') + v.toFixed(1) + ' dB';
+  function draw() {
+    pending = false;
+    const c = document.getElementById('limScope');
+    if (!c || !c.clientWidth || !c.getContext) return;
+    const dpr = window.devicePixelRatio || 1, W = c.clientWidth, H = c.clientHeight, g = c.getContext('2d');
+    if (c.width !== Math.round(W * dpr)) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); }
+    g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+    const y = (v) => 3 + (H - 6) * (TOP - Math.max(BOT, Math.min(TOP, v))) / (TOP - BOT);
+    const x = (i) => i / (N - 1) * W;
+    g.font = '9px Consolas, monospace'; g.textBaseline = 'middle'; g.lineWidth = 1;
+    for (let d = 12; d >= -24; d -= 12) { g.strokeStyle = d === 0 ? '#5A606C' : '#33373F'; g.beginPath(); g.moveTo(0, y(d)); g.lineTo(W, y(d)); g.stroke(); g.fillStyle = '#8A919E'; g.fillText((d > 0 ? '+' : '') + d, 2, y(d) - 5); }
+    const line = (buf) => { g.beginPath(); for (let i = 0; i < N; i++) { const v = y(buf[(at + i) % N]); if (i) g.lineTo(x(i), v); else g.moveTo(x(i), v); } };
+    line(outB); g.lineTo(W, H); g.lineTo(0, H); g.closePath(); g.fillStyle = 'rgba(230,233,240,0.18)'; g.fill();
+    const ceilEl = document.getElementById('fxLimCeiling'), ceil = y(ceilEl ? +ceilEl.value : -0.3);
+    g.save(); g.beginPath(); g.rect(0, 0, W, ceil); g.clip(); line(inB); g.strokeStyle = 'rgba(167,139,250,0.8)'; g.lineWidth = 1.3; g.stroke(); g.restore();
+    line(outB); g.strokeStyle = '#E6E9F0'; g.lineWidth = 1.4; g.stroke();
+    g.setLineDash([5, 3]); g.strokeStyle = '#34D399'; g.beginPath(); g.moveTo(0, ceil); g.lineTo(W, ceil); g.stroke(); g.setLineDash([]);
+    g.beginPath(); g.moveTo(0, y(TOP));
+    for (let i = 0; i < N; i++) g.lineTo(x(i), y(TOP - grB[(at + i) % N]));
+    g.lineTo(W, y(TOP)); g.closePath(); g.fillStyle = 'rgba(251,146,60,0.45)'; g.fill();
+  }
+  function request() { if (!pending) { pending = true; requestAnimationFrame(draw); } }
+  function show() { const a = document.getElementById('limPkIn'), b = document.getElementById('limPkOut'); if (a) a.textContent = text(pkIn); if (b) b.textContent = text(pkOut); }
+  // Linear peaks and gain as the plugin sends them.
+  window.limScopePush = (i, o, gain) => {
+    inB[at] = db(i); outB[at] = db(o); grB[at] = gain < 0.995 ? -db(Math.max(1e-3, gain)) : 0; at = (at + 1) % N;
+    pkIn = Math.max(pkIn, db(i)); pkOut = Math.max(pkOut, db(o)); show(); request();
+  };
+  document.addEventListener('click', (e) => { if (e.target && e.target.closest && e.target.closest('.ev-limscope')) { pkIn = pkOut = -100; show(); } });
+  document.addEventListener('input', (e) => { if (e.target && e.target.id === 'fxLimCeiling') request(); });
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', request); else request();
+})();
+

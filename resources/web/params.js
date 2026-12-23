@@ -649,7 +649,7 @@ const FX_KNOBS = ['fxDist','fxDelayTime','fxDelayFb','fxDelayMix','fxRevSize','f
   'fxDelayWowDepth','fxDelayWowRate','fxDelayFlutterDepth','fxDelayFlutterRate','fxDelaySat',
   'fxDistType','fxPhStages','fxPhCenter','fxPhSpread','fxPhMix','fxPhRate','fxPhDepth','fxPhFb','fxFlMix','fxFlRate','fxFlDepth','fxFlFb',
   'fxDistOn','fxChorusOn','fxChorusFb','fxDelayFeed','fxDelayDouble','fxDelayTone','fxPhOn','fxPhTri','fxFlOn','fxDelayOn','fxRevOn','fxLevel',
-  'fxDistBoost','fxDistPeak','fxDistLowCut','fxEqOn','fxEqLevel','fxEqFreq','fxEqQ','fxEqTone','fxCompOn','fxComp','fxCompAtt','fxCompLevel','fxDelaySpread','fxDelayCross','fxDelayStereo','fxDelayLowCut','fxDistTone','fxDistLevel','fxDistMix','fxDistBits','fxDistHold','fxRingOn','fxRing','fxRingHz','fxChorusTime','fxChorusVoices'];
+  'fxDistBoost','fxDistPeak','fxDistLowCut','fxEqOn','fxEqLevel','fxEqFreq','fxEqQ','fxEqTone','fxLimOn','fxLimCeiling','fxLimAttack','fxLimRelease','fxCompOn','fxComp','fxCompAtt','fxCompLevel','fxDelaySpread','fxDelayCross','fxDelayStereo','fxDelayLowCut','fxDistTone','fxDistLevel','fxDistMix','fxDistBits','fxDistHold','fxRingOn','fxRing','fxRingHz','fxChorusTime','fxChorusVoices'];
 
 const FX_FMT = {
   fxDist:      v => v + '%',
@@ -710,6 +710,9 @@ const FX_FMT = {
   synUniPhase: v => +v === 0 ? 'free' : v + '%',
   fxEqLevel:   v => (v > 0 ? '+' : '') + (+v).toFixed(1) + ' dB',
   fxEqFreq:    v => Math.round(v) + ' Hz',
+  fxLimCeiling: v => (+v).toFixed(1) + ' dB',
+  fxLimAttack:  v => (+v).toFixed(1) + ' ms',
+  fxLimRelease: v => Math.round(v) + ' ms',
   fxEqQ:       v => (v / 10).toFixed(1),
   // the corner of the tone filter, the same law as StereoEq::ToneHz
   fxEqTone:    v => +v === 0 ? 'off' : (v < 0 ? 'LP ' + Math.round(20000 * Math.pow(0.01, -v / 100)) : 'HP ' + Math.round(20 * Math.pow(200, v / 100)))
@@ -797,7 +800,11 @@ function fxPayloadFromUI() {
     eqLevelDb:     g('fxEqLevel'),
     eqFreqHz:      g('fxEqFreq'),
     eqQ:           g('fxEqQ') / 10,
-    eqTone:        g('fxEqTone') / 100
+    eqTone:        g('fxEqTone') / 100,
+    limOn:         on('fxLimOn'),
+    limCeilingDb:  g('fxLimCeiling'),
+    limAttackMs:   g('fxLimAttack'),
+    limReleaseMs:  g('fxLimRelease')
   };
 }
 

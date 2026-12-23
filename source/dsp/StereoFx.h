@@ -660,6 +660,63 @@ private:
 };
 
 // --- The chain.
+// Look-ahead peak limiter, after DrumGroover's: the gain each incoming sample needs is min-filtered over the look-ahead
+// and then averaged over it, so the gain is already down when the peak leaves the delay; release is a one-pole recovery.
+// Both channels share one gain, so the stereo image does not move. Switched off it passes the signal unchanged and undelayed.
+class StereoLimiter
+{
+public:
+  static constexpr int kMaxLook = 2048;   // 10 ms at 192 kHz
+  // Look-ahead length in samples; the delay of the stage is one less.
+  static int Look(double attackMs, double sr) { const int n = static_cast<int>(std::lround(std::min(5.0, std::max(0.05, attackMs)) * 1e-3 * sr)); return std::max(1, std::min(kMaxLook, n)); }
+  void Set(bool on, double ceilingDb, double attackMs, double releaseMs, double sr)
+  {
+    mOn = on;
+    mCeiling = std::pow(10.0, std::min(0.0, std::max(-12.0, ceilingDb)) / 20.0);
+    mRel = std::exp(-1.0 / (std::min(500.0, std::max(1.0, releaseMs)) * 1e-3 * sr));
+    const int n = on ? Look(attackMs, sr) : 1;
+    if (n != mL) { mL = n; Clear(); }
+  }
+  void Clear()
+  {
+    mGain = 1.0; mN = 0; mHead = 0; mCount = 0; mSum = static_cast<double>(mL);
+    std::fill(mDl, mDl + kMaxLook, 0.0); std::fill(mDr, mDr + kMaxLook, 0.0); std::fill(mAvg, mAvg + kMaxLook, 1.0);
+  }
+  void Process(double& l, double& r)
+  {
+    const double a = std::max(std::fabs(l), std::fabs(r));
+    const double need = mOn && a > mCeiling ? mCeiling / a : 1.0;
+    while (mCount > 0 && mVal[(mHead + mCount - 1) % mL] >= need) --mCount;
+    while (mCount > 0 && mIdx[mHead] <= mN - mL) { mHead = (mHead + 1) % mL; --mCount; }
+    const int tail = (mHead + mCount) % mL;
+    mVal[tail] = need; mIdx[tail] = mN; ++mCount;
+    const double lowest = mVal[mHead];
+    const int w = static_cast<int>(mN % mL);
+    mSum += lowest - mAvg[w]; mAvg[w] = lowest;
+    if (w == 0) { double s = 0.0; for (int i = 0; i < mL; ++i) s += mAvg[i]; mSum = s; }
+    const double ahead = std::min(1.0, mSum / mL);
+    mGain = std::min(ahead, 1.0 - (1.0 - mGain) * mRel);
+    if (!mOn) mGain = 1.0;
+    mDl[w] = l; mDr[w] = r;
+    const int out = static_cast<int>((mN + 1) % mL);
+    l = mDl[out] * mGain; r = mDr[out] * mGain;
+    ++mN;
+    if (mOn) { l = std::min(mCeiling, std::max(-mCeiling, l)); r = std::min(mCeiling, std::max(-mCeiling, r)); }   // numeric safety only
+  }
+  double Gain() const { return mGain; }
+
+private:
+  bool mOn = true;
+  double mCeiling = 1.0, mRel = 0.0, mGain = 1.0, mSum = 1.0;
+  int mL = 1, mHead = 0, mCount = 0;
+  long long mN = 0;
+  double mDl[kMaxLook] = {}, mDr[kMaxLook] = {}, mVal[kMaxLook] = {}, mAvg[kMaxLook] = {};
+  long long mIdx[kMaxLook] = {};
+};
+
+// What the limiter did since the last TakeMeter(): peak before and after it, and the lowest gain it applied.
+struct LimiterMeter { double in = 0.0, out = 0.0, gain = 1.0; };
+
 class StereoFxChain
 {
 public:
@@ -674,6 +731,7 @@ public:
   void Reset()
   {
     for (int i = 0; i < kFxCount; ++i) ClearFx(i);
+    mLimiter.Clear(); mMeter = LimiterMeter{};
     mRunning = false; mFading = false;
   }
 
@@ -759,7 +817,14 @@ public:
     mOutGain += (mOutGainTarget - mOutGain) * 0.002;
     outL = rl * mOutGain;
     outR = rr * mOutGain;
+    mMeter.in = std::max(mMeter.in, std::max(std::fabs(outL), std::fabs(outR)));
+    mLimiter.Process(outL, outR);
+    mMeter.out = std::max(mMeter.out, std::max(std::fabs(outL), std::fabs(outR)));
+    mMeter.gain = std::min(mMeter.gain, mLimiter.Gain());
   }
+
+  LimiterMeter TakeMeter() { const LimiterMeter m = mMeter; mMeter = LimiterMeter{}; return m; }
+  int LatencySamples() const { return mP.limOn ? StereoLimiter::Look(mP.limAttackMs, mSr) - 1 : 0; }
 
 private:
   enum { kDist, kChorus, kPhaser, kFlanger, kDelay, kRev, kEq, kComp, kRing, kFxCount };
@@ -823,12 +888,14 @@ private:
     mEq.Set(mP.eqLevelDb, mP.eqFreqHz, mP.eqQ, mP.eqTone, !mRunning);
     mOutGainTarget = std::pow(10.0, (mP.outGainDb < -30.0 ? -30.0 : (mP.outGainDb > 30.0 ? 30.0 : mP.outGainDb)) / 20.0);
     if (!mRunning) mOutGain = mOutGainTarget;
+    mLimiter.Set(mP.limOn, mP.limCeilingDb, mP.limAttackMs, mP.limReleaseMs, mSr);
   }
 
   double mSr = 44100.0, mBpm = 120.0, mChorusMix = 0.0, mDelayMix = 0.0, mDelayFeed = 0.0, mRevMix = 0.0;
   double mGate[kFxCount] = { 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0 }, mGateTarget[kFxCount] = { 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0 };
   bool mRunning = false, mFading = false;
   double mOutGain = 1.0, mOutGainTarget = 1.0;
+  StereoLimiter mLimiter; LimiterMeter mMeter;
   FxParams mP;
   Shaper mShapeL, mShapeR;
   Phaser mPhaser;

@@ -444,6 +444,8 @@ void Bss::OnReset()
   const double sr = GetSampleRate();
   for (auto& v : mVoices) v.SetSampleRate(sr);
   mFx.SetSampleRate(sr);
+  mLimLatency.store(mFx.LatencySamples(), std::memory_order_relaxed);
+  SetLatency(mFx.LatencySamples());
   const size_t block = static_cast<size_t>(std::max(GetBlockSize(), 4096));
   if (mMonoBuf.size() < block) mMonoBuf.resize(block);
   if (mVoiceR.size() < block) mVoiceR.resize(block);
@@ -721,6 +723,11 @@ void Bss::ApplyEffects(int nFrames)
     mFxL[s] = mDcL.Process(mFxL[s], dcBleed);
     mFxR[s] = mDcR.Process(mFxR[s], dcBleed);
   }
+  const bss::LimiterMeter m = mFx.TakeMeter();
+  if (m.in > mLimIn.load(std::memory_order_relaxed)) mLimIn.store(m.in, std::memory_order_relaxed);
+  if (m.out > mLimOut.load(std::memory_order_relaxed)) mLimOut.store(m.out, std::memory_order_relaxed);
+  if (m.gain < mLimGain.load(std::memory_order_relaxed)) mLimGain.store(m.gain, std::memory_order_relaxed);
+  mLimLatency.store(mFx.LatencySamples(), std::memory_order_relaxed);
 }
 
 // Master volume as the final gain; a mono bus gets the centre mix.
@@ -918,6 +925,15 @@ void Bss::OnIdle()
   {
     mHostTempoSent = tempo;
     SendBridgeMessage("hostTempo", { {"bpm", tempo} });
+  }
+
+  const int latency = mLimLatency.load(std::memory_order_relaxed);   // the limiter's look-ahead, for the host
+  if (latency != mLimLatencySent) { mLimLatencySent = latency; SetLatency(latency); }
+  const double limIn = mLimIn.exchange(0.0), limOut = mLimOut.exchange(0.0), limGain = mLimGain.exchange(1.0);
+  if (limIn > 1e-5 || !mLimMeterQuiet)
+  {
+    mLimMeterQuiet = limIn <= 1e-5;
+    SendBridgeMessage("limMeter", { {"in", limIn}, {"out", limOut}, {"gain", limGain} });
   }
 
   if (mPreviewStoppedByHost.exchange(false, std::memory_order_acquire))

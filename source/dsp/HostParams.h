@@ -343,8 +343,12 @@ inline constexpr HostParam kHostParams[] = {
   { "synOsc3Super", "Osc 3 Stack", HostKind::Knob, 0, 140, 1, 0, false },
   { "synFm2", "FM Osc 2", HostKind::Knob, 0, 100, 1, 0, false },
   { "synFm3", "FM Osc 3", HostKind::Knob, 0, 100, 1, 0, false },
+  { "fxLimOn", "Limiter On", HostKind::Switch, 0, 1, 1, 1, false },
+  { "fxLimCeiling", "Limiter Ceiling", HostKind::Knob, -12, 0, 0.1, -0.3, false },
+  { "fxLimAttack", "Limiter Attack", HostKind::Knob, 0, 5, 0.1, 0.5, false },
+  { "fxLimRelease", "Limiter Release", HostKind::Knob, 1, 500, 1, 50, false },
 };
-inline constexpr int kNumHostParams = 319;
+inline constexpr int kNumHostParams = 323;
 inline constexpr int kHostGate = 35;
 
 inline constexpr HostChoice kHostChoices[] = {
@@ -1187,6 +1191,10 @@ inline void ApplyHostParam(int i, double v, SynthParams& s, FxParams& f)
     case 316: s.osc3SuperCents = v; break;
     case 317: s.fm2 = v / 100.0; break;
     case 318: s.fm3 = v / 100.0; break;
+    case 319: f.limOn = v > 0.5; break;
+    case 320: f.limCeilingDb = v; break;
+    case 321: f.limAttackMs = v; break;
+    case 322: f.limReleaseMs = v; break;
     default: break;
   }
 }
@@ -1512,6 +1520,10 @@ inline double HostParamFrom(int i, const SynthParams& s, const FxParams& f)
     case 316: return s.osc3SuperCents;
     case 317: return s.fm2 * 100.0;
     case 318: return s.fm3 * 100.0;
+    case 319: return f.limOn ? 1.0 : 0.0;
+    case 320: return f.limCeilingDb;
+    case 321: return f.limAttackMs;
+    case 322: return f.limReleaseMs;
     default: return kHostParams[i].def;
   }
 }
