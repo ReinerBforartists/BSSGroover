@@ -7,7 +7,7 @@
 // VOICE PARAMETERS: the Engine tab controls of the synth voice (audible in the plugin only).
 
 const SYNTH_KNOBS = ['synGateOn','synGate1','synGate2','synGate3','synGate4','synGate5','synGate6','synGate7','synGate8','synGate9','synGate10','synGate11','synGate12','synGate13','synGate14','synGate15','synGate16','synGate17','synGate18','synGate19','synGate20','synGate21','synGate22','synGate23','synGate24','synGate25','synGate26','synGate27','synGate28','synGate29','synGate30','synGate31','synGate32','synGateLen','synClipGain','synClipHigh','synClipLow','synClipDist','synEnvCurve','synGlideCurve','synVelAmpCurve','synVelCutAnchor','synCutoff','synReso','synDrive','synResTrim','synFAmt','synFAtt','synFDec','synFSus','synAAtt','synACurve','synDrift','synADec','synASus','synRel','synLfoRate','synLfoDepth','synOsc3Level','synDetune','synPitch',
-  'synUniVoices','synUniDetune','synUniSpread','synUniPhase','synUniInt','synPoly','synOsc1Super','synOsc2Super','synOsc3Super','synC1Src','synC1Cc','synC1Par','synC1Dest','synC1Amt','synC2Src','synC2Cc','synC2Par','synC2Dest','synC2Amt','synGlideAuto','synPan','synPhase','synFm','synRingOsc','synNoise','synOsc1Lvl','synOsc2Lvl','synFiltMode','synKeyTrack','synVelCut','synGlide','synSlide','synSync','synOsc3Sync','synOsc1ModPitch','synOsc2ModPitch','synOsc3ModPitch','synWheelDepth','synOsc1ModFilter','synOsc1ModTrack','synOsc1LowMode','synOsc2ModFilter','synOsc2ModTrack','synOsc2LowMode','synOsc1Kbd','synOsc2Kbd','synOsc3Kbd','synOsc1Uni','synOsc2Uni',
+  'synUniVoices','synUniDetune','synUniSpread','synUniPhase','synUniInt','synPoly','synOsc1Super','synOsc2Super','synOsc3Super','synC1Src','synC1Cc','synC1Par','synC1Dest','synC1Amt','synC2Src','synC2Cc','synC2Par','synC2Dest','synC2Amt','synGlideAuto','synPan','synPhase','synFm','synFm2','synFm3','synRingOsc','synNoise','synOsc1Lvl','synOsc2Lvl','synFiltMode','synKeyTrack','synVelCut','synGlide','synSlide','synSync','synOsc3Sync','synOsc1ModPitch','synOsc2ModPitch','synOsc3ModPitch','synWheelDepth','synOsc1ModFilter','synOsc1ModTrack','synOsc1LowMode','synOsc2ModFilter','synOsc2ModTrack','synOsc2LowMode','synOsc1Kbd','synOsc2Kbd','synOsc3Kbd','synOsc1Uni','synOsc2Uni',
   'synL1Shape','synL1Sync','synL1BeatsExt','synL1Fade','synL1Pitch','synL1Amp','synL1Pwm','synL2On','synL2Rate','synL2Shape','synL2Sync','synL2BeatsExt','synL2Fade','synL2Cut','synL2Pitch','synL2Amp','synL2Pwm','synFRel','synNoiseType','synOsc3Oct','synOsc1Wt','synOsc2Wt','synF2Mode','synF2Hz','synF2Reso','synF2Follow','synF2Par','synF2MorphOn','synF2Morph','synL1On','synMono','synLegato','synGate',
   'synL1Trig','synL1Delay','synL1Smooth','synL1Phase','synL1Curve','synL2Trig','synL2Delay','synL2Smooth','synL2Phase','synL2Curve',
   'synL1DestA','synL1AmtA','synL1DestB','synL1AmtB','synL2DestA','synL2AmtA','synL2DestB','synL2AmtB','synPitchRange',   // C2: range of the pitch targets
@@ -316,6 +316,8 @@ function synthPayloadFromUI() {
     ctl2Amt: g('synC2Amt') / 100,
     glideAuto: document.getElementById('synGlideAuto').checked,
     fm: g('synFm') / 100,
+    fm2: g('synFm2') / 100,
+    fm3: g('synFm3') / 100,
     ringOsc: document.getElementById('synRingOsc').checked,
     osc1WtSet: sel('synOsc1WtSet'),   // step 2 (ARCHITEKTUR_OSZILLATOREN 5.2): table selection per oscillator
     osc2WtSet: sel('synOsc2WtSet'),
@@ -701,6 +703,8 @@ const FX_FMT = {
   fxCompAtt:   v => (v / 10).toFixed(1) + ' ms',
   fxCompLevel: v => (v > 0 ? '+' : '') + (+v).toFixed(1) + ' dB',
   synFm:       v => v + '%',
+  synFm2:      v => v + '%',
+  synFm3:      v => v + '%',
   synUniInt:   v => (v > 0 ? '+' : '') + v + ' ST',
   synPhase:    v => +v === 0 ? 'free' : Math.round(v * 3.6) + '°',
   synUniPhase: v => +v === 0 ? 'free' : v + '%',

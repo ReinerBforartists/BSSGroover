@@ -219,6 +219,8 @@ inline bool SynthParamsFromJson(const nlohmann::json& j, SynthParams& p)
   p.unisonInterval    = static_cast<int>(num("unisonInterval", p.unisonInterval));
   if (j.contains("glideAuto") && j["glideAuto"].is_boolean()) p.glideAuto = j["glideAuto"].get<bool>();
   p.fm                = num("fm", p.fm);
+  p.fm2               = num("fm2", p.fm2);
+  p.fm3               = num("fm3", p.fm3);
   if (j.contains("ringOsc") && j["ringOsc"].is_boolean()) p.ringOsc = j["ringOsc"].get<bool>();
   if (j.contains("oscSync") && j["oscSync"].is_boolean()) p.oscSync = j["oscSync"].get<bool>();
   // Key osc3Special (1 = 25 % pulse, 2 = white noise, 3 = pink noise) is read as the wave of oscillator 3 and replaces osc3Wave

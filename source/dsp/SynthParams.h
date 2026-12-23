@@ -26,8 +26,9 @@ namespace bss {
 // WtPos: shared wavetable position target - added to the morph position of every oscillator reading a wavetable,
 // beside the PWM side effect that moves the position too; amount 1.0 = +/-1.0 of the position range (clamped to
 // 0..1 in the read), oscillators with another wave ignore it, zero is an exact no-op.
-enum LfoDest { kDestOff = 0, kDestReso, kDestF2Cut, kDestF2Reso, kDestDrive, kDestOsc1, kDestOsc2, kDestNoise, kDestOsc3, kDestPitch2, kDestRingMix, kDestRingHz, kDestPitch1, kDestPitch3, kDestAmpDecay, kDestFltDecay, kDestCutoff, kDestAmp, kDestVibrato, kDestPw, kDestWtPos, kDestPan, kDestPitchMod, kDestFm, kDestCount };
-inline constexpr int kCtlLfo1Depth = kDestCount, kCtlLfo1Rate = kDestCount + 1, kCtlParameter = kDestCount + 2;   // targets only a controller can take
+enum LfoDest { kDestOff = 0, kDestReso, kDestF2Cut, kDestF2Reso, kDestDrive, kDestOsc1, kDestOsc2, kDestNoise, kDestOsc3, kDestPitch2, kDestRingMix, kDestRingHz, kDestPitch1, kDestPitch3, kDestAmpDecay, kDestFltDecay, kDestCutoff, kDestAmp, kDestVibrato, kDestPw, kDestWtPos, kDestPan, kDestPitchMod, kDestFm, kDestFm2 = 27, kDestFm3, kDestCount };
+// Targets only a controller can take. Their numbers are part of saved sounds, so the targets added later start behind them.
+inline constexpr int kCtlLfo1Depth = 24, kCtlLfo1Rate = 25, kCtlParameter = 26;
 
 // A drawn LFO cycle, sampled from the editor's points (see SynthParamsJson.h). on = false: the LFO uses its built-in shape.
 inline constexpr int kLfoTabN = 1024;
@@ -185,6 +186,8 @@ struct SynthParams
   double unisonDetuneCents = 12.0;  // outermost voices +/- this many cents
   double unisonSpread = 0.8;        // stereo spread of the unison voices 0..1
   double fm = 0.0;                  // linear FM 0..1: osc 2 modulates the frequency of osc 1
+  double fm2 = 0.0;                 // the same from osc 3 to osc 2
+  double fm3 = 0.0;                 // the same from osc 1 to osc 3
   bool ringOsc = false;             // ring modulator: false = own sine carrier, true = osc 1 x osc 2
   // Two controller assignments: source 0 off, 1 mod wheel, 2 aftertouch, 3 pitch bend, 4 MIDI CC number ctlCc; target =
   // LfoDest, LFO 1 depth / rate, or any parameter (kCtlParameter, its index in ctlPar); amount -1..1.

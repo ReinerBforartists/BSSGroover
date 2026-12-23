@@ -43,7 +43,7 @@ const SYNTH_BASE = {
   // Saturation per oscillator (D5): 0 = linear = today's behaviour; all three have a knob in their oscillator row.
   synOsc1Sat: 0, synOsc2Sat: 0, synOsc3Sat: 0,
   synFDec: 2500, synFSus: 30, synAAtt: 250, synACurve: 0, synDrift: 0, synADec: 2000, synASus: 70, synRel: 400, synLfoRate: 70, synLfoDepth: 300,
-  synDetune: 7, synPitch: 0, synOsc1Lvl: 100, synOsc2Lvl: 100, synUniVoices: 1, synUniDetune: 12, synUniSpread: 80, synPan: 0, synPhase: 0, synUniPhase: 0, synUniInt: 0, synPoly: 32, synOsc1Super: 0, synOsc2Super: 0, synOsc3Super: 0, synC1Src: 0, synC1Cc: 11, synC1Par: '', synC1Dest: 0, synC1Amt: 0, synC2Src: 0, synC2Cc: 11, synC2Par: '', synC2Dest: 0, synC2Amt: 0, synGlideAuto: 0, synFm: 0, synRingOsc: 0,
+  synDetune: 7, synPitch: 0, synOsc1Lvl: 100, synOsc2Lvl: 100, synUniVoices: 1, synUniDetune: 12, synUniSpread: 80, synPan: 0, synPhase: 0, synUniPhase: 0, synUniInt: 0, synPoly: 32, synOsc1Super: 0, synOsc2Super: 0, synOsc3Super: 0, synC1Src: 0, synC1Cc: 11, synC1Par: '', synC1Dest: 0, synC1Amt: 0, synC2Src: 0, synC2Cc: 11, synC2Par: '', synC2Dest: 0, synC2Amt: 0, synGlideAuto: 0, synFm: 0, synFm2: 0, synFm3: 0, synRingOsc: 0,
   synNoise: 0, synFiltMode: 0, synKeyTrack: 0, synVelCut: 0, synAftertouch: 2, synBendRange: 2, synGlide: 0, synSlide: 70, synSync: 0, synOsc3Sync: 0, synOsc1Uni: 1, synOsc2Uni: 1, synL1Shape: 0, synL1Sync: 0, synL1Fade: 0,
   synL1Pitch: 0, synL1Amp: 0, synL1Pwm: 0, synL2On: 0, synL2Rate: 20, synL2Shape: 0, synL2Sync: 0, synL2Fade: 0, synL2Cut: 0,
   synL2Pitch: 0, synL2Amp: 0, synL2Pwm: 0, synFRel: 0, synL1On: 1, synNoiseType: 0, synOsc1Wt: 0, synOsc2Wt: 0, synF2Mode: 0, synF2Hz: 1200, synF2Reso: 30, synF2Follow: 0, synF2Par: 0, synF2MorphOn: 0, synF2Morph: 50, synMono: 1, synLegato: 0, synGate: 90,
@@ -303,6 +303,75 @@ const SYNTH_PRESETS = {
     synL4DestA: 17, synL4AmtA: 50,           // Amp: unipolar, amount 0.50 -> gain 1.0..0.6 (accents)
     synL4Smooth: 8,                          // hard amplitude steps click without a smoother
     fxLevel: 10, fxLevel: 9 },                           // loudness matched like the other presets (level_presets.js procedure, target -10 LUFS short-term)
+
+  // Four sounds for the per-oscillator FM and stack. Chain bells: sine carriers, osc 3 -> osc 2 -> osc 1 at the ratios
+  // 3 : 2 : 1, the modulators silent; Env 3 lets both FM amounts die away, so the brightness falls like a struck bell.
+  'BS Chain Bells': {
+    synOsc1: 0, synOsc2: 0, synOsc3Wave: 0, synOsc2On: 0, synOsc3On: 0, synOsc2Oct: 1, synOsc3Oct: 1, synOsc3Pitch: 7, synDetune: 0,
+    synFm: 25, synFm2: 23, synE3DestA: 23, synE3AmtA: 37, synE3DestB: 27, synE3AmtB: 34, synE3Att: 1, synE3Dec: 1100, synE3Sus: 0, synE3Rel: 900,
+    synCutoff: 9000, synReso: 5, synFAmt: 0, synLfoDepth: 0, synAAtt: 2, synADec: 2200, synASus: 0, synRel: 1800,
+    fxDelayMix: 28, fxDelayFb: 45, fxRevMix: 22, fxRevSize: 70, synKeyTrack: 50, fxLevel: -2 },
+  // Metal drone: the full FM ring at small amounts, osc 2 a fifth up (not a whole ratio with osc 1, hence the metal).
+  // Two slow free LFOs move FM 2 and FM 3 and a third the cutoff, none of them in step.
+  'BS Metal Drone': {
+    synOsc1: 1, synOsc2: 1, synOsc3Wave: 3, synOsc2Pitch: 7, synOsc3On: 1, synOsc3Oct: -1, synOsc3Level: 45, synOsc2Lvl: 45, synDetune: 3,
+    synFm: 30, synFm2: 20, synFm3: 12, synL1DestA: 27, synL1AmtA: 6, synLfoRate: 7, synL2On: 1, synL2Rate: 11, synL2DestA: 28, synL2AmtA: 5,
+    synL3On: 1, synL3Rate: 5, synL3DestA: 16, synL3AmtA: 22, synCutoff: 4000, synReso: 30, synFAmt: 0, synLfoDepth: 0,
+    synAAtt: 900, synASus: 100, synRel: 5000, synDrift: 15, fxDelayMix: 22, fxDelayFb: 55, fxRevMix: 35, fxRevSize: 90, fxLevel: -2 },
+  // Stacked field: all three oscillators stacked, an octave apart, a slow cutoff LFO underneath.
+  'BS Stacked Field': {
+    synOsc1: 1, synOsc2: 1, synOsc3Wave: 1, synOsc3On: 1, synOsc3Oct: -1, synOsc3Level: 55, synOsc2Oct: 1, synOsc2Lvl: 40,
+    synOsc1Super: 28, synOsc2Super: 36, synOsc3Super: 14, synMono: 0, synCutoff: 5000, synReso: 18, synFAmt: 0, synLfoDepth: 0,
+    synL1DestA: 16, synL1AmtA: 25, synLfoRate: 6, synAAtt: 1200, synASus: 100, synRel: 3500, fxRevMix: 32, fxRevSize: 85, synKeyTrack: 50, fxLevel: -1 },
+  // Shimmer pad: a lean saw below, wide stacks only on the two upper oscillators, their level breathing slowly.
+  'BS Shimmer Pad': {
+    synOsc1: 1, synOsc2: 1, synOsc3Wave: 2, synOsc1Oct: -1, synOsc2Oct: 1, synOsc3On: 1, synOsc3Oct: 2, synOsc3Level: 22, synOsc2Lvl: 45,
+    synOsc2Super: 55, synOsc3Super: 40, synMono: 0, synCutoff: 5000, synReso: 15, synFAmt: 0, synLfoDepth: 0,
+    synL1DestA: 8, synL1AmtA: 18, synLfoRate: 9, synL2On: 1, synL2Rate: 6, synL2DestA: 16, synL2AmtA: 20,
+    synAAtt: 900, synASus: 100, synRel: 3000, fxDelayMix: 20, fxDelayFb: 40, fxRevMix: 35, fxRevSize: 80, synKeyTrack: 50, fxLevel: -2 },
+  // Eight more of the same family (sequences, basses, leads, pads, a drone).
+  // Pluck: sine pair 1:2, Env 3 snaps the FM shut on every step.
+  'BS FM Pluck Sequence': {
+    synOsc1: 0, synOsc2: 0, synOsc2Oct: 1, synOsc2On: 0, synDetune: 0, synFm: 53, synE3DestA: 23, synE3AmtA: 34, synE3Att: 1, synE3Dec: 140, synE3Sus: 0, synE3Rel: 120,
+    synCutoff: 5000, synReso: 18, synFAmt: 18, synFDec: 260, synFSus: 0, synAAtt: 2, synADec: 420, synASus: 0, synRel: 220, synVelCut: 18, synGate: 60,
+    fxDelayMix: 30, fxDelayFb: 45, synKeyTrack: 50, fxLevel: 5 },
+  // Glass: triangle carrier, modulator two octaves up; a slow LFO changes how glassy each pass is.
+  'BS Glass Sequence': {
+    synOsc1: 3, synOsc2: 0, synOsc2Oct: 2, synOsc2On: 0, synDetune: 0, synFm: 55, synLfoRate: 8, synL1DestA: 23, synL1AmtA: 3, synE3DestA: 23, synE3AmtA: 24, synE3Att: 1, synE3Dec: 300, synE3Sus: 0, synE3Rel: 200,
+    synCutoff: 7000, synReso: 12, synFAmt: 0, synLfoDepth: 0, synAAtt: 3, synADec: 700, synASus: 25, synRel: 500, synGate: 70,
+    fxDelayMix: 32, fxDelayFb: 50, fxRevMix: 18, fxRevSize: 60, synKeyTrack: 50, fxLevel: 5 },
+  // Rubber bass: the modulator at the same pitch bites at the attack, a sine an octave below carries the weight.
+  'BS Rubber Bass': {
+    synOsc1: 2, synOsc1Oct: -1, synOsc2: 0, synOsc2Oct: -1, synOsc2On: 0, synOsc3On: 1, synOsc3Wave: 0, synOsc3Oct: -2, synOsc3Level: 55, synDetune: 0,
+    synFm: 37, synE3DestA: 23, synE3AmtA: 32, synE3Att: 1, synE3Dec: 180, synE3Sus: 12, synE3Rel: 100,
+    synCutoff: 1800, synReso: 35, synFAmt: 30, synFDec: 220, synFSus: 10, synAAtt: 2, synADec: 500, synASus: 60, synRel: 120, synGate: 70, synVelCut: 20, fxLevel: 6 },
+  // Stack bass: one wide saw stack over a clean sine, gliding.
+  'BS Stack Bass': {
+    synOsc1: 0, synOsc1Oct: -2, synOsc2: 1, synOsc2Oct: -1, synOsc2Super: 22, synDetune: 0,
+    synCutoff: 2000, synReso: 22, synFAmt: 22, synFDec: 700, synFSus: 25, synAAtt: 4, synADec: 900, synASus: 75, synRel: 200, synGlide: 60, synOsc1Lvl: 40, fxLevel: 7 },
+  // Chain lead: saw with a little FM; the mod wheel drives FM 2 and turns the chain on.
+  'BS Chain Lead': {
+    synOsc1: 1, synOsc2: 0, synOsc3Wave: 0, synOsc2On: 0, synOsc3Oct: 1, synDetune: 0, synFm: 43, synC1Src: 1, synC1Dest: 27, synC1Amt: 30,
+    synCutoff: 4500, synReso: 24, synFAmt: 14, synFDec: 900, synFSus: 40, synAAtt: 8, synADec: 1200, synASus: 80, synRel: 350, synGlide: 70,
+    synL2On: 1, synL2Rate: 560, synL2DestA: 18, synL2AmtA: 1, synL2Fade: 900,
+    fxDelayMix: 28, fxDelayFb: 40, fxRevMix: 16, fxRevSize: 55, synKeyTrack: 50, fxLevel: 5 },
+  // Stack lead: all three stacked, the top one an octave up.
+  'BS Stack Lead': {
+    synOsc1: 1, synOsc2: 1, synOsc3Wave: 1, synOsc3On: 1, synOsc3Oct: 1, synOsc3Level: 30, synOsc1Super: 18, synOsc2Super: 30, synOsc3Super: 24, synDetune: 5,
+    synCutoff: 3400, synReso: 16, synFAmt: 16, synFDec: 800, synFSus: 45, synAAtt: 10, synADec: 1000, synASus: 85, synRel: 450, synGlide: 45,
+    fxDelayMix: 26, fxDelayFb: 42, fxRevMix: 20, fxRevSize: 60, synKeyTrack: 50, fxLevel: 4 },
+  // Glass pad: a saw carrier, the FM swells in slowly after the note and keeps moving.
+  'BS Glass Pad': {
+    synOsc1: 1, synOsc2: 0, synOsc2Oct: 1, synOsc2On: 0, synOsc3On: 1, synOsc3Wave: 0, synOsc3Oct: 1, synOsc3Level: 35, synOsc1Super: 14, synMono: 0,
+    synE3DestA: 23, synE3AmtA: 47, synE3Att: 4000, synE3Dec: 6000, synE3Sus: 50, synE3Rel: 3000, synLfoRate: 11, synL1DestA: 23, synL1AmtA: 5,
+    synCutoff: 6000, synReso: 10, synFAmt: 0, synLfoDepth: 0, synAAtt: 1500, synASus: 100, synRel: 3500,
+    fxDelayMix: 18, fxDelayFb: 40, fxRevMix: 38, fxRevSize: 85, synKeyTrack: 50, fxLevel: -2 },
+  // Deep drone: saw FM ring at small amounts under a stacked third oscillator, two very slow movements.
+  'BS Deep Ring Drone': {
+    synOsc1: 1, synOsc1Oct: -1, synOsc2: 1, synOsc2Oct: 0, synOsc3Wave: 1, synOsc3On: 1, synOsc3Oct: -1, synOsc3Level: 50, synOsc3Super: 20, synDetune: 4,
+    synFm: 24, synFm2: 18, synFm3: 10, synLfoRate: 4, synL1DestA: 16, synL1AmtA: 30, synL2On: 1, synL2Rate: 3, synL2DestA: 27, synL2AmtA: 5,
+    synCutoff: 3000, synReso: 28, synFAmt: 0, synLfoDepth: 0, synAAtt: 2500, synASus: 100, synRel: 6000, synDrift: 20,
+    fxDelayMix: 20, fxDelayFb: 55, fxRevMix: 40, fxRevSize: 95, fxLevel: -7 },
 };
 
 // Gate steps 17..32 were appended on 2026-12-21 (the pattern is 32 steps long now, user request). A saved state that only
