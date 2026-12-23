@@ -41,6 +41,30 @@ function playNote(ctx, midi, dur, velocity) {
   osc.onended = () => { activeGains = activeGains.filter(g => g !== gain); };
 }
 
+/** Sustained version of playNote(): sounds until the returned function is called. */
+function holdNote(ctx, midi, velocity) {
+  if (!audioCtx) return function () {};
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  const filt = ctx.createBiquadFilter();
+  filt.type = 'lowpass'; filt.frequency.value = 1600; filt.Q.value = 3;
+  osc.type = 'sawtooth';
+  const masterVol = parseInt(document.getElementById('masterVol')?.value || 50) / 100;
+  const t0 = ctx.currentTime;
+  osc.frequency.setValueAtTime(440 * Math.pow(2, (midi - 69) / 12), t0);
+  gain.gain.setValueAtTime(0, t0);
+  gain.gain.linearRampToValueAtTime(0.2 * masterVol * (velocity / 127), t0 + 0.02);
+  osc.connect(filt); filt.connect(gain); gain.connect(ctx.destination);
+  osc.start(t0);
+  return function () {
+    const t = ctx.currentTime;
+    gain.gain.cancelScheduledValues(t);
+    gain.gain.setValueAtTime(gain.gain.value, t);
+    gain.gain.linearRampToValueAtTime(0, t + 0.06);
+    osc.stop(t + 0.08);
+  };
+}
+
 async function playSequence() {
   if (!sequence.length) generateSequence();
   const ctx = getAudio();

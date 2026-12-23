@@ -521,8 +521,8 @@ function pixelToStep(xPx, geom, swingFraction) {
 }
 
 /**
- * pixelToMidi(yPx, geom): converts CSS pixel Y -> MIDI note (rounded, 0..127).
- * Counterpart to the Y formula of noteRectAt: y = (halfRange - (midi - viewCenter)) * keyHeight.
+ * pixelToMidi(yPx, geom): converts CSS pixel Y -> MIDI note (the row under the point, 0..127).
+ * A row reaches from the Y of its note down by one keyHeight. Counterpart to the Y formula of noteRectAt: y = (halfRange - (midi - viewCenter)) * keyHeight.
  * Outside the visible range -> null.
  */
 function pixelToMidi(yPx, geom) {
@@ -531,7 +531,7 @@ function pixelToMidi(yPx, geom) {
   const viewH = geom.viewRange * geom.keyHeight;
   if (yPx < 0 || yPx > viewH) return null;
   const midiFloat = geom.viewCenter + geom.halfRange - yPx / geom.keyHeight;
-  return Math.max(0, Math.min(127, Math.round(midiFloat)));
+  return Math.max(0, Math.min(127, Math.ceil(midiFloat - 1e-9)));
 }
 
 /**

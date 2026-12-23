@@ -140,6 +140,31 @@ function nePreviewNote(midi, durSec) {
   } catch (_) {}
 }
 
+/** The note held by the pointer: { midi, stop } or null. */
+let neHeld = null;
+
+/** Sounds `midi` until neReleaseNote(). Embedded: bridge 'noteHold' {midi, vel, on} -> HandleNoteHold (Bss.cpp, played
+ *  like a MIDI key). Standalone: holdNote() (audio.js). */
+function neHoldNote(midi) {
+  if (midi === null || midi === undefined || (neHeld && neHeld.midi === midi)) return;
+  neReleaseNote();
+  try {
+    if (typeof hostBridge !== 'undefined' && hostBridge.isEmbedded) {
+      hostBridge.send('noteHold', { midi: midi, vel: 100, on: true });
+      neHeld = { midi: midi, stop: () => hostBridge.send('noteHold', { midi: midi, on: false }) };
+      return;
+    }
+    const ctx = (typeof getAudio === 'function') ? getAudio() : null;
+    if (ctx && typeof holdNote === 'function') neHeld = { midi: midi, stop: holdNote(ctx, midi, 100) };
+  } catch (_) {}
+}
+
+function neReleaseNote() {
+  const h = neHeld;
+  neHeld = null;
+  if (h) { try { h.stop(); } catch (_) {} }
+}
+
 /** Commit: write new steps to the open block + sequence, then the standard pattern.
  *  Every hand edit marks the block `edited` (lock against regeneration) and adopts it
  *  (origin -> null — also for evo blocks). Central undo snapshot BEFORE the change

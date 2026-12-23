@@ -119,8 +119,9 @@ function neStartDrag(canvas, e) {
     d.noteId = neEdgeAt(x, y, geom, d.swing);
   } else if (d.kind === 'move') {
     d.noteId = hitTestNote(sequence, x, y, geom, d.swing);
-    d.lastPreviewMidi = d.downMidi;   // the pressed pitch is not played again by the first move
+    d.lastPreviewMidi = d.downMidi;   // the pressed pitch is already sounding at the first move
   }
+  if (d.kind === 'move' || d.kind === 'resize') neHoldNote(d.downMidi);   // pressed note sounds as long as it is held
   return d;
 }
 
@@ -173,7 +174,7 @@ function neDragMove(canvas, drag, e) {
     drag.curMidi = pixelToMidi(y, drag.geom);
     if (drag.curMidi !== null && drag.curMidi !== drag.lastPreviewMidi) {   // tone on a pitch change only
       drag.lastPreviewMidi = drag.curMidi;
-      nePreviewNote(drag.curMidi);
+      neHoldNote(drag.curMidi);
     }
   } else if (drag.kind === 'resize') {
     drag.curX = x;
@@ -274,10 +275,31 @@ function neAttachRollPointer(canvas) {
     if (!drag) return;
     const d = drag;
     drag = null;
+    neReleaseNote();
     neFinishDrag(canvas, d, e);
   };
   canvas.addEventListener('pointerup', finish);
   canvas.addEventListener('pointercancel', finish);
+}
+
+/** The piano keys left of the roll: a press sounds the key, dragging glides over the keys. */
+function neAttachKeysPointer(keys) {
+  let down = false;
+  const sound = (e) => {
+    const geom = neCurrentGeometry();
+    if (geom) neHoldNote(pixelToMidi(neLocalPoint(keys, e).y, geom));
+  };
+  keys.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    down = true;
+    try { keys.setPointerCapture(e.pointerId); } catch (_) {}
+    sound(e);
+  });
+  keys.addEventListener('pointermove', (e) => { if (down) sound(e); });
+  const end = () => { down = false; neReleaseNote(); };
+  keys.addEventListener('pointerup', end);
+  keys.addEventListener('pointercancel', end);
 }
 
 /** Wires the Note Editor: piano roll gestures, velocity lane, block settings and keyboard shortcuts. */
@@ -286,6 +308,12 @@ function neInit() {
   if (!canvas || canvas._neAttached) return;
   canvas._neAttached = true;
   neAttachRollPointer(canvas);
+  const keys = document.getElementById('seqPianoKeys');
+  if (keys && keys.addEventListener) neAttachKeysPointer(keys);
+  // A release outside the roll or a lost window must not leave a note hanging.
+  if (typeof window !== 'undefined' && window.addEventListener) {
+    for (const type of ['pointerup', 'pointercancel', 'blur']) window.addEventListener(type, neReleaseNote);
+  }
   neInitVelocityLane();
   // Block length, feel and derive box; time signature and genre; keyboard of the Note Editor and the Song tab.
   [typeof neInitBarsInput === 'function' ? neInitBarsInput : null,

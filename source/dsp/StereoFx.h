@@ -150,11 +150,14 @@ public:
     mL.Write(x + mFb * mLastL); mR.Write(x + mFb * mLastR);
     const double base = mDelayMs / 1000.0 * mSr;
     double l = 0.0, r = 0.0;
+    // Right runs half a cycle behind left. With an even number of voices that would land on the left voices again
+    // (mono), so it runs half a voice spacing behind instead.
+    const double side = (mVoices % 2) ? 0.5 : 0.5 / mVoices;
     for (int v = 0; v < mVoices; ++v)
     {
       const double ph = mPhase + v / static_cast<double>(mVoices);
       const double sl = std::sin(2.0 * 3.14159265358979 * ph);
-      const double sr = std::sin(2.0 * 3.14159265358979 * (ph + 0.5));
+      const double sr = std::sin(2.0 * 3.14159265358979 * (ph + side));
       l += mL.Read(std::max(1.0, base + mDepth * sl));
       r += mR.Read(std::max(1.0, base + mDepth * sr));
     }
@@ -754,7 +757,12 @@ public:
 
   // Stereo input (the voice itself can be stereo through unison): the dry signal stays stereo, the effects are fed
   // from the mono sum and add their own width.
-  void Process(double inL, double inR, double& outL, double& outR)
+  void Process(double inL, double inR, double& outL, double& outR) { Process(inL, inR, outL, outR, [](double&, double&) {}); }
+
+  // beforeLimiter(l, r) filters the finished signal in place (the DC blocker). Behind the limiter it would raise peaks
+  // above the ceiling again.
+  template <class Filter>
+  void Process(double inL, double inR, double& outL, double& outR, Filter&& beforeLimiter)
   {
     mRunning = true;
     if (mFading) Fade();
@@ -817,6 +825,7 @@ public:
     mOutGain += (mOutGainTarget - mOutGain) * 0.002;
     outL = rl * mOutGain;
     outR = rr * mOutGain;
+    beforeLimiter(outL, outR);
     mMeter.in = std::max(mMeter.in, std::max(std::fabs(outL), std::fabs(outR)));
     mLimiter.Process(outL, outR);
     mMeter.out = std::max(mMeter.out, std::max(std::fabs(outL), std::fabs(outR)));

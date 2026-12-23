@@ -106,6 +106,10 @@ private:
   // a sounding note.
   void HandleNotePreview(const nlohmann::json& payload);
 
+  // Key or note held in the note editor {midi, vel, on}. Queued like a preview and played like a MIDI key, so it
+  // sounds until the matching {on: false}.
+  void HandleNoteHold(const nlohmann::json& payload);
+
   void HandleSyncArm(const nlohmann::json& payload);
   void HandleExportMidi(const nlohmann::json& payload);
 
@@ -187,8 +191,9 @@ private:
   static constexpr int kNumVoices = 32;
   std::array<bss::BssVoice, kNumVoices> mVoices;
 
-  // One-shot notes from the note editor, queued by the UI thread and started by the audio thread.
-  struct PreviewNote { int midi = -1; double vel01 = 0.78; double durSec = 0.15; };
+  // Notes from the note editor, queued by the UI thread and started by the audio thread.
+  // hold: 0 = one-shot of durSec, 1 = key down, -1 = key up.
+  struct PreviewNote { int midi = -1; double vel01 = 0.78; double durSec = 0.15; int hold = 0; };
   mutable std::mutex mPreviewMutex;
   std::vector<PreviewNote> mPendingPreviews;   // vectors keep their capacity: no allocation on the audio thread
   std::vector<PreviewNote> mTakenPreviews;     // audio thread only

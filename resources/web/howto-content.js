@@ -161,7 +161,7 @@ section('Synthesizer: oscillators, voice, noise', `
 <p><b>Unison.</b> <b>Voices</b> stacks up to eight detuned copies, <b>Detune</b> sets their spread in pitch, <b>Spread</b> in stereo. Wide pads and big leads. <b>Pan</b> (in Play) places the whole voice left or right.</p>
 <p><b>Drift</b> adds the unsteadiness of analog hardware: the two oscillators wander slowly and independently in pitch, and every note differs a little in brightness. Low values are enough for life, high values sound like an old machine that is still warming up.</p>
 <p><b>Mono</b> on: one voice, each note ends the one before, filter and LFOs run on — the tight sequencer character. Off: notes overlap, for pads and chords. Playing mono over MIDI, releasing a key returns to the one still held; with <b>Legato</b> on, tied keys change the pitch without restarting the envelopes.</p>
-<p><b>Glide</b> lets every note slide from the previous pitch. <b>Slide</b> is the glide time only for notes marked as slide in the sequence. <b>Level</b> is the output level of the sound.</p>
+<p><b>Glide</b> lets every note slide from the previous pitch. <b>Slide</b> is the glide time only for notes marked as slide in the sequence.</p>
 <p><b>Noise</b>: White (hiss), Pink (wind, sea), Brown (rumble). With a moving filter this makes wind and surf. A sound that was made with the Crackle type still plays it, but it is not offered in the list.</p>`);
 
 section('Synthesizer: filters &amp; ring modulator', `
@@ -199,7 +199,7 @@ section('Synthesizer: effects', `
 <p><b>Echo</b> is half of the Berlin School sound. Sync it to a <b>dotted eighth</b> and the repeats fall between the notes of a sixteenth sequence, so one line sounds like two. <b>Feedback</b> number of repeats, <b>Ping-Pong</b> left and right, <b>Damp</b> darker repeats, <b>Tone</b> a low-pass on the echoes (20000 Hz = off), <b>R x2</b> runs the right side at twice the time. <b>Feed</b> chooses where the echo takes its signal: 0 % after chorus, phaser and flanger, 100 % before the chorus. The direct sound always stays; <b>Mix</b> is the level of the first echo, and Feedback may go up to 100 %.</p>
 <p><b>Tape echo.</b> <b>Wow</b> and <b>Flutter</b> (depth and rate each) wobble the read position of the echo like a tape transport, <b>Saturation</b> runs every repeat through a soft tape stage. All of them act only while the echo is on and its Mix is above 0; at 0 the echo is unchanged.</p>
 <p><b>Reverb</b>: <b>Size</b>, <b>Damp</b>, <b>Mix</b>, <b>Pre-Delay</b> (keeps the attack clear), <b>Width</b>.</p>
-<p><b>EQ</b> shapes the finished sound: <b>Level</b> boosts or cuts a band at <b>Freq</b>, <b>Q</b> sets how wide it is. <b>Tone</b> is off in the middle; to the left it takes the highs away, to the right the lows. With Level at 0 dB and Tone off the sound is untouched.</p>`);
+<p><b>EQ</b> shapes the finished sound: <b>Boost</b> raises or cuts a band at <b>Freq</b>, <b>Q</b> sets how wide it is. <b>Tone</b> is off in the middle; to the left it takes the highs away, to the right the lows. With Level at 0 dB and Tone off the sound is untouched.</p>`);
 
 section('Make your own sounds', `
 <p>Load any patch that is close, change it step by step and listen with the sequence running. <b>Random</b> on the Engine tab rolls a new sound in the category of the selected one, <b>&#8630;</b> goes back. Save the result with <b>Save Sound</b> next to the sound list at the top right.</p>

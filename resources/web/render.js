@@ -38,11 +38,9 @@ function drawPianoKeys(canvas, centerMidi, viewRange, rootMidi) {
 
   ctx.clearRect(0, 0, rect.width, rect.height);
 
-  // Draw from center + halfRange (top) down to center - halfRange (bottom)
-  for (let i = halfRange; i >= -halfRange; i--) {
-    // Math.round prevents floating point centerMidi from breaking the pitch class check
-    const midi = Math.round(centerMidi + i);
-    const y = (halfRange - i) * keyHeight;
+  // Every key sits on the row of its note (same Y formula as noteRectAt), also with a center between two semitones.
+  for (let midi = Math.ceil(centerMidi + halfRange); midi >= Math.floor(centerMidi - halfRange); midi--) {
+    const y = (halfRange - (midi - centerMidi)) * keyHeight;
     const pc = ((midi % 12) + 12) % 12;
     const isBlack = blackPC.has(pc);
     const isRoot = hasRoot && midi === roundedRoot;

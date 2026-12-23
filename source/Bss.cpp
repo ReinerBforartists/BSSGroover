@@ -546,6 +546,14 @@ void Bss::TriggerPreviews()
   }
   for (const auto& pv : mTakenPreviews)
   {
+    if (pv.hold != 0)
+    {
+      IMidiMsg msg;
+      if (pv.hold > 0) msg.MakeNoteOnMsg(pv.midi, std::max(1, static_cast<int>(pv.vel01 * 127.0 + 0.5)), 0);
+      else msg.MakeNoteOffMsg(pv.midi, 0);
+      HandleMidi(msg);
+      continue;
+    }
     const int idx = ChokeForMono() ? kMonoVoice : IdleVoice();
     if (idx < 0) continue;
     mVoices[idx].Trigger(pv.midi, pv.vel01, pv.durSec, 1.0, mLastMidi);
@@ -719,9 +727,8 @@ void Bss::ApplyEffects(int nFrames)
   const bool dcBleed = mDcSilenceBleed.load(std::memory_order_relaxed);   // Moog mode only: no DC ring-out after silence
   for (int s = 0; s < nFrames; s++)
   {
-    mFx.Process(mMonoBuf[s], mVoiceR[s], mFxL[s], mFxR[s]);
-    mFxL[s] = mDcL.Process(mFxL[s], dcBleed);
-    mFxR[s] = mDcR.Process(mFxR[s], dcBleed);
+    mFx.Process(mMonoBuf[s], mVoiceR[s], mFxL[s], mFxR[s],
+                [&](double& l, double& r) { l = mDcL.Process(l, dcBleed); r = mDcR.Process(r, dcBleed); });
   }
   const bss::LimiterMeter m = mFx.TakeMeter();
   if (m.in > mLimIn.load(std::memory_order_relaxed)) mLimIn.store(m.in, std::memory_order_relaxed);
@@ -1090,6 +1097,23 @@ void Bss::HandleNotePreview(const nlohmann::json& payload)
     std::lock_guard<std::mutex> lock(mPreviewMutex);
     mPendingPreviews.push_back(PreviewNote{ midi, vel01, durSec });
     while (mPendingPreviews.size() > 32) mPendingPreviews.erase(mPendingPreviews.begin());   // limit for rapid pointer input
+  }
+#endif
+}
+
+void Bss::HandleNoteHold(const nlohmann::json& payload)
+{
+#if IPLUG_DSP
+  const int midi = payload.value("midi", -1);
+  if (midi < 0 || midi > 127) return;
+  double vel01 = payload.value("vel", 100.0) / 127.0;
+  if (vel01 < 0.0) vel01 = 0.0;
+  if (vel01 > 1.0) vel01 = 1.0;
+  const int hold = payload.value("on", false) ? 1 : -1;
+
+  {
+    std::lock_guard<std::mutex> lock(mPreviewMutex);
+    mPendingPreviews.push_back(PreviewNote{ midi, vel01, 0.0, hold });
   }
 #endif
 }
@@ -1686,6 +1710,7 @@ bool Bss::OnMessage(int msgTag, int ctrlTag, int dataSize, const void* pData)
     else if (type == "previewSwap") HandlePreviewSwap(payload);
     else if (type == "previewStop") HandlePreviewStop();
     else if (type == "notePreview") HandleNotePreview(payload);
+    else if (type == "noteHold") HandleNoteHold(payload);
     else if (type == "syncArm")  HandleSyncArm(payload);
     else if (type == "exportMidi") HandleExportMidi(payload);
     else if (type == "exportBlocks") HandleExportBlocks(payload);

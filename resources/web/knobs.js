@@ -60,8 +60,13 @@ function knobFormat(slider, v) {
   if (KNOB_OFFABLE.indexOf(slider.id) >= 0 && +v === 0) return 'Off';
   return KNOB_PCT.indexOf(slider.id) >= 0 ? v + '%' : String(v);
 }
+/** A numeric attribute of a slider, or the fallback if it is not set. 0 is a value like any other. */
+function knobAttr(text, fallback) {
+  const n = parseFloat(text);
+  return isNaN(n) ? fallback : n;
+}
 function knobMax(slider) {
-  const max = parseFloat(slider.max) || 100;
+  const max = knobAttr(slider.max, 100);
   if (slider.id === 'phraseLen') {   // the pattern can be as long as the open block (never below the current value)
     const b = (typeof findOpenBlock === 'function') ? findOpenBlock() : null;
     return Math.max(32, +slider.value || 0, b && b.steps ? b.steps.length : 0);
@@ -77,7 +82,7 @@ function knobMax(slider) {
  *  near 0 (or near the centre of a +/- range), coarse ones towards the far end. */
 function knobTravel(slider) {
   const min = parseFloat(slider.min) || 0;
-  const wide = slider.id === 'phraseLen' || (!!slider.closest('#synthPanel') && (parseFloat(slider.max) || 100) - min >= 1000);
+  const wide = slider.id === 'phraseLen' || (!!slider.closest('#synthPanel') && knobAttr(slider.max, 100) - min >= 1000);
   const toPos = (v) => {
     const max = knobMax(slider);
     if (!wide) return (v - min) / ((max - min) || 1);
