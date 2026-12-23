@@ -31,6 +31,7 @@ inline double TailSeconds(double releaseMs, const FxParams& f, double bpm)
   }
   if (f.revOn && f.revMix > 0.0)
   {
+    if (f.revFreeze) return kMaxTailSec;
     const double fb = 0.75 + 0.245 * std::min(1.0, std::max(0.0, f.revSize));   // comb feedback of the hall
     t += f.revPreDelayMs * 0.001 + (1640.0 / 44100.0) * floorLog / std::log(fb);   // longest comb
   }

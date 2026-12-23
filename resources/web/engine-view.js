@@ -120,12 +120,13 @@
   function drawVcf() {
     const s = setup('engVcf'); if (!s) return;
     const { g, w, h, acc } = s;
-    const fc = Math.max(30, num('synCutoff')), k = num('synReso') / 100, mode = num('synFiltMode') === 7 ? 0 : num('synFiltMode') % 5;
+    const fc = Math.max(30, num('synCutoff')), k = num('synReso') / 100, vcfOff = num('synFiltMode') === 8, mode = num('synFiltMode') === 7 ? 0 : num('synFiltMode') % 5;
     const m2 = num('synF2Mode'), f2 = Math.max(30, num('synF2Hz')), r2 = num('synF2Reso') / 100, par = on('synF2Par');
-    const alone = (f) => cdb(ladderC(f, fc, k, mode));
+    const vcfC = (f) => (vcfOff ? [1, 0] : ladderC(f, fc, k, mode));
+    const alone = (f) => cdb(vcfC(f));
     const dbAt = (f) => {
       if (!m2) return alone(f);
-      const L = ladderC(f, fc, k, mode), F = svfC(f, f2, r2, m2);
+      const L = vcfC(f), F = svfC(f, f2, r2, m2);
       return par ? cdb([0.5 * (L[0] + F[0]), 0.5 * (L[1] + F[1])]) : cdb(cmul(L, F));
     };
     if (m2) { curve(g, w, h, alone); g.strokeStyle = 'rgba(160,160,170,.45)'; g.lineWidth = 1.4; g.setLineDash([4, 4]); g.stroke(); g.setLineDash([]); }   // ladder alone
@@ -133,7 +134,7 @@
     g.lineTo(w, h); g.lineTo(0, h); g.closePath(); g.fillStyle = fillGrad(g, h, acc, 0.5); g.fill();
     const fcDot = mode === 4 ? Math.max(fc, WIDE_FLOOR_HZ) : fc;   // wide never closes below its floor
     const cx = fToX(fcDot) * w, cy = dbToY(alone(fcDot), h);
-    dashed(g, cx, cy, cx, h); dot(g, cx, cy, acc);
+    if (!vcfOff) { dashed(g, cx, cy, cx, h); dot(g, cx, cy, acc); }
     if (m2) {   // Filter 2 as a dashed reference over the VCF graph, like the LFO references (user decision 2026-12-20):
       // its own curve with its morph law applied, plus its cutoff dot; the legend names the three curves.
       const morphOn = on('synF2MorphOn'), mm = Math.max(0, Math.min(1, num('synF2Morph') / 100));
@@ -161,7 +162,7 @@
       if (f2Active()) {
         setSlider('synF2Hz', xToF(p.x / p.w));
         setSlider('synF2Reso', Math.max(0, Math.min(1, 1.15 - p.y / p.h * 1.3)) * 100);
-      } else {
+      } else if (num('synFiltMode') !== 8) {
         setSlider('synCutoff', xToF(p.x / p.w));
         setSlider('synReso', Math.max(0, Math.min(1.6, (1 - p.y / p.h) * 1.9)) * 100);
       }
@@ -205,6 +206,26 @@
     const seg = $('ringModeSeg'); if (!seg || !seg.querySelectorAll) return;
     const mode = on('synRingOsc') ? 'osc' : (on('synRingFollow') ? 'follow' : 'fixed');
     seg.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.ring === mode));
+  }
+  // ---- Compressor mode: Single | Multi, stored in the hidden switch fxCompMulti. ----
+  function syncCompMode() {
+    const seg = $('compModeSeg'); if (!seg || !seg.querySelectorAll) return;
+    const multi = on('fxCompMulti');
+    seg.querySelectorAll('button').forEach((b) => b.classList.toggle('on', (b.dataset.multi === '1') === multi));
+    const bands = $('compBands'); if (bands) bands.hidden = !multi;
+    ['compGrVal1', 'compGrVal2'].forEach((id) => { const e = $(id); if (e && e.parentElement) e.parentElement.hidden = !multi; });
+    const lbl = $('compGrLbl'); if (lbl) lbl.textContent = multi ? 'Low' : 'Reduction';
+  }
+  function initCompMode() {
+    const seg = $('compModeSeg'); if (!seg || !seg.addEventListener) return;
+    seg.addEventListener('click', (e) => {
+      const b = e.target.closest && e.target.closest('button[data-multi]'); if (!b) return;
+      const sw = $('fxCompMulti'); if (!sw) return;
+      sw.checked = b.dataset.multi === '1';
+      sw.dispatchEvent(new Event('input', { bubbles: true }));
+      commit(['fxCompMulti']);
+      schedule();
+    });
   }
   function initRingMode() {
     const seg = $('ringModeSeg'); if (!seg || !seg.addEventListener) return;
@@ -607,6 +628,15 @@
     const hasPulse = [num('synOsc1'), num('synOsc2'), num('synOsc3Wave')].some((w) => w === 4 || w === 5);
     ['synL1Pwm', 'synL2Pwm'].forEach((id) => { const el = $(id), box = el && el.closest ? el.closest('.ctrl') : null; if (box) box.hidden = !hasPulse; });
     dim(['synClipGain', 'synClipHigh', 'synClipLow'], !on('synClipDist'));
+    // VCF Off: its controls have nothing to act on (Drive stays, as the level into the voice)
+    ['synCutoff', 'synReso', 'synKeyTrack', 'synVelCut', 'synVelCutAnchor', 'synResTrim', 'synAftertouch'].forEach((id) => { const el = $(id), box = el && el.closest ? el.closest('.ctrl') : null; if (box) box.hidden = num('synFiltMode') === 8; });
+    // the filter envelope only moves cutoffs: with the VCF off it matters only while Filter 2 follows the VCF
+    const tabs = $('engEnvTabs'), tab = tabs && tabs.querySelector ? tabs.querySelector('button[data-env="filt"]') : null;
+    if (tab) {
+      const idle = num('synFiltMode') === 8 && !(num('synF2Mode') !== 0 && num('synF2Follow') > 0);
+      tab.style.display = idle ? 'none' : '';
+      if (idle && curEnv() === 'filt') tabs.querySelector('button[data-env="amp"]').click();
+    }
     dim(['synResTrim'], num('synFiltMode') >= 5);   // the measured types and the soft ladder have no resonance trim
     // step UI small fixes (user): the noise type stays active at Level 0 - it is a setting of the module that
     // takes effect as soon as the level rises, like the MKT buttons in step 6 v5b.
@@ -642,6 +672,91 @@
     document.querySelectorAll('.ev-fxgrp').forEach((g) => { const sw = g.querySelector('.ev-fxsw input'); if (sw) g.classList.toggle('off', !sw.checked); });
   }
 
+  // Controls without an effect are hidden: the free rate of a synced effect, and Echo Feed while the echo stands in
+  // front of the chorus (both taps are then the same signal).
+  function syncFxUse() {
+    const ghost = (id, away) => { const e = $(id), box = e && e.closest && e.closest('.ctrl'); if (box) box.classList.toggle('ev-ghost', away); };
+    ghost('fxChorusRate', num('fxChorusSync') > 0);
+    ghost('fxPhRate', num('fxPhSync') > 0);
+    ghost('fxFlRate', num('fxFlSync') > 0);
+    const order = fxOrderNames(num('fxOrder'));
+    ghost('fxDelayFeed', order.indexOf('echo') < order.indexOf('chorus'));
+  }
+
+  // ---- Effect order: the panels stand in the order of the chain (the limiter stays last). Dragging the grip in a head line
+  // moves its panel; the order is the value of the hidden control fxOrder, so it is part of the sound. ----
+  let fxDrag = null;
+
+  function fxGroupList() { return Array.from(document.querySelectorAll('.ev-fxgrp')); }
+  function syncFxOrder() {
+    if (!document.querySelectorAll || fxDrag) return;
+    const groups = fxGroupList();
+    if (!groups.length || !groups[0].dataset) return;
+    const want = fxOrderNames(num('fxOrder')).concat('lim');
+    if (groups.every((g, i) => g.dataset.fx === want[i])) return;
+    const box = groups[0].parentElement;
+    want.forEach((n) => { const g = groups.find((x) => x.dataset.fx === n); if (g) box.appendChild(g); });
+  }
+
+  // A panel that changed its place starts where it was and glides to where it is now.
+  function fxGlide(el, dy) {
+    if (!dy) return;
+    el.style.transition = 'none'; el.style.transform = 'translateY(' + dy + 'px)';
+    void el.offsetHeight;   // the start position has to be laid out before the transition
+    el.style.transition = 'transform .18s ease'; el.style.transform = '';
+  }
+
+  function initFxDrag(g) {
+    const grip = g.querySelector('.ev-fxgrip');
+    if (!grip || !g.dataset || g.dataset.fx === 'lim') return;
+    grip.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;
+      e.preventDefault();   // no text selection while dragging
+      const box = g.parentElement, scroller = g.closest('.ev-col'), from = e.clientY;
+      let moved = false, grab = 0;   // grab: pointer position below the upper edge of the panel
+      const move = (ev) => {
+        if (!moved && Math.abs(ev.clientY - from) < 5) return;
+        if (!moved) {
+          moved = true; fxDrag = g; grab = from - g.getBoundingClientRect().top;   // on screen
+          g.style.transition = 'none'; g.classList.add('dragging');
+        }
+        // near the upper or lower edge the column scrolls along
+        if (scroller) {
+          const r = scroller.getBoundingClientRect();
+          if (ev.clientY < r.top + 30) scroller.scrollTop -= 12; else if (ev.clientY > r.bottom - 30) scroller.scrollTop += 12;
+        }
+        // places are read from the layout (offsetTop), which a gliding panel does not disturb
+        const b = box.getBoundingClientRect(), k = box.offsetHeight ? b.height / box.offsetHeight : 1;   // the page is zoomed: screen to layout pixels
+        const y = (ev.clientY - b.top) / k, list = fxGroupList();
+        const next = list.find((o) => o !== g && (o.dataset.fx === 'lim' || y < o.offsetTop + o.offsetHeight / 2));
+        if (next && g.nextElementSibling !== next) {
+          const was = list.map((o) => o.offsetTop);
+          box.insertBefore(g, next);
+          list.forEach((o, i) => { if (o !== g) fxGlide(o, was[i] - o.offsetTop); });
+        }
+        const lim = list.find((o) => o.dataset.fx === 'lim');
+        const top = Math.max(0, Math.min(y - grab / k, lim ? lim.offsetTop - g.offsetHeight : y - grab / k));
+        g.style.transform = 'translateY(' + (top - g.offsetTop) + 'px)';   // the panel hangs on the pointer
+      };
+      const end = () => {
+        window.removeEventListener('pointermove', move);
+        window.removeEventListener('pointerup', end);
+        window.removeEventListener('pointercancel', end);
+        if (!moved) return;
+        fxDrag = null;
+        g.style.transition = 'transform .18s ease'; g.style.transform = '';   // settles into its place
+        setTimeout(() => { if (fxDrag !== g) { g.classList.remove('dragging'); g.style.transition = ''; } }, 190);
+        const input = $('fxOrder');
+        input.value = String(fxOrderCode(fxGroupList().map((x) => x.dataset.fx)));
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        schedule();
+      };
+      window.addEventListener('pointermove', move);
+      window.addEventListener('pointerup', end);
+      window.addEventListener('pointercancel', end);
+    });
+  }
+
   // Effect panels: Echo is open at the start. The head line (name and triangle) opens and closes its group; the On pill
   // keeps its own job. Which groups are open is session-only. How many may be open at once is an option (Options menu,
   // stored in localStorage): one - the default - or as many as you like.
@@ -666,8 +781,9 @@
       g.classList.toggle('collapsed', !(g.dataset && g.dataset.fx === 'echo'));
       const head = g.querySelector ? g.querySelector('.ev-fxhead') : null;
       if (!head || !head.addEventListener) return;
+      initFxDrag(g);
       head.addEventListener('click', (e) => {
-        if (e.target && e.target.closest && e.target.closest('.ev-switch, select')) return;
+        if (e.target && e.target.closest && e.target.closest('.ev-switch, select, .ev-fxgrip')) return;
         const open = g.classList.contains('collapsed');
         if (!fxMany) groups.forEach((o) => o.classList.add('collapsed'));
         g.classList.toggle('collapsed', !open);
@@ -766,7 +882,7 @@
     }
     return db;
   }
-  const eqValues = () => ({ boost: num('fxEqLevel'), freq: Math.max(50, num('fxEqFreq')), q: Math.max(3, num('fxEqQ')) / 10, tone: num('fxEqTone') / 100 });
+  const eqValues = () => ({ boost: num('fxEqLevel'), freq: Math.max(20, num('fxEqFreq')), q: Math.max(3, num('fxEqQ')) / 10, tone: num('fxEqTone') / 100 });
   function drawEq() {
     const s = setup('engEq'); if (!s) return;
     const { g, w, h, acc } = s, p = eqValues();
@@ -809,7 +925,7 @@
     scheduled = false;
     const sec = $('synthSection');
     if (!sec || sec.hidden) return;
-    syncOscTabs(); syncPulseUse(); syncOscOff(); syncIdle(); syncUnisonVisibility(); syncLfoUi(); syncGateOff(); syncFxSwitches(); syncF2Pill(); syncCtlUi(); syncDistUi();
+    syncOscTabs(); syncPulseUse(); syncOscOff(); syncIdle(); syncUnisonVisibility(); syncLfoUi(); syncGateOff(); syncFxSwitches(); syncFxOrder(); syncFxUse(); syncCompMode(); syncF2Pill(); syncCtlUi(); syncDistUi();
     drawVcf(); drawEnv(); drawEq(); if (window.lfoEditorDraw) window.lfoEditorDraw();
   }
   function schedule() { if (scheduled) return; scheduled = true; requestAnimationFrame(drawAll); }
@@ -831,7 +947,7 @@
         window.knobRefresh[id] = function () { f(); schedule(); };
       });
     }
-    initEqDrag(); initFilterDrag(); initFiltTabs(); initRingMode(); initEnvDrag(); initEnvTabs(); initOscTabs(); initLfoUi(); initFxGroups(); initEngineLayout();
+    initEqDrag(); initFilterDrag(); initFiltTabs(); initRingMode(); initCompMode(); initEnvDrag(); initEnvTabs(); initOscTabs(); initLfoUi(); initFxGroups(); initEngineLayout();
     if (window.lfoEditorInit) window.lfoEditorInit();
     schedule();
   };
@@ -881,3 +997,14 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', request); else request();
 })();
 
+// ---- Compressor: what the plugin reports per band (reduction positive, lift of Up negative), bars of 0..24 dB. ----
+(function () {
+  window.compMeterPush = (bands) => {
+    ['', '1', '2'].forEach((n, i) => {
+      const bar = document.getElementById('compGrBar' + n), val = document.getElementById('compGrVal' + n);
+      const db = (bands && +bands[i]) || 0, v = Math.abs(db) > 0.05 ? Math.abs(db) : 0;
+      if (bar) { bar.style.width = Math.min(100, v / 24 * 100) + '%'; bar.classList.toggle('up', db < 0); }
+      if (val) val.textContent = (v ? (db > 0 ? '-' : '+') : '') + v.toFixed(1) + ' dB';
+    });
+  };
+})();

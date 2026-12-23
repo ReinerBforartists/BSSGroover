@@ -4,8 +4,9 @@
 
 // Stereo effects behind the voices:
 // 
-//   mono > [shaper: soft/tube/fold/crush] > [ensemble chorus -> L/R] > [phaser] > [flanger] > [ping-pong echo] > [stereo hall] > [equalizer]
-// 
+//   mono > [shaper: soft/tube/fold/crush] > [ring] > [compressor] > [ensemble chorus -> L/R] > [phaser] > [flanger] > [ping-pong echo] > [stereo hall] > [equalizer]
+//
+// This is the default order; FxParams::fxOrder rearranges these stages. Output level and limiter are always last.
 // The voice is mono, the width comes from the effects: a slow 3-voice ensemble chorus (decorrelates L/R), a
 // tempo-syncable echo that bounces between the channels and a stereo hall (8 damped combs + 4 allpasses per side, the
 // right side detuned by 23 samples).
@@ -261,7 +262,7 @@ class Phaser
 {
 public:
   void SetSampleRate(double sr) { mSr = sr > 0.0 ? sr : 44100.0; mInc = mRate / mSr; }
-  void SetRate(double hz) { mRate = hz < 0.02 ? 0.02 : (hz > 20.0 ? 20.0 : hz); mInc = mRate / mSr; }
+  void SetRate(double hz) { mRate = hz < 0.005 ? 0.005 : (hz > 20.0 ? 20.0 : hz); mInc = mRate / mSr; }
   void SetDepth(double d) { mDepth = Clamped01(d); }
   void SetFeedback(double f) { mFb = f < 0.0 ? 0.0 : (f > 0.97 ? 0.97 : f); }
   // Sweep: centre frequency, sine or triangle, right channel offset (1 = a quarter turn, 0 = both sides alike).
@@ -314,7 +315,7 @@ class Flanger
 {
 public:
   void SetSampleRate(double sr) { mSr = sr > 0.0 ? sr : 44100.0; mL.Resize(static_cast<size_t>(0.012 * mSr)); mR.Resize(static_cast<size_t>(0.012 * mSr)); mInc = mRate / mSr; }
-  void SetRate(double hz) { mRate = hz < 0.02 ? 0.02 : (hz > 5.0 ? 5.0 : hz); mInc = mRate / mSr; }
+  void SetRate(double hz) { mRate = hz < 0.005 ? 0.005 : (hz > 5.0 ? 5.0 : hz); mInc = mRate / mSr; }
   void SetDepthMs(double ms) { mDepth = (ms < 0.0 ? 0.0 : (ms > 5.0 ? 5.0 : ms)) * mSr / 1000.0; }
   void SetFeedback(double f) { mFb = f < 0.0 ? 0.0 : (f > 0.9 ? 0.9 : f); }
   void SetMix(double m) { mMix = Clamped01(m); }
@@ -423,9 +424,26 @@ public:
   void SetWidth(double w) { mWidth = Clamped01(w); }
   void Clear()
   {
-    for (int i = 0; i < 8; ++i) for (Comb* c : { &mCombL[i], &mCombR[i] }) { for (double& v : c->b) v = 0.0; c->store = 0.0; c->i = 0; }
+    for (int i = 0; i < 8; ++i) for (Comb* c : { &mCombL[i], &mCombR[i] }) { for (double& v : c->b) v = 0.0; c->store = 0.0; c->ap = 0.0; c->i = 0; }
     for (int i = 0; i < 4; ++i) for (Allpass* a : { &mAllL[i], &mAllR[i] }) { for (double& v : a->b) v = 0.0; a->i = 0; }
     mPreLine.Clear();
+    mCutLp = 0.0; mModPhase = 0.0; mModCount = 0; mSwaying = false;
+    for (int i = 0; i < 16; ++i) mOff[i] = mOffStep[i] = 0.0;
+  }
+  // The read point of every comb sways by up to kSwaySamples, each comb at its own phase, so the resonances of the
+  // hall do not stand still. depth 0 reads the plain line.
+  void SetModulation(double depth, double hz)
+  {
+    mModDepth = Clamped01(depth);
+    mModInc = (hz < 0.05 ? 0.05 : (hz > 5.0 ? 5.0 : hz)) / mSr;
+  }
+  void SetLowCut(double hz) { mCutK = hz <= 20.0 ? 0.0 : 1.0 - std::exp(-2.0 * 3.14159265358979323846 * (hz > 2000.0 ? 2000.0 : hz) / mSr); }
+  // Lossless loop with the input shut: the tail stands.
+  void SetFreeze(bool on)
+  {
+    if (on && !mFreeze) for (int i = 0; i < 16; ++i) { mOff[i] = std::floor(mOff[i] + 0.5); mOffStep[i] = 0.0; }
+    if (!on && mFreeze) mModCount = 0;
+    mFreeze = on;
   }
   void SetPreDelayMs(double ms)
   {
@@ -436,15 +454,29 @@ public:
   // mono in -> stereo wet out
   void Process(double x, double& wetL, double& wetR)
   {
+    if (mCutK > 0.0) { mCutLp += mCutK * (x - mCutLp); x -= mCutLp; }
     mPreLine.Write(x);
-    const double in = (mPre >= 1.0 ? mPreLine.Read(mPre) : x) * 0.015;
-    const double fb = 0.75 + 0.245 * mSize;         // comb feedback: 0.75 .. 0.995 (size 1 = very long ambient tail)
-    const double damp = mDamp * 0.4, damp1 = 1.0 - damp;
+    const double in = mFreeze ? 0.0 : (mPre >= 1.0 ? mPreLine.Read(mPre) : x) * 0.015;
+    const double fb = mFreeze ? 1.0 : 0.75 + 0.245 * mSize;         // comb feedback: 0.75 .. 0.995 (size 1 = very long ambient tail)
+    const double damp = mFreeze ? 0.0 : mDamp * 0.4, damp1 = 1.0 - damp;
+    if (!mFreeze && (mModDepth > 0.0 || mSwaying)) Sway();
     double l = 0.0, r = 0.0;
-    for (int i = 0; i < 8; ++i)
+    if (mSwaying)
     {
-      l += CombProcess(mCombL[i], in, fb, damp, damp1);
-      r += CombProcess(mCombR[i], in, fb, damp, damp1);
+      for (int i = 0; i < 8; ++i)
+      {
+        l += SwayComb(mCombL[i], mOff[2 * i], in, fb, damp, damp1);
+        r += SwayComb(mCombR[i], mOff[2 * i + 1], in, fb, damp, damp1);
+        mOff[2 * i] += mOffStep[2 * i]; mOff[2 * i + 1] += mOffStep[2 * i + 1];
+      }
+    }
+    else
+    {
+      for (int i = 0; i < 8; ++i)
+      {
+        l += CombProcess(mCombL[i], in, fb, damp, damp1);
+        r += CombProcess(mCombR[i], in, fb, damp, damp1);
+      }
     }
     for (int i = 0; i < 4; ++i) { l = AllpassProcess(mAllL[i], l); r = AllpassProcess(mAllR[i], r); }
     const double w1 = 0.5 * (1.0 + mWidth), w2 = 0.5 * (1.0 - mWidth);
@@ -453,7 +485,7 @@ public:
   }
 
 private:
-  struct Comb { std::vector<double> b; size_t i = 0; double store = 0.0; };
+  struct Comb { std::vector<double> b; size_t i = 0; double store = 0.0, ap = 0.0; };
   struct Allpass { std::vector<double> b; size_t i = 0; };
 
   static double CombProcess(Comb& c, double in, double fb, double damp, double damp1)
@@ -464,6 +496,49 @@ private:
     if (++c.i == c.b.size()) c.i = 0;
     return out;
   }
+  // Comb read `off` samples short of the full length. Between two samples a first-order all-pass interpolates: it keeps
+  // the level at every frequency, so a swaying tail does not get duller with each pass.
+  static double SwayComb(Comb& c, double off, double in, double fb, double damp, double damp1)
+  {
+    const size_t n = c.b.size();
+    double out;
+    if (off == std::floor(off))
+    {
+      size_t a = c.i + static_cast<size_t>(off); if (a >= n) a -= n;
+      out = c.b[a];
+    }
+    else
+    {
+      const double len = static_cast<double>(n) - off;          // the wanted delay
+      const size_t m = static_cast<size_t>(len - 0.5);          // whole part, the all-pass adds 0.5 .. 1.5
+      const double d = len - static_cast<double>(m), eta = (1.0 - d) / (1.0 + d);
+      size_t a = c.i + n - m; if (a >= n) a -= n;
+      out = eta * (c.b[a] - c.ap) + c.b[a == 0 ? n - 1 : a - 1];
+    }
+    c.ap = out;
+    c.store = out * damp1 + c.store * damp;
+    c.b[c.i] = in + c.store * fb;
+    if (++c.i == n) c.i = 0;
+    return out;
+  }
+  // New sway targets every kSwayStep samples, straight lines in between.
+  void Sway()
+  {
+    if (mModCount-- > 0) return;
+    mModCount = kSwayStep - 1;
+    bool moving = mModDepth > 0.0;
+    mModPhase += mModInc * kSwayStep; mModPhase -= std::floor(mModPhase);
+    const double reach = kSwaySamples * mSr / 44100.0 * mModDepth;
+    for (int i = 0; i < 16; ++i)
+    {
+      const double to = mModDepth > 0.0 ? 1.0 + reach * 0.5 * (1.0 + std::sin(2.0 * 3.14159265358979323846 * (mModPhase + i / 16.0))) : 0.0;
+      if (!mSwaying) mOff[i] = mModDepth > 0.0 ? 1.0 : 0.0;
+      mOffStep[i] = (to - mOff[i]) / kSwayStep;
+      if (mOff[i] != 0.0) moving = true;
+    }
+    mSwaying = moving;
+  }
+
   static double AllpassProcess(Allpass& a, double in)
   {
     const double bo = a.b[a.i];
@@ -491,7 +566,12 @@ private:
     mPreLine.Resize(static_cast<size_t>(0.21 * mSr));
   }
 
+  static constexpr int kSwayStep = 16;
+  static constexpr double kSwaySamples = 24.0;   // peak sway at full depth, at 44.1 kHz
   double mSr = 44100.0, mSize = 0.6, mDamp = 0.5, mWidth = 1.0, mPre = 0.0;
+  double mCutK = 0.0, mCutLp = 0.0, mModDepth = 0.0, mModInc = 0.5 / 44100.0, mModPhase = 0.0, mOff[16] = {}, mOffStep[16] = {};
+  int mModCount = 0;
+  bool mSwaying = false, mFreeze = false;
   Comb mCombL[8], mCombR[8];
   Allpass mAllL[4], mAllR[4];
   FracLine mPreLine;
@@ -528,39 +608,159 @@ private:
 
 // --- Equalizer: a parametric bell and a 12 dB tone filter in series, both channels (state-variable form, bilinear).
 // The settings glide, so a turned knob does not crackle. At rest with level 0 dB and tone 0 nothing runs.
+// Linkwitz-Riley crossover of 4th order (two Butterworth halves in series) for one channel: low and high add up to an
+// all-pass of the input, so bands that are left alone sum to a flat response.
+struct CompCrossover
+{
+  struct Half
+  {
+    double s1 = 0.0, s2 = 0.0;
+    void Run(double x, double g, double& lp, double& hp)
+    {
+      const double k = 1.4142135623730951, a1 = 1.0 / (1.0 + g * (g + k)), v3 = x - s2;
+      const double v1 = a1 * s1 + g * a1 * v3, v2 = s2 + g * a1 * s1 + g * g * a1 * v3;
+      s1 = 2.0 * v1 - s1; s2 = 2.0 * v2 - s2;
+      if (std::fabs(s1) < 1e-20) s1 = 0.0;
+      if (std::fabs(s2) < 1e-20) s2 = 0.0;
+      lp = v2; hp = x - k * v1 - v2;
+    }
+  };
+  Half first, low, high;
+  void Clear() { first = Half{}; low = Half{}; high = Half{}; }
+  void Split(double x, double g, double& outLow, double& outHigh)
+  {
+    double lp, hp, other;
+    first.Run(x, g, lp, hp);
+    low.Run(lp, g, outLow, other);
+    high.Run(hp, g, other, outHigh);
+  }
+};
+
 // Stereo-linked peak compressor. Amount lowers the threshold (-6 down to -36 dBFS) and raises the ratio (1 up to 10 : 1)
-// together; the release is fixed at 150 ms.
+// together; mix blends the compressed signal with the untouched one.
+// Multi splits at 200 Hz and 2.5 kHz: every band has its own detector and gain, Up also lifts what is quiet in a band.
 class StereoComp
 {
 public:
-  void SetSampleRate(double sr) { mSr = sr > 0.0 ? sr : 44100.0; mSmooth = 1.0 - std::exp(-1.0 / (0.01 * mSr)); mRelease = 1.0 - std::exp(-1.0 / (0.15 * mSr)); Clear(); }
-  void Set(double amount, double attackMs, double levelDb, bool snap)
+  void SetSampleRate(double sr)
   {
+    mSr = sr > 0.0 ? sr : 44100.0; mSmooth = 1.0 - std::exp(-1.0 / (0.01 * mSr));
+    mG1 = std::tan(3.14159265358979323846 * 200.0 / mSr); mG2 = std::tan(3.14159265358979323846 * std::min(2500.0, 0.45 * mSr) / mSr);
+    Clear();
+  }
+  void SetMulti(bool multi, double lowDb, double midDb, double highDb, double up, bool snap)
+  {
+    mBlendT = multi ? 1.0 : 0.0;
+    const double db[3] = { lowDb, midDb, highDb };
+    for (int b = 0; b < 3; b++) mBandT[b] = db[b] < -12.0 ? -12.0 : (db[b] > 12.0 ? 12.0 : db[b]);
+    mUpT = Clamped01(up);
+    if (snap) { mBlend = mBlendT; mUp = mUpT; for (int b = 0; b < 3; b++) mBand[b] = mBandT[b]; }
+  }
+  void Set(double amount, double attackMs, double releaseMs, double mix, double levelDb, bool snap)
+  {
+    const double rel = releaseMs < 10.0 ? 10.0 : (releaseMs > 2000.0 ? 2000.0 : releaseMs);
+    mRelease = 1.0 - std::exp(-1.0 / (rel / 1000.0 * mSr));
+    mMixT = Clamped01(mix);
     mAmountT = amount < 0.0 ? 0.0 : (amount > 1.0 ? 1.0 : amount);
     mLevelT = levelDb < 0.0 ? 0.0 : (levelDb > 24.0 ? 24.0 : levelDb);
     const double a = attackMs < 0.1 ? 0.1 : (attackMs > 200.0 ? 200.0 : attackMs);
     mAttack = 1.0 - std::exp(-1.0 / (a * 0.001 * mSr));
-    if (snap) { mAmount = mAmountT; mLevel = mLevelT; }
+    if (snap) { mAmount = mAmountT; mLevel = mLevelT; mMix = mMixT; }
   }
-  bool Active() const { return mAmount != 0.0 || mAmountT != 0.0 || mLevel != 0.0 || mLevelT != 0.0; }
-  void Clear() { mEnv = 0.0; }
+  bool Active() const { return mBlend != 0.0 || mBlendT != 0.0 || mAmount != 0.0 || mAmountT != 0.0 || mLevel != 0.0 || mLevelT != 0.0; }
+  void Clear()
+  {
+    mEnv = 0.0;
+    for (int b = 0; b < 3; b++) { mBandEnv[b] = 0.0; mMostDb[b] = 0.0; mMostUp[b] = 0.0; }
+    for (int c = 0; c < 2; c++) { mSplitLow[c].Clear(); mSplitHigh[c].Clear(); mAlign[c].Clear(); }
+  }
   void Process(double& l, double& r)
   {
-    Glide(mAmount, mAmountT); Glide(mLevel, mLevelT);
+    Glide(mAmount, mAmountT); Glide(mLevel, mLevelT); Glide(mMix, mMixT); Glide(mBlend, mBlendT);
+    if (mBlend == 0.0) { Single(l, r); return; }
+    double ml = l, mr = r;
+    Multi(ml, mr);
+    if (mBlend < 1.0) { Single(l, r); l += mBlend * (ml - l); r += mBlend * (mr - r); }
+    else { l = ml; r = mr; }
+  }
+
+private:
+  void Single(double& l, double& r)
+  {
     const double peak = std::max(std::fabs(l), std::fabs(r));
     mEnv += (peak - mEnv) * (peak > mEnv ? mAttack : mRelease);
     if (mEnv < 1e-12) mEnv = 0.0;
     const double threshold = -6.0 - 30.0 * mAmount, over = mEnv > 0.0 ? 20.0 * std::log10(mEnv) - threshold : -1.0;
     double db = mLevel;
-    if (over > 0.0) db -= 0.9 * mAmount * over;
-    const double g = std::pow(10.0, db / 20.0);
+    if (over > 0.0)
+    {
+      db -= 0.9 * mAmount * over;
+      if (0.9 * mAmount * over > mMostDb[0]) mMostDb[0] = 0.9 * mAmount * over;
+    }
+    double g = std::pow(10.0, db / 20.0);
+    if (mMix < 1.0) g = 1.0 + mMix * (g - 1.0);
     l *= g; r *= g;
+  }
+
+  void Multi(double& l, double& r)
+  {
+    Glide(mUp, mUpT);
+    double band[3][2];
+    const double in[2] = { l, r };
+    for (int c = 0; c < 2; c++)
+    {
+      double low, rest, a, b;
+      mSplitLow[c].Split(in[c], mG1, low, rest);
+      mAlign[c].Split(low, mG2, a, b);              // the low band goes through the second split's all-pass as well
+      band[0][c] = a + b;
+      mSplitHigh[c].Split(rest, mG2, band[1][c], band[2][c]);
+    }
+    const double threshold = -6.0 - 30.0 * mAmount;
+    l = 0.0; r = 0.0;
+    for (int b = 0; b < 3; b++)
+    {
+      Glide(mBand[b], mBandT[b]);
+      const double peak = std::max(std::fabs(band[b][0]), std::fabs(band[b][1]));
+      double& env = mBandEnv[b];
+      env += (peak - env) * (peak > env ? mAttack : mRelease);
+      if (env < 1e-12) env = 0.0;
+      const double envDb = env > 0.0 ? 20.0 * std::log10(env) : -240.0;
+      double change = 0.0;
+      if (envDb > threshold) change = -0.9 * mAmount * (envDb - threshold);
+      // Up: below -30 dBFS the band is lifted, at most 18 dB, fading out again towards -80 dBFS so that silence stays.
+      if (mUp > 0.0 && envDb < -30.0 && envDb > -80.0)
+        change += mUp * std::min(18.0, 0.6 * (-30.0 - envDb)) * std::min(1.0, (envDb + 80.0) / 20.0);
+      if (-change > mMostDb[b]) mMostDb[b] = -change;
+      if (change > mMostUp[b]) mMostUp[b] = change;
+      double g = std::pow(10.0, (change + mBand[b] + mLevel) / 20.0);
+      if (mMix < 1.0) g = 1.0 + mMix * (g - 1.0);   // the dry share runs through the same split, so it stays in phase
+      l += g * band[b][0]; r += g * band[b][1];
+    }
+  }
+
+public:
+  // The most the compressor has taken away / added in a band since the last call, in dB of the blended signal (Level
+  // and the band levels not counted). Single mode reports in band 0.
+  double TakeReductionDb(int band = 0)
+  {
+    const double most = mMostDb[band];
+    mMostDb[band] = 0.0;
+    return most > 0.0 ? -20.0 * std::log10(1.0 + mMix * (std::pow(10.0, -most / 20.0) - 1.0)) : 0.0;
+  }
+  double TakeBoostDb(int band)
+  {
+    const double most = mMostUp[band];
+    mMostUp[band] = 0.0;
+    return most > 0.0 ? 20.0 * std::log10(1.0 + mMix * (std::pow(10.0, most / 20.0) - 1.0)) : 0.0;
   }
 
 private:
   void Glide(double& v, double target) const { if (v != target) { v += (target - v) * mSmooth; if (std::fabs(target - v) < 1e-6) v = target; } }
+  CompCrossover mSplitLow[2], mSplitHigh[2], mAlign[2];
+  double mG1 = 0.0, mG2 = 0.0, mBlend = 0.0, mBlendT = 0.0, mUp = 0.0, mUpT = 0.0;
+  double mBand[3] = {}, mBandT[3] = {}, mBandEnv[3] = {}, mMostDb[3] = {}, mMostUp[3] = {};
   double mSr = 44100.0, mSmooth = 1.0, mRelease = 1.0, mAttack = 1.0, mEnv = 0.0;
-  double mAmount = 0.0, mAmountT = 0.0, mLevel = 0.0, mLevelT = 0.0;
+  double mAmount = 0.0, mAmountT = 0.0, mLevel = 0.0, mLevelT = 0.0, mMix = 1.0, mMixT = 1.0;
 };
 
 // Ring modulator over both channels with one sine carrier.
@@ -595,7 +795,7 @@ public:
   void Set(double levelDb, double freqHz, double q, double tone, bool snap)
   {
     mLevelT = levelDb < -24.0 ? -24.0 : (levelDb > 24.0 ? 24.0 : levelDb);
-    mFreqT = std::log(freqHz < 50.0 ? 50.0 : (freqHz > 16000.0 ? 16000.0 : freqHz));
+    mFreqT = std::log(freqHz < 20.0 ? 20.0 : (freqHz > 20000.0 ? 20000.0 : freqHz));
     mQT = q < 0.3 ? 0.3 : (q > 8.0 ? 8.0 : q);
     mToneT = tone < -1.0 ? -1.0 : (tone > 1.0 ? 1.0 : tone);
     if (snap) { mLevel = mLevelT; mFreq = mFreqT; mQ = mQT; mTone = mToneT; }
@@ -718,7 +918,7 @@ private:
 };
 
 // What the limiter did since the last TakeMeter(): peak before and after it, and the lowest gain it applied.
-struct LimiterMeter { double in = 0.0, out = 0.0, gain = 1.0; };
+struct LimiterMeter { double in = 0.0, out = 0.0, gain = 1.0, compDb[3] = {}, compUp[3] = {}; };   // compDb/compUp: what the compressor took away/added per band
 
 class StereoFxChain
 {
@@ -736,6 +936,7 @@ public:
     for (int i = 0; i < kFxCount; ++i) ClearFx(i);
     mLimiter.Clear(); mMeter = LimiterMeter{};
     mRunning = false; mFading = false;
+    mDipping = false; mDip = 1.0;
   }
 
   // bpm is the tempo the synced echo follows (quarter note = one beat).
@@ -766,65 +967,99 @@ public:
   {
     mRunning = true;
     if (mFading) Fade();
-    double dL = inL, dR = inR;
-    if (mGate[kDist] > 0.0)
+    double l = inL, r = inR;
+    double tapL = 0.0, tapR = 0.0; bool tapped = false;   // the signal as it entered the chorus, for Echo Feed
+    for (int pos = 0; pos < kNumFxSlots; ++pos)
     {
-      dL = mShapeL.Process(inL); dR = mShapeR.Process(inR);
-      if (mGate[kDist] < 1.0) { dL = inL + mGate[kDist] * (dL - inL); dR = inR + mGate[kDist] * (dR - inR); }
+      switch (mOrder[pos])
+      {
+        case kSlotDist:
+          if (mGate[kDist] > 0.0)
+          {
+            double ql = mShapeL.Process(l), qr = mShapeR.Process(r);
+            if (mGate[kDist] < 1.0) { ql = l + mGate[kDist] * (ql - l); qr = r + mGate[kDist] * (qr - r); }
+            l = ql; r = qr;
+          }
+          break;
+        case kSlotRing:
+          if (mGate[kRing] > 0.0 && mRing.Active())
+          {
+            double ql = l, qr = r; mRing.Process(ql, qr);
+            l += mGate[kRing] * (ql - l); r += mGate[kRing] * (qr - r);
+          }
+          break;
+        case kSlotComp:
+          if (mGate[kComp] > 0.0 && mComp.Active())
+          {
+            double ql = l, qr = r; mComp.Process(ql, qr);
+            l += mGate[kComp] * (ql - l); r += mGate[kComp] * (qr - r);
+          }
+          break;
+        case kSlotChorus:
+        {
+          tapL = l; tapR = r; tapped = true;
+          const double mix = mChorusMix * mGate[kChorus];
+          if (mix > 0.0)
+          {
+            // dry stays where it is, wet is the decorrelated stereo ensemble; equal-power blend: the level stays steady
+            // over the whole mix range
+            double wl, wr; mChorus.Process(0.5 * (l + r), wl, wr);
+            const double ang = mix * 0.78539816339744830962, dry = std::cos(ang), wet = std::sin(ang);
+            l = l * dry + wl * wet;
+            r = r * dry + wr * wet;
+          }
+          break;
+        }
+        case kSlotPhaser:  mPhaser.Process(l, r, l, r); break;    // in place, mix 0 = bypass
+        case kSlotFlanger: mFlanger.Process(l, r, l, r); break;
+        case kSlotEcho:
+        {
+          const double mix = mDelayMix * mGate[kDelay];
+          if (mix > 0.0)
+          {
+            // Echo Feed: 0 = fed from the signal at this place, 1 = from before the chorus (the echoes then do not
+            // depend on the chorus); without a chorus in front of the echo both are the same. The direct signal stays,
+            // the mix is the level of the first echo.
+            const double fl = tapped ? tapL : l, fr = tapped ? tapR : r;
+            double wl, wr; if (mP.delayStereo) mEcho.Process((1.0 - mDelayFeed) * l + mDelayFeed * fl, (1.0 - mDelayFeed) * r + mDelayFeed * fr, wl, wr);
+            else mEcho.Process((1.0 - mDelayFeed) * 0.5 * (l + r) + mDelayFeed * (0.5 * (fl + fr)), wl, wr);
+            l = l + wl * mix; r = r + wr * mix;
+          }
+          break;
+        }
+        case kSlotReverb:
+        {
+          const double mix = mRevMix * mGate[kRev];
+          if (mix > 0.0)
+          {
+            double wl, wr; mHall.Process(0.5 * (l + r), wl, wr);
+            l = l * (1.0 - mix) + wl * mix;
+            r = r * (1.0 - mix) + wr * mix;
+          }
+          break;
+        }
+        case kSlotEq:   // both channels; its switch fades between the signal with and without it
+          if (mGate[kEq] > 0.0 && mEq.Active())
+          {
+            double ql = l, qr = r; mEq.Process(ql, qr);
+            l += mGate[kEq] * (ql - l); r += mGate[kEq] * (qr - r);
+          }
+          break;
+        default: break;
+      }
     }
-    if (mGate[kRing] > 0.0 && mRing.Active())
+    // a new order takes over in a short dip, so the jump between the two signals does not click
+    if (mDipping)
     {
-      double ql = dL, qr = dR; mRing.Process(ql, qr);
-      dL += mGate[kRing] * (ql - dL); dR += mGate[kRing] * (qr - dR);
-    }
-    if (mGate[kComp] > 0.0 && mComp.Active())
-    {
-      double ql = dL, qr = dR; mComp.Process(ql, qr);
-      dL += mGate[kComp] * (ql - dL); dR += mGate[kComp] * (qr - dR);
-    }
-    const double d = 0.5 * (dL + dR);
-    const double chorusMix = mChorusMix * mGate[kChorus], delayMix = mDelayMix * mGate[kDelay], revMix = mRevMix * mGate[kRev];
-    // chorus: dry stays centred, wet is the decorrelated stereo ensemble
-    double cl = dL, cr = dR;
-    if (chorusMix > 0.0)
-    {
-      // equal-power blend: the level stays steady over the whole mix range
-      double wl, wr; mChorus.Process(d, wl, wr);
-      const double ang = chorusMix * 0.78539816339744830962, dry = std::cos(ang), wet = std::sin(ang);
-      cl = dL * dry + wl * wet;
-      cr = dR * dry + wr * wet;
-    }
-    // phaser, flanger (in place, mix 0 = bypass)
-    mPhaser.Process(cl, cr, cl, cr);
-    mFlanger.Process(cl, cr, cl, cr);
-    // echo (wet adds to the stereo signal)
-    double el = cl, er = cr;
-    if (delayMix > 0.0)
-    {
-      // Echo Feed: 0 = fed from the sum after chorus, phaser and flanger, 1 = from before the chorus (the echoes then do not
-      // depend on the chorus); the direct signal stays, the mix is the level of the first echo
-      double wl, wr; if (mP.delayStereo) mEcho.Process((1.0 - mDelayFeed) * cl + mDelayFeed * dL, (1.0 - mDelayFeed) * cr + mDelayFeed * dR, wl, wr);
-      else mEcho.Process((1.0 - mDelayFeed) * 0.5 * (cl + cr) + mDelayFeed * d, wl, wr);
-      el = cl + wl * delayMix; er = cr + wr * delayMix;
-    }
-    // hall
-    double rl = el, rr = er;
-    if (revMix > 0.0)
-    {
-      double wl, wr; mHall.Process(0.5 * (el + er), wl, wr);
-      rl = el * (1.0 - revMix) + wl * revMix;
-      rr = er * (1.0 - revMix) + wr * revMix;
-    }
-    // equalizer, both channels; its switch fades between the signal with and without it
-    if (mGate[kEq] > 0.0 && mEq.Active())
-    {
-      double ql = rl, qr = rr; mEq.Process(ql, qr);
-      rl += mGate[kEq] * (ql - rl); rr += mGate[kEq] * (qr - rr);
+      const double step = 1.0 / (0.008 * (mSr > 0.0 ? mSr : 44100.0));
+      if (mOrderCode != mP.fxOrder) { mDip -= step; if (mDip <= 0.0) { mDip = 0.0; TakeOrder(); } }
+      else { mDip += step; if (mDip >= 1.0) { mDip = 1.0; mDipping = false; } }
+      l *= mDip; r *= mDip;
     }
     // output level of the sound: linear gain behind everything, slewed so a preset change does not click
     mOutGain += (mOutGainTarget - mOutGain) * 0.002;
-    outL = rl * mOutGain;
-    outR = rr * mOutGain;
+    outL = l * mOutGain;
+    outR = r * mOutGain;
     beforeLimiter(outL, outR);
     mMeter.in = std::max(mMeter.in, std::max(std::fabs(outL), std::fabs(outR)));
     mLimiter.Process(outL, outR);
@@ -832,7 +1067,7 @@ public:
     mMeter.gain = std::min(mMeter.gain, mLimiter.Gain());
   }
 
-  LimiterMeter TakeMeter() { const LimiterMeter m = mMeter; mMeter = LimiterMeter{}; return m; }
+  LimiterMeter TakeMeter() { LimiterMeter m = mMeter; mMeter = LimiterMeter{}; for (int b = 0; b < 3; b++) { m.compDb[b] = mComp.TakeReductionDb(b); m.compUp[b] = mComp.TakeBoostDb(b); } return m; }
   int LatencySamples() const { return mP.limOn ? StereoLimiter::Look(mP.limAttackMs, mSr) - 1 : 0; }
 
 private:
@@ -855,6 +1090,8 @@ private:
     }
     mFading = busy;
   }
+  void TakeOrder() { mOrderCode = mP.fxOrder; FxOrderDecode(mOrderCode, mOrder); }
+
   void ClearFx(int i)
   {
     if (i == kChorus) mChorus.Clear();
@@ -878,10 +1115,10 @@ private:
     }
     mShapeL.SetType(mP.distType); mShapeR.SetType(mP.distType); mShapeL.SetAmount(mP.distAmount); mShapeR.SetAmount(mP.distAmount);
     for (Shaper* s : { &mShapeL, &mShapeR }) { s->SetOutput(mP.distToneHz, mP.distLevelDb, mP.distMix, mSr); s->SetCrush(mP.distBits, mP.distHold); s->SetEdge(mP.distBoostDb, mP.distPeak, mP.distLowCutHz, mP.distToneHz, mSr); }
-    mPhaser.SetStages(mP.phaserStages); mPhaser.SetCenter(mP.phaserCenterHz); mPhaser.SetSpread(mP.phaserSpread); mPhaser.SetTriangle(mP.phaserTri); mPhaser.SetRate(mP.phaserRateHz); mPhaser.SetDepth(mP.phaserDepth); mPhaser.SetFeedback(mP.phaserFeedback); mPhaser.SetMix(mP.phaserMix * mGate[kPhaser]);
-    mFlanger.SetRate(mP.flangerRateHz); mFlanger.SetDepthMs(mP.flangerDepthMs); mFlanger.SetFeedback(mP.flangerFeedback); mFlanger.SetMix(mP.flangerMix * mGate[kFlanger]);
+    mPhaser.SetStages(mP.phaserStages); mPhaser.SetCenter(mP.phaserCenterHz); mPhaser.SetSpread(mP.phaserSpread); mPhaser.SetTriangle(mP.phaserTri); mPhaser.SetRate(SyncedHz(mP.phaserSync, mP.phaserRateHz)); mPhaser.SetDepth(mP.phaserDepth); mPhaser.SetFeedback(mP.phaserFeedback); mPhaser.SetMix(mP.phaserMix * mGate[kPhaser]);
+    mFlanger.SetRate(SyncedHz(mP.flangerSync, mP.flangerRateHz)); mFlanger.SetDepthMs(mP.flangerDepthMs); mFlanger.SetFeedback(mP.flangerFeedback); mFlanger.SetMix(mP.flangerMix * mGate[kFlanger]);
     mChorusMix = Clamped01(mP.chorusMix);
-    mChorus.SetRate(mP.chorusRateHz); mChorus.SetDepthMs(mP.chorusDepthMs); mChorus.SetFeedback(mP.chorusFeedback);
+    mChorus.SetRate(SyncedHz(mP.chorusSync, mP.chorusRateHz)); mChorus.SetDepthMs(mP.chorusDepthMs); mChorus.SetFeedback(mP.chorusFeedback);
     mChorus.SetDelayMs(mP.chorusDelayMs); mChorus.SetVoices(mP.chorusVoices);
     const double beats = DelaySyncBeats(mP.delaySyncDiv);
     mEcho.SetTimeSec(beats > 0.0 ? beats * 60.0 / mBpm : mP.delayTimeMs / 1000.0);
@@ -891,15 +1128,25 @@ private:
     mEcho.SetSaturation(mP.delaySaturate);
     mDelayMix = Clamped01(mP.delayMix);
     mHall.SetSize(mP.revSize); mHall.SetDamping(mP.revDamp); mHall.SetWidth(mP.revWidth); mHall.SetPreDelayMs(mP.revPreDelayMs);
+    mHall.SetModulation(mP.revModDepth, mP.revModRateHz); mHall.SetLowCut(mP.revLowCutHz); mHall.SetFreeze(mP.revFreeze);
     mRevMix = Clamped01(mP.revMix);
     mRing.Set(mP.ringMix, mP.ringHz, !mRunning);
-    mComp.Set(mP.compAmount, mP.compAttackMs, mP.compLevelDb, !mRunning);
+    mComp.Set(mP.compAmount, mP.compAttackMs, mP.compReleaseMs, mP.compMix, mP.compLevelDb, !mRunning);
+    mComp.SetMulti(mP.compMulti, mP.compLowDb, mP.compMidDb, mP.compHighDb, mP.compUp, !mRunning);
+    if (!mRunning) TakeOrder();                       // before the first sample there is nothing to fade
+    else if (mP.fxOrder != mOrderCode) mDipping = true;
     mEq.Set(mP.eqLevelDb, mP.eqFreqHz, mP.eqQ, mP.eqTone, !mRunning);
     mOutGainTarget = std::pow(10.0, (mP.outGainDb < -30.0 ? -30.0 : (mP.outGainDb > 30.0 ? 30.0 : mP.outGainDb)) / 20.0);
     if (!mRunning) mOutGain = mOutGainTarget;
     mLimiter.Set(mP.limOn, mP.limCeilingDb, mP.limAttackMs, mP.limReleaseMs, mSr);
   }
 
+  // LFO rate of an effect: one period per `beats` quarter notes, or the free rate.
+  double SyncedHz(int beats, double freeHz) const { return beats > 0 ? mBpm / 60.0 / beats : freeHz; }
+
+  int mOrder[kNumFxSlots] = { 0, 1, 2, 3, 4, 5, 6, 7, 8 }, mOrderCode = 0;
+  double mDip = 1.0;
+  bool mDipping = false;
   double mSr = 44100.0, mBpm = 120.0, mChorusMix = 0.0, mDelayMix = 0.0, mDelayFeed = 0.0, mRevMix = 0.0;
   double mGate[kFxCount] = { 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0 }, mGateTarget[kFxCount] = { 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0 };
   bool mRunning = false, mFading = false;

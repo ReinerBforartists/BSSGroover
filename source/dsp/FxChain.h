@@ -88,10 +88,46 @@ struct FxParams
   double compLevelDb = 0.0;    // 0..24 dB gain behind the compressor
   bool   eqOn = true;
   double eqLevelDb = 0.0;      // -24..+24 dB, boost or cut of the band
-  double eqFreqHz = 1000.0;    // 50..16000, centre of the band
+  double eqFreqHz = 1000.0;    // 20..20000, centre of the band
   double eqQ = 1.0;            // 0.3..8
   double eqTone = 0.0;         // -1..1: below 0 a low-pass (20 kHz down to 200 Hz), above 0 a high-pass (20 Hz up to 4 kHz)
+  int    fxOrder = 0;            // order of the effects, see FxOrderDecode; 0 = the order of the list there
+  double compReleaseMs = 150.0;  // 10..2000
+  double compMix = 1.0;          // share of the compressed signal (parallel compression)
+  double revModDepth = 0.0;      // 0..1: the comb lengths of the hall sway; 0 = off (exact identity)
+  double revModRateHz = 0.5;     // 0.05..5
+  double revLowCutHz = 20.0;     // high-pass in front of the hall, 20 = off
+  bool   revFreeze = false;      // the hall holds what is in it, nothing new enters
+  int    chorusSync = 0;         // LFO period in beats, 0 = free rate (chorusRateHz)
+  int    phaserSync = 0;         // like chorusSync
+  int    flangerSync = 0;        // like chorusSync
+  bool   compMulti = false;      // compressor in three bands
+  double compLowDb = 0.0;        // -12..12 dB, level of the band below 200 Hz (Multi)
+  double compMidDb = 0.0;        // 200 Hz .. 2.5 kHz
+  double compHighDb = 0.0;       // above 2.5 kHz
+  double compUp = 0.0;           // 0..1: lifts quiet parts of a band (Multi), 0 = only downward
 };
+
+// The movable effects, named in their default order. The limiter and the output level stay behind all of them.
+enum FxSlot { kSlotDist, kSlotRing, kSlotComp, kSlotChorus, kSlotPhaser, kSlotFlanger, kSlotEcho, kSlotReverb, kSlotEq, kNumFxSlots };
+inline constexpr int kNumFxOrders = 362880;   // 9!
+
+// fxOrder is the number of a permutation in lexicographic order: 0 = the slots as listed, out[k] = slot at position k.
+inline void FxOrderDecode(int code, int (&out)[kNumFxSlots])
+{
+  if (code < 0 || code >= kNumFxOrders) code = 0;
+  int left[kNumFxSlots], n = kNumFxSlots, f = kNumFxOrders;
+  for (int i = 0; i < kNumFxSlots; ++i) left[i] = i;
+  for (int k = 0; k < kNumFxSlots; ++k)
+  {
+    f /= n;
+    const int pick = code / f;
+    code %= f;
+    out[k] = left[pick];
+    for (int i = pick; i < n - 1; ++i) left[i] = left[i + 1];
+    --n;
+  }
+}
 
 inline const FxParams& DefaultFxParams() { static const FxParams p; return p; }
 

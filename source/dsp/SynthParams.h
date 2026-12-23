@@ -263,7 +263,7 @@ struct SynthParams
   bool   legato = false;            // mono, MIDI keyboard: a key played while another is down does not restart the envelopes
   double glideMs = 0.0;             // portamento time (0 = off)
   double slideMs = 70.0;            // glide time of notes marked "slide" in the sequence (legato slide)
-  int    filterMode = 0;            // 0 LP24, 1 LP12, 2 BP, 3 HP, 4 Wide (stretched-pole ladder), 5 LP24 measured, 6 LP12 measured (the original's filter), 7 LP soft (unbuffered ladder)
+  int    filterMode = 0;            // 0 LP24, 1 LP12, 2 BP, 3 HP, 4 Wide (stretched-pole ladder), 5 LP24 measured, 6 LP12 measured (the original's filter), 7 LP soft (unbuffered ladder), 8 off
   double keyTrack = 0.0;            // cutoff follows the note, 0..2 (1 = one octave per octave, centred on MIDI 60)
   double velToCutoffSemi = 0.0;     // cutoff shift in semitones per unit velocity (relative to vel 0.79)
   double aftertouchOct = 2.0;       // channel pressure opens the main filter by this many octaves at full deflection (0..4); 0 switches the effect off
@@ -376,7 +376,7 @@ struct SynthParams
   double osc2WtPos = 0.0;
   // --- Second filter (state-variable, 12 dB) behind or beside the ladder ---
   int    filter2Mode = 0;           // 0 off, 1 lowpass, 2 bandpass, 3 highpass, 4 notch
-  double filter2Hz = 1200.0;        // 30..16000
+  double filter2Hz = 1200.0;        // 30..20000
   double filter2Reso = 0.3;         // 0..1
   double filter2Follow = 0.0;       // 0..1: how much of the main cutoff's envelope / LFO movement it follows
   bool   filter2Parallel = false;   // false = in series after the ladder, true = in parallel (average)

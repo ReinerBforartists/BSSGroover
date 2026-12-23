@@ -73,7 +73,7 @@ const SYNTH_BASE = {
   // Tape echo saturation: soft tanh on every pass through the echo loop; 0 = off, old sounds keep this default.
   fxDelaySat: 0,
   fxDistType: 0, fxDistBoost: 0, fxDistPeak: 0, fxDistLowCut: 20, fxPhStages: 6, fxPhCenter: 600, fxPhSpread: 100, fxPhTri: 0, fxPhMix: 0, fxPhRate: 30, fxPhDepth: 60, fxPhFb: 40, fxFlMix: 0, fxFlRate: 20, fxFlDepth: 20, fxFlFb: 50,
-  fxDistOn: 1, fxChorusOn: 1, fxChorusFb: 0, fxDelayFeed: 0, fxDelayDouble: 0, fxDelayTone: 20000, fxPhOn: 1, fxFlOn: 1, fxDelayOn: 1, fxRevOn: 1, fxDelaySpread: 0, fxDelayCross: 0, fxDelayStereo: 0, fxDelayLowCut: 20, fxChorusTime: 140, fxChorusVoices: 3, fxDistTone: 20000, fxDistLevel: 0, fxDistMix: 100, fxDistBits: 0, fxDistHold: 0, fxRingOn: 1, fxRing: 0, fxRingHz: 440, fxCompOn: 1, fxComp: 0, fxCompAtt: 100, fxCompLevel: 0, fxEqOn: 1, fxEqLevel: 0, fxEqFreq: 1000, fxEqQ: 10, fxEqTone: 0, fxLimOn: 1, fxLimCeiling: -0.3, fxLimAttack: 0.5, fxLimRelease: 50, fxLevel: 0
+  fxDistOn: 1, fxChorusOn: 1, fxChorusFb: 0, fxDelayFeed: 0, fxDelayDouble: 0, fxDelayTone: 20000, fxPhOn: 1, fxFlOn: 1, fxDelayOn: 1, fxRevOn: 1, fxDelaySpread: 0, fxDelayCross: 0, fxOrder: 0, fxCompRel: 150, fxCompMix: 100, fxRevMod: 0, fxRevModRate: 50, fxRevLowCut: 20, fxRevFreeze: 0, fxChorusSync: 0, fxPhSync: 0, fxFlSync: 0, fxDelayStereo: 0, fxDelayLowCut: 20, fxChorusTime: 140, fxChorusVoices: 3, fxDistTone: 20000, fxDistLevel: 0, fxDistMix: 100, fxDistBits: 0, fxDistHold: 0, fxRingOn: 1, fxRing: 0, fxRingHz: 440, fxCompOn: 1, fxComp: 0, fxCompAtt: 100, fxCompLevel: 0, fxCompMulti: 0, fxCompLow: 0, fxCompMid: 0, fxCompHigh: 0, fxCompUp: 0, fxEqOn: 1, fxEqLevel: 0, fxEqFreq: 1000, fxEqQ: 10, fxEqTone: 0, fxLimOn: 1, fxLimCeiling: -0.3, fxLimAttack: 0.5, fxLimRelease: 50, fxLevel: 0
 };
 
 // Waves: 0 sine, 1 saw, 2 square, 3 triangle, 4 pulse. Filter mode: 0 LP24, 1 LP12, 2 BP, 3 HP. LFO shape: 0 sine, 1 tri, 2 saw,
@@ -442,7 +442,7 @@ const RANDOM_BOUNDS = {
 ['synL1', 'synL2', 'synL3', 'synL4', 'synE3'].forEach((p) => {
   const low = p === 'synE3' ? -100 : 0;   // the Env 3 amounts carry a sign
   RANDOM_BOUNDS[p + 'AmtA'] = [low, 100, 0.01, 0]; RANDOM_BOUNDS[p + 'AmtB'] = [low, 100, 0.01, 0];
-  if (p !== 'synE3') { RANDOM_BOUNDS[p + 'Fade'] = [0, 5000, 1, 0]; RANDOM_BOUNDS[p + 'Delay'] = [0, 5000, 1, 0]; }
+  if (p !== 'synE3') { RANDOM_BOUNDS[p + 'Fade'] = [0, 20000, 1, 0]; RANDOM_BOUNDS[p + 'Delay'] = [0, 20000, 1, 0]; }
 });
 const wheelDepth = (v) => (v.synC1Src > 0 && v.synC1Dest === 24) || (v.synC2Src > 0 && v.synC2Dest === 24);   // a controller brings in the LFO 1 depth
 const slotUsed = (v, p) => (v[p + 'DestA'] !== 0 && v[p + 'AmtA'] !== 0) || (v[p + 'DestB'] !== 0 && v[p + 'AmtB'] !== 0);
@@ -456,10 +456,12 @@ const RANDOM_MODULES = [
   { id: 'env3', pre: 'synE3', env: true, active: (v) => slotUsed(v, 'synE3') },
 ];
 
+// LFO Rise and Delay reach 20 s by hand, but a random sound scatters them as over 5 s, so that an LFO does not start late.
+const RANDOM_LFO_TIME_SPAN = 5000;
 function randomKey(out, id, rnd) {
   const b = RANDOM_BOUNDS[id], v = out[id];
   if (!b || !(v > 0)) return;                         // 0 stays 0 (off / not used)
-  const lo = b[3] ? Math.max(b[0], 1) : b[0], hi = b[1], f = (x) => (b[3] ? Math.log(x) : x);
+  const lo = b[3] ? Math.max(b[0], 1) : b[0], hi = /(Fade|Delay)$/.test(id) ? Math.max(v, RANDOM_LFO_TIME_SPAN) : b[1], f = (x) => (b[3] ? Math.log(x) : x);
   const pos = (f(Math.min(Math.max(v, lo), hi)) - f(lo)) / (f(hi) - f(lo));
   const p2 = Math.min(1, Math.max(0, pos + (rnd() - 0.5) * RANDOM_SPREAD));
   let nv = b[3] ? Math.exp(f(lo) + p2 * (f(hi) - f(lo))) : lo + p2 * (hi - lo);

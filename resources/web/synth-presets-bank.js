@@ -77,6 +77,10 @@ function presetGroupOf(name) {
   add('FX', 'Alien Chatter', { synL2Smooth: 8, synL1Smooth: 8, synOsc1: 2, synOsc2: 3, synDetune: 700, synFiltMode: 2, synCutoff: 2700, synReso: 75, synDrive: 130, synFAmt: 6, synFAtt: 3, synFDec: 120, synFSus: 0, synAAtt: 3, synADec: 180, synASus: 40, synRel: 120, synL1Shape: 4, synL1Sync: 7, synL1Pitch: 800, synL2On: 1, synL2Shape: 4, synL2Sync: 6, synL2Cut: 2800, synLfoDepth: 0, fxDelaySync: 6, fxDelayMix: 30, fxDelayFb: 55, fxDelayPP: 90, fxRevSize: 70, fxRevMix: 28, fxDistType: 2, fxDist: 20, fxLevel: -5 });
   add('Keys', 'Lo-Fi Crunch Keys', { synOsc1: 3, synOsc2: 4, synOsc2Lvl: 50, synDetune: 6, synCutoff: 3960, synReso: 15, synDrive: 110, synFAmt: 6, synFAtt: 2, synFDec: 250, synFSus: 0, synAAtt: 2, synADec: 600, synASus: 0, synRel: 300, synLfoDepth: 0, synKeyTrack: 55, fxDist: 40, fxDistType: 3, fxChorusMix: 30, fxDelaySync: 3, fxDelayMix: 20, fxDelayFb: 38, fxRevSize: 55, fxRevMix: 20, fxLevel: 9, synOsc1Width: 30, synOsc2Width: 30, synOsc3Width: 30 });
 
+  // ───────────── Init: the blank start for own sounds - one saw, VCF off, no modulation, every effect off except the limiter ─────────────
+  add('Basic', 'Init', { synFiltMode: 8, synOsc2On: 0, synOsc3On: 0, synDetune: 0, synCutoff: 16000, synReso: 0, synDrive: 100, synFAmt: 0, synAAtt: 2, synADec: 100, synASus: 100, synRel: 50, synAftertouch: 0, synLfoDepth: 0, synL1On: 0,
+    fxDistOn: 0, fxRingOn: 0, fxCompOn: 0, fxChorusOn: 0, fxPhOn: 0, fxFlOn: 0, fxDelayOn: 0, fxRevOn: 0, fxEqOn: 0, fxLimOn: 1, fxLevel: 3 });
+
   // ───────────── Big pads: wide unison, chorus, long hall ─────────────
 
   // Mono / poly of every sound: the monosynth roles (sequence, bass, lead) play mono, everything else polyphonic.
@@ -20155,7 +20159,7 @@ function presetGroupOf(name) {
   // Order: super-category first (Simple, Moog, Complex), within a group the previous category order.
   const groups = ['Simple', 'Moog', 'Complex'];
   const order = ['Sequence', 'Bass', 'Lead', 'Pad', 'Strings', 'Drone', 'Keys', 'Rhythm', 'Percussion', 'FX', 'Moog Factory', 'Minimoog', 'Modulation'];
-  const rank = (n) => { const i = order.indexOf(SYNTH_PRESET_CAT[n] || 'Other'); return groups.indexOf(presetGroupOf(n)) * 100 + (i < 0 ? -1 : i); };
+  const rank = (n) => { if (n === 'Init') return -1; const i = order.indexOf(SYNTH_PRESET_CAT[n] || 'Other'); return groups.indexOf(presetGroupOf(n)) * 100 + (i < 0 ? -1 : i); };
   // Rebuild the whole list so that every preset sits in its super-category optgroup — including the three
   // initSynthPresets added flat before this ran (K2). Own sounds are appended later by userSoundsLoad.
   sel.innerHTML = '';

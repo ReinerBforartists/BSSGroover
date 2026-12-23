@@ -734,6 +734,11 @@ void Bss::ApplyEffects(int nFrames)
   if (m.in > mLimIn.load(std::memory_order_relaxed)) mLimIn.store(m.in, std::memory_order_relaxed);
   if (m.out > mLimOut.load(std::memory_order_relaxed)) mLimOut.store(m.out, std::memory_order_relaxed);
   if (m.gain < mLimGain.load(std::memory_order_relaxed)) mLimGain.store(m.gain, std::memory_order_relaxed);
+  for (int b = 0; b < 3; b++)
+  {
+    if (m.compDb[b] > mCompDb[b].load(std::memory_order_relaxed)) mCompDb[b].store(m.compDb[b], std::memory_order_relaxed);
+    if (m.compUp[b] > mCompUp[b].load(std::memory_order_relaxed)) mCompUp[b].store(m.compUp[b], std::memory_order_relaxed);
+  }
   mLimLatency.store(mFx.LatencySamples(), std::memory_order_relaxed);
 }
 
@@ -937,10 +942,16 @@ void Bss::OnIdle()
   const int latency = mLimLatency.load(std::memory_order_relaxed);   // the limiter's look-ahead, for the host
   if (latency != mLimLatencySent) { mLimLatencySent = latency; SetLatency(latency); }
   const double limIn = mLimIn.exchange(0.0), limOut = mLimOut.exchange(0.0), limGain = mLimGain.exchange(1.0);
+  double comp[3];   // per band: the reduction as a positive number, or the lift of Up as a negative one
+  for (int b = 0; b < 3; b++)
+  {
+    const double down = mCompDb[b].exchange(0.0), up = mCompUp[b].exchange(0.0);
+    comp[b] = down > 0.05 ? down : -up;
+  }
   if (limIn > 1e-5 || !mLimMeterQuiet)
   {
     mLimMeterQuiet = limIn <= 1e-5;
-    SendBridgeMessage("limMeter", { {"in", limIn}, {"out", limOut}, {"gain", limGain} });
+    SendBridgeMessage("limMeter", { {"in", limIn}, {"out", limOut}, {"gain", limGain}, {"comp", { comp[0], comp[1], comp[2] }} });
   }
 
   if (mPreviewStoppedByHost.exchange(false, std::memory_order_acquire))

@@ -653,7 +653,7 @@ const FX_KNOBS = ['fxDist','fxDelayTime','fxDelayFb','fxDelayMix','fxRevSize','f
   'fxDelayWowDepth','fxDelayWowRate','fxDelayFlutterDepth','fxDelayFlutterRate','fxDelaySat',
   'fxDistType','fxPhStages','fxPhCenter','fxPhSpread','fxPhMix','fxPhRate','fxPhDepth','fxPhFb','fxFlMix','fxFlRate','fxFlDepth','fxFlFb',
   'fxDistOn','fxChorusOn','fxChorusFb','fxDelayFeed','fxDelayDouble','fxDelayTone','fxPhOn','fxPhTri','fxFlOn','fxDelayOn','fxRevOn','fxLevel',
-  'fxDistBoost','fxDistPeak','fxDistLowCut','fxEqOn','fxEqLevel','fxEqFreq','fxEqQ','fxEqTone','fxLimOn','fxLimCeiling','fxLimAttack','fxLimRelease','fxCompOn','fxComp','fxCompAtt','fxCompLevel','fxDelaySpread','fxDelayCross','fxDelayStereo','fxDelayLowCut','fxDistTone','fxDistLevel','fxDistMix','fxDistBits','fxDistHold','fxRingOn','fxRing','fxRingHz','fxChorusTime','fxChorusVoices'];
+  'fxDistBoost','fxDistPeak','fxDistLowCut','fxEqOn','fxEqLevel','fxEqFreq','fxEqQ','fxEqTone','fxLimOn','fxLimCeiling','fxLimAttack','fxLimRelease','fxCompOn','fxComp','fxCompAtt','fxCompLevel','fxDelaySpread','fxDelayCross','fxDelayStereo','fxDelayLowCut','fxDistTone','fxDistLevel','fxDistMix','fxDistBits','fxDistHold','fxRingOn','fxRing','fxRingHz','fxChorusTime','fxChorusVoices','fxOrder','fxCompRel','fxCompMix','fxRevMod','fxRevModRate','fxRevLowCut','fxRevFreeze','fxChorusSync','fxPhSync','fxFlSync','fxCompMulti','fxCompLow','fxCompMid','fxCompHigh','fxCompUp'];
 
 const FX_FMT = {
   fxDist:      v => v + '%',
@@ -705,6 +705,15 @@ const FX_FMT = {
   fxRingHz:    v => v + ' Hz',
   fxComp:      v => v + '%',
   fxCompAtt:   v => (v / 10).toFixed(1) + ' ms',
+  fxCompRel:   v => v + ' ms',
+  fxCompMix:   v => v + '%',
+  fxCompLow:   v => (v > 0 ? '+' : '') + (+v).toFixed(1) + ' dB',
+  fxCompMid:   v => (v > 0 ? '+' : '') + (+v).toFixed(1) + ' dB',
+  fxCompHigh:  v => (v > 0 ? '+' : '') + (+v).toFixed(1) + ' dB',
+  fxCompUp:    v => v + '%',
+  fxRevMod:    v => +v === 0 ? 'off' : v + '%',
+  fxRevModRate: v => (v / 100).toFixed(2) + ' Hz',
+  fxRevLowCut: v => +v <= 20 ? 'off' : v + ' Hz',
   fxCompLevel: v => (v > 0 ? '+' : '') + (+v).toFixed(1) + ' dB',
   synFm:       v => v + '%',
   synFm2:      v => v + '%',
@@ -721,6 +730,35 @@ const FX_FMT = {
   // the corner of the tone filter, the same law as StereoEq::ToneHz
   fxEqTone:    v => +v === 0 ? 'off' : (v < 0 ? 'LP ' + Math.round(20000 * Math.pow(0.01, -v / 100)) : 'HP ' + Math.round(20 * Math.pow(200, v / 100)))
 };
+
+// The movable effects by their data-fx name, in the default order (bss::FxSlot). fxOrder is the number of the
+// permutation in lexicographic order, 0 = this list (bss::FxOrderDecode).
+const FX_SLOTS = ['dist', 'ring', 'comp', 'chorus', 'phaser', 'flanger', 'echo', 'reverb', 'eq'];
+
+function fxOrderNames(code) {
+  const left = FX_SLOTS.slice(), out = [];
+  let f = 362880;   // 9!
+  code = code >= 0 && code < f ? Math.floor(code) : 0;
+  while (left.length) {
+    f /= left.length;
+    out.push(left.splice(Math.floor(code / f), 1)[0]);
+    code %= f;
+  }
+  return out;
+}
+
+function fxOrderCode(names) {
+  const left = FX_SLOTS.slice();
+  let code = 0, f = 362880;
+  for (const n of names) {
+    const i = left.indexOf(n);
+    if (i < 0) continue;
+    f /= left.length;
+    code += i * f;
+    left.splice(i, 1);
+  }
+  return code;
+}
 
 // =========================================
 // EFFECT PRESETS: the "Preset" box of an effect group. A preset only moves the controls of its group; it is not a
@@ -752,7 +790,7 @@ const ECHO_PRESETS = {
 };
 
 // Rate in 1/100 Hz, Depth and Time in 1/10 ms.
-const CHORUS_PRESET_BASE = { fxChorusRate: 60, fxChorusDepth: 30, fxChorusFb: 0, fxChorusTime: 140, fxChorusVoices: 3 };
+const CHORUS_PRESET_BASE = { fxChorusSync: 0, fxChorusRate: 60, fxChorusDepth: 30, fxChorusFb: 0, fxChorusTime: 140, fxChorusVoices: 3 };
 const CHORUS_PRESETS = {
   'Classic':         {},
   'Strings':         { fxChorusRate: 65, fxChorusDepth: 40, fxChorusTime: 110 },
@@ -762,7 +800,7 @@ const CHORUS_PRESETS = {
   'Doubling':        { fxChorusRate: 20, fxChorusDepth: 15, fxChorusTime: 280, fxChorusVoices: 1 },
   'Metallic':        { fxChorusRate: 25, fxChorusDepth: 25, fxChorusTime: 60, fxChorusFb: 70, fxChorusVoices: 2 }
 };
-const PHASER_PRESET_BASE = { fxPhStages: 6, fxPhCenter: 600, fxPhSpread: 100, fxPhTri: 0, fxPhRate: 30, fxPhDepth: 60, fxPhFb: 40 };
+const PHASER_PRESET_BASE = { fxPhSync: 0, fxPhStages: 6, fxPhCenter: 600, fxPhSpread: 100, fxPhTri: 0, fxPhRate: 30, fxPhDepth: 60, fxPhFb: 40 };
 const PHASER_PRESETS = {
   'Classic':      {},
   'Slow Sweep':   { fxPhCenter: 700, fxPhRate: 6, fxPhDepth: 85 },
@@ -771,7 +809,7 @@ const PHASER_PRESETS = {
   'Vintage':      { fxPhStages: 4, fxPhSpread: 0, fxPhTri: 1, fxPhRate: 45, fxPhFb: 10 },
   'Resonant':     { fxPhStages: 8, fxPhCenter: 900, fxPhRate: 10, fxPhFb: 90 }
 };
-const FLANGER_PRESET_BASE = { fxFlRate: 20, fxFlDepth: 20, fxFlFb: 50 };
+const FLANGER_PRESET_BASE = { fxFlSync: 0, fxFlRate: 20, fxFlDepth: 20, fxFlFb: 50 };
 const FLANGER_PRESETS = {
   'Classic':   {},
   'Slow Comb': { fxFlRate: 6, fxFlDepth: 35, fxFlFb: 60 },
@@ -779,24 +817,26 @@ const FLANGER_PRESETS = {
   'Metallic':  { fxFlRate: 4, fxFlDepth: 5, fxFlFb: 90 },
   'Vibe':      { fxFlRate: 180, fxFlDepth: 10, fxFlFb: 15 }
 };
-const REVERB_PRESET_BASE = { fxRevSize: 60, fxRevDamp: 50, fxRevPre: 0, fxRevWidth: 100 };
+const REVERB_PRESET_BASE = { fxRevSize: 60, fxRevDamp: 50, fxRevPre: 0, fxRevWidth: 100, fxRevMod: 0, fxRevModRate: 50, fxRevLowCut: 20, fxRevFreeze: 0 };
 const REVERB_PRESETS = {
   'Room':          { fxRevSize: 20, fxRevDamp: 60, fxRevWidth: 70 },
   'Plate':         { fxRevSize: 50, fxRevDamp: 15, fxRevPre: 10 },
   'Hall':          { fxRevSize: 70, fxRevDamp: 45, fxRevPre: 25 },
   'Cathedral':     { fxRevSize: 85, fxRevPre: 45 },
+  'Swaying Space': { fxRevSize: 90, fxRevDamp: 25, fxRevPre: 30, fxRevMod: 70, fxRevModRate: 80, fxRevLowCut: 250 },
   'Bright Air':    { fxRevSize: 75, fxRevDamp: 5, fxRevPre: 20 },
-  'Ambient Wash':  { fxRevSize: 92, fxRevDamp: 35, fxRevPre: 30 },
+  'Ambient Wash':  { fxRevSize: 92, fxRevDamp: 35, fxRevPre: 30, fxRevMod: 40, fxRevModRate: 40, fxRevLowCut: 150 },
   'Dark Cave':     { fxRevSize: 88, fxRevDamp: 90, fxRevPre: 60 },
   'Endless Space': { fxRevSize: 100, fxRevDamp: 30 }
 };
 // Attack in 1/10 ms, Level in dB.
-const COMP_PRESET_BASE = { fxComp: 25, fxCompAtt: 200, fxCompLevel: 1 };
+const COMP_PRESET_BASE = { fxComp: 25, fxCompAtt: 200, fxCompRel: 150, fxCompLevel: 1, fxCompMix: 100, fxCompMulti: 0, fxCompLow: 0, fxCompMid: 0, fxCompHigh: 0, fxCompUp: 0 };
 const COMP_PRESETS = {
   'Gentle': {},
   'Glue':   { fxComp: 40, fxCompAtt: 300, fxCompLevel: 3 },
   'Punch':  { fxComp: 55, fxCompAtt: 600, fxCompLevel: 5 },
-  'Squash': { fxComp: 90, fxCompAtt: 20, fxCompLevel: 15 }
+  'Squash': { fxComp: 90, fxCompAtt: 20, fxCompLevel: 15 },
+  'Dense':  { fxComp: 45, fxCompAtt: 100, fxCompLevel: 3, fxCompMulti: 1, fxCompUp: 50 }
 };
 
 // sel: the box; on: the switch of the group; mix: raised to mixDefault when it is 0
@@ -946,7 +986,22 @@ function fxPayloadFromUI() {
     limOn:         on('fxLimOn'),
     limCeilingDb:  g('fxLimCeiling'),
     limAttackMs:   g('fxLimAttack'),
-    limReleaseMs:  g('fxLimRelease')
+    limReleaseMs:  g('fxLimRelease'),
+    fxOrder:       g('fxOrder'),
+    compReleaseMs: g('fxCompRel'),
+    compMix:       g('fxCompMix') / 100,
+    compMulti:     on('fxCompMulti'),
+    compLowDb:     g('fxCompLow'),
+    compMidDb:     g('fxCompMid'),
+    compHighDb:    g('fxCompHigh'),
+    compUp:        g('fxCompUp') / 100,
+    revModDepth:   g('fxRevMod') / 100,
+    revModRateHz:  g('fxRevModRate') / 100,
+    revLowCutHz:   g('fxRevLowCut'),
+    revFreeze:     on('fxRevFreeze'),
+    chorusSync:    g('fxChorusSync'),
+    phaserSync:    g('fxPhSync'),
+    flangerSync:   g('fxFlSync')
   };
 }
 

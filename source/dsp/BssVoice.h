@@ -840,7 +840,7 @@ private:
     mF2Mode = (p.filter2Mode >= 1 && p.filter2Mode <= 4) ? p.filter2Mode : 0;
     mF2Parallel = p.filter2Parallel;
     mF2MorphOn = p.filter2MorphOn; mF2Morph = Clamp01(p.filter2Morph);
-    mF2Hz = p.filter2Hz < 30.0 ? 30.0 : (p.filter2Hz > 16000.0 ? 16000.0 : p.filter2Hz);
+    mF2Hz = p.filter2Hz < 30.0 ? 30.0 : (p.filter2Hz > 20000.0 ? 20000.0 : p.filter2Hz);
     mF2Reso = Clamp01(p.filter2Reso); mF2Follow = Clamp01(p.filter2Follow);
     mSvfL.SetSampleRate(sr); mSvfR.SetSampleRate(sr); if (!keepFilter) { mSvfL.Reset(); mSvfR.Reset(); }
     mMoog12L.SetSampleRate(sr); mMoog12R.SetSampleRate(sr); if (!keepFilter) { mMoog12L.Reset(); mMoog12R.Reset(); }
@@ -861,7 +861,7 @@ private:
     // The noise sources (generator and colour filters) run on from note to note.
     if (mNoiseState == 0) mNoiseState = 0x9E3779B9u;
     mSync = p.oscSync; mSync3 = p.osc3Sync;
-    { const int fm = p.filterMode < 0 ? 0 : (p.filterMode > 7 ? 7 : p.filterMode); mFilterMode = BaseType(fm); mCutLimit = MeasuredType(fm); }
+    { const int fm = p.filterMode < 0 ? 0 : (p.filterMode > 8 ? 8 : p.filterMode); mFilterMode = BaseType(fm); mCutLimit = MeasuredType(fm); }
     mFilter.SetWideMode(mFilterMode == 4);
     mFilterR.SetWideMode(mFilterMode == 4);
     mKeyVelMul = 1.0;
@@ -1340,6 +1340,8 @@ private:
       if (moog12) yL = mMoog12Out * mMoog12L.Process(drive * xL, 1);
       const bool diode = mFilterMode == 7;
       if (diode) yL = mDiodeL.Process(drive * xL);
+      const bool vcfOff = mFilterMode == 8;   // no VCF: Drive is a plain gain, the ladder's saturation is not there either
+      if (vcfOff) yL = drive * xL;
       double yR = yL;
       if (stereo)
       {
@@ -1349,6 +1351,7 @@ private:
         if (moog24) yR = mMoog24Out * mMoog24R.Process(Moog24Input(drive * xR));
         if (moog12) yR = mMoog12Out * mMoog12R.Process(drive * xR, 1);
         if (diode) yR = mDiodeR.Process(drive * xR);
+        if (vcfOff) yR = drive * xR;
       }
       if (mF2Mode != 0)
       {
@@ -1362,7 +1365,7 @@ private:
           mF2CompL[mF2CompPos] = f2L; mF2CompR[mF2CompPos] = f2R;
           const int oldSlot = (mF2CompPos + 16 - MoogLadder::kAADelayOut) & 15;
           mF2CompPos = (mF2CompPos + 1) & 15;
-          const bool decimOut = !(mFilterMode == 1 || mFilterMode == 2 || mFilterMode == 3) && !moog24 && !moog12 && !diode;
+          const bool decimOut = !(mFilterMode == 1 || mFilterMode == 2 || mFilterMode == 3) && !moog24 && !moog12 && !diode && !vcfOff;
           yL = 0.5 * (yL + (decimOut ? mF2CompL[oldSlot] : f2L));
           yR = stereo ? 0.5 * (yR + (decimOut ? mF2CompR[oldSlot] : f2R)) : yL;
         }
@@ -2186,7 +2189,7 @@ private:
     mSync = p.oscSync;
     if (p.osc3Sync && !mSync3) AlignForSync3();
     mSync3 = p.osc3Sync;
-    { const int fm = p.filterMode < 0 ? 0 : (p.filterMode > 7 ? 7 : p.filterMode); mFilterMode = BaseType(fm); mCutLimit = MeasuredType(fm); }
+    { const int fm = p.filterMode < 0 ? 0 : (p.filterMode > 8 ? 8 : p.filterMode); mFilterMode = BaseType(fm); mCutLimit = MeasuredType(fm); }
     mFilter.SetWideMode(mFilterMode == 4);
     mFilterR.SetWideMode(mFilterMode == 4);
     const int f2 = (p.filter2Mode >= 1 && p.filter2Mode <= 4) ? p.filter2Mode : 0;
@@ -2363,7 +2366,7 @@ private:
     Ramp(mKeyTrackNow, ClampTrack(p.keyTrack)); Ramp(mVelCutNow, p.velToCutoffSemi);
     Ramp(mPressOct, p.aftertouchOct < 0.0 ? 0.0 : (p.aftertouchOct > 4.0 ? 4.0 : p.aftertouchOct));   // the aftertouch depth glides live like the other filter values
     mBendRange = p.bendRangeSemi < 0 ? 0 : (p.bendRangeSemi > 24 ? 24 : p.bendRangeSemi);   // whole semitones, taken over at once like the other selectors - no ramp slot
-    Ramp(mF2Hz, p.filter2Hz < 30.0 ? 30.0 : (p.filter2Hz > 16000.0 ? 16000.0 : p.filter2Hz));
+    Ramp(mF2Hz, p.filter2Hz < 30.0 ? 30.0 : (p.filter2Hz > 20000.0 ? 20000.0 : p.filter2Hz));
     Ramp(mF2Reso, Clamp01(p.filter2Reso)); Ramp(mF2Follow, Clamp01(p.filter2Follow));
     Ramp(mF2Morph, Clamp01(p.filter2Morph));   // the morph knob glides live like the resonance
     Ramp(mTrimAmt, Clamp01(p.resTrimAmt));   // D5/OQ7: the trim amount ramps like the other filter values

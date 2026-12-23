@@ -1515,7 +1515,7 @@ input:disabled, select:disabled, textarea:disabled { opacity:1; color:#D4D4D4; }
    stand stacked in a single column, every group as wide as the widest knob row - five knobs per line
    (5 x 48 px + 4 x 6 px = 264 px of knob width); the column (.ev-c6) scrolls at its right edge in a reserved
    gutter outside the card whenever the expanded groups outgrow it; every group still folds away at its head */
-.ev-fxcols { display:flex; flex-direction:column; align-items:stretch; gap:8px; }
+.ev-fxcols { display:flex; flex-direction:column; align-items:stretch; gap:8px; position:relative; }
 .ev-fxcols > .ev-fxgrp { flex:0 0 auto; gap:8px; }
 .ev-fxgrp .ev-knobs { max-width:272px; gap:8px 8px; }
 .ev-fxhead { display:flex; align-items:center; justify-content:space-between; height:14px; flex:none; cursor:pointer; user-select:none; }
@@ -1523,6 +1523,14 @@ input:disabled, select:disabled, textarea:disabled { opacity:1; color:#D4D4D4; }
 .ev-fxhead .ev-grpt::after { content:'\25BE'; display:inline-block; width:1em; margin-left:6px; font-size:13px; }
 .ev-fxgrp.collapsed .ev-fxhead .ev-grpt::after { content:'\25B8'; }
 .ev-fxhead:hover .ev-grpt { color:#fff; }
+/* the grip behind the On pill moves a panel (the order of the chain); the limiter stays at the end and keeps only the
+   room, so the pills stand in one line */
+.ev-fxhead .ev-fxsw { margin-left:auto; }
+.ev-fxgrip { flex:none; width:12px; height:14px; margin-left:6px; cursor:grab; touch-action:none; opacity:.55;
+  background:radial-gradient(circle, #C9CED7 1.2px, transparent 1.6px) 0 0 / 6px 5px; }
+.ev-fxgrip:hover { opacity:1; }
+.ev-fxgrp.dragging { position:relative; z-index:5; background:#343944; outline:1px solid #FFC107; border-radius:5px; box-shadow:0 8px 20px rgba(0,0,0,.55); }
+.ev-fxgrp.dragging .ev-fxgrip { cursor:grabbing; opacity:1; }
 /* dropdown, its label and the neighbouring control on one line */
 .ev-fxhead .ev-fxpreset { margin-left:auto; margin-right:8px; width:96px; min-width:0; flex:none; height:18px; padding:0 2px; font-size:10px; }
 .ev-fxhead .ev-fxpreset + .ev-fxsw { margin-left:0; }
@@ -1784,5 +1792,12 @@ input[type="checkbox"] { accent-color:var(--green); }   /* native menu checkboxe
 .ev-eqgraph canvas { display:block; width:100%; height:128px; background:#1B1E24; border:1px solid #3A3E47; border-radius:5px; box-sizing:border-box; --acc:#F0C040; }
 .ev-limscope { display:flex; flex-direction:column; gap:2px; width:272px; cursor:pointer; }
 .ev-limscope canvas { display:block; width:100%; height:96px; background:#1B1E24; border:1px solid #3A3E47; border-radius:5px; box-sizing:border-box; }
+.ev-gr { display:flex; align-items:center; gap:6px; width:272px; font-size:11px; color:#8A919E; }
+.ev-gr-track { flex:1; height:8px; background:#1B1E24; border:1px solid #3A3E47; border-radius:4px; overflow:hidden; }
+.ev-gr-track i { display:block; height:100%; width:0; background:#FB923C; transition:width .08s linear; }
+.ev-gr span { min-width:9ch; }
+.ev-gr[hidden], .ev-knobs[hidden] { display:none; }
+.ev-gr-track i.up { background:#34D399; }
+.ev-gr b { min-width:7ch; text-align:right; font-family:Consolas, monospace; font-weight:600; color:#E6E9F0; }
 .ev-limpk { font-size:11px; color:#8A919E; }
 .ev-limpk b { display:inline-block; min-width:8ch; font-family:Consolas, monospace; font-weight:600; color:#E6E9F0; }
