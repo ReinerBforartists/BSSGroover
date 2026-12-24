@@ -41,7 +41,8 @@ const SYNTH_BASE = {
   // Rectify per oscillator (D2): 0 = clean = today's behaviour; all three have a knob in their oscillator row.
   synOsc1Rect: 0, synOsc2Rect: 0, synOsc3Rectify: 0,
   // Saturation per oscillator (D5): 0 = linear = today's behaviour; all three have a knob in their oscillator row.
-  synOsc1Sat: 0, synOsc2Sat: 0, synOsc3Sat: 0,
+  synOsc1Sat: 0, synOsc2Sat: 0, synOsc3Sat: 0, synOsc1Lp: 100, synOsc2Lp: 100, synOsc3Lp: 100, synShapeCurve: 0, synOsc1Phase: 0, synOsc1DblPhase: 0, synO1EnvCurve: 1, synO2EnvCurve: 1, synO3EnvCurve: 1,
+  synShape: 0, synShapePhase: 0, synApMix: 0, synApHz: 100, synApFb: 50, synApTrack: 0, synOsc1Dbl: 0, synOsc1DblSemi: 0, synOsc1DblPos: 0,
   synFDec: 2500, synFSus: 30, synAAtt: 250, synACurve: 0, synDrift: 0, synADec: 2000, synASus: 70, synRel: 400, synLfoRate: 70, synLfoDepth: 300,
   synDetune: 7, synPitch: 0, synOsc1Lvl: 100, synOsc2Lvl: 100, synUniVoices: 1, synUniDetune: 12, synUniSpread: 80, synPan: 0, synPhase: 0, synUniPhase: 0, synUniInt: 0, synPoly: 32, synOsc1Super: 0, synOsc2Super: 0, synOsc3Super: 0, synC1Src: 0, synC1Cc: 11, synC1Par: '', synC1Dest: 0, synC1Amt: 0, synC2Src: 0, synC2Cc: 11, synC2Par: '', synC2Dest: 0, synC2Amt: 0, synGlideAuto: 0, synFm: 0, synFm2: 0, synFm3: 0, synRingOsc: 0,
   synNoise: 0, synFiltMode: 0, synKeyTrack: 0, synVelCut: 0, synAftertouch: 2, synBendRange: 2, synGlide: 0, synSlide: 70, synSync: 0, synOsc3Sync: 0, synOsc1Uni: 1, synOsc2Uni: 1, synL1Shape: 0, synL1Sync: 0, synL1Fade: 0,

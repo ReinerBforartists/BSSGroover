@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Reiner Prokein
 #pragma once
+#include "GeleeWaves.h"
 
 // Band-limited single-cycle wavetables for the BSS oscillators.
 //
@@ -151,7 +152,7 @@ private:
 };
 
 // ───────────── Wavetable oscillator sets ─────────────
-// Eleven sets (5 frames for the first six, 17 for the others), each frame a harmonic spectrum (built additively, band-limited): tables exist at 18 harmonic limits,
+// Twelve sets (5 frames for the first six, 17 for the next five, 4 for the last), each frame a harmonic spectrum (built additively, band-limited): tables exist at 18 harmonic limits,
 // two per octave, so a voice picks the largest limit that stays below Nyquist for its note. Built once, with a sine LUT.
 inline constexpr int kWtLevels = 18;
 inline constexpr int kWtLimits[kWtLevels] = { 1, 2, 3, 4, 6, 8, 12, 16, 24, 32, 48, 64, 96, 128, 192, 256, 384, kWtMaxHarmonics };
@@ -167,7 +168,7 @@ public:
     for (int i = 0; i < kWtLevels; ++i) if (kWtLimits[i] <= k) best = i;
     return best;
   }
-  static int FramesOf(int set) { return set < 6 ? 5 : 17; }
+  static int FramesOf(int set) { return set < 6 ? 5 : (set == 11 ? 4 : 17); }
   const float* Frame(int set, int frame, int level) const
   {
     set = set < 0 ? 0 : (set >= kWtSets ? kWtSets - 1 : set);
@@ -194,7 +195,7 @@ public:
   }
 
 private:
-  static int FirstFrame(int set) { return set < 6 ? set * 5 : 30 + (set - 6) * 17; }
+  static int FirstFrame(int set) { return set < 6 ? set * 5 : (set <= 11 ? 30 + (set - 6) * 17 : 119); }
   static double Bessel(int k, double x)   // J_k(x) by numeric integration (only used at build time)
   {
     double s = 0.0; const int N = 96;
@@ -202,6 +203,34 @@ private:
     return s / N;
   }
   static double Gauss(double k, double c, double w) { const double d = (k - c) / w; return std::exp(-d * d); }
+
+  // Gelee: frames 0..2 are the measured waves of GeleeWaves.h (Additive Formants, Vocal B, Analog 2), 3: channel B (the sample) as measured.
+  static double GeleeAmp(int f, int k)
+  {
+    if (f < 3) return k <= kGeleeHarmonics ? kGeleeSin[f][k - 1] : 0.0;
+    return k <= kGeleeBHarmonics ? kGeleeBSin[k - 1] : 0.0;
+  }
+  static double GeleePeak(int f)
+  {
+    double peak = 0.0;
+    for (int n = 0; n < kTabN; ++n)
+    {
+      double v = 0.0;
+      for (int k = 1; k <= (f < 3 ? kGeleeHarmonics : kGeleeBHarmonics); ++k)
+      {
+        const double p = 2.0 * 3.14159265358979323846 * k * n / kTabN;
+        v += GeleeAmp(f, k) * std::sin(p) + AmpCos(11, f, k) * std::cos(p);
+      }
+      peak = std::max(peak, std::fabs(v));
+    }
+    return peak;
+  }
+  static double AmpCos(int set, int f, int k)
+  {
+    if (set != 11) return 0.0;
+    if (f < 3) return k <= kGeleeHarmonics ? kGeleeCos[f][k - 1] : 0.0;
+    return k <= kGeleeBHarmonics ? kGeleeBCos[k - 1] : 0.0;
+  }
 
   // amplitude of harmonic k (1..kWtMaxHarmonics) for the given set / frame
   static double Amp(int set, int f, int k)
@@ -269,6 +298,7 @@ private:
         const double x = f / 16.0, c = 0.5 + 0.5 * std::cos(kk * 2.4 + x * (3.0 + (k % 7) * 1.3));
         return std::pow(kk, -1.2) * (0.15 + 0.85 * c * c);
       }
+      case 11: return GeleeAmp(f, k);
       default:  // FM: sine with a rising modulation index (Bessel spectrum)
         if (k > 48) return 0.0;   // nothing left up there, and the numeric integral of Bessel() would alias
         return std::fabs(Bessel(k, 0.0 + 1.6 * f)) * (k == 1 || f > 0 ? 1.0 : 0.0) + (f == 0 && k == 1 ? 1.0 : 0.0);
@@ -289,9 +319,13 @@ private:
         {
           const double a = Amp(s, f, k);
           if (a != 0.0) for (int n = 0; n < kTabN; ++n) acc[n] += a * sinT[(k * n) & (kTabN - 1)];
+          const double b = AmpCos(s, f, k);
+          if (b != 0.0) for (int n = 0; n < kTabN; ++n) acc[n] += b * sinT[(k * n + kTabN / 4) & (kTabN - 1)];
           if (lvl < kWtLevels && k == kWtLimits[lvl])
           {
             double peak = 0.0; for (int n = 0; n < kTabN; ++n) peak = std::max(peak, std::fabs(acc[n]));
+            // the Gelee frames are measured waves: every level keeps the scale of the full wave (peak of the amplitudes as given)
+            if (s == 11) peak = GeleePeak(f);
             float* dst = mData.data() + (static_cast<size_t>(FirstFrame(s) + f) * kWtLevels + lvl) * kTabN;
             if (peak > 1e-9) for (int n = 0; n < kTabN; ++n) dst[n] = static_cast<float>(acc[n] / peak);
             ++lvl;

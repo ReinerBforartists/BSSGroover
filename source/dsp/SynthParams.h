@@ -6,7 +6,7 @@
 
 namespace bss {
 
-inline constexpr int kWtSets = 11;   // wavetable sets (Wavetable.h)
+inline constexpr int kWtSets = 12;   // wavetable sets (Wavetable.h)
 
 // Free targets of the LFO slots (LFO 1..4). Full amount: resonance +/-0.8, main cutoff +/-4 octaves, filter 2 cutoff +/-4 octaves, drive +/-2 octaves,
 // levels, filter 2 resonance and ring mix +/-1 of their range, oscillator pitch +/-12 semitones, ring carrier +/-4 octaves.
@@ -28,7 +28,7 @@ inline constexpr int kWtSets = 11;   // wavetable sets (Wavetable.h)
 // WtPos: shared wavetable position target - added to the morph position of every oscillator reading a wavetable,
 // beside the PWM side effect that moves the position too; amount 1.0 = +/-1.0 of the position range (clamped to
 // 0..1 in the read), oscillators with another wave ignore it, zero is an exact no-op.
-enum LfoDest { kDestOff = 0, kDestReso, kDestF2Cut, kDestF2Reso, kDestDrive, kDestOsc1, kDestOsc2, kDestNoise, kDestOsc3, kDestPitch2, kDestRingMix, kDestRingHz, kDestPitch1, kDestPitch3, kDestAmpDecay, kDestFltDecay, kDestCutoff, kDestAmp, kDestVibrato, kDestPw, kDestWtPos, kDestPan, kDestPitchMod, kDestFm, kDestFm2 = 27, kDestFm3, kDestTexDensity, kDestTexRange, kDestTexSpeed, kDestCount };
+enum LfoDest { kDestOff = 0, kDestReso, kDestF2Cut, kDestF2Reso, kDestDrive, kDestOsc1, kDestOsc2, kDestNoise, kDestOsc3, kDestPitch2, kDestRingMix, kDestRingHz, kDestPitch1, kDestPitch3, kDestAmpDecay, kDestFltDecay, kDestCutoff, kDestAmp, kDestVibrato, kDestPw, kDestWtPos, kDestPan, kDestPitchMod, kDestFm, kDestFm2 = 27, kDestFm3, kDestTexDensity, kDestTexRange, kDestTexSpeed, kDestShape, kDestShapePhase, kDestApFreq, kDestCount };
 // Targets only a controller can take. Their numbers are part of saved sounds, so the targets added later start behind them.
 inline constexpr int kCtlLfo1Depth = 24, kCtlLfo1Rate = 25, kCtlParameter = 26;
 
@@ -122,6 +122,35 @@ struct SynthParams
   double osc2Sat = 0.0;
   double osc3Sat = 0.0;
 
+  // --- Sine shaper on the oscillator mix of every voice, before drive and filter: y = sin(a x + phase) - sin(phase).
+  // shape 0 = off; a = 25 * shape^2 radians. shapePhase 0..1 = 0..360 degrees: 0 gives odd harmonics only, a quarter
+  // turn even ones only. Because it works on the sum, several oscillators also produce combination tones. ---
+  double shape = 0.0;
+  double shapePhase = 0.0;
+
+  // --- Allpass with feedback per voice, after the sine shaper and before drive and filter:
+  // out = (1 - apMix) x + apMix y, y = A(x + apFb y[n-1]), A = four first order allpasses at apHz. apMix 0 = off,
+  // 0.5 = the structure measured on the reference (half direct, half loop). apTrack 0..1: how far the corner follows
+  // the note (1 = one octave per octave, apHz then applies at middle C). ---
+  double apMix = 0.0;
+  double apHz = 100.0;
+  double apFb = 0.5;
+  double apTrack = 0.0;
+  // Double (wavetable only): a second wave of oscillator 1 running beside the first at its own pitch. osc1Dbl 0..1 is
+  // its level relative to osc 1, osc1DblSemi its distance in semitones, osc1DblPos its morph position in the same set.
+  double osc1Dbl = 0.0;
+  double osc1DblSemi = 0.0;
+  double osc1DblPos = 0.0;
+  // low pass per oscillator, before the mix: 0..1 = 20 Hz..22 kHz (log), 1 = off
+  double osc1Lp = 1.0;
+  double osc2Lp = 1.0;
+  double osc3Lp = 1.0;
+  // shaper curve: 0 = sine (shape, shapePhase), 1 = the measured Gelee curve (shape = input gain, phase unused)
+  int shapeCurve = 0;
+  // start phase of oscillator 1 and of its Double at note on, part of a cycle; both 0 = as before
+  double osc1Phase = 0.0;
+  double osc1DblPhase = 0.0;
+
   // --- Osc 3 as a modulation source (D4): low mode takes osc 3 out of the audio path (it keeps running as a
   // modulation source); filter mod injects its raw signal into the cutoff at audio rate, independent of its level.
   // Measured semantics: tools/out/d4_1_mod_meas/D4_1_ERGEBNIS.md. Defaults = feature off = today's behaviour. ---
@@ -170,7 +199,7 @@ struct SynthParams
   // --- Pulse width, noise, unison, sync, mono, glide, filter mode (defaults: off) ---
   // --- Table and pulse per oscillator: every oscillator picks its own wavetable table (0..5) and runs on its own pulse
   // width, PWM depth and rate (its own PWM clock). The PWM depths of the LFOs are shared and move all three oscillators. ---
-  int    osc1WtSet = 0;             // wavetable selection of osc 1: 0 Monster, 1 Drift, 2 Vocal, 3 Bells, 4 Organ, 5 FM, 6 PWM, 7 Choir, 8 Strings, 9 Glass, 10 Haze
+  int    osc1WtSet = 0;             // wavetable selection of osc 1: 0 Monster, 1 Drift, 2 Vocal, 3 Bells, 4 Organ, 5 FM, 6 PWM, 7 Choir, 8 Strings, 9 Glass, 10 Haze, 11 Gelee
   int    osc2WtSet = 0;
   int    osc3WtSet = 0;
   double osc1PulseWidth = 0.5;      // centre width 0.05..0.95, clamped at the point of use
@@ -382,6 +411,10 @@ struct SynthParams
   double osc1EnvDecayMs = 1000.0;
   double osc1EnvSustain = 1.0;
   double osc1EnvReleaseMs = 0.0;
+  // shape of the attack of the oscillator envelopes: level = time ^ value; 1 = straight, below 1 fast start
+  double osc1EnvCurve = 1.0;
+  double osc2EnvCurve = 1.0;
+  double osc3EnvCurve = 1.0;
   bool   osc2EnvOn = false;
   double osc2EnvDelayMs = 0.0;
   double osc2EnvAttackMs = 100.0;
