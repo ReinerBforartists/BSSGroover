@@ -2,8 +2,8 @@
 // Copyright (c) 2026 Reiner Prokein
 // =============================================================================
 // ENGINE KEYBOARD — on-screen piano at the bottom of the Engine tab.
-// Press = audition the current synth sound (nePreviewNote: bridge 'notePreview' in the
-// plugin, playNote() in a plain browser). Dragging across keys glides over them.
+// Press and hold = the current synth sound sounds until the button is let go (neHoldNote / neReleaseNote, played
+// like a MIDI key). Dragging across keys glides over them. 128..131 are beyond MIDI and hold like the others.
 // Range: C0..B10 (MIDI 0..127 plus the rest of the C10 octave).
 // =============================================================================
 const EK_FIRST_MIDI = 0;
@@ -69,10 +69,11 @@ function ekInit() {
     lastMidi = midi;
     host.querySelectorAll('.ek-key.ek-down').forEach(e => e.classList.remove('ek-down'));
     key.classList.add('ek-down');
-    if (typeof nePreviewNote === 'function') nePreviewNote(midi);
+    if (typeof neHoldNote === 'function') neHoldNote(midi);
   };
   const release = () => {
     down = false; lastMidi = null;
+    if (typeof neReleaseNote === 'function') neReleaseNote();
     host.querySelectorAll('.ek-key.ek-down').forEach(e => e.classList.remove('ek-down'));
   };
   host.addEventListener('pointerdown', (e) => {
@@ -87,6 +88,9 @@ function ekInit() {
   });
   host.addEventListener('pointerup', release);
   host.addEventListener('pointercancel', release);
+  host.addEventListener('lostpointercapture', release);
+  // a window that loses the focus gets no pointerup: the note must not hang
+  if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('blur', release);
 }
 
 if (typeof document !== 'undefined') {

@@ -63,9 +63,9 @@ inline bool SynthParamsFromJson(const nlohmann::json& j, SynthParams& p)
     if (j.contains(key) && j[key].is_number_integer()) return j[key].get<int>();
     return fallback;
   };
-  { int w = wave("osc1Wave", static_cast<int>(p.osc1Wave)); if (w >= 0 && w <= 11) p.osc1Wave = static_cast<Wave>(w); }
-  { int w = wave("osc2Wave", static_cast<int>(p.osc2Wave)); if (w >= 0 && w <= 11) p.osc2Wave = static_cast<Wave>(w); }
-  { int w = wave("osc3Wave", static_cast<int>(p.osc3Wave)); if (w >= 0 && w <= 11) p.osc3Wave = static_cast<Wave>(w); }
+  { int w = wave("osc1Wave", static_cast<int>(p.osc1Wave)); if (w >= 0 && w <= 12) p.osc1Wave = static_cast<Wave>(w); }
+  { int w = wave("osc2Wave", static_cast<int>(p.osc2Wave)); if (w >= 0 && w <= 12) p.osc2Wave = static_cast<Wave>(w); }
+  { int w = wave("osc3Wave", static_cast<int>(p.osc3Wave)); if (w >= 0 && w <= 12) p.osc3Wave = static_cast<Wave>(w); }
   if (j.contains("osc3On") && j["osc3On"].is_boolean()) p.osc3On = j["osc3On"].get<bool>();
   if (j.contains("osc1Uni") && j["osc1Uni"].is_boolean()) p.osc1Uni = j["osc1Uni"].get<bool>();
   if (j.contains("osc2Uni") && j["osc2Uni"].is_boolean()) p.osc2Uni = j["osc2Uni"].get<bool>();
@@ -172,13 +172,13 @@ inline bool SynthParamsFromJson(const nlohmann::json& j, SynthParams& p)
   // was shared carry "wtSet" and -1 ("Shared") for the oscillators: those take the old shared value.
   const int legacyWt = (j.contains("wtSet") && j["wtSet"].is_number_integer()) ? j["wtSet"].get<int>() : -1;
   if (j.contains("osc1WtSet") && j["osc1WtSet"].is_number_integer())
-  { int s = j["osc1WtSet"].get<int>(); if (s >= 0 && s <= 5) p.osc1WtSet = s; else if (s < 0 && legacyWt >= 0 && legacyWt <= 5) p.osc1WtSet = legacyWt; }
+  { int s = j["osc1WtSet"].get<int>(); if (s >= 0 && s < kWtSets) p.osc1WtSet = s; else if (s < 0 && legacyWt >= 0 && legacyWt <= 5) p.osc1WtSet = legacyWt; }
   else if (legacyWt >= 0 && legacyWt <= 5) p.osc1WtSet = legacyWt;
   if (j.contains("osc2WtSet") && j["osc2WtSet"].is_number_integer())
-  { int s = j["osc2WtSet"].get<int>(); if (s >= 0 && s <= 5) p.osc2WtSet = s; else if (s < 0 && legacyWt >= 0 && legacyWt <= 5) p.osc2WtSet = legacyWt; }
+  { int s = j["osc2WtSet"].get<int>(); if (s >= 0 && s < kWtSets) p.osc2WtSet = s; else if (s < 0 && legacyWt >= 0 && legacyWt <= 5) p.osc2WtSet = legacyWt; }
   else if (legacyWt >= 0 && legacyWt <= 5) p.osc2WtSet = legacyWt;
   if (j.contains("osc3WtSet") && j["osc3WtSet"].is_number_integer())
-  { int s = j["osc3WtSet"].get<int>(); if (s >= 0 && s <= 5) p.osc3WtSet = s; else if (s < 0 && legacyWt >= 0 && legacyWt <= 5) p.osc3WtSet = legacyWt; }
+  { int s = j["osc3WtSet"].get<int>(); if (s >= 0 && s < kWtSets) p.osc3WtSet = s; else if (s < 0 && legacyWt >= 0 && legacyWt <= 5) p.osc3WtSet = legacyWt; }
   else if (legacyWt >= 0 && legacyWt <= 5) p.osc3WtSet = legacyWt;
   // Pulse per oscillator. Sounds saved while shared values and "Own PW" existed carry "pulseWidth"/"pwmDepth"/"pwmRateHz"
   // and the switches: an oscillator whose switch was off (or missing) takes the old shared values, one with the switch
@@ -196,6 +196,27 @@ inline bool SynthParamsFromJson(const nlohmann::json& j, SynthParams& p)
   if (!legacyPulse || own3) { p.osc3PulseWidth = num("osc3PulseWidth", p.osc3PulseWidth); p.osc3PwmDepth = num("osc3PwmDepth", p.osc3PwmDepth); p.osc3PwmRateHz = num("osc3PwmRateHz", p.osc3PwmRateHz); }
   p.noiseLevel        = num("noiseLevel", p.noiseLevel);
   p.noiseType         = static_cast<int>(num("noiseType", p.noiseType));
+  p.osc1TexDensity = num("osc1TexDensity", p.osc1TexDensity);
+  p.osc1TexRange = num("osc1TexRange", p.osc1TexRange);
+  p.osc1TexGlide = num("osc1TexGlide", p.osc1TexGlide);
+  p.osc1TexSpeed = num("osc1TexSpeed", p.osc1TexSpeed);
+  p.osc1TexShape = num("osc1TexShape", p.osc1TexShape);
+  p.osc1TexPulse = num("osc1TexPulse", p.osc1TexPulse);
+  p.osc1TexSeed = static_cast<int>(num("osc1TexSeed", p.osc1TexSeed));
+  p.osc2TexDensity = num("osc2TexDensity", p.osc2TexDensity);
+  p.osc2TexRange = num("osc2TexRange", p.osc2TexRange);
+  p.osc2TexGlide = num("osc2TexGlide", p.osc2TexGlide);
+  p.osc2TexSpeed = num("osc2TexSpeed", p.osc2TexSpeed);
+  p.osc2TexShape = num("osc2TexShape", p.osc2TexShape);
+  p.osc2TexPulse = num("osc2TexPulse", p.osc2TexPulse);
+  p.osc2TexSeed = static_cast<int>(num("osc2TexSeed", p.osc2TexSeed));
+  p.osc3TexDensity = num("osc3TexDensity", p.osc3TexDensity);
+  p.osc3TexRange = num("osc3TexRange", p.osc3TexRange);
+  p.osc3TexGlide = num("osc3TexGlide", p.osc3TexGlide);
+  p.osc3TexSpeed = num("osc3TexSpeed", p.osc3TexSpeed);
+  p.osc3TexShape = num("osc3TexShape", p.osc3TexShape);
+  p.osc3TexPulse = num("osc3TexPulse", p.osc3TexPulse);
+  p.osc3TexSeed = static_cast<int>(num("osc3TexSeed", p.osc3TexSeed));
   p.unisonVoices      = static_cast<int>(num("unisonVoices", p.unisonVoices));
   p.unisonDetuneCents = num("unisonDetuneCents", p.unisonDetuneCents);
   p.unisonSpread      = num("unisonSpread", p.unisonSpread);
@@ -367,6 +388,24 @@ inline bool SynthParamsFromJson(const nlohmann::json& j, SynthParams& p)
   // Env 3: a free ADSR with two slots. The times are taken as they come (the voice clamps them to samples), the
   // sustain is clamped where it is used, the targets follow the rules of the LFO targets.
   if (j.contains("env3Invert") && j["env3Invert"].is_boolean()) p.env3Invert = j["env3Invert"].get<bool>();
+  if (j.contains("osc1EnvOn") && j["osc1EnvOn"].is_boolean()) p.osc1EnvOn = j["osc1EnvOn"].get<bool>();
+  p.osc1EnvDelayMs = num("osc1EnvDelayMs", p.osc1EnvDelayMs);
+  p.osc1EnvAttackMs = num("osc1EnvAttackMs", p.osc1EnvAttackMs);
+  p.osc1EnvDecayMs = num("osc1EnvDecayMs", p.osc1EnvDecayMs);
+  p.osc1EnvSustain = num("osc1EnvSustain", p.osc1EnvSustain);
+  p.osc1EnvReleaseMs = num("osc1EnvReleaseMs", p.osc1EnvReleaseMs);
+  if (j.contains("osc2EnvOn") && j["osc2EnvOn"].is_boolean()) p.osc2EnvOn = j["osc2EnvOn"].get<bool>();
+  p.osc2EnvDelayMs = num("osc2EnvDelayMs", p.osc2EnvDelayMs);
+  p.osc2EnvAttackMs = num("osc2EnvAttackMs", p.osc2EnvAttackMs);
+  p.osc2EnvDecayMs = num("osc2EnvDecayMs", p.osc2EnvDecayMs);
+  p.osc2EnvSustain = num("osc2EnvSustain", p.osc2EnvSustain);
+  p.osc2EnvReleaseMs = num("osc2EnvReleaseMs", p.osc2EnvReleaseMs);
+  if (j.contains("osc3EnvOn") && j["osc3EnvOn"].is_boolean()) p.osc3EnvOn = j["osc3EnvOn"].get<bool>();
+  p.osc3EnvDelayMs = num("osc3EnvDelayMs", p.osc3EnvDelayMs);
+  p.osc3EnvAttackMs = num("osc3EnvAttackMs", p.osc3EnvAttackMs);
+  p.osc3EnvDecayMs = num("osc3EnvDecayMs", p.osc3EnvDecayMs);
+  p.osc3EnvSustain = num("osc3EnvSustain", p.osc3EnvSustain);
+  p.osc3EnvReleaseMs = num("osc3EnvReleaseMs", p.osc3EnvReleaseMs);
   p.env3AttackMs      = num("env3AttackMs", p.env3AttackMs);
   p.env3DecayMs       = num("env3DecayMs", p.env3DecayMs);
   p.env3Sustain       = num("env3Sustain", p.env3Sustain);

@@ -82,6 +82,12 @@ inline bool FxParamsFromJson(const nlohmann::json& j, FxParams& p)
   p.compOn       = flag("compOn", p.compOn);
   p.delaySpreadMs = num("delaySpreadMs", p.delaySpreadMs);
   p.delayLowCutHz = num("delayLowCutHz", p.delayLowCutHz);
+  p.delayTap2Time = num("delayTap2Time", p.delayTap2Time);
+  p.delayTap2Level = num("delayTap2Level", p.delayTap2Level);
+  p.delayTap2Pan = num("delayTap2Pan", p.delayTap2Pan);
+  p.delayTap3Time = num("delayTap3Time", p.delayTap3Time);
+  p.delayTap3Level = num("delayTap3Level", p.delayTap3Level);
+  p.delayTap3Pan = num("delayTap3Pan", p.delayTap3Pan);
   if (j.contains("delayStereo") && j["delayStereo"].is_boolean()) p.delayStereo = j["delayStereo"].get<bool>();
   if (j.contains("delayCross") && j["delayCross"].is_boolean()) p.delayCross = j["delayCross"].get<bool>();
   p.chorusDelayMs = num("chorusDelayMs", p.chorusDelayMs);
@@ -112,6 +118,8 @@ inline bool FxParamsFromJson(const nlohmann::json& j, FxParams& p)
   p.chorusSync    = static_cast<int>(num("chorusSync", p.chorusSync));
   p.phaserSync    = static_cast<int>(num("phaserSync", p.phaserSync));
   p.flangerSync   = static_cast<int>(num("flangerSync", p.flangerSync));
+  p.widthOn      = flag("widthOn", p.widthOn);
+  p.width        = num("width", p.width);
   p.limOn        = flag("limOn", p.limOn);
   p.limCeilingDb = num("limCeilingDb", p.limCeilingDb);
   p.limAttackMs  = num("limAttackMs", p.limAttackMs);

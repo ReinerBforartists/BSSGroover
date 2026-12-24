@@ -227,6 +227,24 @@
       schedule();
     });
   }
+  // ---- Voice mode: MONO | POLY, stored in the hidden switch synMono. Legato works in mono only. ----
+  function syncPlayMode() {
+    const seg = $('playModeSeg'); if (!seg || !seg.querySelectorAll) return;
+    const mono = on('synMono');
+    seg.querySelectorAll('button').forEach((b) => b.classList.toggle('on', (b.dataset.mono === '1') === mono));
+    const row = $('playLegatoRow'); if (row && row.style) row.style.visibility = mono ? '' : 'hidden';
+  }
+  function initPlayMode() {
+    const seg = $('playModeSeg'); if (!seg || !seg.addEventListener) return;
+    seg.addEventListener('click', (e) => {
+      const b = e.target.closest && e.target.closest('button[data-mono]'); if (!b) return;
+      const sw = $('synMono'); if (!sw) return;
+      sw.checked = b.dataset.mono === '1';
+      sw.dispatchEvent(new Event('input', { bubbles: true }));
+      commit(['synMono']);
+      schedule();
+    });
+  }
   function initRingMode() {
     const seg = $('ringModeSeg'); if (!seg || !seg.addEventListener) return;
     seg.addEventListener('click', (e) => {
@@ -243,10 +261,13 @@
   // note end. Filter and Env 3 release 0 = "hold": their curve stays on its sustain level after the note end. Env 3 is a free
   // ADSR that modulates through its two slots, so it only counts as a reference while one of them is above zero. ----
   const ENV_IDS = { amp: { A: 'synAAtt', D: 'synADec', S: 'synASus', R: 'synRel' }, filt: { A: 'synFAtt', D: 'synFDec', S: 'synFSus', R: 'synFRel' }, env3: { A: 'synE3Att', D: 'synE3Dec', S: 'synE3Sus', R: 'synE3Rel' } };
+  // the level envelopes of the oscillators sit behind the Env 3 tab; L = delay, on = their switch
+  [1, 2, 3].forEach((n) => { const p = 'synO' + n + 'Env'; ENV_IDS['osc' + n] = { L: p + 'Dly', A: p + 'Att', D: p + 'Dec', S: p + 'Sus', R: p + 'Rel', on: p + 'On' }; });
+  const isOsc = (k) => k.indexOf('osc') === 0;
   const ENV_RGB = { amp: '155,89,182', filt: '38,166,154', env3: '66,165,245' };
   let envDrag = null;                    // { node, gate, T }: the time axis is frozen while a node is dragged
   const curEnv = () => { const c = $('engEnvCard'); return (c && c.dataset && c.dataset.env) || 'amp'; };
-  function envVals(k) { const i = ENV_IDS[k]; return { A: num(i.A), D: num(i.D), S: num(i.S) / 100, R: num(i.R) }; }
+  function envVals(k) { const i = ENV_IDS[k]; return { L: i.L ? num(i.L) : 0, A: num(i.A), D: num(i.D), S: num(i.S) / 100, R: num(i.R) }; }
   /** Env 3 does something only while one of its two amounts is above zero (it has no switch of its own). */
   function env3Active() { return num('synE3AmtA') !== 0 || num('synE3AmtB') !== 0; }
   function envAxis() {
@@ -254,6 +275,7 @@
     const a = envVals('amp'), f = envVals('filt');
     let ad = Math.max(a.A + a.D, f.A + f.D), r = Math.max(a.R, f.R);
     if (curEnv() === 'env3' || env3Active()) { const e = envVals('env3'); ad = Math.max(ad, e.A + e.D); r = Math.max(r, e.R); }
+    [1, 2, 3].forEach((n) => { const k = 'osc' + n; if (curEnv() === k || on(ENV_IDS[k].on)) { const o = envVals(k); ad = Math.max(ad, o.L + o.A + o.D); r = Math.max(r, o.R); } });
     const gate = ad + (ad + r) * 0.3;
     return { gate, T: Math.max(1, (gate + r) * 1.12) };
   }
@@ -262,7 +284,13 @@
   const vcaGain = (v) => (Math.exp(3 * v) - 1) / (Math.exp(3) - 1);
   const vcaCv = (g) => Math.log(1 + g * (Math.exp(3) - 1)) / 3;
   function envShapeOf(k, ax, moog) {
-    const v = envVals(k), hold = (k === 'filt' || k === 'env3') && v.R === 0;
+    const v = envVals(k), hold = (k === 'filt' || k === 'env3') && v.R === 0 || (isOsc(k) && v.R === 0);
+    if (isOsc(k)) {   // as the engine computes it: delay, straight attack, curved decay, straight release
+      const top = v.L + v.A, end = hold ? [ax.T, v.S] : [ax.gate + v.R, 0];
+      const decay = Array.from({ length: 24 }, (_, i) => i / 24).map((x) => [top + v.D * x, v.S + (1 - v.S) * (1 - x) * (1 - x)]);
+      const pts = [[0, 0], [v.L, 0], [top, 1], ...decay, [top + v.D, v.S], [ax.gate, v.S], end];
+      return { v, pts, nodes: [[top, 1], [top + v.D, v.S], hold ? [ax.gate, v.S] : end] };
+    }
     const end = hold ? [ax.T, v.S] : [ax.gate + v.R, 0];
     const amp = k === 'amp', e = amp ? Math.pow(4, num('synACurve') / 100) : 1;
     const out = moog && amp ? vcaGain : (x) => x, sus = moog && amp ? vcaCv(v.S) : v.S;
@@ -287,7 +315,7 @@
   // Env Curve: the drawn curve is the mix of the classic and the measured shape, like the engine mixes the two levels.
   function envShape(k, ax) {
     const m = Math.max(0, Math.min(1, num('synEnvCurve') / 100));
-    if (m <= 0) return envShapeOf(k, ax, false);
+    if (isOsc(k) || m <= 0) return envShapeOf(k, ax, false);
     if (m >= 1) return envShapeOf(k, ax, true);
     const a = envShapeOf(k, ax, false), b = envShapeOf(k, ax, true);
     const at = (pts, t) => {
@@ -310,7 +338,7 @@
     const k = curEnv(), ax = envAxis();
     const path = (pts) => { g.beginPath(); pts.forEach(([t, v], i) => { if (i) g.lineTo(envX(t, ax, w), envY(v, h)); else g.moveTo(envX(t, ax, w), envY(v, h)); }); };
     Object.keys(ENV_IDS).forEach((o) => {
-      if (o === k || (o === 'env3' && !env3Active())) return;
+      if (o === k || (o === 'env3' && !env3Active()) || (isOsc(o) && !on(ENV_IDS[o].on))) return;
       path(envShape(o, ax).pts); g.strokeStyle = 'rgba(' + ENV_RGB[o] + ',.55)'; g.lineWidth = 1.3; g.setLineDash([4, 4]); g.stroke(); g.setLineDash([]);
     });
     const act = envShape(k, ax), last = act.pts[act.pts.length - 1];
@@ -331,20 +359,32 @@
       const k = curEnv(), ids = ENV_IDS[k], v = envVals(k);
       const t = Math.max(0, Math.min(1, (p.x - 8) / (p.w - 16))) * envDrag.T;
       const inv = k === 'env3' && on('synE3Inv');   // the graph shows the mirrored curve, so the drag reads it back mirrored
-      if (envDrag.node === 0) setSlider(ids.A, t);
-      else if (envDrag.node === 1) { setSlider(ids.D, t - v.A); const lvl = Math.max(0, Math.min(1, (p.h - 9 - p.y) / (p.h - 18))); setSlider(ids.S, (inv ? 1 - lvl : lvl) * 100); }
+      if (envDrag.node === 0) setSlider(ids.A, t - v.L);
+      else if (envDrag.node === 1) { setSlider(ids.D, t - v.L - v.A); const lvl = Math.max(0, Math.min(1, (p.h - 9 - p.y) / (p.h - 18))); setSlider(ids.S, (inv ? 1 - lvl : lvl) * 100); }
       else setSlider(ids.R, Math.max(0, t - envDrag.gate));
     }, () => { const ids = ENV_IDS[curEnv()]; envDrag = null; commit([ids.A, ids.D, ids.S, ids.R]); });
   }
   function initEnvTabs() {
     const tabs = $('engEnvTabs'), card = $('engEnvCard'); if (!tabs || !card || !tabs.addEventListener) return;
+    let sub = 'env3';   // which page of the Env 3 tab was open last
+    const show = (key) => {
+      card.dataset.env = key;
+      const bodies = { amp: $('engEnvAmp'), filt: $('engEnvFilt'), env3: $('engEnv3'), osc1: $('engEnvOsc1'), osc2: $('engEnvOsc2'), osc3: $('engEnvOsc3') };
+      Object.keys(bodies).forEach((k) => { if (bodies[k]) bodies[k].hidden = k !== key; });
+      const row = $('env3SubRow'); if (row) row.hidden = key === 'amp' || key === 'filt';
+      const seg = $('env3Seg'); if (seg && seg.querySelectorAll) seg.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x.dataset.sub === key));
+      schedule();
+    };
     tabs.addEventListener('click', (e) => {
       const b = e.target.closest && e.target.closest('button[data-env]'); if (!b) return;
-      card.dataset.env = b.dataset.env;
       [...tabs.children].forEach((x) => x.classList.toggle('on', x === b));
-      const bodies = { amp: $('engEnvAmp'), filt: $('engEnvFilt'), env3: $('engEnv3') };
-      Object.keys(bodies).forEach((key) => { if (bodies[key]) bodies[key].hidden = key !== b.dataset.env; });
-      schedule();
+      show(b.dataset.env === 'env3' ? sub : b.dataset.env);
+    });
+    const seg = $('env3Seg');
+    if (seg && seg.addEventListener) seg.addEventListener('click', (e) => {
+      const b = e.target.closest && e.target.closest('button[data-sub]'); if (!b) return;
+      sub = b.dataset.sub;
+      show(sub);
     });
   }
 
@@ -533,7 +573,7 @@
   }
 
   // Step 6 v9: per-oscillator tabs. Tuning is always available; Pulse only for pulse / wavetable waves,
-  // Wavetable only for the wavetable wave. The active tab is pure UI state (not saved); if the wave change
+  // Wavetable only for the wavetable wave, Cloud and Grain only for the texture wave. The active tab is pure UI state (not saved); if the wave change
   // makes it unavailable, the row falls back to Tuning. Level stays visible on every tab.
   const OSC_WAVE_IDS = ['synOsc1', 'synOsc2', 'synOsc3Wave'];
   function applyOscTab(row) {
@@ -548,10 +588,11 @@
       const wave = num(OSC_WAVE_IDS[idx]);
       row.querySelectorAll('.ev-osctabs button').forEach((b) => {
         b.hidden = b.dataset.oscTab === 'pulse' ? !(wave === 4 || wave === 5)
-                 : b.dataset.oscTab === 'wavetable' ? wave !== 5 : false;
+                 : b.dataset.oscTab === 'wavetable' ? wave !== 5
+                 : (b.dataset.oscTab === 'cloud' || b.dataset.oscTab === 'grain') ? wave !== 12 : false;
       });
       const cur = row.dataset.tab || 'tuning';
-      if ((cur === 'pulse' && !(wave === 4 || wave === 5)) || (cur === 'wavetable' && wave !== 5)) row.dataset.tab = 'tuning';
+      if ((cur === 'pulse' && !(wave === 4 || wave === 5)) || (cur === 'wavetable' && wave !== 5) || ((cur === 'cloud' || cur === 'grain') && wave !== 12)) row.dataset.tab = 'tuning';
       applyOscTab(row);
     });
   }
@@ -642,7 +683,10 @@
     // takes effect as soon as the level rises, like the MKT buttons in step 6 v5b.
     // step 6 v5b: no dim rule for the MKT buttons - like Wheel Depth (v5) they exist at every setting; greying them
     // out while Filter/Pitch Mod sit at 0 (or Kbd is off) reads as "broken", not as "no effect".
-    dim(['synLegato'], !on('synMono'));
+    dim(['synPoly'], on('synMono'));
+    // the level envelope of an oscillator does nothing while its switch is off
+    [1, 2, 3].forEach((n) => dim(['Dly', 'Att', 'Dec', 'Sus', 'Rel'].map((k) => 'synO' + n + 'Env' + k), !on('synO' + n + 'EnvOn')));
+    syncPlayMode();
     // step 6 v5: no dim rule for synWheelDepth - the knob exists at every setting (it only has an effect while a
     // Pitch Mod amount is above 0), and it now sits in the card head like Transpose.
     // step UI small fixes follow-up (user): no dim rules in the effects - a switched-on effect stays active at mix
@@ -683,7 +727,7 @@
     ghost('fxDelayFeed', order.indexOf('echo') < order.indexOf('chorus'));
   }
 
-  // ---- Effect order: the panels stand in the order of the chain (the limiter stays last). Dragging the grip in a head line
+  // ---- Effect order: the panels stand in the order of the chain (width and limiter stay last). Dragging the grip in a head line
   // moves its panel; the order is the value of the hidden control fxOrder, so it is part of the sound. ----
   let fxDrag = null;
 
@@ -692,7 +736,7 @@
     if (!document.querySelectorAll || fxDrag) return;
     const groups = fxGroupList();
     if (!groups.length || !groups[0].dataset) return;
-    const want = fxOrderNames(num('fxOrder')).concat('lim');
+    const want = fxOrderNames(num('fxOrder')).concat('width', 'lim');
     if (groups.every((g, i) => g.dataset.fx === want[i])) return;
     const box = groups[0].parentElement;
     want.forEach((n) => { const g = groups.find((x) => x.dataset.fx === n); if (g) box.appendChild(g); });
@@ -708,7 +752,7 @@
 
   function initFxDrag(g) {
     const grip = g.querySelector('.ev-fxgrip');
-    if (!grip || !g.dataset || g.dataset.fx === 'lim') return;
+    if (!grip || !g.dataset || g.dataset.fx === 'lim' || g.dataset.fx === 'width') return;
     grip.addEventListener('pointerdown', (e) => {
       if (e.button !== 0) return;
       e.preventDefault();   // no text selection while dragging
@@ -728,13 +772,13 @@
         // places are read from the layout (offsetTop), which a gliding panel does not disturb
         const b = box.getBoundingClientRect(), k = box.offsetHeight ? b.height / box.offsetHeight : 1;   // the page is zoomed: screen to layout pixels
         const y = (ev.clientY - b.top) / k, list = fxGroupList();
-        const next = list.find((o) => o !== g && (o.dataset.fx === 'lim' || y < o.offsetTop + o.offsetHeight / 2));
+        const next = list.find((o) => o !== g && (o.dataset.fx === 'width' || y < o.offsetTop + o.offsetHeight / 2));
         if (next && g.nextElementSibling !== next) {
           const was = list.map((o) => o.offsetTop);
           box.insertBefore(g, next);
           list.forEach((o, i) => { if (o !== g) fxGlide(o, was[i] - o.offsetTop); });
         }
-        const lim = list.find((o) => o.dataset.fx === 'lim');
+        const lim = list.find((o) => o.dataset.fx === 'width');   // the first of the two fixed panels
         const top = Math.max(0, Math.min(y - grab / k, lim ? lim.offsetTop - g.offsetHeight : y - grab / k));
         g.style.transform = 'translateY(' + (top - g.offsetTop) + 'px)';   // the panel hangs on the pointer
       };
@@ -947,7 +991,7 @@
         window.knobRefresh[id] = function () { f(); schedule(); };
       });
     }
-    initEqDrag(); initFilterDrag(); initFiltTabs(); initRingMode(); initCompMode(); initEnvDrag(); initEnvTabs(); initOscTabs(); initLfoUi(); initFxGroups(); initEngineLayout();
+    initEqDrag(); initFilterDrag(); initFiltTabs(); initRingMode(); initPlayMode(); initCompMode(); initEnvDrag(); initEnvTabs(); initOscTabs(); initLfoUi(); initFxGroups(); initEngineLayout();
     if (window.lfoEditorInit) window.lfoEditorInit();
     schedule();
   };

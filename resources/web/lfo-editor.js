@@ -77,6 +77,7 @@
     h.redo.length = 0;
     write(n, text);
   }
+  window.lfoLoadCurve = (n, text) => commit(+n, text);   // ready-made curves (engine-presets.js); undo works as after drawing
   const encode = (pts) => JSON.stringify(pts.map((p) => p.map((v) => Math.round(v * 10000) / 10000)));
   function step(from, to) {
     const n = lfo(), h = history[n];

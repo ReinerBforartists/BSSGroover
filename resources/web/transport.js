@@ -105,7 +105,7 @@ function setPlaySource(name) {
   if (name !== 'block' && name !== 'song') return;
   playSource = name;
   scheduleCacheState();
-  armExternalPlayback();   // the DAW-synced sequence follows the tab
+  armExternalPlayback();
 }
 
 // Payload of the active source: the assembled arrangement (song) or the open block.
@@ -124,15 +124,31 @@ function masterVolGain() {
   return (Number.isFinite(v) ? v : 100) / 100;
 }
 
-// External (DAW-transport-synced) playback: the armed pattern lives in the
-// C++ host scheduler and sounds whenever the DAW transport runs, independent of Play/Stop.
-// Arms it with the active payload (Song = the timeline arrangement). No-op in a plain browser.
+// External (DAW-transport-synced) playback: the armed pattern lives in the C++ host scheduler and sounds whenever the
+// DAW transport runs, independent of Play/Stop. The DAW plays the Song only, never the open block: in the DAW the notes
+// of a block would sound on top of (or instead of) the piano roll. No-op in a plain browser.
+
+// Is there anything in the song? Without it the plugin is a plain synthesizer in the DAW: it plays no notes of its own.
+function songHasNotes() {
+  if (typeof songEngine === 'undefined' || !songEngine.songSequence) return false;
+  return songEngine.songSequence.some((slot) => {
+    const b = findBlock(slot.blockId);
+    return !!b && stepsToEvents(b.steps, 4).events.length > 0;
+  });
+}
+
+// What the DAW gets. Empty song: armed with no notes, so tempo, gate steps and synced LFOs still follow the DAW.
+// Disarmed only when the song has notes but none of them is to be played (empty loop window).
+function syncPayload() {
+  const gate = gateFrac() * 100;
+  if (!songHasNotes() || typeof assembleSongPayload !== 'function') return { armed: true, gate, events: [], totalBeats: 0 };
+  const seq = assembleSongPayload();
+  return Object.assign({ armed: seq.events.length > 0, gate }, seq);
+}
+
 function armExternalPlayback() {
   if (typeof hostBridge === 'undefined' || !hostBridge.isEmbedded) return;
-  const seq = activePayload();
-  const masterVol = masterVolGain();
-  // Nothing to play (all notes erased, empty song): disarm.
-  hostBridge.send('syncArm', Object.assign({ armed: seq.events.length > 0, masterVol, gate: gateFrac() * 100 }, seq));
+  hostBridge.send('syncArm', Object.assign({ masterVol: masterVolGain() }, syncPayload()));
 }
 
 function hostPlay() {
@@ -143,7 +159,7 @@ function hostPlay() {
   const masterVol = masterVolGain();
   const srcName = (playSource === 'song') ? 'song ' : '';
   hostBridge.send('previewPlay', Object.assign({ bpm: effectivePlaybackBpm(), masterVol, gate: gateFrac() * 100 }, seq));
-  _setPlayingUI(true, srcName + 'playing… · DAW transport plays it in sync', true);
+  _setPlayingUI(true, srcName + (playSource === 'song' && songHasNotes() ? 'playing… · DAW transport plays it in sync' : 'playing…'), true);
 }
 
 // Pushes the (possibly regenerated) sequence to the running playback: the internal one keeps its position, the
@@ -288,10 +304,7 @@ function applyHostState(text) {
  *  plays before the plugin window was ever opened. Not part of project files or the unsaved-changes check. */
 function hostCacheText() {
   const state = JSON.parse(collectHostState());
-  if (state.engine && (playSource === 'song' || (sequence && sequence.length))) {
-    const seq = activePayload();
-    state.engine.sync = Object.assign({ armed: seq.events.length > 0, gate: gateFrac() * 100 }, seq);
-  }
+  if (state.engine) state.engine.sync = syncPayload();
   return JSON.stringify(state);
 }
 
@@ -316,6 +329,8 @@ function initHostMessages() {
   hostBridge.on('playPos', (p) => {
     if (!p) return;
     _playheadFrac = (p.beat >= 0 && p.totalBeats > 0) ? (p.beat / p.totalBeats) : -1;
+    // Without the preview running the position is the DAW's, which plays the song: it says nothing about the open block.
+    if (playSource === 'block' && !playing) _playheadFrac = -1;
     drawPlayhead(_playheadFrac);
     // Timeline playhead: only meaningful while playing the arranged Song — there
     // p.beat is the position relative to the payload. With an active loop window

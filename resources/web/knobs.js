@@ -237,7 +237,7 @@ function initRotaryKnob(slider, ctrlBox) {
     if (editor.active()) return;
     const delta = e.deltaY || e.deltaX;   // Shift + wheel arrives as horizontal scrolling
     if (!delta) return;
-    const step = parseFloat(slider.step) || 1;
+    const step = parseFloat(slider.dataset.wheel || slider.step) || 1;   // data-wheel: a coarser notch than the finest step
     const target = +slider.value + (delta < 0 ? 1 : -1) * step * (e.shiftKey ? 10 : 1);
     if (knobSet(slider, target)) slider.dispatchEvent(new Event('change'));
   }, { passive: false });

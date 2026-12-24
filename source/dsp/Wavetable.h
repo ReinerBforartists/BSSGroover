@@ -24,7 +24,7 @@ namespace bss {
 inline constexpr int kTabN = 2048;   // power of two (mask arithmetic in TabRead)
 inline constexpr int kMaxHarmonics = 1023;   // saw/square/triangle bank: harmonics up to Nyquist for f0 >= sr/2046
 static_assert(kMaxHarmonics <= kTabN / 2 - 1, "kMaxHarmonics must stay below kTabN/2 (aliasing inside the table)");
-inline constexpr int kWtMaxHarmonics = 96;  // wavetable sets stay at 96 (their top level)
+inline constexpr int kWtMaxHarmonics = 512;  // wavetable sets (their top level): 16 kHz on a C1
 
 // Number of harmonics below Nyquist for a fundamental (1..kMaxHarmonics).
 inline int HarmonicsFor(double freq, double sr)
@@ -151,11 +151,10 @@ private:
 };
 
 // ───────────── Wavetable oscillator sets ─────────────
-// Six sets x 5 frames, each frame a harmonic spectrum (built additively, band-limited): tables exist at 8 harmonic limits
-// (1,2,4,8,16,32,64,96) so a voice picks the largest limit that stays below Nyquist for its note. Built once, with a sine LUT.
-inline constexpr int kWtSets = 6;
-inline constexpr int kWtFrames = 5;
-inline constexpr int kWtLevels = 8;
+// Eleven sets (5 frames for the first six, 17 for the others), each frame a harmonic spectrum (built additively, band-limited): tables exist at 18 harmonic limits,
+// two per octave, so a voice picks the largest limit that stays below Nyquist for its note. Built once, with a sine LUT.
+inline constexpr int kWtLevels = 18;
+inline constexpr int kWtLimits[kWtLevels] = { 1, 2, 3, 4, 6, 8, 12, 16, 24, 32, 48, 64, 96, 128, 192, 256, 384, kWtMaxHarmonics };
 
 class WtBank
 {
@@ -163,34 +162,39 @@ public:
   static const WtBank& Get() { static const WtBank b; return b; }
   static int LevelFor(double freq, double sr)
   {
-    static const int lv[kWtLevels] = { 1, 2, 4, 8, 16, 32, 64, 96 };
     const int k = HarmonicsFor(freq, sr);
     int best = 0;
-    for (int i = 0; i < kWtLevels; ++i) if (lv[i] <= k) best = i;
+    for (int i = 0; i < kWtLevels; ++i) if (kWtLimits[i] <= k) best = i;
     return best;
   }
-  const double* Frame(int set, int frame, int level) const
+  static int FramesOf(int set) { return set < 6 ? 5 : 17; }
+  const float* Frame(int set, int frame, int level) const
   {
     set = set < 0 ? 0 : (set >= kWtSets ? kWtSets - 1 : set);
-    frame = frame < 0 ? 0 : (frame >= kWtFrames ? kWtFrames - 1 : frame);
+    frame = frame < 0 ? 0 : (frame >= FramesOf(set) ? FramesOf(set) - 1 : frame);
     level = level < 0 ? 0 : (level >= kWtLevels ? kWtLevels - 1 : level);
-    return mData.data() + ((static_cast<size_t>(set) * kWtFrames + frame) * kWtLevels + level) * kTabN;
+    return mData.data() + (static_cast<size_t>(FirstFrame(set) + frame) * kWtLevels + level) * kTabN;
   }
   // Morphing read: pos 0..1 over the frames, linear blend of the two neighbouring frames.
   double Read(int set, int level, double pos, double phase) const
   {
     pos = pos < 0.0 ? 0.0 : (pos > 1.0 ? 1.0 : pos);
-    const double fp = pos * (kWtFrames - 1);
-    int f0 = static_cast<int>(fp); if (f0 >= kWtFrames - 1) f0 = kWtFrames - 2;
+    set = set < 0 ? 0 : (set >= kWtSets ? kWtSets - 1 : set);
+    const int frames = FramesOf(set);
+    const double fp = pos * (frames - 1);
+    int f0 = static_cast<int>(fp); if (f0 >= frames - 1) f0 = frames - 2;
     const double fr = fp - f0;
-    const double* a = Frame(set, f0, level); const double* b = Frame(set, f0 + 1, level);
-    double idx = phase * kTabN; int i0 = static_cast<int>(idx); if (i0 >= kTabN) i0 -= kTabN;
-    const double t = idx - i0; const int i1 = (i0 + 1) & (kTabN - 1);
-    const double va = a[i0] * (1.0 - t) + a[i1] * t, vb = b[i0] * (1.0 - t) + b[i1] * t;
+    const float* a = Frame(set, f0, level); const float* b = Frame(set, f0 + 1, level);
+    const double idx = phase * kTabN; int i0 = static_cast<int>(idx); const double t = idx - i0;
+    const int m = (i0 - 1) & (kTabN - 1), i1 = (i0 + 1) & (kTabN - 1), i2 = (i0 + 2) & (kTabN - 1); i0 &= kTabN - 1;
+    // Catmull-Rom, as TabRead: a linear read would lose the top harmonics of the tables
+    auto cubic = [&](const float* v) { return v[i0] + 0.5 * t * (v[i1] - v[m] + t * (2.0 * v[m] - 5.0 * v[i0] + 4.0 * v[i1] - v[i2] + t * (3.0 * (v[i0] - v[i1]) + v[i2] - v[m]))); };
+    const double va = cubic(a), vb = cubic(b);
     return va * (1.0 - fr) + vb * fr;
   }
 
 private:
+  static int FirstFrame(int set) { return set < 6 ? set * 5 : 30 + (set - 6) * 17; }
   static double Bessel(int k, double x)   // J_k(x) by numeric integration (only used at build time)
   {
     double s = 0.0; const int N = 96;
@@ -199,7 +203,7 @@ private:
   }
   static double Gauss(double k, double c, double w) { const double d = (k - c) / w; return std::exp(-d * d); }
 
-  // amplitude of harmonic k (1..96) for the given set / frame
+  // amplitude of harmonic k (1..kWtMaxHarmonics) for the given set / frame
   static double Amp(int set, int f, int k)
   {
     const double kk = static_cast<double>(k);
@@ -237,19 +241,47 @@ private:
         for (int i = 0; i < 6; ++i) if (k == hk[i]) return reg[f][i];
         return 0.0;
       }
+      case 6:   // PWM: a pulse narrowing from square to a thin needle
+      {
+        const double x = f / 16.0;
+        return std::fabs(std::sin(kPi * kk * (0.5 - 0.44 * x))) / kk;
+      }
+      case 7:   // Choir: three formants gliding from "o" over "a" to "u"
+      {
+        const double x = f / 16.0, a = std::sin(kPi * x);
+        return std::pow(kk, -1.1) * (0.08 + 2.5 * Gauss(kk, 3.0 + 2.0 * a - 0.5 * x, 1.0) + 1.8 * Gauss(kk, 5.0 + 4.0 * a - x, 1.4)
+                                     + 0.9 * Gauss(kk, 14.0 + 4.0 * a - 3.0 * x, 2.5));
+      }
+      case 8:   // Strings: saw with body resonances, the bow opening the top
+      {
+        const double x = f / 16.0, roll = kk / (8.0 + 120.0 * x * x);
+        return (0.7 + 1.2 * Gauss(kk, 3.0 + 4.0 * x, 1.5) + 0.9 * Gauss(kk, 14.0 - 6.0 * x, 3.0) + 0.6 * Gauss(kk, 25.0 + 20.0 * x, 8.0))
+               / (kk * (1.0 + roll * roll));
+      }
+      case 9:   // Glass: the fundamental and three narrow partial groups drifting apart
+      {
+        const double x = f / 16.0;
+        if (k == 1) return 1.0;
+        return 0.6 * Gauss(kk, 7.0 + 10.0 * x, 0.6) + 0.45 * Gauss(kk, 16.0 + 22.0 * x, 0.7) + 0.3 * Gauss(kk, 29.0 + 36.0 * x, 0.9);
+      }
+      case 10:  // Haze: every harmonic swells and fades at its own pace
+      {
+        const double x = f / 16.0, c = 0.5 + 0.5 * std::cos(kk * 2.4 + x * (3.0 + (k % 7) * 1.3));
+        return std::pow(kk, -1.2) * (0.15 + 0.85 * c * c);
+      }
       default:  // FM: sine with a rising modulation index (Bessel spectrum)
+        if (k > 48) return 0.0;   // nothing left up there, and the numeric integral of Bessel() would alias
         return std::fabs(Bessel(k, 0.0 + 1.6 * f)) * (k == 1 || f > 0 ? 1.0 : 0.0) + (f == 0 && k == 1 ? 1.0 : 0.0);
     }
   }
 
   WtBank()
   {
-    static const int lv[kWtLevels] = { 1, 2, 4, 8, 16, 32, 64, 96 };
-    mData.assign(static_cast<size_t>(kWtSets) * kWtFrames * kWtLevels * kTabN, 0.0);
+    mData.assign(static_cast<size_t>(FirstFrame(kWtSets)) * kWtLevels * kTabN, 0.0f);
     std::vector<double> sinT(kTabN);
     for (int n = 0; n < kTabN; ++n) sinT[n] = std::sin(2.0 * kPi * n / kTabN);
     for (int s = 0; s < kWtSets; ++s)
-      for (int f = 0; f < kWtFrames; ++f)
+      for (int f = 0; f < FramesOf(s); ++f)
       {
         std::vector<double> acc(kTabN, 0.0);
         int lvl = 0;
@@ -257,18 +289,18 @@ private:
         {
           const double a = Amp(s, f, k);
           if (a != 0.0) for (int n = 0; n < kTabN; ++n) acc[n] += a * sinT[(k * n) & (kTabN - 1)];
-          if (lvl < kWtLevels && k == lv[lvl])
+          if (lvl < kWtLevels && k == kWtLimits[lvl])
           {
             double peak = 0.0; for (int n = 0; n < kTabN; ++n) peak = std::max(peak, std::fabs(acc[n]));
-            double* dst = mData.data() + ((static_cast<size_t>(s) * kWtFrames + f) * kWtLevels + lvl) * kTabN;
-            if (peak > 1e-9) for (int n = 0; n < kTabN; ++n) dst[n] = acc[n] / peak;
+            float* dst = mData.data() + (static_cast<size_t>(FirstFrame(s) + f) * kWtLevels + lvl) * kTabN;
+            if (peak > 1e-9) for (int n = 0; n < kTabN; ++n) dst[n] = static_cast<float>(acc[n] / peak);
             ++lvl;
           }
         }
       }
   }
 
-  std::vector<double> mData;
+  std::vector<float> mData;   // float keeps the 110 frames at half the memory
 };
 
 } // namespace bss

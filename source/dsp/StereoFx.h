@@ -266,7 +266,7 @@ public:
   void SetDepth(double d) { mDepth = Clamped01(d); }
   void SetFeedback(double f) { mFb = f < 0.0 ? 0.0 : (f > 0.97 ? 0.97 : f); }
   // Sweep: centre frequency, sine or triangle, right channel offset (1 = a quarter turn, 0 = both sides alike).
-  void SetCenter(double hz) { mCenter = hz < 100.0 ? 100.0 : (hz > 4000.0 ? 4000.0 : hz); }
+  void SetCenter(double hz) { mCenter = hz < 20.0 ? 20.0 : (hz > 4000.0 ? 4000.0 : hz); }
   void SetTriangle(bool t) { mTri = t; }
   void SetSpread(double s) { mSpread = Clamped01(s); }
   void SetMix(double m) { mMix = Clamped01(m); }
@@ -368,6 +368,13 @@ public:
   }
   void SetPingPong(double p) { mPP = Clamped01(p); }
   void SetDamp(double d) { mDamp = Clamped01(d); }
+  // Extra taps n = 0, 1: time = share of the echo time, level 0 = off, pan = balance.
+  void SetTap(int n, double time, double level, double pan)
+  {
+    mTapTime[n] = time < 0.01 ? 0.01 : (time > 1.0 ? 1.0 : time);
+    mTapLvl[n] = Clamped01(level);
+    mTapPan[n] = pan < -1.0 ? -1.0 : (pan > 1.0 ? 1.0 : pan);
+  }
   // Wow & flutter of the tape transport on the read position (both channels read the same position).
   void SetWobble(double wowMs, double wowHz, double flutMs, double flutHz) { mWob.SetWow(wowMs, wowHz); mWob.SetFlutter(flutMs, flutHz); }
   // Tape saturation of the repeats on the read side; amount 0 = off (exact identity).
@@ -396,8 +403,16 @@ public:
       mL.Write(inL + mPP * (0.5 * (inL + inR) - inL) + mFb * ((1.0 - mPP) * mLpL + mPP * mLpR));
       mR.Write(mFb * ((1.0 - mPP) * mLpR + mPP * mLpL) + (1.0 - mPP) * inR);
     }
-    if (mToneK > 0.0) { mTnL += mToneK * (oL - mTnL); mTnR += mToneK * (oR - mTnR); wetL = mTnL; wetR = mTnR; }
-    else { wetL = oL; wetR = oR; }
+    double sL = oL, sR = oR;
+    for (int n = 0; n < 2; ++n)
+    {
+      if (mTapLvl[n] <= 0.0) continue;   // off: exact identity
+      const double tl = dl * mTapTime[n], tr = dr * mTapTime[n];
+      sL += mTapLvl[n] * (mTapPan[n] > 0.0 ? 1.0 - mTapPan[n] : 1.0) * mL.Read(tl < 2.0 ? 2.0 : tl);
+      sR += mTapLvl[n] * (mTapPan[n] < 0.0 ? 1.0 + mTapPan[n] : 1.0) * mR.Read(tr < 2.0 ? 2.0 : tr);
+    }
+    if (mToneK > 0.0) { mTnL += mToneK * (sL - mTnL); mTnR += mToneK * (sR - mTnR); wetL = mTnL; wetR = mTnR; }
+    else { wetL = sL; wetR = sR; }
     if (mCutK > 0.0) { mHpL += mCutK * (wetL - mHpL); mHpR += mCutK * (wetR - mHpR); wetL -= mHpL; wetR -= mHpR; }
   }
 
@@ -405,6 +420,7 @@ private:
   double Clamp(double d) const { const double mx = kMaxSec * mSr - 8.0; return d < 2.0 ? 2.0 : (d > mx ? mx : d); }
   double mSr = 44100.0, mTimeSec = 0.35, mCur = 15000.0, mTarget = 15000.0;
   double mFb = 0.45, mPP = 0.0, mDamp = 0.3, mLpL = 0.0, mLpR = 0.0, mToneK = 0.0, mTnL = 0.0, mTnR = 0.0;
+  double mTapTime[2] = { 0.5, 0.75 }, mTapLvl[2] = {}, mTapPan[2] = {};
   bool mDouble = false;
   double mSpread = 0.0, mSpreadT = 0.0, mSpreadMs = 0.0;
   bool mCross = false;
@@ -1060,6 +1076,15 @@ public:
     mOutGain += (mOutGainTarget - mOutGain) * 0.002;
     outL = l * mOutGain;
     outR = r * mOutGain;
+    // stereo width: only the side signal is scaled; at 100 % the samples stay untouched
+    if (mWidth != 1.0 || mWidthTarget != 1.0)
+    {
+      mWidth += (mWidthTarget - mWidth) * 0.002;
+      if (std::fabs(mWidthTarget - mWidth) < 1.0e-6) mWidth = mWidthTarget;
+      const double mid = 0.5 * (outL + outR), side = 0.5 * (outL - outR) * mWidth;
+      outL = mid + side;
+      outR = mid - side;
+    }
     beforeLimiter(outL, outR);
     mMeter.in = std::max(mMeter.in, std::max(std::fabs(outL), std::fabs(outR)));
     mLimiter.Process(outL, outR);
@@ -1126,6 +1151,7 @@ private:
     mEcho.SetFeedback(mP.delayFeedback); mEcho.SetPingPong(mP.delayPingPong); mEcho.SetDamp(mP.delayDamp);
     mEcho.SetWobble(mP.delayWowDepthMs, mP.delayWowRateHz, mP.delayFlutterDepthMs, mP.delayFlutterRateHz);
     mEcho.SetSaturation(mP.delaySaturate);
+    mEcho.SetTap(0, mP.delayTap2Time, mP.delayTap2Level, mP.delayTap2Pan); mEcho.SetTap(1, mP.delayTap3Time, mP.delayTap3Level, mP.delayTap3Pan);
     mDelayMix = Clamped01(mP.delayMix);
     mHall.SetSize(mP.revSize); mHall.SetDamping(mP.revDamp); mHall.SetWidth(mP.revWidth); mHall.SetPreDelayMs(mP.revPreDelayMs);
     mHall.SetModulation(mP.revModDepth, mP.revModRateHz); mHall.SetLowCut(mP.revLowCutHz); mHall.SetFreeze(mP.revFreeze);
@@ -1138,6 +1164,8 @@ private:
     mEq.Set(mP.eqLevelDb, mP.eqFreqHz, mP.eqQ, mP.eqTone, !mRunning);
     mOutGainTarget = std::pow(10.0, (mP.outGainDb < -30.0 ? -30.0 : (mP.outGainDb > 30.0 ? 30.0 : mP.outGainDb)) / 20.0);
     if (!mRunning) mOutGain = mOutGainTarget;
+    mWidthTarget = !mP.widthOn ? 1.0 : (mP.width < 0.0 ? 0.0 : (mP.width > 2.0 ? 2.0 : mP.width));
+    if (!mRunning) mWidth = mWidthTarget;
     mLimiter.Set(mP.limOn, mP.limCeilingDb, mP.limAttackMs, mP.limReleaseMs, mSr);
   }
 
@@ -1151,6 +1179,7 @@ private:
   double mGate[kFxCount] = { 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0 }, mGateTarget[kFxCount] = { 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0 };
   bool mRunning = false, mFading = false;
   double mOutGain = 1.0, mOutGainTarget = 1.0;
+  double mWidth = 1.0, mWidthTarget = 1.0;
   StereoLimiter mLimiter; LimiterMeter mMeter;
   FxParams mP;
   Shaper mShapeL, mShapeR;

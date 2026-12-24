@@ -24,8 +24,8 @@ struct HostParam
 struct HostChoice { int param; int value; const char* text; };
 
 inline constexpr HostParam kHostParams[] = {
-  { "synOsc1", "Osc 1 Wave", HostKind::Choice, 0, 11, 1, 1, false },
-  { "synOsc2", "Osc 2 Wave", HostKind::Choice, 0, 11, 1, 1, false },
+  { "synOsc1", "Osc 1 Wave", HostKind::Choice, 0, 12, 1, 1, false },
+  { "synOsc2", "Osc 2 Wave", HostKind::Choice, 0, 12, 1, 1, false },
   { "synPitch", "Transpose", HostKind::Knob, -24, 24, 1, 0, false },
   { "synOsc1Lvl", "Osc 1 Level", HostKind::Knob, 0, 100, 0.1, 100, false },
   { "synOsc2Lvl", "Osc 2 Level", HostKind::Knob, 0, 100, 0.1, 100, false },
@@ -34,7 +34,7 @@ inline constexpr HostParam kHostParams[] = {
   { "synOsc1Wt", "Osc 1 Morph", HostKind::Knob, 0, 100, 1, 0, false },
   { "synOsc2Wt", "Osc 2 Morph", HostKind::Knob, 0, 100, 1, 0, false },
   { "synOsc3On", "Osc 3 On", HostKind::Switch, 0, 1, 1, 0, false },
-  { "synOsc3Wave", "Osc 3 Wave", HostKind::Choice, 0, 11, 1, 1, false },
+  { "synOsc3Wave", "Osc 3 Wave", HostKind::Choice, 0, 12, 1, 1, false },
   { "synOsc3Oct", "Osc 3 Octave", HostKind::Knob, -2, 2, 1, 0, false },
   { "synOsc3Level", "Osc 3 Level", HostKind::Knob, 0, 100, 0.1, 0, false },
   { "synNoise", "Noise Level", HostKind::Knob, 0, 100, 1, 0, false },
@@ -78,15 +78,15 @@ inline constexpr HostParam kHostParams[] = {
   { "synL1Pitch", "LFO 1 Pitch", HostKind::Knob, 0, 1200, 1, 0, true },
   { "synL1Amp", "LFO 1 Amp", HostKind::Knob, 0, 100, 1, 0, false },
   { "synL1Pwm", "LFO 1 PWM", HostKind::Knob, 0, 45, 1, 0, false },
-  { "synL1DestA", "LFO 1 Target A", HostKind::Choice, 0, 28, 1, 0, false },
+  { "synL1DestA", "LFO 1 Target A", HostKind::Choice, 0, 31, 1, 0, false },
   { "synL1AmtA", "LFO 1 Amount A", HostKind::Knob, 0, 100, 0.01, 0, false },
-  { "synL1DestB", "LFO 1 Target B", HostKind::Choice, 0, 28, 1, 0, false },
+  { "synL1DestB", "LFO 1 Target B", HostKind::Choice, 0, 31, 1, 0, false },
   { "synL1AmtB", "LFO 1 Amount B", HostKind::Knob, 0, 100, 0.01, 0, false },
   { "synL2On", "LFO 2 On", HostKind::Switch, 0, 1, 1, 0, false },
   { "synL2Shape", "LFO 2 Shape", HostKind::Choice, 0, 6, 1, 0, false },
   { "synL2Trig", "LFO 2 Trigger", HostKind::Choice, 0, 2, 1, 0, false },
   { "synL2Sync", "LFO 2 Sync", HostKind::Choice, 0, 7, 1, 0, false },
-  { "synL2Rate", "LFO 2 Rate", HostKind::Knob, 1, 10000, 1, 20, true },
+  { "synL2Rate", "LFO 2 Rate", HostKind::Knob, 1, 10000, 0.001, 20, true },
   { "synL2Delay", "LFO 2 Delay", HostKind::Knob, 0, 20000, 1, 0, true },
   { "synL2Fade", "LFO 2 Rise", HostKind::Knob, 0, 20000, 1, 0, true },
   { "synL2Smooth", "LFO 2 Smooth", HostKind::Knob, 0, 100, 1, 0, false },
@@ -95,9 +95,9 @@ inline constexpr HostParam kHostParams[] = {
   { "synL2Pitch", "LFO 2 Pitch", HostKind::Knob, 0, 1200, 1, 0, true },
   { "synL2Amp", "LFO 2 Amp", HostKind::Knob, 0, 100, 1, 0, false },
   { "synL2Pwm", "LFO 2 PWM", HostKind::Knob, 0, 45, 1, 0, false },
-  { "synL2DestA", "LFO 2 Target A", HostKind::Choice, 0, 28, 1, 0, false },
+  { "synL2DestA", "LFO 2 Target A", HostKind::Choice, 0, 31, 1, 0, false },
   { "synL2AmtA", "LFO 2 Amount A", HostKind::Knob, 0, 100, 0.01, 0, false },
-  { "synL2DestB", "LFO 2 Target B", HostKind::Choice, 0, 28, 1, 0, false },
+  { "synL2DestB", "LFO 2 Target B", HostKind::Choice, 0, 31, 1, 0, false },
   { "synL2AmtB", "LFO 2 Amount B", HostKind::Knob, 0, 100, 0.01, 0, false },
   { "synUniVoices", "Unison Voices", HostKind::Knob, 1, 8, 1, 1, false },
   { "synUniDetune", "Unison Detune", HostKind::Knob, 0, 100, 1, 12, false },
@@ -177,9 +177,9 @@ inline constexpr HostParam kHostParams[] = {
   { "synOsc2Pitch", "Osc 2 Pitch", HostKind::Knob, -12, 12, 1, 0, false },
   { "synOsc3Pitch", "Osc 3 Pitch", HostKind::Knob, -12, 12, 1, 0, false },
   { "synOsc1Detune", "Osc 1 Detune", HostKind::Knob, -2400, 2400, 0.1, 0, false },
-  { "synOsc1WtSet", "Osc 1 Table", HostKind::Choice, 0, 5, 1, 0, false },
-  { "synOsc2WtSet", "Osc 2 Table", HostKind::Choice, 0, 5, 1, 0, false },
-  { "synOsc3WtSet", "Osc 3 Table", HostKind::Choice, 0, 5, 1, 0, false },
+  { "synOsc1WtSet", "Osc 1 Table", HostKind::Choice, 0, 10, 1, 0, false },
+  { "synOsc2WtSet", "Osc 2 Table", HostKind::Choice, 0, 10, 1, 0, false },
+  { "synOsc3WtSet", "Osc 3 Table", HostKind::Choice, 0, 10, 1, 0, false },
   { "synOsc1Width", "Osc 1 Width", HostKind::Knob, 5, 95, 1, 50, false },
   { "synOsc1PwmDepth", "Osc 1 PWM Depth", HostKind::Knob, 0, 45, 1, 0, false },
   { "synOsc1PwmRate", "Osc 1 PWM Rate", HostKind::Knob, 1, 300, 1, 30, false },
@@ -230,7 +230,7 @@ inline constexpr HostParam kHostParams[] = {
   { "fxDelayFlutterRate", "Echo Flutter Rate", HostKind::Knob, 200, 1500, 1, 700, false },
   { "fxDelaySat", "Echo Saturation", HostKind::Knob, 0, 100, 1, 0, false },
   { "synL3On", "LFO 3 On", HostKind::Switch, 0, 1, 1, 0, false },
-  { "synL3Rate", "LFO 3 Rate", HostKind::Knob, 1, 10000, 1, 20, true },
+  { "synL3Rate", "LFO 3 Rate", HostKind::Knob, 1, 10000, 0.001, 20, true },
   { "synL3Shape", "LFO 3 Shape", HostKind::Choice, 0, 6, 1, 0, false },
   { "synL3Trig", "LFO 3 Trigger", HostKind::Choice, 0, 2, 1, 0, false },
   { "synL3Sync", "LFO 3 Sync", HostKind::Choice, 0, 7, 1, 0, false },
@@ -239,12 +239,12 @@ inline constexpr HostParam kHostParams[] = {
   { "synL3Fade", "LFO 3 Rise", HostKind::Knob, 0, 20000, 1, 0, true },
   { "synL3Smooth", "LFO 3 Smooth", HostKind::Knob, 0, 100, 1, 0, false },
   { "synL3Phase", "LFO 3 Phase", HostKind::Knob, 0, 360, 1, 0, false },
-  { "synL3DestA", "LFO 3 Target A", HostKind::Choice, 0, 28, 1, 0, false },
+  { "synL3DestA", "LFO 3 Target A", HostKind::Choice, 0, 31, 1, 0, false },
   { "synL3AmtA", "LFO 3 Amount A", HostKind::Knob, 0, 100, 0.01, 0, false },
-  { "synL3DestB", "LFO 3 Target B", HostKind::Choice, 0, 28, 1, 0, false },
+  { "synL3DestB", "LFO 3 Target B", HostKind::Choice, 0, 31, 1, 0, false },
   { "synL3AmtB", "LFO 3 Amount B", HostKind::Knob, 0, 100, 0.01, 0, false },
   { "synL4On", "LFO 4 On", HostKind::Switch, 0, 1, 1, 0, false },
-  { "synL4Rate", "LFO 4 Rate", HostKind::Knob, 1, 10000, 1, 20, true },
+  { "synL4Rate", "LFO 4 Rate", HostKind::Knob, 1, 10000, 0.001, 20, true },
   { "synL4Shape", "LFO 4 Shape", HostKind::Choice, 0, 6, 1, 0, false },
   { "synL4Trig", "LFO 4 Trigger", HostKind::Choice, 0, 2, 1, 0, false },
   { "synL4Sync", "LFO 4 Sync", HostKind::Choice, 0, 7, 1, 0, false },
@@ -253,18 +253,18 @@ inline constexpr HostParam kHostParams[] = {
   { "synL4Fade", "LFO 4 Rise", HostKind::Knob, 0, 20000, 1, 0, true },
   { "synL4Smooth", "LFO 4 Smooth", HostKind::Knob, 0, 100, 1, 0, false },
   { "synL4Phase", "LFO 4 Phase", HostKind::Knob, 0, 360, 1, 0, false },
-  { "synL4DestA", "LFO 4 Target A", HostKind::Choice, 0, 28, 1, 0, false },
+  { "synL4DestA", "LFO 4 Target A", HostKind::Choice, 0, 31, 1, 0, false },
   { "synL4AmtA", "LFO 4 Amount A", HostKind::Knob, 0, 100, 0.01, 0, false },
-  { "synL4DestB", "LFO 4 Target B", HostKind::Choice, 0, 28, 1, 0, false },
+  { "synL4DestB", "LFO 4 Target B", HostKind::Choice, 0, 31, 1, 0, false },
   { "synL4AmtB", "LFO 4 Amount B", HostKind::Knob, 0, 100, 0.01, 0, false },
   { "synE3Att", "Env 3 Attack", HostKind::Knob, 1, 16000, 0.1, 100, true },
   { "synE3Dec", "Env 3 Decay", HostKind::Knob, 1, 45000, 1, 1000, true },
   { "synE3Sus", "Env 3 Sustain", HostKind::Knob, 0, 100, 0.1, 50, false },
   { "synE3Rel", "Env 3 Release", HostKind::Knob, 0, 45000, 1, 300, true },
   { "synE3Inv", "Env 3 Invert", HostKind::Switch, 0, 1, 1, 0, false },
-  { "synE3DestA", "Env 3 Target A", HostKind::Choice, 0, 28, 1, 0, false },
+  { "synE3DestA", "Env 3 Target A", HostKind::Choice, 0, 31, 1, 0, false },
   { "synE3AmtA", "Env 3 Amount A", HostKind::Knob, -100, 100, 0.01, 0, false },
-  { "synE3DestB", "Env 3 Target B", HostKind::Choice, 0, 28, 1, 0, false },
+  { "synE3DestB", "Env 3 Target B", HostKind::Choice, 0, 31, 1, 0, false },
   { "synE3AmtB", "Env 3 Amount B", HostKind::Knob, -100, 100, 0.01, 0, false },
   { "synL1Quant", "LFO 1 Quantize", HostKind::Switch, 0, 1, 1, 0, false },
   { "synL2Quant", "LFO 2 Quantize", HostKind::Switch, 0, 1, 1, 0, false },
@@ -319,7 +319,7 @@ inline constexpr HostParam kHostParams[] = {
   { "fxDelayLowCut", "Echo Low Cut", HostKind::Knob, 20, 8000, 1, 20, true },
   { "synPoly", "Poly Voices", HostKind::Knob, 1, 32, 1, 32, false },
   { "fxPhStages", "Phaser Stages", HostKind::Knob, 2, 12, 2, 6, false },
-  { "fxPhCenter", "Phaser Center", HostKind::Knob, 100, 4000, 1, 600, true },
+  { "fxPhCenter", "Phaser Center", HostKind::Knob, 20, 4000, 1, 600, true },
   { "fxPhSpread", "Phaser Spread", HostKind::Knob, 0, 100, 1, 100, false },
   { "fxPhTri", "Phaser Triangle", HostKind::Switch, 0, 1, 1, 0, false },
   { "fxDistBoost", "Distortion Boost", HostKind::Knob, 0, 36, 1, 0, false },
@@ -328,11 +328,11 @@ inline constexpr HostParam kHostParams[] = {
   { "synOsc1Super", "Osc 1 Stack", HostKind::Knob, 0, 140, 1, 0, false },
   { "synC1Src", "Ctl 1 Source", HostKind::Choice, 0, 4, 1, 0, false },
   { "synC1Cc", "Ctl 1 CC", HostKind::Knob, 0, 119, 1, 11, false },
-  { "synC1Dest", "Ctl 1 Target", HostKind::Choice, 0, 28, 1, 0, false },
+  { "synC1Dest", "Ctl 1 Target", HostKind::Choice, 0, 31, 1, 0, false },
   { "synC1Amt", "Ctl 1 Amount", HostKind::Knob, -100, 100, 1, 0, false },
   { "synC2Src", "Ctl 2 Source", HostKind::Choice, 0, 4, 1, 0, false },
   { "synC2Cc", "Ctl 2 CC", HostKind::Knob, 0, 119, 1, 11, false },
-  { "synC2Dest", "Ctl 2 Target", HostKind::Choice, 0, 28, 1, 0, false },
+  { "synC2Dest", "Ctl 2 Target", HostKind::Choice, 0, 31, 1, 0, false },
   { "synC2Amt", "Ctl 2 Amount", HostKind::Knob, -100, 100, 1, 0, false },
   { "fxDistTone", "Distortion Tone", HostKind::Knob, 200, 20000, 1, 20000, true },
   { "fxDistLevel", "Distortion Level", HostKind::Knob, -24, 12, 1, 0, false },
@@ -362,8 +362,55 @@ inline constexpr HostParam kHostParams[] = {
   { "fxCompMid", "Comp Mid", HostKind::Knob, -12, 12, 0.5, 0, false },
   { "fxCompHigh", "Comp High", HostKind::Knob, -12, 12, 0.5, 0, false },
   { "fxCompUp", "Comp Up", HostKind::Knob, 0, 100, 1, 0, false },
+  { "synOsc1TexDensity", "Osc 1 Texture Density", HostKind::Knob, 0, 100, 1, 50, false },
+  { "synOsc1TexRange", "Osc 1 Texture Range", HostKind::Knob, 0, 100, 1, 30, false },
+  { "synOsc1TexGlide", "Osc 1 Texture Glide", HostKind::Knob, 0, 100, 1, 30, false },
+  { "synOsc1TexSpeed", "Osc 1 Texture Speed", HostKind::Knob, 0, 100, 1, 40, false },
+  { "synOsc1TexShape", "Osc 1 Texture Shape", HostKind::Knob, 0, 100, 1, 0, false },
+  { "synOsc1TexPulse", "Osc 1 Texture Pulse", HostKind::Knob, 0, 100, 1, 0, false },
+  { "synOsc1TexSeed", "Osc 1 Texture Seed", HostKind::Knob, 0, 99, 1, 0, false },
+  { "synOsc2TexDensity", "Osc 2 Texture Density", HostKind::Knob, 0, 100, 1, 50, false },
+  { "synOsc2TexRange", "Osc 2 Texture Range", HostKind::Knob, 0, 100, 1, 30, false },
+  { "synOsc2TexGlide", "Osc 2 Texture Glide", HostKind::Knob, 0, 100, 1, 30, false },
+  { "synOsc2TexSpeed", "Osc 2 Texture Speed", HostKind::Knob, 0, 100, 1, 40, false },
+  { "synOsc2TexShape", "Osc 2 Texture Shape", HostKind::Knob, 0, 100, 1, 0, false },
+  { "synOsc2TexPulse", "Osc 2 Texture Pulse", HostKind::Knob, 0, 100, 1, 0, false },
+  { "synOsc2TexSeed", "Osc 2 Texture Seed", HostKind::Knob, 0, 99, 1, 0, false },
+  { "synOsc3TexDensity", "Osc 3 Texture Density", HostKind::Knob, 0, 100, 1, 50, false },
+  { "synOsc3TexRange", "Osc 3 Texture Range", HostKind::Knob, 0, 100, 1, 30, false },
+  { "synOsc3TexGlide", "Osc 3 Texture Glide", HostKind::Knob, 0, 100, 1, 30, false },
+  { "synOsc3TexSpeed", "Osc 3 Texture Speed", HostKind::Knob, 0, 100, 1, 40, false },
+  { "synOsc3TexShape", "Osc 3 Texture Shape", HostKind::Knob, 0, 100, 1, 0, false },
+  { "synOsc3TexPulse", "Osc 3 Texture Pulse", HostKind::Knob, 0, 100, 1, 0, false },
+  { "synOsc3TexSeed", "Osc 3 Texture Seed", HostKind::Knob, 0, 99, 1, 0, false },
+  { "fxDelayTap2", "Echo Tap 2", HostKind::Knob, 1, 100, 1, 50, false },
+  { "fxDelayTap2Lvl", "Echo Tap 2 Level", HostKind::Knob, 0, 100, 1, 0, false },
+  { "fxDelayTap2Pan", "Echo Tap 2 Pan", HostKind::Knob, -100, 100, 1, 0, false },
+  { "fxDelayTap3", "Echo Tap 3", HostKind::Knob, 1, 100, 1, 75, false },
+  { "fxDelayTap3Lvl", "Echo Tap 3 Level", HostKind::Knob, 0, 100, 1, 0, false },
+  { "fxDelayTap3Pan", "Echo Tap 3 Pan", HostKind::Knob, -100, 100, 1, 0, false },
+  { "fxWidthOn", "Width On", HostKind::Switch, 0, 1, 1, 1, false },
+  { "fxWidth", "Width", HostKind::Knob, 0, 200, 1, 100, false },
+  { "synO1EnvOn", "Osc 1 Env On", HostKind::Switch, 0, 1, 1, 0, false },
+  { "synO1EnvDly", "Osc 1 Env Delay", HostKind::Knob, 0, 16000, 1, 0, true },
+  { "synO1EnvAtt", "Osc 1 Env Attack", HostKind::Knob, 1, 16000, 0.1, 100, true },
+  { "synO1EnvDec", "Osc 1 Env Decay", HostKind::Knob, 1, 45000, 1, 1000, true },
+  { "synO1EnvSus", "Osc 1 Env Sustain", HostKind::Knob, 0, 100, 0.1, 100, false },
+  { "synO1EnvRel", "Osc 1 Env Release", HostKind::Knob, 0, 45000, 1, 0, true },
+  { "synO2EnvOn", "Osc 2 Env On", HostKind::Switch, 0, 1, 1, 0, false },
+  { "synO2EnvDly", "Osc 2 Env Delay", HostKind::Knob, 0, 16000, 1, 0, true },
+  { "synO2EnvAtt", "Osc 2 Env Attack", HostKind::Knob, 1, 16000, 0.1, 100, true },
+  { "synO2EnvDec", "Osc 2 Env Decay", HostKind::Knob, 1, 45000, 1, 1000, true },
+  { "synO2EnvSus", "Osc 2 Env Sustain", HostKind::Knob, 0, 100, 0.1, 100, false },
+  { "synO2EnvRel", "Osc 2 Env Release", HostKind::Knob, 0, 45000, 1, 0, true },
+  { "synO3EnvOn", "Osc 3 Env On", HostKind::Switch, 0, 1, 1, 0, false },
+  { "synO3EnvDly", "Osc 3 Env Delay", HostKind::Knob, 0, 16000, 1, 0, true },
+  { "synO3EnvAtt", "Osc 3 Env Attack", HostKind::Knob, 1, 16000, 0.1, 100, true },
+  { "synO3EnvDec", "Osc 3 Env Decay", HostKind::Knob, 1, 45000, 1, 1000, true },
+  { "synO3EnvSus", "Osc 3 Env Sustain", HostKind::Knob, 0, 100, 0.1, 100, false },
+  { "synO3EnvRel", "Osc 3 Env Release", HostKind::Knob, 0, 45000, 1, 0, true },
 };
-inline constexpr int kNumHostParams = 338;
+inline constexpr int kNumHostParams = 385;
 inline constexpr int kHostGate = 35;
 
 inline constexpr HostChoice kHostChoices[] = {
@@ -379,6 +426,7 @@ inline constexpr HostChoice kHostChoices[] = {
   { 0, 8, "Noise (white)" },
   { 0, 9, "Noise (pink)" },
   { 0, 11, "Noise (pitched)" },
+  { 0, 12, "Texture" },
   { 1, 0, "Sine" },
   { 1, 1, "Saw" },
   { 1, 2, "Square" },
@@ -391,6 +439,7 @@ inline constexpr HostChoice kHostChoices[] = {
   { 1, 8, "Noise (white)" },
   { 1, 9, "Noise (pink)" },
   { 1, 11, "Noise (pitched)" },
+  { 1, 12, "Texture" },
   { 10, 0, "Sine" },
   { 10, 1, "Saw" },
   { 10, 2, "Square" },
@@ -403,6 +452,7 @@ inline constexpr HostChoice kHostChoices[] = {
   { 10, 8, "Noise (white)" },
   { 10, 9, "Noise (pink)" },
   { 10, 11, "Noise (pitched)" },
+  { 10, 12, "Texture" },
   { 14, 0, "White" },
   { 14, 1, "Pink" },
   { 14, 2, "Brown" },
@@ -465,6 +515,9 @@ inline constexpr HostChoice kHostChoices[] = {
   { 54, 23, "FM 1" },
   { 54, 27, "FM 2" },
   { 54, 28, "FM 3" },
+  { 54, 29, "Tex Density" },
+  { 54, 30, "Tex Range" },
+  { 54, 31, "Tex Speed" },
   { 56, 0, "-" },
   { 56, 1, "Reso" },
   { 56, 2, "F2 Cut" },
@@ -491,6 +544,9 @@ inline constexpr HostChoice kHostChoices[] = {
   { 56, 23, "FM 1" },
   { 56, 27, "FM 2" },
   { 56, 28, "FM 3" },
+  { 56, 29, "Tex Density" },
+  { 56, 30, "Tex Range" },
+  { 56, 31, "Tex Speed" },
   { 59, 0, "Sine" },
   { 59, 1, "Triangle" },
   { 59, 2, "Saw" },
@@ -535,6 +591,9 @@ inline constexpr HostChoice kHostChoices[] = {
   { 71, 23, "FM 1" },
   { 71, 27, "FM 2" },
   { 71, 28, "FM 3" },
+  { 71, 29, "Tex Density" },
+  { 71, 30, "Tex Range" },
+  { 71, 31, "Tex Speed" },
   { 73, 0, "-" },
   { 73, 1, "Reso" },
   { 73, 2, "F2 Cut" },
@@ -561,6 +620,9 @@ inline constexpr HostChoice kHostChoices[] = {
   { 73, 23, "FM 1" },
   { 73, 27, "FM 2" },
   { 73, 28, "FM 3" },
+  { 73, 29, "Tex Density" },
+  { 73, 30, "Tex Range" },
+  { 73, 31, "Tex Speed" },
   { 85, 0, "Soft" },
   { 85, 1, "Tube" },
   { 85, 2, "Fold" },
@@ -593,18 +655,33 @@ inline constexpr HostChoice kHostChoices[] = {
   { 153, 3, "Bells" },
   { 153, 4, "Organ" },
   { 153, 5, "FM" },
+  { 153, 6, "PWM" },
+  { 153, 7, "Choir" },
+  { 153, 8, "Strings" },
+  { 153, 9, "Glass" },
+  { 153, 10, "Haze" },
   { 154, 0, "Monster" },
   { 154, 1, "Drift" },
   { 154, 2, "Vocal" },
   { 154, 3, "Bells" },
   { 154, 4, "Organ" },
   { 154, 5, "FM" },
+  { 154, 6, "PWM" },
+  { 154, 7, "Choir" },
+  { 154, 8, "Strings" },
+  { 154, 9, "Glass" },
+  { 154, 10, "Haze" },
   { 155, 0, "Monster" },
   { 155, 1, "Drift" },
   { 155, 2, "Vocal" },
   { 155, 3, "Bells" },
   { 155, 4, "Organ" },
   { 155, 5, "FM" },
+  { 155, 6, "PWM" },
+  { 155, 7, "Choir" },
+  { 155, 8, "Strings" },
+  { 155, 9, "Glass" },
+  { 155, 10, "Haze" },
   { 180, 0, "1/8" },
   { 180, 1, "1/4T" },
   { 180, 2, "1/16" },
@@ -653,6 +730,9 @@ inline constexpr HostChoice kHostChoices[] = {
   { 215, 23, "FM 1" },
   { 215, 27, "FM 2" },
   { 215, 28, "FM 3" },
+  { 215, 29, "Tex Density" },
+  { 215, 30, "Tex Range" },
+  { 215, 31, "Tex Speed" },
   { 217, 0, "-" },
   { 217, 1, "Reso" },
   { 217, 2, "F2 Cut" },
@@ -679,6 +759,9 @@ inline constexpr HostChoice kHostChoices[] = {
   { 217, 23, "FM 1" },
   { 217, 27, "FM 2" },
   { 217, 28, "FM 3" },
+  { 217, 29, "Tex Density" },
+  { 217, 30, "Tex Range" },
+  { 217, 31, "Tex Speed" },
   { 221, 0, "Sine" },
   { 221, 1, "Triangle" },
   { 221, 2, "Saw" },
@@ -723,6 +806,9 @@ inline constexpr HostChoice kHostChoices[] = {
   { 229, 23, "FM 1" },
   { 229, 27, "FM 2" },
   { 229, 28, "FM 3" },
+  { 229, 29, "Tex Density" },
+  { 229, 30, "Tex Range" },
+  { 229, 31, "Tex Speed" },
   { 231, 0, "-" },
   { 231, 1, "Reso" },
   { 231, 2, "F2 Cut" },
@@ -749,6 +835,9 @@ inline constexpr HostChoice kHostChoices[] = {
   { 231, 23, "FM 1" },
   { 231, 27, "FM 2" },
   { 231, 28, "FM 3" },
+  { 231, 29, "Tex Density" },
+  { 231, 30, "Tex Range" },
+  { 231, 31, "Tex Speed" },
   { 238, 0, "-" },
   { 238, 1, "Reso" },
   { 238, 2, "F2 Cut" },
@@ -775,6 +864,9 @@ inline constexpr HostChoice kHostChoices[] = {
   { 238, 23, "FM 1" },
   { 238, 27, "FM 2" },
   { 238, 28, "FM 3" },
+  { 238, 29, "Tex Density" },
+  { 238, 30, "Tex Range" },
+  { 238, 31, "Tex Speed" },
   { 240, 0, "-" },
   { 240, 1, "Reso" },
   { 240, 2, "F2 Cut" },
@@ -801,6 +893,9 @@ inline constexpr HostChoice kHostChoices[] = {
   { 240, 23, "FM 1" },
   { 240, 27, "FM 2" },
   { 240, 28, "FM 3" },
+  { 240, 29, "Tex Density" },
+  { 240, 30, "Tex Range" },
+  { 240, 31, "Tex Speed" },
   { 244, 0, "C" },
   { 244, 1, "C#" },
   { 244, 2, "D" },
@@ -847,6 +942,9 @@ inline constexpr HostChoice kHostChoices[] = {
   { 304, 23, "FM 1" },
   { 304, 27, "FM 2" },
   { 304, 28, "FM 3" },
+  { 304, 29, "Tex Density" },
+  { 304, 30, "Tex Range" },
+  { 304, 31, "Tex Speed" },
   { 304, 24, "LFO1 Depth" },
   { 304, 25, "LFO1 Rate" },
   { 304, 26, "Param…" },
@@ -879,6 +977,9 @@ inline constexpr HostChoice kHostChoices[] = {
   { 308, 23, "FM 1" },
   { 308, 27, "FM 2" },
   { 308, 28, "FM 3" },
+  { 308, 29, "Tex Density" },
+  { 308, 30, "Tex Range" },
+  { 308, 31, "Tex Speed" },
   { 308, 24, "LFO1 Depth" },
   { 308, 25, "LFO1 Rate" },
   { 308, 26, "Param…" },
@@ -1250,6 +1351,53 @@ inline void ApplyHostParam(int i, double v, SynthParams& s, FxParams& f)
     case 335: f.compMidDb = v; break;
     case 336: f.compHighDb = v; break;
     case 337: f.compUp = v / 100.0; break;
+    case 338: s.osc1TexDensity = v / 100.0; break;
+    case 339: s.osc1TexRange = v / 100.0; break;
+    case 340: s.osc1TexGlide = v / 100.0; break;
+    case 341: s.osc1TexSpeed = v / 100.0; break;
+    case 342: s.osc1TexShape = v / 100.0; break;
+    case 343: s.osc1TexPulse = v / 100.0; break;
+    case 344: s.osc1TexSeed = static_cast<int>(v); break;
+    case 345: s.osc2TexDensity = v / 100.0; break;
+    case 346: s.osc2TexRange = v / 100.0; break;
+    case 347: s.osc2TexGlide = v / 100.0; break;
+    case 348: s.osc2TexSpeed = v / 100.0; break;
+    case 349: s.osc2TexShape = v / 100.0; break;
+    case 350: s.osc2TexPulse = v / 100.0; break;
+    case 351: s.osc2TexSeed = static_cast<int>(v); break;
+    case 352: s.osc3TexDensity = v / 100.0; break;
+    case 353: s.osc3TexRange = v / 100.0; break;
+    case 354: s.osc3TexGlide = v / 100.0; break;
+    case 355: s.osc3TexSpeed = v / 100.0; break;
+    case 356: s.osc3TexShape = v / 100.0; break;
+    case 357: s.osc3TexPulse = v / 100.0; break;
+    case 358: s.osc3TexSeed = static_cast<int>(v); break;
+    case 359: f.delayTap2Time = v / 100.0; break;
+    case 360: f.delayTap2Level = v / 100.0; break;
+    case 361: f.delayTap2Pan = v / 100.0; break;
+    case 362: f.delayTap3Time = v / 100.0; break;
+    case 363: f.delayTap3Level = v / 100.0; break;
+    case 364: f.delayTap3Pan = v / 100.0; break;
+    case 365: f.widthOn = v > 0.5; break;
+    case 366: f.width = v / 100.0; break;
+    case 367: s.osc1EnvOn = v > 0.5; break;
+    case 368: s.osc1EnvDelayMs = v; break;
+    case 369: s.osc1EnvAttackMs = v; break;
+    case 370: s.osc1EnvDecayMs = v; break;
+    case 371: s.osc1EnvSustain = v / 100.0; break;
+    case 372: s.osc1EnvReleaseMs = v; break;
+    case 373: s.osc2EnvOn = v > 0.5; break;
+    case 374: s.osc2EnvDelayMs = v; break;
+    case 375: s.osc2EnvAttackMs = v; break;
+    case 376: s.osc2EnvDecayMs = v; break;
+    case 377: s.osc2EnvSustain = v / 100.0; break;
+    case 378: s.osc2EnvReleaseMs = v; break;
+    case 379: s.osc3EnvOn = v > 0.5; break;
+    case 380: s.osc3EnvDelayMs = v; break;
+    case 381: s.osc3EnvAttackMs = v; break;
+    case 382: s.osc3EnvDecayMs = v; break;
+    case 383: s.osc3EnvSustain = v / 100.0; break;
+    case 384: s.osc3EnvReleaseMs = v; break;
     default: break;
   }
 }
@@ -1594,6 +1742,53 @@ inline double HostParamFrom(int i, const SynthParams& s, const FxParams& f)
     case 335: return f.compMidDb;
     case 336: return f.compHighDb;
     case 337: return f.compUp * 100.0;
+    case 338: return s.osc1TexDensity * 100.0;
+    case 339: return s.osc1TexRange * 100.0;
+    case 340: return s.osc1TexGlide * 100.0;
+    case 341: return s.osc1TexSpeed * 100.0;
+    case 342: return s.osc1TexShape * 100.0;
+    case 343: return s.osc1TexPulse * 100.0;
+    case 344: return static_cast<double>(s.osc1TexSeed);
+    case 345: return s.osc2TexDensity * 100.0;
+    case 346: return s.osc2TexRange * 100.0;
+    case 347: return s.osc2TexGlide * 100.0;
+    case 348: return s.osc2TexSpeed * 100.0;
+    case 349: return s.osc2TexShape * 100.0;
+    case 350: return s.osc2TexPulse * 100.0;
+    case 351: return static_cast<double>(s.osc2TexSeed);
+    case 352: return s.osc3TexDensity * 100.0;
+    case 353: return s.osc3TexRange * 100.0;
+    case 354: return s.osc3TexGlide * 100.0;
+    case 355: return s.osc3TexSpeed * 100.0;
+    case 356: return s.osc3TexShape * 100.0;
+    case 357: return s.osc3TexPulse * 100.0;
+    case 358: return static_cast<double>(s.osc3TexSeed);
+    case 359: return f.delayTap2Time * 100.0;
+    case 360: return f.delayTap2Level * 100.0;
+    case 361: return f.delayTap2Pan * 100.0;
+    case 362: return f.delayTap3Time * 100.0;
+    case 363: return f.delayTap3Level * 100.0;
+    case 364: return f.delayTap3Pan * 100.0;
+    case 365: return f.widthOn ? 1.0 : 0.0;
+    case 366: return f.width * 100.0;
+    case 367: return s.osc1EnvOn ? 1.0 : 0.0;
+    case 368: return s.osc1EnvDelayMs;
+    case 369: return s.osc1EnvAttackMs;
+    case 370: return s.osc1EnvDecayMs;
+    case 371: return s.osc1EnvSustain * 100.0;
+    case 372: return s.osc1EnvReleaseMs;
+    case 373: return s.osc2EnvOn ? 1.0 : 0.0;
+    case 374: return s.osc2EnvDelayMs;
+    case 375: return s.osc2EnvAttackMs;
+    case 376: return s.osc2EnvDecayMs;
+    case 377: return s.osc2EnvSustain * 100.0;
+    case 378: return s.osc2EnvReleaseMs;
+    case 379: return s.osc3EnvOn ? 1.0 : 0.0;
+    case 380: return s.osc3EnvDelayMs;
+    case 381: return s.osc3EnvAttackMs;
+    case 382: return s.osc3EnvDecayMs;
+    case 383: return s.osc3EnvSustain * 100.0;
+    case 384: return s.osc3EnvReleaseMs;
     default: return kHostParams[i].def;
   }
 }

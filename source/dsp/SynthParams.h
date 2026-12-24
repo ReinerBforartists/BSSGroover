@@ -6,6 +6,8 @@
 
 namespace bss {
 
+inline constexpr int kWtSets = 11;   // wavetable sets (Wavetable.h)
+
 // Free targets of the LFO slots (LFO 1..4). Full amount: resonance +/-0.8, main cutoff +/-4 octaves, filter 2 cutoff +/-4 octaves, drive +/-2 octaves,
 // levels, filter 2 resonance and ring mix +/-1 of their range, oscillator pitch +/-12 semitones, ring carrier +/-4 octaves.
 // Pitch targets (C2): pitchModRange sets the octaves the three pitch targets span at amount 1.0 (default 1 = ±12 semitones, 5 = ±60 semitones,
@@ -26,7 +28,7 @@ namespace bss {
 // WtPos: shared wavetable position target - added to the morph position of every oscillator reading a wavetable,
 // beside the PWM side effect that moves the position too; amount 1.0 = +/-1.0 of the position range (clamped to
 // 0..1 in the read), oscillators with another wave ignore it, zero is an exact no-op.
-enum LfoDest { kDestOff = 0, kDestReso, kDestF2Cut, kDestF2Reso, kDestDrive, kDestOsc1, kDestOsc2, kDestNoise, kDestOsc3, kDestPitch2, kDestRingMix, kDestRingHz, kDestPitch1, kDestPitch3, kDestAmpDecay, kDestFltDecay, kDestCutoff, kDestAmp, kDestVibrato, kDestPw, kDestWtPos, kDestPan, kDestPitchMod, kDestFm, kDestFm2 = 27, kDestFm3, kDestCount };
+enum LfoDest { kDestOff = 0, kDestReso, kDestF2Cut, kDestF2Reso, kDestDrive, kDestOsc1, kDestOsc2, kDestNoise, kDestOsc3, kDestPitch2, kDestRingMix, kDestRingHz, kDestPitch1, kDestPitch3, kDestAmpDecay, kDestFltDecay, kDestCutoff, kDestAmp, kDestVibrato, kDestPw, kDestWtPos, kDestPan, kDestPitchMod, kDestFm, kDestFm2 = 27, kDestFm3, kDestTexDensity, kDestTexRange, kDestTexSpeed, kDestCount };
 // Targets only a controller can take. Their numbers are part of saved sounds, so the targets added later start behind them.
 inline constexpr int kCtlLfo1Depth = 24, kCtlLfo1Rate = 25, kCtlParameter = 26;
 
@@ -42,7 +44,7 @@ struct LfoCurve
 enum LfoTrig { kLfoFree = 0, kLfoRetrig = 1, kLfoEnvelope = 2 };
 
 // Waveforms for the band-limited wavetable oscillators.
-enum Wave { kSine = 0, kSaw = 1, kSquare = 2, kTriangle = 3, kPulse = 4, kWavetable = 5, kPulse35 = 6, kPulse15 = 7, kNoiseWhite = 8, kNoisePink = 9, kPulse25 = 10, kNoisePitched = 11 };   // kPulse = variable pulse width (PWM), built from two saws;
+enum Wave { kSine = 0, kSaw = 1, kSquare = 2, kTriangle = 3, kPulse = 4, kWavetable = 5, kPulse35 = 6, kPulse15 = 7, kNoiseWhite = 8, kNoisePink = 9, kPulse25 = 10, kNoisePitched = 11, kTexture = 12 };   // kPulse = variable pulse width (PWM), built from two saws;
 // kNoiseWhite / kNoisePink / kPulse25: a 25 % pulse and two noise waves (measured against the original: white and -3 dB/oct); every oscillator can select them
 // kPulse35 / kPulse15 = the two fixed pulses of the original: always the same level span as the square, not renormalised
 
@@ -168,7 +170,7 @@ struct SynthParams
   // --- Pulse width, noise, unison, sync, mono, glide, filter mode (defaults: off) ---
   // --- Table and pulse per oscillator: every oscillator picks its own wavetable table (0..5) and runs on its own pulse
   // width, PWM depth and rate (its own PWM clock). The PWM depths of the LFOs are shared and move all three oscillators. ---
-  int    osc1WtSet = 0;             // wavetable selection of osc 1: 0 Monster, 1 Drift, 2 Vocal, 3 Bells, 4 Organ, 5 FM
+  int    osc1WtSet = 0;             // wavetable selection of osc 1: 0 Monster, 1 Drift, 2 Vocal, 3 Bells, 4 Organ, 5 FM, 6 PWM, 7 Choir, 8 Strings, 9 Glass, 10 Haze
   int    osc2WtSet = 0;
   int    osc3WtSet = 0;
   double osc1PulseWidth = 0.5;      // centre width 0.05..0.95, clamped at the point of use
@@ -181,6 +183,28 @@ struct SynthParams
   double osc3PwmDepth = 0.0;
   double osc3PwmRateHz = 0.3;
   double noiseLevel = 0.0;          // noise before the filter, 0..1
+  // Wave "Texture" (Texture.h), one set per oscillator; 0..1, seed 0..99.
+  double osc1TexDensity = 0.5;
+  double osc1TexRange = 0.3;
+  double osc1TexGlide = 0.3;
+  double osc1TexSpeed = 0.4;
+  double osc1TexShape = 0;
+  double osc1TexPulse = 0;
+  int    osc1TexSeed = 0;
+  double osc2TexDensity = 0.5;
+  double osc2TexRange = 0.3;
+  double osc2TexGlide = 0.3;
+  double osc2TexSpeed = 0.4;
+  double osc2TexShape = 0;
+  double osc2TexPulse = 0;
+  int    osc2TexSeed = 0;
+  double osc3TexDensity = 0.5;
+  double osc3TexRange = 0.3;
+  double osc3TexGlide = 0.3;
+  double osc3TexSpeed = 0.4;
+  double osc3TexShape = 0;
+  double osc3TexPulse = 0;
+  int    osc3TexSeed = 0;
   int    noiseType = 0;             // 0 white, 1 pink, 2 brown, 3 crackle (sparse clicks, vinyl / fire)
   int    unisonVoices = 1;          // 1..7 detuned copies of both oscillators (stereo-spread)
   double unisonDetuneCents = 12.0;  // outermost voices +/- this many cents
@@ -350,6 +374,27 @@ struct SynthParams
   // --- Env 3: a free ADSR that is not tied to the filter - it runs per note like the filter envelope and reaches its
   // targets through the two slots below. Unipolar 0..1; there is no switch of its own, a slot amount above 0 is what
   // turns it on (both amounts 0 = the former sound, exactly). ---
+  // --- Level envelope per oscillator (Delay, ADSR). Off = the oscillator follows the amp envelope alone. It multiplies the
+  // oscillator's level; release 0 = hold. Takes effect from the next note.
+  bool   osc1EnvOn = false;
+  double osc1EnvDelayMs = 0.0;
+  double osc1EnvAttackMs = 100.0;
+  double osc1EnvDecayMs = 1000.0;
+  double osc1EnvSustain = 1.0;
+  double osc1EnvReleaseMs = 0.0;
+  bool   osc2EnvOn = false;
+  double osc2EnvDelayMs = 0.0;
+  double osc2EnvAttackMs = 100.0;
+  double osc2EnvDecayMs = 1000.0;
+  double osc2EnvSustain = 1.0;
+  double osc2EnvReleaseMs = 0.0;
+  bool   osc3EnvOn = false;
+  double osc3EnvDelayMs = 0.0;
+  double osc3EnvAttackMs = 100.0;
+  double osc3EnvDecayMs = 1000.0;
+  double osc3EnvSustain = 1.0;
+  double osc3EnvReleaseMs = 0.0;
+
   bool   env3Invert = false;          // inverted: the envelope runs from 1 down to 0 instead of 0 up to 1
   double env3AttackMs = 100.0;
   double env3DecayMs = 1000.0;

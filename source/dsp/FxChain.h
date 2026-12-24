@@ -31,6 +31,9 @@ struct FxParams
   double revPreDelayMs = 0.0;   // 0..200
   double revWidth = 1.0;        // 0 = mono hall, 1 = full stereo
   double outGainDb = 0.0;       // output level of the sound, applied after the whole chain (level match between presets)
+  // --- Stereo width: mid/side gain behind the output level, in front of the limiter. 0 = mono, 1 = unchanged, 2 = side doubled.
+  bool   widthOn = true;
+  double width = 1.0;
   // --- Look-ahead limiter, the very last stage (behind the output level). Attack is the look-ahead and delays the signal.
   bool   limOn = false;   // off for a bare chain; every sound sets it
   double limCeilingDb = -0.3;
@@ -78,6 +81,12 @@ struct FxParams
   bool   delayStereo = false;   // the echo takes the two sides as they are instead of their sum
   bool   delayCross = false;    // cross delay: both sides take the input, the repeats change sides
   double delayLowCutHz = 20.0;  // high-pass on the echoes, 20 = off
+  double delayTap2Time = 0.5;   // extra echo taps: position in the echo time (0.01..1), level (0 = off) and
+  double delayTap2Level = 0.0;  // balance (-1 left .. 1 right); they are heard only, not fed back
+  double delayTap2Pan = 0.0;
+  double delayTap3Time = 0.75;
+  double delayTap3Level = 0.0;
+  double delayTap3Pan = 0.0;
   double chorusDelayMs = 14.0;  // 0.5..30, centre delay of the chorus voices
   int    chorusVoices = 3;      // 1..4
   double distBoostDb = 0.0;     // 0..36 dB into the shaper

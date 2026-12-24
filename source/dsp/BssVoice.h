@@ -11,6 +11,7 @@
 #include "DiodeLadder.h"
 #include "MoogLadder.h"
 #include "Svf.h"
+#include "Texture.h"
 #include "SynthParams.h"
 #include "Wavetable.h"
 
@@ -123,12 +124,13 @@ inline double VcaCv(double gain) { return kVcaInv(gain); }
 // Levels are calibrated against the original's noise waves: the same output RMS at the same level setting (tools/mmva_fm_probe.py).
 struct OscNoise
 {
-  bool on = false, pink = false, held = false; unsigned st; double now = 0.0, at = 1.0, b[7] = {};
+  bool on = false, pink = false, held = false, tex = false; OscTexture cloud; unsigned st; double now = 0.0, at = 1.0, b[7] = {};
   static constexpr double kWhiteGain = 0.854, kPinkGain = 1.312, kHeldPerCycle = 8.0;
   explicit OscNoise(unsigned seed) : st(seed) {}
-  void Set(Wave w) { on = (w == kNoiseWhite || w == kNoisePink || w == kNoisePitched); pink = (w == kNoisePink); held = (w == kNoisePitched); }
+  void Set(Wave w) { tex = (w == kTexture); on = (tex || w == kNoiseWhite || w == kNoisePink || w == kNoisePitched); pink = (w == kNoisePink); held = (w == kNoisePitched); }
   void Step(double inc)
   {
+    if (tex) { now = cloud.Next(inc); return; }
     if (held)   // a new value kHeldPerCycle times per oscillator cycle, held in between: the noise follows the pitch
     {
       at += kHeldPerCycle * inc;
@@ -303,6 +305,7 @@ public:
     SetupP2(p, midi, velocity01, sr, glideFromMidi, slide, keepFilter);
     BuildIntervalTables(p.osc1Wave, p.osc2Wave, p.osc3Wave);
     if (!sounding) RestartPhases(Clamp01(p.oscPhase), Clamp01(p.unisonPhase));
+    if (!sounding) StartTextures(midi);
     SetupDrift(p.drift, pause, sr);
 
     mLfoInc = p.lfoOn ? std::min(0.49, p.lfoRateHz / sr) : 0.0;
@@ -389,6 +392,24 @@ public:
     mCutNow = mLiveCutoff.load(std::memory_order_relaxed);
     mResNow = mLiveResonance.load(std::memory_order_relaxed);
     mDriveNow = mLiveDrive.load(std::memory_order_relaxed);
+    // oscillator level envelopes: a sounding voice moves on from the level it has, a silent one starts at zero
+    mOscEnvAny = false;
+    const bool envOn[3] = { p.osc1EnvOn, p.osc2EnvOn, p.osc3EnvOn };
+    const double envT[3][5] = { { p.osc1EnvDelayMs, p.osc1EnvAttackMs, p.osc1EnvDecayMs, p.osc1EnvSustain, p.osc1EnvReleaseMs },
+                                { p.osc2EnvDelayMs, p.osc2EnvAttackMs, p.osc2EnvDecayMs, p.osc2EnvSustain, p.osc2EnvReleaseMs },
+                                { p.osc3EnvDelayMs, p.osc3EnvAttackMs, p.osc3EnvDecayMs, p.osc3EnvSustain, p.osc3EnvReleaseMs } };
+    for (int i = 0; i < 3; ++i)
+    {
+      OscEnv& e = mOscEnv[i];
+      e.start = !envOn[i] ? 1.0 : (sounding ? OscEnvAt(i, mSamplesSinceTrigger) : 0.0);
+      e.on = envOn[i];
+      e.dly = envT[i][0] > 0.0 ? MsToSamples(envT[i][0], sr) : 0;
+      e.att = std::max(1, MsToSamples(envT[i][1], sr));
+      e.dec = std::max(1, MsToSamples(envT[i][2], sr));
+      e.sus = Clamp01(envT[i][3]);
+      e.rel = envT[i][4] > 0.0 ? std::max(1, MsToSamples(envT[i][4], sr)) : 0;
+      mOscEnvAny = mOscEnvAny || e.on;
+    }
     mSamplesSinceTrigger = 0;
     mCtlTick = 0;
     mChokeLeft = -1;
@@ -794,6 +815,24 @@ private:
     std::swap(mWtLvl1, mWtLvl1i); std::swap(mWtLvl2, mWtLvl2i); std::swap(mWtLvl3, mWtLvl3i);
   }
 
+  void TakeTextures(const SynthParams& p)
+  {
+    mTexPar[0][0] = p.osc1TexDensity; mTexPar[0][1] = p.osc1TexRange; mTexPar[0][2] = p.osc1TexGlide; mTexPar[0][3] = p.osc1TexSpeed; mTexPar[0][4] = p.osc1TexShape; mTexPar[0][5] = p.osc1TexPulse; mTexSeed[0] = p.osc1TexSeed;
+    mTexPar[1][0] = p.osc2TexDensity; mTexPar[1][1] = p.osc2TexRange; mTexPar[1][2] = p.osc2TexGlide; mTexPar[1][3] = p.osc2TexSpeed; mTexPar[1][4] = p.osc2TexShape; mTexPar[1][5] = p.osc2TexPulse; mTexSeed[1] = p.osc2TexSeed;
+    mTexPar[2][0] = p.osc3TexDensity; mTexPar[2][1] = p.osc3TexRange; mTexPar[2][2] = p.osc3TexGlide; mTexPar[2][3] = p.osc3TexSpeed; mTexPar[2][4] = p.osc3TexShape; mTexPar[2][5] = p.osc3TexPulse; mTexSeed[2] = p.osc3TexSeed;
+  }
+
+  void StartTextures(int midi)
+  {
+    OscNoise* const osc[3] = { &mNz1, &mNz2, &mNz3 };
+    for (int i = 0; i < 3; ++i)
+    {
+      OscTexture& c = osc[i]->cloud;
+      c.par = mTexPar[i]; c.mod = &mMod[kDestTexDensity]; c.seed = &mTexSeed[i]; c.sr = mSampleRate; c.osc = static_cast<unsigned>(i);
+      c.Reset(midi);
+    }
+  }
+
   // Start phases of a note that begins from silence. Both values 0: nothing happens, the oscillators run free.
   void RestartPhases(double osc, double uni)
   {
@@ -834,6 +873,7 @@ private:
     mFix1 = FixedPulse(p.osc1Wave); mFix2 = FixedPulse(p.osc2Wave); mFix3 = FixedPulse(p.osc3Wave);
     mW1Wt = (p.osc1Wave == kWavetable); mW2Wt = (p.osc2Wave == kWavetable); mW3Wt = (p.osc3Wave == kWavetable);
     mNz1.Set(p.osc1Wave); mNz2.Set(p.osc2Wave); mNz3.Set(p.osc3Wave);
+    TakeTextures(p);
     mGateOn = p.gateOn; mGateSteps = p.GateMask(); mGateRate = p.gateRate < 0 ? 0 : (p.gateRate > 3 ? 3 : p.gateRate); mGateLen = ClampGateLen(p.gateLength);
     mWtSet1 = ClampWtSet(p.osc1WtSet); mWtSet2 = ClampWtSet(p.osc2WtSet); mWtSet3 = ClampWtSet(p.osc3WtSet);   // step 2: each oscillator reads its own table
     mWt1Pos = Clamp01(p.osc1WtPos); mWt2Pos = Clamp01(p.osc2WtPos); mWt3Pos = Clamp01(p.osc3WtPos);
@@ -1154,6 +1194,10 @@ private:
       {
         lv1 = Clamp01(lv1 + mMod[kDestOsc1]); lv2 = Clamp01(lv2 + mMod[kDestOsc2]); lvOsc3 = Clamp01(lvOsc3 + mMod[kDestOsc3]);
         lvNoise = 0.5 * Clamp01(2.0 * lvNoise + mMod[kDestNoise]);
+      }
+      if (mOscEnvAny)
+      {
+        lv1 *= OscEnvAt(0, mSamplesSinceTrigger); lv2 *= OscEnvAt(1, mSamplesSinceTrigger); lvOsc3 *= OscEnvAt(2, mSamplesSinceTrigger);
       }
       double xL, xR;
       const double i1 = Inc1(), i2 = Inc2(), i3 = Inc3();
@@ -1482,7 +1526,7 @@ private:
     mWheelAssigned = mCtlDepth = mCtlRate = false;
     for (int c = 0; c < 2; ++c)
     {
-      const bool used = src[c] >= 1 && src[c] <= 4 && dest[c] > kDestOff && (dest[c] <= kCtlLfo1Rate || dest[c] == kDestFm2 || dest[c] == kDestFm3) && dest[c] != kDestAmpDecay && dest[c] != kDestFltDecay && amt[c] != 0.0;
+      const bool used = src[c] >= 1 && src[c] <= 4 && dest[c] > kDestOff && (dest[c] <= kCtlLfo1Rate || (dest[c] >= kDestFm2 && dest[c] < kDestCount)) && dest[c] != kDestAmpDecay && dest[c] != kDestFltDecay && amt[c] != 0.0;
       mCtlSrc[c] = used ? src[c] : 0;
       mCtlDest[c] = used ? dest[c] : kDestOff;
       mCtlAmt[c] = !used ? 0.0 : (amt[c] < -1.0 ? -1.0 : (amt[c] > 1.0 ? 1.0 : amt[c]));
@@ -1995,6 +2039,31 @@ public:
     return v < 0.0 ? 0.0 : (v > 1.0 ? 1.0 : v);
   }
 
+  // Level envelope of oscillator i at sample n of the note: delay, straight attack, curved decay to the sustain level, and
+  // with a release time a fall to zero after the note end.
+  struct OscEnv { bool on = false; int dly = 0, att = 1, dec = 1, rel = 0; double sus = 1.0, start = 0.0; };
+  double OscEnvHold(const OscEnv& e, int n) const
+  {
+    if (n < e.dly) return e.start;
+    const int a = n - e.dly;
+    if (a < e.att) return e.start + (1.0 - e.start) * (double)a / (double)e.att;
+    const double t = (double)(a - e.att) / (double)e.dec;
+    return t < 1.0 ? e.sus + (1.0 - e.sus) * (1.0 - t) * (1.0 - t) : e.sus;
+  }
+  double OscEnvAt(int i, int n) const
+  {
+    const OscEnv& e = mOscEnv[i];
+    if (!e.on) return 1.0;
+    if (e.rel > 0 && n >= mDurSamples)
+    {
+      const double x = (double)(n - mDurSamples) / (double)e.rel;
+      return x < 1.0 ? OscEnvHold(e, mDurSamples - 1) * (1.0 - x) : 0.0;
+    }
+    return OscEnvHold(e, std::min(n, mDurSamples - 1));
+  }
+  OscEnv mOscEnv[3];
+  bool mOscEnvAny = false;
+
   // Env 3 without the invert switch and without the fade of a live change (see E3FixAt).
   double E3Raw(int n) const
   {
@@ -2182,6 +2251,7 @@ private:
     mFix1 = FixedPulse(p.osc1Wave); mFix2 = FixedPulse(p.osc2Wave); mFix3 = FixedPulse(p.osc3Wave);
     mW1Wt = (p.osc1Wave == kWavetable); mW2Wt = (p.osc2Wave == kWavetable); mW3Wt = (p.osc3Wave == kWavetable);
     mNz1.Set(p.osc1Wave); mNz2.Set(p.osc2Wave); mNz3.Set(p.osc3Wave);
+    TakeTextures(p);
     mGateOn = p.gateOn; mGateSteps = p.GateMask(); mGateRate = p.gateRate < 0 ? 0 : (p.gateRate > 3 ? 3 : p.gateRate); mGateLen = ClampGateLen(p.gateLength);
     mWtSet1 = ClampWtSet(p.osc1WtSet); mWtSet2 = ClampWtSet(p.osc2WtSet); mWtSet3 = ClampWtSet(p.osc3WtSet);   // step 2: each oscillator reads its own table
     mNoiseType = (p.noiseType >= 0 && p.noiseType <= 3) ? p.noiseType : 0;
@@ -2619,6 +2689,7 @@ private:
   double mPwmInc1 = 0.0, mPwmInc2 = 0.0, mPwmInc3 = 0.0;
   double mPwmPhase1 = 0.0, mPwmPhase2 = 0.0, mPwmPhase3 = 0.0;
   double mNoiseLvl = 0.0; unsigned mNoiseState = 0x9E3779B9u;
+  double mTexPar[3][OscTexture::kPars] = {}; int mTexSeed[3] = {};   // wave "Texture"
   OscNoise mNz1{0x2C1B3C6Du}, mNz2{0x297A2D39u}, mNz3{0x1B873593u};   // noise waves (white, pink) of each oscillator; its own generator state per oscillator
   int mNoiseType = 0; double mPink[2][7] = {}, mBrown[2] = {}, mCrackle[2] = {};
   int    mFilterMode = 0;

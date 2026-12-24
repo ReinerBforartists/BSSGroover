@@ -567,7 +567,10 @@ void Bss::TriggerPreviews()
 void Bss::CollectDueNotes(int nFrames)
 {
   mDue.clear();
-  if (mFreeScheduler.IsPlaying() && mHostArmed.load(std::memory_order_relaxed) && GetTransportIsRunning())
+  // With no notes armed (empty song) the DAW transport does not take over from the preview.
+  const bss::Sequence* armedSeq = mHostScheduler.AudioSequence();
+  if (mFreeScheduler.IsPlaying() && mHostArmed.load(std::memory_order_relaxed) && GetTransportIsRunning()
+      && !(armedSeq && armedSeq->events.empty()))
   {
     mFreeScheduler.Stop();
     mPreviewStoppedByHost.store(true, std::memory_order_release);   // OnIdle tells the page
@@ -1116,7 +1119,7 @@ void Bss::HandleNoteHold(const nlohmann::json& payload)
 {
 #if IPLUG_DSP
   const int midi = payload.value("midi", -1);
-  if (midi < 0 || midi > 127) return;
+  if (midi < 0 || midi >= bss::Keyboard::kKeys) return;
   double vel01 = payload.value("vel", 100.0) / 127.0;
   if (vel01 < 0.0) vel01 = 0.0;
   if (vel01 > 1.0) vel01 = 1.0;

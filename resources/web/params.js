@@ -15,7 +15,7 @@ const SYNTH_KNOBS = ['synGateOn','synGate1','synGate2','synGate3','synGate4','sy
   'synL3DestA','synL3AmtA','synL3DestB','synL3AmtB',   // LFO 3: a third slot source next to LFO 1/2, no fixed depths
   'synL4On','synL4Rate','synL4Shape','synL4Sync','synL4BeatsExt','synL4Trig','synL4Delay','synL4Fade','synL4Smooth','synL4Phase','synL4Curve',
   'synL4DestA','synL4AmtA','synL4DestB','synL4AmtB',   // LFO 4: a fourth slot source with its own state, no fixed depths
-  'synE3Att','synE3Dec','synE3Sus','synE3Rel','synE3Inv','synE3DestA','synE3AmtA','synE3DestB','synE3AmtB',   // Env 3: a free ADSR with two slots; no switch of its own, an amount above 0 is what turns it on
+  'synO1EnvOn','synO1EnvDly','synO1EnvAtt','synO1EnvDec','synO1EnvSus','synO1EnvRel','synO2EnvOn','synO2EnvDly','synO2EnvAtt','synO2EnvDec','synO2EnvSus','synO2EnvRel','synO3EnvOn','synO3EnvDly','synO3EnvAtt','synO3EnvDec','synO3EnvSus','synO3EnvRel','synE3Att','synE3Dec','synE3Sus','synE3Rel','synE3Inv','synE3DestA','synE3AmtA','synE3DestB','synE3AmtB',   // Env 3: a free ADSR with two slots; no switch of its own, an amount above 0 is what turns it on
   'synL1Quant','synL2Quant','synScaleRoot','synScaleType',   // Z2.4 quantized S&H: the switch per LFO and the global scale grid
   'synAftertouch',                                            // channel pressure depth in octaves; 0 switches the effect off
   'synBendRange',                                             // pitch bend range in semitones; 0 switches the bend off
@@ -31,7 +31,8 @@ const SYNTH_KNOBS = ['synGateOn','synGate1','synGate2','synGate3','synGate4','sy
   'synOsc1WtSet','synOsc2WtSet','synOsc3WtSet',            // step 2 (ARCHITEKTUR_OSZILLATOREN 5.2): table selection per oscillator
   'synOsc1Width','synOsc1PwmDepth','synOsc1PwmRate',       // step 2: own width/PWM/rate, only while Own PW is on
   'synOsc2Width','synOsc2PwmDepth','synOsc2PwmRate',
-  'synOsc3Width','synOsc3PwmDepth','synOsc3PwmRate'];
+  'synOsc3Width','synOsc3PwmDepth','synOsc3PwmRate',
+  'synOsc1TexDensity','synOsc1TexRange','synOsc1TexGlide','synOsc1TexSpeed','synOsc1TexShape','synOsc1TexPulse','synOsc1TexSeed','synOsc2TexDensity','synOsc2TexRange','synOsc2TexGlide','synOsc2TexSpeed','synOsc2TexShape','synOsc2TexPulse','synOsc2TexSeed','synOsc3TexDensity','synOsc3TexRange','synOsc3TexGlide','synOsc3TexSpeed','synOsc3TexShape','synOsc3TexPulse','synOsc3TexSeed'];
 
 function _fmtMs(v) { v = +v; return v >= 1000 ? String(+((v / 1000).toFixed(3))) + ' s' : v + ' ms'; }
 // L1: the extended-division stores (raw value = beats x 3, step 0.25 = 1/12 beat) show their cycle length in beats:
@@ -41,6 +42,8 @@ function _fmtBeats(v) { v = +v || 0; if (v === 0) return 'off'; if (v % 3 === 0)
 /** Frequency of a knob value; from 10 kHz on in kHz, so that it fits under the knob. */
 function hzText(v) { return Math.round(v) >= 10000 ? Math.round(v / 100) / 10 + ' kHz' : Math.round(v) + ' Hz'; }
 
+// LFO rate (knob value = Hz x 100): more decimals for slow rates, where a cycle of many seconds needs them.
+const lfoHzText = (v) => (+v / 100).toFixed(+v < 10 ? 4 : (+v < 100 ? 3 : 2)) + ' Hz';
 const SYNTH_FMT = {
   synCutoff:   v => (v < 100 ? Math.round(v * 10) / 10 + ' Hz' : hzText(v)),
   synReso:     v => (+v / 100).toFixed(2),
@@ -60,7 +63,7 @@ const SYNTH_FMT = {
   synASus:     v => v + '%',
   synRel:      _fmtMs,
   synGate:     v => v + '%',
-  synLfoRate:  v => (+v / 100).toFixed(2) + ' Hz',
+  synLfoRate:  v => lfoHzText(v),
   synLfoDepth: v => v + ' ct',
   synL1BeatsExt: _fmtBeats, synL2BeatsExt: _fmtBeats,   // L1: extended divisions read out as beats ("6 beats", "20/3 beats", "off")
   synL3BeatsExt: _fmtBeats, synL4BeatsExt: _fmtBeats,
@@ -112,6 +115,27 @@ const SYNTH_FMT = {
   synUniSpread: v => v + '%',
   synPan: v => (v == 0 ? 'C' : (v < 0 ? 'L ' : 'R ') + Math.abs(v)),
   synNoise:    v => v + '%',
+  synOsc1TexDensity: v => v + '%',
+  synOsc1TexRange: v => v + '%',
+  synOsc1TexGlide: v => v + '%',
+  synOsc1TexSpeed: v => v + '%',
+  synOsc1TexShape: v => v + '%',
+  synOsc1TexPulse: v => v + '%',
+  synOsc1TexSeed: v => String(v),
+  synOsc2TexDensity: v => v + '%',
+  synOsc2TexRange: v => v + '%',
+  synOsc2TexGlide: v => v + '%',
+  synOsc2TexSpeed: v => v + '%',
+  synOsc2TexShape: v => v + '%',
+  synOsc2TexPulse: v => v + '%',
+  synOsc2TexSeed: v => String(v),
+  synOsc3TexDensity: v => v + '%',
+  synOsc3TexRange: v => v + '%',
+  synOsc3TexGlide: v => v + '%',
+  synOsc3TexSpeed: v => v + '%',
+  synOsc3TexShape: v => v + '%',
+  synOsc3TexPulse: v => v + '%',
+  synOsc3TexSeed: v => String(v),
   synKeyTrack: v => v + '%',
   synVelCut:   v => '+' + v + ' ST',
   synAftertouch: v => (+v === 0 ? 'off' : Number(v).toFixed(2) + ' oct'),
@@ -123,7 +147,7 @@ const SYNTH_FMT = {
   synL1Pitch:  v => v + ' ct',
   synL1Amp:    v => v + '%',
   synL1Pwm:    v => v + '%',
-  synL2Rate:   v => (+v / 100).toFixed(2) + ' Hz',
+  synL2Rate:   v => lfoHzText(v),
   synL2Fade:   v => (+v === 0 ? 'off' : _fmtMs(v)),
   synL2Cut:    v => v + ' ct',
   synL2Pitch:  v => v + ' ct',
@@ -134,20 +158,23 @@ const SYNTH_FMT = {
   synL1AmtB:   v => v + '%',
   synL2AmtA:   v => v + '%',
   synL2AmtB:   v => v + '%',
-  synL3Rate:   v => (+v / 100).toFixed(2) + ' Hz',
+  synL3Rate:   v => lfoHzText(v),
   synL3Fade:   v => (+v === 0 ? 'off' : _fmtMs(v)),
   synL3Delay:  v => (+v === 0 ? 'off' : _fmtMs(v)),
   synL3Smooth: v => v + '%',
   synL3Phase:  v => v + '\u00b0',
   synL3AmtA:   v => v + '%',
   synL3AmtB:   v => v + '%',
-  synL4Rate:   v => (+v / 100).toFixed(2) + ' Hz',
+  synL4Rate:   v => lfoHzText(v),
   synL4Fade:   v => (+v === 0 ? 'off' : _fmtMs(v)),
   synL4Delay:  v => (+v === 0 ? 'off' : _fmtMs(v)),
   synL4Smooth: v => v + '%',
   synL4Phase:  v => v + '\u00b0',
   synL4AmtA:   v => v + '%',
   synL4AmtB:   v => v + '%',
+  synO1EnvDly: _fmtMs, synO1EnvAtt: _fmtMs, synO1EnvDec: _fmtMs, synO1EnvSus: v => v + '%', synO1EnvRel: v => (+v === 0 ? 'hold' : _fmtMs(v)),
+  synO2EnvDly: _fmtMs, synO2EnvAtt: _fmtMs, synO2EnvDec: _fmtMs, synO2EnvSus: v => v + '%', synO2EnvRel: v => (+v === 0 ? 'hold' : _fmtMs(v)),
+  synO3EnvDly: _fmtMs, synO3EnvAtt: _fmtMs, synO3EnvDec: _fmtMs, synO3EnvSus: v => v + '%', synO3EnvRel: v => (+v === 0 ? 'hold' : _fmtMs(v)),
   synE3Att:    _fmtMs,
   synE3Dec:    _fmtMs,
   synE3Sus:    v => v + '%',
@@ -336,6 +363,27 @@ function synthPayloadFromUI() {
     osc3PwmRateHz: g('synOsc3PwmRate') / 100,
     noiseLevel: g('synNoise') / 100,
     noiseType: sel('synNoiseType'),
+    osc1TexDensity: g('synOsc1TexDensity') / 100,
+    osc1TexRange: g('synOsc1TexRange') / 100,
+    osc1TexGlide: g('synOsc1TexGlide') / 100,
+    osc1TexSpeed: g('synOsc1TexSpeed') / 100,
+    osc1TexShape: g('synOsc1TexShape') / 100,
+    osc1TexPulse: g('synOsc1TexPulse') / 100,
+    osc1TexSeed: g('synOsc1TexSeed'),
+    osc2TexDensity: g('synOsc2TexDensity') / 100,
+    osc2TexRange: g('synOsc2TexRange') / 100,
+    osc2TexGlide: g('synOsc2TexGlide') / 100,
+    osc2TexSpeed: g('synOsc2TexSpeed') / 100,
+    osc2TexShape: g('synOsc2TexShape') / 100,
+    osc2TexPulse: g('synOsc2TexPulse') / 100,
+    osc2TexSeed: g('synOsc2TexSeed'),
+    osc3TexDensity: g('synOsc3TexDensity') / 100,
+    osc3TexRange: g('synOsc3TexRange') / 100,
+    osc3TexGlide: g('synOsc3TexGlide') / 100,
+    osc3TexSpeed: g('synOsc3TexSpeed') / 100,
+    osc3TexShape: g('synOsc3TexShape') / 100,
+    osc3TexPulse: g('synOsc3TexPulse') / 100,
+    osc3TexSeed: g('synOsc3TexSeed'),
     osc1WtPos: g('synOsc1Wt') / 100,
     osc2WtPos: g('synOsc2Wt') / 100,
     filter2Mode: sel('synF2Mode'),
@@ -467,6 +515,24 @@ function synthPayloadFromUI() {
     lfo4DestB: sel('synL4DestB'),
     lfo4AmtB: g('synL4AmtB') / 100,
     env3Invert: document.getElementById('synE3Inv').checked,
+    osc1EnvOn: document.getElementById('synO1EnvOn').checked,
+    osc1EnvDelayMs: g('synO1EnvDly'),
+    osc1EnvAttackMs: g('synO1EnvAtt'),
+    osc1EnvDecayMs: g('synO1EnvDec'),
+    osc1EnvSustain: g('synO1EnvSus') / 100,
+    osc1EnvReleaseMs: g('synO1EnvRel'),
+    osc2EnvOn: document.getElementById('synO2EnvOn').checked,
+    osc2EnvDelayMs: g('synO2EnvDly'),
+    osc2EnvAttackMs: g('synO2EnvAtt'),
+    osc2EnvDecayMs: g('synO2EnvDec'),
+    osc2EnvSustain: g('synO2EnvSus') / 100,
+    osc2EnvReleaseMs: g('synO2EnvRel'),
+    osc3EnvOn: document.getElementById('synO3EnvOn').checked,
+    osc3EnvDelayMs: g('synO3EnvDly'),
+    osc3EnvAttackMs: g('synO3EnvAtt'),
+    osc3EnvDecayMs: g('synO3EnvDec'),
+    osc3EnvSustain: g('synO3EnvSus') / 100,
+    osc3EnvReleaseMs: g('synO3EnvRel'),
     env3AttackMs: g('synE3Att'),
     env3DecayMs: g('synE3Dec'),
     env3Sustain: g('synE3Sus') / 100,
@@ -648,12 +714,12 @@ if (typeof document !== 'undefined' && document.addEventListener) {
 // =========================================
 // EFFECT PARAMETERS: the Engine tab controls of the effect chain (StereoFx.h), sent as 'fxParams'.
 
-const FX_KNOBS = ['fxDist','fxDelayTime','fxDelayFb','fxDelayMix','fxRevSize','fxRevDamp','fxRevMix',
+const FX_KNOBS = ['fxDelayTap2','fxDelayTap2Lvl','fxDelayTap2Pan','fxDelayTap3','fxDelayTap3Lvl','fxDelayTap3Pan','fxDist','fxDelayTime','fxDelayFb','fxDelayMix','fxRevSize','fxRevDamp','fxRevMix',
   'fxChorusMix','fxChorusRate','fxChorusDepth','fxDelaySync','fxDelayPP','fxDelayDamp','fxRevPre','fxRevWidth',
   'fxDelayWowDepth','fxDelayWowRate','fxDelayFlutterDepth','fxDelayFlutterRate','fxDelaySat',
   'fxDistType','fxPhStages','fxPhCenter','fxPhSpread','fxPhMix','fxPhRate','fxPhDepth','fxPhFb','fxFlMix','fxFlRate','fxFlDepth','fxFlFb',
   'fxDistOn','fxChorusOn','fxChorusFb','fxDelayFeed','fxDelayDouble','fxDelayTone','fxPhOn','fxPhTri','fxFlOn','fxDelayOn','fxRevOn','fxLevel',
-  'fxDistBoost','fxDistPeak','fxDistLowCut','fxEqOn','fxEqLevel','fxEqFreq','fxEqQ','fxEqTone','fxLimOn','fxLimCeiling','fxLimAttack','fxLimRelease','fxCompOn','fxComp','fxCompAtt','fxCompLevel','fxDelaySpread','fxDelayCross','fxDelayStereo','fxDelayLowCut','fxDistTone','fxDistLevel','fxDistMix','fxDistBits','fxDistHold','fxRingOn','fxRing','fxRingHz','fxChorusTime','fxChorusVoices','fxOrder','fxCompRel','fxCompMix','fxRevMod','fxRevModRate','fxRevLowCut','fxRevFreeze','fxChorusSync','fxPhSync','fxFlSync','fxCompMulti','fxCompLow','fxCompMid','fxCompHigh','fxCompUp'];
+  'fxDistBoost','fxDistPeak','fxDistLowCut','fxEqOn','fxEqLevel','fxEqFreq','fxEqQ','fxEqTone','fxWidthOn','fxWidth','fxLimOn','fxLimCeiling','fxLimAttack','fxLimRelease','fxCompOn','fxComp','fxCompAtt','fxCompLevel','fxDelaySpread','fxDelayCross','fxDelayStereo','fxDelayLowCut','fxDistTone','fxDistLevel','fxDistMix','fxDistBits','fxDistHold','fxRingOn','fxRing','fxRingHz','fxChorusTime','fxChorusVoices','fxOrder','fxCompRel','fxCompMix','fxRevMod','fxRevModRate','fxRevLowCut','fxRevFreeze','fxChorusSync','fxPhSync','fxFlSync','fxCompMulti','fxCompLow','fxCompMid','fxCompHigh','fxCompUp'];
 
 const FX_FMT = {
   fxDist:      v => v + '%',
@@ -691,6 +757,8 @@ const FX_FMT = {
   fxFlFb:      v => v + '%',
   fxDelaySpread: v => +v === 0 ? 'off' : (v > 0 ? 'R +' : 'L +') + Math.abs(v) + ' ms',
   fxDelayLowCut: v => +v <= 20 ? 'off' : v + ' Hz',
+  fxDelayTap2: v => v + '%', fxDelayTap2Lvl: v => v + '%', fxDelayTap2Pan: v => +v === 0 ? 'C' : (+v < 0 ? 'L ' + -v : 'R ' + +v),
+  fxWidth: v => v + '%', fxDelayTap3: v => v + '%', fxDelayTap3Lvl: v => v + '%', fxDelayTap3Pan: v => +v === 0 ? 'C' : (+v < 0 ? 'L ' + -v : 'R ' + +v),
   fxChorusTime: v => (v / 10).toFixed(1) + ' ms',
   fxChorusVoices: v => v,
   fxDistTone:  v => +v >= 20000 ? 'off' : hzText(v),
@@ -768,6 +836,7 @@ function fxOrderCode(names) {
 // Echo: saturation raises the loop gain of a quiet repeat by k/tanh(k), k = 1 + 2*Sat/100: with Sat on, Feedback stays low.
 const ECHO_PRESET_BASE = {
   fxDelaySync: 2, fxDelayTime: 350, fxDelayFb: 45, fxDelayPP: 0, fxDelayDouble: 0, fxDelayCross: 0, fxDelayStereo: 0,
+  fxWidth: 100, fxDelayTap2: 50, fxDelayTap2Lvl: 0, fxDelayTap2Pan: 0, fxDelayTap3: 75, fxDelayTap3Lvl: 0, fxDelayTap3Pan: 0,
   fxDelaySpread: 0, fxDelayLowCut: 20, fxDelayFeed: 0, fxDelayTone: 20000, fxDelayDamp: 30, fxDelaySat: 0,
   fxDelayWowDepth: 0, fxDelayWowRate: 50, fxDelayFlutterDepth: 0, fxDelayFlutterRate: 700
 };
@@ -786,7 +855,9 @@ const ECHO_PRESETS = {
   'Berlin Drone':  { fxDelaySync: 7, fxDelayFb: 50, fxDelaySat: 30, fxDelayDamp: 55, fxDelayTone: 5000, fxDelayLowCut: 100,
                      fxDelayWowDepth: 45, fxDelayFlutterDepth: 10 },
   'Dub':           { fxDelayFb: 42, fxDelaySat: 25, fxDelayDamp: 50, fxDelayTone: 2200, fxDelayLowCut: 400 },
-  'Endless':       { fxDelaySync: 1, fxDelayFb: 96, fxDelayDamp: 15, fxDelayLowCut: 80 }
+  'Endless':       { fxDelaySync: 1, fxDelayFb: 96, fxDelayDamp: 15, fxDelayLowCut: 80 },
+  'Multitap':      { fxDelaySync: 0, fxDelayTime: 1000, fxDelayFb: 50, fxDelayTone: 8000, fxDelayPP: 0, fxDelayTap2: 48, fxDelayTap2Lvl: 100,
+                     fxDelayTap2Pan: 80, fxDelayTap3: 73, fxDelayTap3Lvl: 100, fxDelayTap3Pan: -80 }
 };
 
 // Rate in 1/100 Hz, Depth and Time in 1/10 ms.
@@ -961,6 +1032,12 @@ function fxPayloadFromUI() {
     delayCross:    on('fxDelayCross'),
     delayStereo:   on('fxDelayStereo'),
     delayLowCutHz: g('fxDelayLowCut'),
+    delayTap2Time: g('fxDelayTap2') / 100,
+    delayTap2Level: g('fxDelayTap2Lvl') / 100,
+    delayTap2Pan: g('fxDelayTap2Pan') / 100,
+    delayTap3Time: g('fxDelayTap3') / 100,
+    delayTap3Level: g('fxDelayTap3Lvl') / 100,
+    delayTap3Pan: g('fxDelayTap3Pan') / 100,
     chorusDelayMs: g('fxChorusTime') / 10,
     chorusVoices:  g('fxChorusVoices'),
     distBoostDb:   g('fxDistBoost'),
@@ -983,6 +1060,8 @@ function fxPayloadFromUI() {
     eqFreqHz:      g('fxEqFreq'),
     eqQ:           g('fxEqQ') / 10,
     eqTone:        g('fxEqTone') / 100,
+    widthOn:       on('fxWidthOn'),
+    width:         g('fxWidth') / 100,
     limOn:         on('fxLimOn'),
     limCeilingDb:  g('fxLimCeiling'),
     limAttackMs:   g('fxLimAttack'),

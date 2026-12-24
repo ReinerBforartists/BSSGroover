@@ -15,6 +15,7 @@ class Keyboard
 {
 public:
   static constexpr int kMonoVoice = 0;
+  static constexpr int kKeys = 132;   // MIDI 0..127 and the four keys above on the on-screen keyboard
 
   // Voices a polyphonic note may use, from the first one on.
   void SetLimit(int n) { mLimit = n < 1 ? 1 : n; }
@@ -24,7 +25,7 @@ public:
   // autoGlide: the portamento applies only while another key is still down.
   void NoteOn(int midi, double vel, bool mono, bool legato, int& lastMidi, bool autoGlide = false)
   {
-    midi &= 127;
+    if (midi < 0 || midi >= kKeys) return;
     const int from = autoGlide && mDown == 0 ? -1 : lastMidi;
     const bool tied = mono && legato && mDown > 0 && mVoice[midi] != kMonoVoice && Holds(kMonoVoice);
     Push(midi, vel);
@@ -48,7 +49,7 @@ public:
 
   void NoteOff(int midi, bool mono, bool legato, int& lastMidi)
   {
-    midi &= 127;
+    if (midi < 0 || midi >= kKeys) return;
     Remove(midi);
     const int idx = mVoice[midi];
     if (idx < 0) return;
@@ -72,7 +73,7 @@ public:
   {
     mPedal = down;
     if (down) return;
-    for (int k = 0; k < 128; ++k)
+    for (int k = 0; k < kKeys; ++k)
       if (mPedalOnly[k])
       {
         mPedalOnly[k] = false;
@@ -93,12 +94,12 @@ public:
   // Another source took over this voice.
   void Unhold(int idx)
   {
-    for (int k = 0; k < 128; ++k)
+    for (int k = 0; k < kKeys; ++k)
       if (mVoice[k] == idx) { mVoice[k] = -1; mPedalOnly[k] = false; Remove(k); }
   }
 
   bool Holds(int idx) const { for (int v : mVoice) if (v == idx) return true; return false; }
-  int VoiceOf(int midi) const { return mVoice[midi & 127]; }
+  int VoiceOf(int midi) const { return midi < 0 || midi >= kKeys ? -1 : mVoice[midi]; }
 
 private:
   void Clear() { Forget(); mPedal = false; }
@@ -142,10 +143,10 @@ private:
 
   BssVoice* mVoices = nullptr;
   int mLimit = 32, mCount = 0;
-  std::array<int, 128> mVoice{};        // voice sounding for this key, -1 = none
-  std::array<bool, 128> mPedalOnly{};   // key is up, the pedal keeps the note
-  std::array<int, 128> mStack{};        // keys that are down, oldest first
-  std::array<double, 128> mVel{};
+  std::array<int, kKeys> mVoice{};        // voice sounding for this key, -1 = none
+  std::array<bool, kKeys> mPedalOnly{};   // key is up, the pedal keeps the note
+  std::array<int, kKeys> mStack{};        // keys that are down, oldest first
+  std::array<double, kKeys> mVel{};
   int mDown = 0;
   bool mPedal = false;
 };
