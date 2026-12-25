@@ -11,7 +11,7 @@
 #include <utility>
 #include <vector>
 
-namespace bss {
+namespace bssgroover {
 namespace wt {
 
 inline constexpr int kHarmonics = 512;
@@ -518,4 +518,4 @@ inline void FormulaSpectrum(int set, double x, Spectrum& out)
 }
 
 } // namespace wt
-} // namespace bss
+} // namespace bssgroover

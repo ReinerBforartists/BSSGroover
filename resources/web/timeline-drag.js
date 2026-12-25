@@ -59,7 +59,7 @@ function tlStartClipDragOut(idx) {
   tlDragOutActive = true;
   hostBridge.send('startNativeDragExport', {
     data,
-    name: selected.length >= 2 ? 'bss-selection.mid' : 'bss-clip.mid'
+    name: selected.length >= 2 ? 'bssgroover-selection.mid' : 'bssgroover-clip.mid'
   });
 }
 
@@ -76,7 +76,7 @@ function tlStartBlockDragOut(blockId) {
   let bin = '';
   for (let i = 0; i < smf.length; i += 0x8000) bin += String.fromCharCode.apply(null, smf.subarray(i, i + 0x8000));
   tlDragOutActive = true;
-  hostBridge.send('startNativeDragExport', { data: btoa(bin), name: 'bss-block.mid' });
+  hostBridge.send('startNativeDragExport', { data: btoa(bin), name: 'bssgroover-block.mid' });
 }
 
 // Clears the one-shot flag once C++ has replied that the native drag-out ended or failed, so

@@ -145,7 +145,7 @@ function renderBlockPalette() {
       if (typeof scheduleCacheState === 'function') scheduleCacheState();
     });
     chip.addEventListener('dblclick', async () => {
-      const nn = await _bssPrompt('Rename block', 'New name', b.name, 'Rename');
+      const nn = await _bssgrooverPrompt('Rename block', 'New name', b.name, 'Rename');
       if (nn && nn !== b.name) {
         // Undo capture only where the undo UI is active (Song tab), like deleteBlock().
         if (typeof songUndoCapture === 'function' && typeof currentSection !== 'undefined' && currentSection === 'song') {

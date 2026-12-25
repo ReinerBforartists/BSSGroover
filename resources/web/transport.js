@@ -217,7 +217,7 @@ function collectHostState() {
   if (typeof serializeSongState === 'function') Object.assign(state, serializeSongState());
   // Mute state; the key 'mixerParams' is part of the project format.
   if (typeof mixPayloadFromUI === 'function') state.mixerParams = mixPayloadFromUI();
-  // Physical engine values: C++ applies them on a host recall without an open editor (Bss::ApplyEngineState).
+  // Physical engine values: C++ applies them on a host recall without an open editor (BSSGroover::ApplyEngineState).
   if (typeof synthPayloadFromUI === 'function' && typeof fxPayloadFromUI === 'function') {
     try {
       state.engine = { synth: synthPayloadFromUI(), fx: fxPayloadFromUI(),
@@ -231,12 +231,6 @@ function applyHostState(text) {
   let st;
   try { st = typeof text === 'string' ? JSON.parse(text) : text; } catch (e) { console.error('restoreState: bad JSON', e); return; }
   if (!st || typeof st !== 'object') return;
-  // Old projects and DAW sessions carry the pre-migration sub keys: map them onto osc 3 before anything is applied
-  // (the loop below silently drops ids without a control).
-  if (typeof migrateLegacySubKeys === 'function') migrateLegacySubKeys(st);
-  if (typeof migrateSharedTable === 'function') migrateSharedTable(st);   // old projects carry the shared wavetable table
-  if (typeof migrateSharedPulse === 'function') migrateSharedPulse(st);   // old projects carry the shared pulse values and Own PW
-  if (typeof migrateOsc3Special === 'function') migrateOsc3Special(st);   // old projects carry the special wave of osc 3 in its own key
   if (typeof resetSynthControls === 'function') resetSynthControls();
   // A state with synth settings but without the Mono entry loads polyphonic.
   const monoEl = document.getElementById('synMono');
@@ -293,7 +287,7 @@ function applyHostState(text) {
   if (typeof _updateFxVal === 'function') { FX_KNOBS.forEach(_updateFxVal); pushFxParams(); }
   if (typeof syncFxPresets === 'function') syncFxPresets();
   if (typeof syncHiddenOptions === 'function') syncHiddenOptions();   // restored values may set a type that is not offered
-  if (typeof syncGateLengthVisibility === 'function') syncGateLengthVisibility();   // G1: a restored length hides the step buttons beyond it
+  if (typeof syncGateLengthVisibility === 'function') syncGateLengthVisibility();   // a restored length hides the step buttons beyond it
   if (typeof window !== 'undefined' && typeof window.engineViewRedraw === 'function') window.engineViewRedraw();
   scheduleCacheState();   // a loaded project file must also reach the C++ copy that the host saves
   // The restore set #numerator without any event; sync the editor's tracker.
@@ -454,7 +448,7 @@ function initEngineKnobs() {
 
   bind(SYNTH_KNOBS, (id) => _updateSynthVal(id), () => pushSynthParams());
   document.getElementById('synGate')?.addEventListener('change', resendSequence);
-  // G1: the pattern length hides the step buttons beyond it while it is dragged (the payload follows on change).
+  // the pattern length hides the step buttons beyond it while it is dragged (the payload follows on change).
   document.getElementById('synGateLen')?.addEventListener('input', () => { if (typeof syncGateLengthVisibility === 'function') syncGateLengthVisibility(); });
   // Oscillator selects and the oscillator on/off switches are no knobs: just send on change.
   ['synOsc1', 'synOsc2', 'synOsc1On', 'synOsc2On', 'synOsc3Wave', 'synOsc3On'].forEach(id => document.getElementById(id)?.addEventListener('change', pushSynthParams));
@@ -467,7 +461,7 @@ function initEngineKnobs() {
   window.synthFmt = Object.assign(window.synthFmt || {}, FX_FMT);
   if (embedded()) pushFxParams();
   if (typeof syncHiddenOptions === 'function') syncHiddenOptions();   // start state: the unoffered types stay hidden
-  if (typeof syncGateLengthVisibility === 'function') syncGateLengthVisibility();   // G1 start state: length 32 shows all steps
+  if (typeof syncGateLengthVisibility === 'function') syncGateLengthVisibility();   // start state: length 32 shows all steps
 }
 
 function initTransport() {

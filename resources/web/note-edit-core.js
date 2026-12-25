@@ -648,9 +648,9 @@ function resizeNoteToX(steps, noteId, xPx, geom, swingFraction) {
 // =========================================================
 
 /** Snap grid in STEPS from steps-per-beat + subdivision (8th/16th/32nd/64th =
- *  subdivision 2/4/8/16). BSS mapping: grid(steps) = max(1, round(stepsPerBeat /
+ *  subdivision 2/4/8/16). BSSGroover mapping: grid(steps) = max(1, round(stepsPerBeat /
  *  subdivision)). spb=4: 8th→2, 16th→1, 32nd→1 (clamped — a sub-step cannot be
- *  represented in the integer step model), 64th→1. No triplets (BSS has no triplet
+ *  represented in the integer step model), 64th→1. No triplets (BSSGroover has no triplet
  *  zones). Default grid = 1 step. */
 function snapGridFromSubdivision(stepsPerBeat, subdivision) {
   const spb = +stepsPerBeat; if (!isFinite(spb) || spb <= 0) return 1;

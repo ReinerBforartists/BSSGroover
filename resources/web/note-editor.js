@@ -125,7 +125,7 @@ function nePreviewDurSec() {
 }
 
 /** Preview a note (placing / pitch change while moving / new painted cell).
- *  Embedded: bridge 'notePreview' {midi, vel, durSec} -> HandleNotePreview (Bss.cpp,
+ *  Embedded: bridge 'notePreview' {midi, vel, durSec} -> HandleNotePreview (BSSGroover.cpp,
  *  free voice, no stealing). Standalone: playNote() (audio.js). */
 function nePreviewNote(midi, durSec) {
   if (midi === null || midi === undefined) return;
@@ -143,7 +143,7 @@ function nePreviewNote(midi, durSec) {
 /** The note held by the pointer: { midi, stop } or null. */
 let neHeld = null;
 
-/** Sounds `midi` until neReleaseNote(). Embedded: bridge 'noteHold' {midi, vel, on} -> HandleNoteHold (Bss.cpp, played
+/** Sounds `midi` until neReleaseNote(). Embedded: bridge 'noteHold' {midi, vel, on} -> HandleNoteHold (BSSGroover.cpp, played
  *  like a MIDI key). Standalone: holdNote() (audio.js). */
 function neHoldNote(midi) {
   if (midi === null || midi === undefined || (neHeld && neHeld.midi === midi)) return;

@@ -51,7 +51,6 @@ body,
 .val,
 .seed-label,
 .field-label,
-.section-heading,
 .export-tab,
 .btn,
 .ctrl input,
@@ -91,7 +90,6 @@ summary {
 .muted-10 { font-size: 11px; color: var(--muted); }
 
 /* Howto documentation: nested bullet lists */
-.list-square { margin-left: 20px; margin-top: 8px; list-style: square; }
 
 .panel-row {
   background: var(--panel);
@@ -106,14 +104,6 @@ summary {
 
 /* Small uppercase field labels (used in anchor/arp side panels) */
 .field-label { font-family: monospace; font-size: 11px; color: var(--muted); }
-
-/* Section heading style for the Howto block, combine with .hl-* for color */
-.section-heading { text-transform: uppercase; font-size: 13px; letter-spacing: 0.1em; }
-
-/* Inline text-highlight colors used throughout the Howto documentation */
-.hl-amber   { color: color-mix(in srgb, var(--amber) 35%, #fff); }
-.hl-text    { color: var(--text-bright); }
-.hl-cyan    { color: color-mix(in srgb, var(--cyan) 35%, #fff); }
 
 /* Wrapper + canvas element for the evo preview piano-roll */
 .canvas-frame { border-radius: 2px; background: var(--bg); height: 140px; }
@@ -658,13 +648,6 @@ details[open] summary::before { content: '− '; }
   border-radius: 2px;
   cursor: pointer;
 }
-.preset-bar {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-shrink: 0;
-  flex-wrap: wrap;
-}
 /* New Preset Dropdown Style */
 #presetSelect {
   font-family: 'SF Mono', 'Fira Code', Consolas, Menlo, 'DejaVu Sans Mono', monospace;
@@ -828,7 +811,6 @@ details[open] summary::before { content: '− '; }
 
 /* Block editor row: block chips */
 .block-editor-row { align-items: center; flex-wrap: wrap; }
-.new-block-btn { font-size: 12px; padding: 4px 10px; white-space: nowrap; }
 
 /* Evolution panel toggle (song tab) */
 .genmode-btn {
@@ -994,7 +976,6 @@ html, body { height:100%; min-height:0; overflow:hidden; }
 /* Song tab block line (#blockPalette, on the transport row like the Note Editor's): same horizontal scroll. */
 #songSection #blockPalette { flex:1 1 auto; min-width:0; overflow-x:auto; overflow-y:hidden; flex-wrap:nowrap; scrollbar-width:none; -ms-overflow-style:none; /* Firefox: the scrollbar is drawn separately below */ }
 #songSection #blockPalette::-webkit-scrollbar { display:none; } /* Chromium / WebView2 */
-#seqSection .block-editor-row .preset-bar { flex:0 0 auto; }
 #seqSection { padding-top:0; }
 
 /* Toolbar Mute / ? buttons, sidebar toggle, expanded roll */
@@ -1021,7 +1002,7 @@ body.plugin-muted #statusText { display:none; }
 .custom-select-open { outline:1px solid var(--accent, var(--cyan)); border-color:var(--accent, var(--cyan)); }
 /* The real cap is set by select-popup.js (the room of the direction the list opens in); this is only a fallback. */
 .custom-select-list { position:fixed; z-index:9999; background:var(--panel); border:1px solid var(--border2, var(--border)); border-radius:6px; box-shadow:0 4px 16px rgba(0,0,0,.4); padding:4px; max-height:min(760px,94vh); overflow-y:auto; font-family:'SF Mono','Fira Code',Consolas,Menlo,'DejaVu Sans Mono',monospace; font-size:12px; }
-/* A dropdown never makes you scroll (user rule 2026-12-22): while the entries do not fit into the room, select-popup.js
+/* A dropdown should not need scrolling: while the entries do not fit into the room, select-popup.js
    splits them into columns - column by column like a catalogue, every column as wide as the widest entry of the list. */
 .custom-select-list.multi { display:flex; align-items:flex-start; gap:2px; }
 .custom-select-col { display:flex; flex-direction:column; flex:0 0 auto; }
@@ -1070,10 +1051,6 @@ body.plugin-muted #statusText { display:none; }
 .tl-blocks-row .c-idx { color:var(--muted); }
 .seq-vel-bar.selected { z-index:1; }   /* selected velocity heads (amber, see ::before/::after above) sit on top */
 
-/* Preset selector in the sidebar's Block card */
-.ne-sidebar-col .preset-bar { display:flex; flex-direction:row; align-items:center; justify-content:space-between; gap:8px; padding:0; margin:0; border:0; background:transparent; width:100%; }
-.ne-sidebar-col .preset-bar select { width:140px; }
-
 /* Song tab: compact toolbar rows and an aligned block list header */
 #songSection > .panel-row { padding:4px 14px; gap:8px; min-height:0; flex:0 0 auto; }   /* never squeezed by a long block list */
 #songSection > #genPanelEvolution { flex:0 0 auto; }
@@ -1087,7 +1064,7 @@ body.plugin-muted #statusText { display:none; }
 /* Custom tooltip (tooltips.js): a position:fixed element in viewport coordinates, so it follows the cursor at every --ui-scale
    (native title tooltips are misplaced inside the scaled .app canvas). It lives outside .app (appended to body) and applies
    --ui-scale itself; transform-origin top left matches how left/top are computed in tooltips.js. */
-.bss-tooltip { position:fixed; z-index:9999; display:none; pointer-events:none; max-width:320px; padding:5px 8px; border-radius:var(--r); background:var(--panel); border:1px solid var(--border2); color:var(--text); font-size:12px; line-height:1.4; box-shadow:0 4px 14px rgba(0,0,0,.5); white-space:pre-line; transform-origin:top left; transform:scale(var(--ui-scale,1)); }
+.bssgroover-tooltip { position:fixed; z-index:9999; display:none; pointer-events:none; max-width:320px; padding:5px 8px; border-radius:var(--r); background:var(--panel); border:1px solid var(--border2); color:var(--text); font-size:12px; line-height:1.4; box-shadow:0 4px 14px rgba(0,0,0,.5); white-space:pre-line; transform-origin:top left; transform:scale(var(--ui-scale,1)); }
 .hotkeys-panel { position:fixed; top:34px; right:12px; z-index:60; width:380px; max-height:calc(88vh / var(--ui-scale,1)); overflow-y:auto; background:var(--panel); border:1px solid var(--cyan); border-radius:var(--r); padding:10px 14px 12px; box-shadow:0 8px 24px rgba(0,0,0,.5); transform:scale(var(--ui-scale,1)); transform-origin:top right; font-size:12px; line-height:1.5; color:var(--text); }
 .hotkeys-title { color:color-mix(in srgb, var(--cyan) 35%, #fff); font-size:13px; letter-spacing:.08em; text-transform:uppercase; margin-bottom:6px; }
 .hotkeys-row { display:grid; grid-template-columns:130px 1fr; gap:10px; padding:2px 0; border-bottom:1px solid rgba(255,255,255,.05); }
@@ -1109,10 +1086,7 @@ body.plugin-muted #statusText { display:none; }
 /* Sidebar: toggle sits in the gap between roll and sidebar, never over the content */
 .ne-layout { gap:24px; } /* room for the sidebar toggle (20px) between editor and sidebar */
 .ne-sidebar-toggle { left:-12px; }
-#nePresetBox .preset-bar { width:100%; }
-#nePresetBox .preset-bar select, .ne-sidebar-col #presetSelect { width:100%; }
-.ne-slide { flex:1 1 auto; justify-content:flex-end; gap:8px; }
-.ne-slide-val { min-width:34px; text-align:right; color:color-mix(in srgb, var(--amber) 35%, #fff); font-size:12px; font-weight:600; }
+.ne-sidebar-col #presetSelect { width:100%; }
 /* Loop row: taller grab area; the handles must receive the pointer although the overlay itself does not (pointer-events is inherited) */
 .tl-loop-ruler { height:14px; cursor:crosshair; }
 #tlLoopRuler > .tl-loop-ruler { height:100%; }
@@ -1132,7 +1106,6 @@ body.plugin-muted #statusText { display:none; }
 .ne-side-label, .ne-sidebar-col .ctrl-label { font-size:12px; letter-spacing:.02em; }
 .ne-sidebar-col .btn, .ne-sidebar-col .btn-refresh, #seqSection .btn, #seqSection .btn-refresh { font-size:12px; }
 #neZoomVal, #tlZoomVal { font-size:12px; }
-.ne-slide-val { font-size:12px; }
 .toolbar-left-menus .btn, .toolbar-left-menus .btn span, #statusText, .timesig-slash { font-size:12px; }
 
 /* Play button: green */
@@ -1149,7 +1122,7 @@ input:disabled, select:disabled, textarea:disabled { opacity:1; color:#D4D4D4; }
 ::placeholder { color:#D4D4D4; opacity:1; }
 
 /* Grey text differs clearly from its background; values in a lighter amber */
-.ctrl .val, .ne-slide-val { color:#FFD756; }
+.ctrl .val { color:#FFD756; }
 
 .menu-hotkey { color:#D4D4D4; }
 .add-block-menu-item:disabled { opacity:1; color:#D4D4D4; }
@@ -1246,38 +1219,32 @@ input:disabled, select:disabled, textarea:disabled { opacity:1; color:#D4D4D4; }
 #synthPanel { display:flex; gap:5px; padding:4px 12px 4px; flex:1 1 0; min-height:0; overflow:auto; }
 .ev-col { display:flex; flex-direction:column; gap:6px; min-width:0; min-height:0; flex:none; }
 /* Scrollable in both axes; columns and knob rows grow to their content width instead of being clipped. */
-/* user 2026-12-21: Filters / Envelope / LFO stand 36 px wider (420 -> 456) - there was free space at the right
-   edge; in tab mode the panel's right padding gives up 5 px of it so nothing overflows (ev-unimode rule below). */
+/* Width of the Filters / Envelope / LFO columns; in tab mode the panel's right padding gives up 5 px of it so nothing
+   overflows (ev-unimode rule below). */
 .ev-c1 { min-width:327px; } .ev-c2 { min-width:242px; width:242px; } .ev-c3, .ev-c4, .ev-c5 { min-width:456px; width:456px; }
 /* the effects column scrolls at its right edge: the bar lives in a 10 px gutter OUTSIDE the card (padding-right
-   reserves it, so the column keeps one width with and without the bar) and is wide enough to grab (user:
-   "nothing worse than a scrollbar you hunt for with a magnifying glass") */
+   reserves it, so the column keeps one width with and without the bar) and is wide enough to grab */
 .ev-c6 { min-width:318px; width:318px; overflow-y:auto; overflow-x:hidden; padding-right:10px; }
 /* the card keeps its natural height so the column - not the card's overflow:hidden - is what scrolls */
 #synthPanel .ev-c6 > .ev-card { flex:none; }
 .ev-c6::-webkit-scrollbar { width:10px; }
 .ev-c6::-webkit-scrollbar-track { background:transparent; }
 .ev-c6::-webkit-scrollbar-thumb { background:#8B93A1; border-radius:5px; }
-/* Step UI small fixes follow-up 3 (user): Filters, Envelope and LFO stand side by side at one fixed width - seven
-   knobs across (7 x 48 px + gaps = 396 px of content, the tightest case being the 10 px knob gap of envelope/LFO),
-   plus card padding; a fixed width also stops the columns from resizing when a tab switch shows different rows. */
+/* Filters, Envelope and LFO stand side by side at one fixed width - seven knobs across (7 x 48 px + gaps = 396 px of
+   content, the tightest case being the 10 px knob gap of envelope/LFO), plus card padding; a fixed width also stops the
+   columns from resizing when a tab switch shows different rows. */
 #synthPanel .ev-osc { width:max-content; }
 #synthPanel .ev-c1 > .ev-card { flex-shrink:0; }
-/* step 6 v7 (user request): Voice and Noise live in their own column (ev-c2) beside the oscillator
-   column - there was no room left under the oscillators for them. Its cards keep natural height too;
-   when the space is tight the panel scrolls instead of clipping the cards.
-   step 6 v8 (user request): Voice and Noise no longer carry ev-grow - they must be as high as their
-   content really is, not stretched to fill the gap down to the bottom of the column. */
+/* Voice and Noise live in their own column (ev-c2) beside the oscillator column. Its cards keep natural height; when the
+   space is tight the panel scrolls instead of clipping the cards. */
 #synthPanel .ev-c2 > .ev-card { flex-shrink:0; }
 #synthPanel .ev-c5 > .ev-card { flex-shrink:0; }
 .ev-card { position:relative; background:var(--panel); border:1px solid var(--border); border-radius:5px; padding:5px 9px 6px; display:flex; flex-direction:column; gap:4px; min-width:0; min-height:0; overflow:hidden; }
 .ev-card::before { content:''; position:absolute; top:0; left:0; right:0; height:3px; background:linear-gradient(90deg,var(--acc),transparent 85%); }
 .ev-card > h3 { display:flex; align-items:center; gap:8px; height:15px; flex:none; margin:0; font-size:13px; font-weight:600; letter-spacing:.09em; text-transform:uppercase; color:color-mix(in srgb, var(--acc) 35%, #fff); }
-/* Step UI small fixes follow-up 2 (user): envelope and LFO stand side by side, each as high as its content - no
-   card fills a column. The curve editor takes the graph format height (136 px like .ev-disp) so the LFO card has a
-   real content height instead of collapsing or stretching with its column. */
+/* Envelope and LFO stand side by side, each as high as its content. The curve editor takes the graph format height
+   (136 px like .ev-disp) so the LFO card has a real content height. */
 #synthPanel .ev-lfo .lm-ed { flex:none; height:136px; }
-.ev-card.ev-fill { flex:1 1 0; }
 
 /* controls */
 :is(#synthPanel, #ctlPanels, #neSideKnobs) .ctrl, #trEngine .ctrl { display:flex; flex-direction:column; align-items:center; justify-content:flex-start; gap:2px; width:48px; min-width:0; flex:none; margin:0; padding:0; background:none; border:0; border-radius:0; text-align:center; position:relative; }
@@ -1306,19 +1273,16 @@ input:disabled, select:disabled, textarea:disabled { opacity:1; color:#D4D4D4; }
 .ev-switch input { position:absolute; opacity:0; width:0; height:0; }
 .ev-switch-ui { position:relative; width:26px; height:14px; border-radius:7px; background:#3A3F49; flex:none; }
 .ev-switch-ui::after { content:""; position:absolute; top:2px; left:2px; width:10px; height:10px; border-radius:50%; background:#8B93A1; transition:left .12s; }
-/* The On/Off pills are green again (user 2026-12-21, correction of the same day): green is the colour of a switch
-   that is on; only the status buttons below the labels (.ev-btnsw) light up in var(--info), the blue of the knob. */
+/* The On/Off pills are green: green is the colour of a switch that is on; only the status buttons below the labels
+   (.ev-btnsw) light up in var(--info), the blue of the knob. */
 .ev-switch input:checked + .ev-switch-ui { background:var(--green); }
 .ev-switch input:checked + .ev-switch-ui::after { left:14px; background:#fff; }
 
-/* Step 6 v4 (Nutzer-Wunsch): alle Schalter im Oszillatorbereich bis auf die On-Pills werden Status-Buttons —
-   graue Fläche bei aus, blaue bei an (Nutzer 2026-12-21: das Blau der Oszillator-Regler statt Grün),
-   kurzes Label mit höchstens drei Buchstaben. Das darunterliegende
-   Checkbox-Element behält id und ev-switch-Klasse (Payload in params.js, hostParamIdAt, Dimm-Regeln in
-   engine-view.js laufen unverändert darüber). */
+/* Every switch in the oscillator area except the On pills is a status button - grey when off, blue when on, with a label
+   of at most three letters. The checkbox element underneath keeps id and ev-switch class, so payload (params.js),
+   hostParamIdAt and the dimming rules in engine-view.js work on it unchanged. */
 .ev-btnsw { gap:0; }
-/* v4b (Nutzer-Feedback): aus ist eindeutig neutralgrau (#3A3F49 wie die Pill-Aus-Fläche, nicht dunkelgrün
-   wirkend) und die Schrift im Aus-Zustand heller lesbar */
+/* off is a clearly neutral grey (#3A3F49 like the pill-off area) with a readable label */
 .ev-btn-face { display:inline-flex; align-items:center; justify-content:center; min-width:32px; padding:2px 7px; border:1px solid #565B66; border-radius:4px; background:#3A3F49; color:#C9CED7; font-size:10px; font-weight:700; letter-spacing:.6px; line-height:14px; transition:background .12s, border-color .12s, color .12s; }
 .ev-btnsw:hover .ev-btn-face { border-color:#6A7079; color:#E8EBEF; }
 .ev-btnsw input:checked + .ev-btn-face { background:var(--info); border-color:var(--info); color:#fff; }
@@ -1328,11 +1292,10 @@ input:disabled, select:disabled, textarea:disabled { opacity:1; color:#D4D4D4; }
 .ev-disp { position:relative; height:136px; flex:none; margin-bottom:4px; background:var(--well); border-radius:5px; overflow:hidden; }
 .ev-disp canvas { position:absolute; inset:0; width:100%; height:100%; display:block; touch-action:none; }
 
-/* oscillators (step 6 v3): all three oscillator rows at once; each row is a head line (On, name, wave,
-   Inv, Sync) above the knob sections Tuning / Shape / Pulse side by side behind vertical dividers,
-   Level last in the chain. Modulation in three columns with the behaviour row below.
-   Conditional groups are hidden, not dimmed. Step 6 v4: every switch except the On pills is a status
-   button (.ev-btnsw, see above); the modulation switches keep their own row below the knob columns. */
+/* oscillators: all three rows at once; each row is a head line (On, name, wave, Inv, Sync) above the knob sections
+   behind vertical dividers, Level last in the chain. Modulation in three columns with the behaviour row below.
+   Conditional groups are hidden, not dimmed. Every switch except the On pills is a status button (.ev-btnsw, see
+   above); the modulation switches keep their own row below the knob columns. */
 #synthPanel [hidden] { display:none !important; }
 /* Oscillator rows and modulation columns use the same knob spacing as the filter/envelope/LFO cards. */
 .ev-oscs .ev-knobs, .ev-oscmod .ev-knobs { gap:8px 6px; align-items:flex-start; }
@@ -1342,13 +1305,12 @@ input:disabled, select:disabled, textarea:disabled { opacity:1; color:#D4D4D4; }
 .ev-oschead { display:flex; align-items:center; gap:10px; min-width:0; padding:2px 0 8px; }
 .ev-oschead .ev-oscname { width:auto; padding-top:0; }
 .ev-oscbody { display:flex; align-items:stretch; min-width:0; }
-/* step 6 v9: per-oscillator tabs under the head line (Tuning / Pulse / Wavetable). Like the top tabs, no
-   frame - only a golden underline under the active label. Level stays visible on every tab. */
+/* per-oscillator tabs under the head line. Like the top tabs, no frame - only a golden underline under the active label.
+   Level stays visible on every tab. */
 .ev-osctabs { --rgb:255,215,86; margin-bottom:4px; }
-/* Engine details (user 2026-12-21): the On pill sits at the right end of the head line like the LFO and effects
-   switches. Tabs and knob rows stand 16 px indented under the head line so the parts stay visually separable.
-   An off oscillator dims its whole row except the On pill; dimmed stays operable (Filter Mod / Pitch Mod keep
-   using its signal). */
+/* The On pill sits at the right end of the head line like the LFO and effects switches. Tabs and knob rows stand 16 px
+   indented under the head line. An off oscillator dims its whole row except the On pill; dimmed stays operable (Filter
+   Mod / Pitch Mod keep using its signal). */
 .ev-oschead .ev-onsw { margin-left:auto; }
 .ev-oschead .ev-table[hidden], .ev-oscbody .ev-lvlend[hidden] { display:none; }
 /* wave and table list share the head line: the column keeps its width */
@@ -1362,33 +1324,25 @@ input:disabled, select:disabled, textarea:disabled { opacity:1; color:#D4D4D4; }
 .ev-sec:first-of-type { border-left:0; padding-left:0; }
 .ev-sech { font-size:10px; letter-spacing:.12em; text-transform:uppercase; color:#FFD756; line-height:12px; flex:none; }
 .ev-oscrow .ev-knobs, .ev-modcol .ev-knobs { flex-wrap:nowrap; }
-.ev-oscrow .ev-knobs > .ev-switch { margin-top:24px; }   /* toggle centred on the knob row (Own PW in the Pulse group), like the mockup */
-/* step 6 v6 (Nutzer-Wunsch): die drei Mod-Blöcke bleiben linksbündig bei ihrer natürlichen Breite —
-   früher zog flex:1 1 0 sie zu gleichen Dritteln, und die Blockgrenzen tanzten mit, sobald sich die
-   Breite des Oszillatorbereichs darüber änderte. Wie die Sektionen der Zeilen oben: kein Wachsen,
-   links gepackt; das Schrumpfen bleibt in engen Zuständen möglich. */
+.ev-oscrow .ev-knobs > .ev-switch { margin-top:24px; }   /* toggle centred on the knob row  */
+/* the three mod blocks stay left-aligned at their natural width, so their borders do not move with the width of the
+   oscillator area above; shrinking stays possible when space is tight. */
 .ev-modcols { display:flex; align-items:stretch; justify-content:flex-start; min-width:0; }
 .ev-modcol { flex:0 1 auto; padding:0 12px; border-left:1px solid #3A3E47; min-width:0; }
 .ev-modcol:first-child { border-left:0; padding-left:0; }
-.ev-btnrow { display:flex; gap:6px; align-items:center; margin:5px 0 7px; }   /* v4b: modulation toggles between the column label and the knobs */
+.ev-btnrow { display:flex; gap:6px; align-items:center; margin:5px 0 7px; }   /* modulation toggles between the column label and the knobs */
 /* Osc Modulation card: LOW stands on its own line (.ev-lowrow) under KBD/MKT - with three buttons per row
    this card was the widest element of column 1. Two real rows, because a wrapping flex row still sizes to
    the sum of all its items. */
 #engModCard .ev-lowrow { margin-top:0; }
-/* step 6 v5: the .ev-behav row is gone - Wheel Depth moved into the card head (tr-head, like Transpose) */
-.ev-bname { font-size:11px; font-weight:700; color:var(--muted); }
-.ev-selbox { display:flex; flex-direction:column; gap:2px; align-items:flex-start; }
-.ev-selbox .lbl { font-size:11px; color:#D0D5DB; }
-.ev-selbox .ev-sel { width:110px; height:22px; margin-top:14px; }
 #synthPanel .ev-osc .ctrl.own-off, #synthPanel .ev-oscrow .ctrl.own-off, #synthPanel .ev-oscrow .ev-switch.own-off { opacity:.4; }
 #synthPanel .idle { opacity:.4; }
-/* step 6 v5: the head-control pattern (Transpose, Wheel Depth) is shared by the Oscillators and the Osc Modulation card */
+/* the head-control pattern (Transpose, Wheel Depth) is shared by the Oscillators and the Osc Modulation card */
 #synthPanel .ev-oscs > h3 > .tr-head, #synthPanel .ev-oscmod > h3 > .tr-head, #synthPanel #engEnvTabs > .tr-head { flex-direction:row; align-items:center; width:auto; height:15px; gap:5px; margin:0; }
 #synthPanel .ev-oscs > h3 > .tr-head > .lbl, #synthPanel .ev-oscmod > h3 > .tr-head > .lbl, #synthPanel #engEnvTabs > .tr-head > .lbl { font-size:11px; letter-spacing:.02em; text-transform:none; color:#D0D5DB; white-space:nowrap; }
 #synthPanel .ev-oscs > h3 > .tr-head > .val, #synthPanel .ev-oscmod > h3 > .tr-head > .val, #synthPanel #engEnvTabs > .tr-head > .val { width:auto; min-width:34px; height:13px; line-height:13px; font-size:11px; color:var(--text); text-align:left; }
 #synthPanel .ev-oscs > h3 > .tr-head .ev-knob, #synthPanel .ev-oscmod > h3 > .tr-head .ev-knob, #synthPanel #engEnvTabs > .tr-head .ev-knob { --ks:16px; }
-/* Step UI small fixes (user): Env Curve left the card head - it sits at the right end of the envelope tab row,
-   compact like Transpose, so it stays visible on every tab without sitting above them. */
+/* Env Curve sits at the right end of the envelope tab row, compact like Transpose, so it stays visible on every tab. */
 #synthPanel #engEnvTabs > .tr-head { margin-left:auto; align-self:center; }
 
 /* voice, noise */
@@ -1396,18 +1350,17 @@ input:disabled, select:disabled, textarea:disabled { opacity:1; color:#D4D4D4; }
 .ev-voice .ev-btnrow { margin:0; gap:4px; }
 .ev-voice .ev-voicerow, .ev-voice .ev-vsec { gap:4px; }
 .ev-voice .ev-vsec { padding:3px 0; }
-/* Step 6 v14 (user): the Voice card separates its sections with a line like the oscillator card, not with coloured boxes */
+/* the Voice card separates its sections with a line like the oscillator card */
 .ev-vsec { display:flex; flex-direction:column; gap:6px; min-width:0; padding:7px 0; }
 .ev-vsec + .ev-vsec { border-top:1px solid #3A3E47; }
-/* Section head with a switch at the right end (user 2026-12-21): the Clip section is named and switched
-   like a module - label left, On/Off pill top right, the clipping knobs below. */
+/* Section head with a switch at the right end: the Clip section is named and switched like a module - label left,
+   On/Off pill top right, the clipping knobs below. */
 .ev-sechead { display:flex; align-items:center; justify-content:space-between; gap:8px; min-width:0; }
-/* Step 6 v16 (user): hidden controls keep their space so the Voice card layout stays rigid */
+/* hidden controls keep their space so the Voice card layout stays rigid */
 .ev-ghost { visibility:hidden; }
-/* Step 6 v16 (user): the Noise card was only as wide as its content - user 2026-12-21 overrides this: every element of
-   a column uses the same width, so the shrink rule is gone and the Noise card stretches like the Voice card. */
-/* the effect groups are flat sections on the card background like the ones in the other cards - one
-   background colour for all cards (user 2026-12-21); a separator line keeps the stacked groups apart */
+/* every element of a column uses the same width */
+/* the effect groups are flat sections on the card background like the ones in the other cards; a separator line keeps
+   the stacked groups apart */
 .ev-grp { display:flex; flex-direction:column; gap:6px; min-width:0; padding:3px 0 5px; }
 .ev-fxgrp + .ev-fxgrp { border-top:1px solid #3A3E47; }
 .ev-grpt { font-size:11px; letter-spacing:.1em; text-transform:uppercase; color:color-mix(in srgb, var(--acc) 35%, #fff); line-height:14px; height:14px; flex:none; }
@@ -1445,7 +1398,7 @@ input:disabled, select:disabled, textarea:disabled { opacity:1; color:#D4D4D4; }
 .ev-lfotabs button[data-lfo="4"] { --rgb:123,104,238; }
 .ev-lfotabs button.off { opacity:.45; }
 .ev-lfotabs svg { width:22px; height:10px; }
-.ev-tabs svg path, .ev-waves svg path { fill:none; stroke:currentColor; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; }
+.ev-tabs svg path { fill:none; stroke:currentColor; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; }
 
 /* LFO */
 .ev-lfo > h3 .ev-lfosw { margin-left:auto; }
@@ -1462,8 +1415,8 @@ input:disabled, select:disabled, textarea:disabled { opacity:1; color:#D4D4D4; }
 .lm-head .ev-tabs button { padding:0 7px; gap:4px; }
 .lm-head .ev-sel { height:20px; }
 .lm-head .lm-shape { width:78px; }
-/* Trig lives in the head next to the tabs (user 2026-12-22): it is a trigger mode of the LFO, not a fine control,
-   so it no longer shares a row with Delay/Rise/Smooth/Phase. One select per LFO, the hidden ones follow the tab. */
+/* Trig lives in the head next to the tabs: it is a trigger mode of the LFO, not a fine control. One select per LFO, the
+   hidden ones follow the tab. */
 .lm-head .lm-trig { width:78px; font-size:11px; padding:0 2px; }
 .lm-trigl { font-size:10px; text-transform:uppercase; letter-spacing:.05em; color:#7A8290; line-height:20px; flex:none; }
 .lm-head [hidden], .lm-tools [hidden] { display:none !important; }
@@ -1474,34 +1427,32 @@ input:disabled, select:disabled, textarea:disabled { opacity:1; color:#D4D4D4; }
 .lm-tools .lm-grid { width:48px; }
 .ev-lfoset { flex:none; display:flex; flex-direction:column; gap:8px; }
 .ev-lfoset[hidden] { display:none; }
-/* user 2026-12-22: the set rows carry all non-target regulators in row one and both targets in row two - with PWM
-   and Quant visible at once the row wraps instead of overflowing. */
+/* the set rows carry all non-target controls in row one and both targets in row two - with PWM and Quant visible at once
+   the row wraps instead of overflowing. */
 .ev-knobs.ev-lforow { flex-wrap:wrap; gap:8px 6px; }
 
-/* LFO card Sample & Hold line (user 2026-12-22): Quant of the shown LFO plus the global scale grid sit together as
-   their own row - first row of the body, hidden while no shape runs sample & hold. The pitch-range knob is not here:
-   it belongs to the targets and lives in the active set's target row (re-parented by the view). */
+/* LFO card Sample & Hold line: Quant of the shown LFO plus the global scale grid sit together as their own first row of
+   the body, hidden while no shape runs sample & hold. The pitch-range knob belongs to the targets and lives in the active
+   set's target row (re-parented by the view). */
 .lm-shrow { align-items:center; }
-/* Visible indent (user 2026-12-22): the Quant/S&H line and the rate line are children of the curve-settings block
-   (head, editor, tools) and sit 16 px in; the regulator and target rows stay at the card edge - with the indent on
-   all rows the eighth knob (PWM at the row end) would no longer fit one line. */
+/* Visible indent: the Quant/S&H line and the rate line are children of the curve-settings block (head, editor, tools)
+   and sit 16 px in; the control and target rows stay at the card edge - indented, the eighth knob (PWM at the row end)
+   would no longer fit one line. */
 .ev-lfobody > .lm-shrow, .ev-lfoset > .ev-knobs.ev-lforow:first-child { margin-left:16px; }
 /* Quantized S&H: the toggle button of an LFO and the global scale grid only appear while its shape is sample & hold.
-   The toggle is a status button like Snap/Draw (user 2026-12-22): grey off, var(--info) on. */
+   The toggle is a status button like Snap/Draw: grey off, var(--info) on. */
 .lm-qgrid { display:flex; align-items:center; gap:4px; }
 .lm-qgrid .lbl { font-size:10px; text-transform:uppercase; letter-spacing:.05em; color:#7A8290; }
 .lm-qgrid select.ev-sel { height:20px; font-size:11px; padding:0 2px; }
 
 /* LFO rate unit: one control for Free/Sync and all divisions. The Sync/BeatsExt selects behind it stay hidden data
-   stores; the unit shows the effective state (the extended division wins while it is on) and writes the mechanism
-   that carries an edit. User 2026-12-22: one line instead of stacked label/control/value rows - mode buttons left,
-   knob or division select in the middle, readout right; in Sync the readout names the cycle length in beats so it
-   complements the dropdown (which names the division) instead of repeating it. */
+   stores; the unit shows the effective state (the extended division wins while it is on) and writes the mechanism that
+   carries an edit. One line: mode buttons left, knob or division select in the middle, readout right; in Sync the readout
+   names the cycle length in beats, complementing the dropdown that names the division. */
 #synthPanel .ctrl.lm-rate { width:100%; flex-direction:row; align-items:center; justify-content:flex-start; gap:8px; padding:0 4px; min-width:0; text-align:left; }
-/* Rate row packed left (user 2026-12-22): no spreading over the full width - label, mode toggles, knob or division
-   select and readout sit together. The synthPanel ctrl-label rule centres its content with justify-content:center
-   and width:100%, so this overrides it with a higher-specificity selector; the division select joins the flow in
-   Sync so the slot sizes to it instead of staying an absolute overlay. */
+/* Rate row packed left: label, mode toggles, knob or division select and readout sit together. The synthPanel ctrl-label
+   rule centres its content with justify-content:center and width:100%, so this overrides it with a higher-specificity
+   selector; the division select joins the flow in Sync so the slot sizes to it. */
 #synthPanel .ctrl.lm-rate .ctrl-label { display:flex; justify-content:flex-start; align-items:center; gap:6px; width:auto; }
 #synthPanel .ctrl.lm-rate .lm-rslot { position:relative; flex:none; width:auto; height:32px; display:flex; align-items:center; justify-content:center; }
 #synthPanel .ctrl.lm-rate .lm-div { position:static; transform:none; left:auto; top:auto; width:124px; }
@@ -1528,16 +1479,15 @@ input:disabled, select:disabled, textarea:disabled { opacity:1; color:#D4D4D4; }
 .lm-shapebtn svg { width:16px; height:9px; }
 .lm-shapebtn svg path { fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
 .lm-shapebtn.on { color:#fff; background:rgba(var(--rgb),.45); border-color:rgba(var(--rgb),.8); }
-/* Draw mode (user 2026-12-22): a status button like Snap - grey off, blue on - set apart from the shape buttons,
-   and hidden while the shown shape ignores drawn curves (S&H). The white dot marks a drawn curve of this LFO. */
+/* Draw mode: a status button like Snap - grey off, blue on - set apart from the shape buttons, and hidden while the
+   shown shape ignores drawn curves (S&H). The white dot marks a drawn curve of this LFO. */
 .lm-tools .lm-drawbtn { margin-left:8px; }
 .lm-drawbtn .ev-btn-face { position:relative; }
 .lm-drawbtn.drawn .ev-btn-face::after { content:''; position:absolute; top:1px; right:1px; width:3px; height:3px; border-radius:50%; background:#fff; }
 
-/* effects (user 2026-12-21, corrected to "eine Spalte" plus a scroll bar outside the card): the six groups
-   stand stacked in a single column, every group as wide as the widest knob row - five knobs per line
-   (5 x 48 px + 4 x 6 px = 264 px of knob width); the column (.ev-c6) scrolls at its right edge in a reserved
-   gutter outside the card whenever the expanded groups outgrow it; every group still folds away at its head */
+/* effects: the groups stand stacked in a single column, every group as wide as the widest knob row - five knobs per line
+   (5 x 48 px + 4 x 6 px = 264 px); the column (.ev-c6) scrolls at its right edge in a reserved gutter outside the card
+   whenever the expanded groups outgrow it; every group folds away at its head */
 .ev-fxcols { display:flex; flex-direction:column; align-items:stretch; gap:8px; position:relative; }
 .ev-fxcols > .ev-fxgrp { flex:0 0 auto; gap:8px; }
 .ev-fxgrp .ev-knobs { max-width:272px; gap:8px 8px; }
@@ -1573,9 +1523,9 @@ input:disabled, select:disabled, textarea:disabled { opacity:1; color:#D4D4D4; }
 .ev-fxsw .ev-switch-ui::after { width:8px; height:8px; }
 .ev-fxsw input:checked + .ev-switch-ui::after { left:12px; }
 
-/* Engine layout option (user 2026-12-21): "tabs" moves Filters, Envelope and LFO into #engUniBody under the outer
-   tab strip; "side by side" keeps them in their own columns (the default DOM). Pure UI state - only the mode is
-   stored (localStorage), no parameter. The effects strip keeps its own content width in both modes. */
+/* Engine layout option: "tabs" moves Filters, Envelope and LFO into #engUniBody under the outer tab strip; "side by
+   side" keeps them in their own columns (the default DOM). Pure UI state - only the mode is stored (localStorage). The
+   effects strip keeps its own content width in both modes. */
 .ev-uni { background:none; border:0; padding:0; }
 .ev-uni::before { display:none; }
 .ev-unitabs button[data-uni="filters"] { --rgb:114,176,29; }
@@ -1594,9 +1544,8 @@ input:disabled, select:disabled, textarea:disabled { opacity:1; color:#D4D4D4; }
 #synthPanel #engUniBody > .ev-lfo .lm-head { padding-right:34px; }
 #synthPanel #engUniBody > .ev-env[data-env="env3"] #engEnvTabs { padding-right:46px; }
 #synthPanel.ev-unimode .ev-c4, #synthPanel.ev-unimode .ev-c5 { display:none; }
-/* user 2026-12-21 (+36 px on the Filters/Envelope/LFO columns): measured free space at the right edge in tab mode
-   is 31 px; the other 5 px come out of the panel's right padding (12 -> 7) so the Effects column still ends inside
-   the canvas and no horizontal scroll bar appears. Side-by-side mode keeps the full 12 px - it scrolls anyway. */
+/* in tab mode 5 px come out of the panel's right padding (12 -> 7) so the Effects column still ends inside the canvas
+   and no horizontal scroll bar appears. Side-by-side mode keeps the full 12 px - it scrolls anyway. */
 #synthPanel.ev-unimode { padding-right:7px; }
 
 /* transport row: preview + sound (Engine tab) and master volume */
@@ -1608,7 +1557,6 @@ input:disabled, select:disabled, textarea:disabled { opacity:1; color:#D4D4D4; }
 /* Detent mark at 100 % of 400 %: a quarter of the 270 degree arc from 225 degrees */
 .transport > .tr-vol .ev-knob::after { content:""; position:absolute; left:calc(50% - 1px); top:-3px; width:2px; height:6px; background:#E8EAED; transform-origin:1px calc(var(--ks)/2 + 3px); transform:rotate(292.5deg); pointer-events:none; }
 .transport > .tr-vol > .val { width:38px; color:color-mix(in srgb, var(--amber) 35%, #fff); font-weight:600; font-size:12px; }
-#synthPanel .ctrl.ev-selctrl .ev-sel { width:48px; height:22px; margin:5px 0 0; padding:0 2px; font-size:12px; appearance:auto; -webkit-appearance:menulist; background:var(--well); border:1px solid var(--border); }
 
 /* ═══════════ Block tab: the same cards, colour lines, knobs and controls as the Engine tab ═══════════ */
 .ev-line { position:relative; }
@@ -1637,10 +1585,8 @@ input:disabled, select:disabled, textarea:disabled { opacity:1; color:#D4D4D4; }
 .ne-btnrow { display:flex; gap:6px; }
 .ne-btnrow .btn { flex:1; }
 #neSideKnobs { display:flex; gap:10px; align-items:flex-start; justify-content:space-between; }
-#neSideKnobs .ev-field { display:flex; flex-direction:column; align-items:center; gap:2px; }
-#neSideKnobs .ev-field input[type=number] { width:54px; margin-top:5px; }
 /* same typeface and button look as the Engine tab */
-#ctlPanels, #ctlPanels select, #neSidebarCol, #neSidebarCol select, #neSidebarCol input, #neSidebarCol button, #neSidebarCol .ne-side-label, #neSidebarCol .ctrl-label, #neSidebarCol .ne-slide-val, .anchor-panel.ev-line select, .anchor-panel.ev-line .field-label { font-family:Inter,'Segoe UI',system-ui,sans-serif; }
+#ctlPanels, #ctlPanels select, #neSidebarCol, #neSidebarCol select, #neSidebarCol input, #neSidebarCol button, #neSidebarCol .ne-side-label, #neSidebarCol .ctrl-label, .anchor-panel.ev-line select, .anchor-panel.ev-line .field-label { font-family:Inter,'Segoe UI',system-ui,sans-serif; }
 #neSidebarCol select, #neSidebarCol #presetSelect, #neSidebarCol input[type=number] { color:var(--text); }
 #neSidebarCol .btn, #neSidebarCol .btn-refresh { color:#D1D4DA; font-size:11px; letter-spacing:.08em; text-transform:uppercase; }
 #neSidebarCol .btn:hover { color:#fff; background:rgba(255,255,255,.05); }
@@ -1701,8 +1647,8 @@ input:disabled, select:disabled, textarea:disabled { opacity:1; color:#D4D4D4; }
 /* Tabs inside the Engine cards (Amp/Filter, LFO 1/2): like the top tabs, no frame, only the underline. */
 .ev-tabs button, .ev-tabs button.on { background:none !important; border:0 !important; border-bottom:2px solid transparent !important; border-radius:0 !important; }
 .ev-tabs button.on { border-bottom-color:rgb(var(--rgb)) !important; }
-/* Hover feedback (step 6 v12): inactive tabs light up in their accent colour - a brighter label, a
-   faint tint and a dimmed underline - so they read as clickable. The active tab keeps its full underline. */
+/* Hover feedback: inactive tabs light up in their accent colour - a brighter label, a faint tint and a dimmed
+   underline - so they read as clickable. The active tab keeps its full underline. */
 .ev-tabs button { transition:color .12s, background .12s, border-color .12s; }
 .ev-tabs button:not(.on):hover { color:#fff !important; background:rgba(var(--rgb),.18) !important; border-bottom-color:rgba(var(--rgb),.55) !important; }
 .ev-tabs button:focus-visible { outline:1px solid rgb(var(--rgb)); outline-offset:2px; }
@@ -1747,19 +1693,15 @@ input[type="checkbox"] { accent-color:var(--green); }   /* native menu checkboxe
 .howto-body li { margin:0 0 4px; }
 
 /* Timing card: Sync switch at the right end of the title line. */
-.timing-head { display:flex; align-items:center; justify-content:space-between; gap:8px; }
-.timing-head .ev-switch { text-transform:none; letter-spacing:0; font-weight:400; }
 #ctlPanels .ctrl.locked:has(#bpm) { opacity:.65; }   /* the host tempo stays readable */
 :is(#synthPanel, #ctlPanels, #neSideKnobs) .ctrl.locked * { pointer-events:none !important; }   /* also the value below the knob (it opens the edit box) */
 /* Knob labels wider than their knob column stay readable. */
 :is(#synthPanel, #ctlPanels, #neSideKnobs) .ctrl-label { overflow:visible; white-space:nowrap; text-overflow:clip; }
 #synthPanel .ctrl-label .lbl { overflow:visible; text-overflow:clip; }
 /* Ring modulator knobs on the same height as the lower LFO knob row. */
-/* Step 6 filter redesign (user decisions 2026-12-20): narrow column with the sections stacked like the oscillator and
-   voice cards; the Filter 2 pill sits in the card head like the LFO switches and is only shown on its tab; while
-   Filter 2 is off its tab content is greyed out as a whole. Step UI 2026-12-21 (user): the shared graph sits on top
-   under the tabs - it is an operating element (its points are draggable) and must not be squeezed at the bottom; the
-   card height stays rigid to the VCF tab, rigid like step 6 v16. */
+/* Filters card: narrow column with the sections stacked like the oscillator and voice cards; the Filter 2 pill sits in
+   the card head like the LFO switches and is only shown on its tab; while Filter 2 is off its tab content is greyed out
+   as a whole. The shared graph sits on top under the tabs - its points are draggable; the card height stays rigid. */
 #synthPanel .ev-ringcard .ev-knobs, #synthPanel .ev-filters .ev-knobs { column-gap:6px; }
 #synthPanel .ev-filters > h3 .ev-f2sw { margin-left:auto; }
 #synthPanel .ev-filters:not([data-filt="f2"]) > h3 .ev-f2sw { display:none; }
@@ -1784,19 +1726,18 @@ input[type="checkbox"] { accent-color:var(--green); }   /* native menu checkboxe
 /* fixed width: the step value changes with Sync and must not resize the field */
 .transport .tr-bpm input#bpm { box-sizing:border-box; flex:0 0 72px; width:72px; min-width:72px; max-width:72px; }
 
-/* Step gate block in the amp envelope card (user 2026-12-21): a separator line above it, its name on the left and
-   the On/Off pill at the right end of the head row like every other switch, the rate below and the pattern as two
-   rows of 16 small toggle buttons - 32 steps in all. The checkbox stays inside its label (id unchanged), so payload,
-   host list and dimming rules run over it as before; off is the neutral grey of the status buttons, on their blue. */
+/* Step gate block in the amp envelope card: separator line above, name left and On/Off pill at the right end of the head
+   row, the rate below and the pattern as two rows of 16 toggle buttons. The checkbox stays inside its label, so payload,
+   host list and dimming rules work on it; off is the neutral grey of the status buttons, on their blue. */
 .ev-gatesec { display:flex; flex-direction:column; gap:5px; min-width:0; border-top:1px solid #3A3E47; margin-top:6px; padding-top:7px; }
 .ev-gaterow { display:flex; align-items:center; gap:8px; }
-/* G1 (user 2026-12-21): the pattern Length knob sits next to the rate box in the gate row, compact like Transpose */
+/* the pattern Length knob sits next to the rate box in the gate row, compact like Transpose */
 #synthPanel .ev-gatesec .ev-gaterow > .tr-head { flex-direction:row; align-items:center; width:auto; height:15px; gap:5px; margin:0; }
 #synthPanel .ev-gatesec .ev-gaterow > .tr-head > .lbl { font-size:11px; letter-spacing:.02em; text-transform:none; color:#D0D5DB; white-space:nowrap; }
 #synthPanel .ev-gatesec .ev-gaterow > .tr-head > .val { width:auto; min-width:56px; height:13px; line-height:13px; font-size:11px; color:var(--text); text-align:left; }
 #synthPanel .ev-gatesec .ev-gaterow > .tr-head .ev-knob { --ks:16px; }
-/* Step gate off (user 2026-12-22): everything below the head row is greyed out, so the block reads as inactive at a
-   glance. Like every other dimmed control in this tab it stays operable - the pattern can be set before the gate goes on. */
+/* Step gate off: everything below the head row is greyed out, so the block reads as inactive at a glance. It stays
+   operable - the pattern can be set before the gate goes on. */
 .ev-gatesec.off > :not(.ev-sechead) { opacity:.45; filter:saturate(.25); }
 .ev-gsteps { display:flex; gap:3px; }
 .ev-gstep { position:relative; display:flex; flex:1 1 0; min-width:0; cursor:pointer; }

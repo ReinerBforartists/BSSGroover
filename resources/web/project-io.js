@@ -4,7 +4,7 @@
 // The state is that of collectHostState().
 
 const PROJECT_FORMAT_VERSION = 1;
-const PROJECT_APP_ID = 'BSS';
+const PROJECT_APP_ID = 'BSSGroover';
 
 /**
  * Serializes the entire current project: EXACTLY the state of collectHostState()
@@ -19,13 +19,13 @@ function serializeProject() {
 /** Checks the header of a project object and applies its state. Missing or unknown fields are filled with defaults. */
 function deserializeProject(proj) {
   if (!proj || typeof proj !== 'object' || Array.isArray(proj)) {
-    throw new Error('Not a BSS project: the content is not a JSON object.');
+    throw new Error('Not a BSSGroover project: the content is not a JSON object.');
   }
   if (proj.app !== PROJECT_APP_ID) {
-    throw new Error('Not a BSS project: app is ' + JSON.stringify(proj.app) + ' (expected "BSS").');
+    throw new Error('Not a BSSGroover project: app is ' + JSON.stringify(proj.app) + ' (expected "BSSGroover").');
   }
   if (typeof proj.version === 'number' && proj.version > PROJECT_FORMAT_VERSION) {
-    throw new Error('This project comes from a newer BSS version (format v' + proj.version + ') — please update BSS.');
+    throw new Error('This project comes from a newer BSSGroover version (format v' + proj.version + ') — please update BSSGroover.');
   }
   // State portion: same keys as collectHostState(). Header keys are not state.
   const st = Object.assign({}, proj);
@@ -91,7 +91,7 @@ setInterval(periodicDirtyTick, 1000);
 // =========================================
 // NEW / SAVE / LOAD — file transport:
 //   Embedded: Bridge saveProject/requestLoadProject -> C++ handlers with native dialogs
-//             (Bss.cpp HandleSaveProject/HandleRequestLoadProject; events projectSaved/
+//             (BSSGroover.cpp HandleSaveProject/HandleRequestLoadProject; events projectSaved/
 //              projectLoaded/projectIoDone).
 //   Standalone: blob download or <input type=file> (#loadProjectInput, index.html).
 // markProjectClean() after successful save and load; cancelling the dialog changes nothing.
@@ -100,12 +100,12 @@ setInterval(periodicDirtyTick, 1000);
 function defaultProjectFilename() {
   const d = new Date();
   const p = (n) => String(n).padStart(2, '0');
-  return 'bss-project-' + d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '-' + p(d.getHours()) + p(d.getMinutes()) + '.json';
+  return 'bssgroover-project-' + d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '-' + p(d.getHours()) + p(d.getMinutes()) + '.json';
 }
 
 /* Switchable confirmations (Options menu "Confirmations" and "Don't show again" in the dialog). Stored: the keys
  * that are switched off. A switched-off confirmation counts as confirmed. */
-const CONFIRM_OFF_KEY = 'bssConfirmOff.v1';
+const CONFIRM_OFF_KEY = 'bssgrooverConfirmOff.v1';
 let _confirmOff = null;
 function confirmOffSet() {
   if (!_confirmOff) {
@@ -136,7 +136,7 @@ initConfirmSwitches();
  *  textContent. */
 /** Keeps every key inside a modal overlay, so shortcuts do not act on the app behind it. Escape calls onEscape.
  *  Returns the function that removes the guard. */
-function _bssModalKeys(overlay, onEscape) {
+function _bssgrooverModalKeys(overlay, onEscape) {
   const outside = (e) => {
     if (overlay.contains && overlay.contains(e.target)) return;
     e.stopPropagation(); e.preventDefault();
@@ -148,7 +148,7 @@ function _bssModalKeys(overlay, onEscape) {
   return () => { if (win && win.removeEventListener) win.removeEventListener('keydown', outside, true); };
 }
 
-function _bssConfirm(title, message, okLabel = 'Yes, replace', confirmKey) {
+function _bssgrooverConfirm(title, message, okLabel = 'Yes, replace', confirmKey) {
   if (confirmKey && confirmOffSet().has(confirmKey)) return Promise.resolve(true);
   return new Promise((resolve) => {
     const overlay = document.createElement('div');
@@ -193,7 +193,7 @@ function _bssConfirm(title, message, okLabel = 'Yes, replace', confirmKey) {
     okBtn.addEventListener('click', () => { if (never && never.checked) setConfirmEnabled(confirmKey, false); finish(true); });
     cancelBtn.addEventListener('click', () => finish(false));
     overlay.addEventListener('click', (e) => { if (e.target === overlay) finish(false); });
-    unguard = _bssModalKeys(overlay, () => finish(false));
+    unguard = _bssgrooverModalKeys(overlay, () => finish(false));
     okBtn.focus();
   });
 }
@@ -201,13 +201,13 @@ function _bssConfirm(title, message, okLabel = 'Yes, replace', confirmKey) {
 /** Dirty check before New/Load. Not dirty -> immediately true. */
 async function confirmDiscardCurrentProject(verb = 'Load', verbing = 'Load a project') {
   if (!isProjectDirty()) return true;
-  return _bssConfirm(verb + ' Project',
+  return _bssgrooverConfirm(verb + ' Project',
     verbing + ' replaces everything currently open. Unsaved changes will be lost — continue?',
     'Yes, replace', verb === 'New' ? 'newProject' : 'loadProject');
 }
 
 /** Variant with a text input: Enter confirms, Escape cancels. Resolves the trimmed text or null. */
-function _bssPrompt(title, label, value, okLabel = 'OK') {
+function _bssgrooverPrompt(title, label, value, okLabel = 'OK') {
   return new Promise((resolve) => {
     const overlay = document.createElement('div');
     overlay.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;';
@@ -241,7 +241,7 @@ function _bssPrompt(title, label, value, okLabel = 'OK') {
     let done = false;
     let unguard = null;
     const finish = (val) => { if (done) return; done = true; overlay.remove(); if (unguard) unguard(); resolve(val); };
-    unguard = _bssModalKeys(overlay, () => finish(null));
+    unguard = _bssgrooverModalKeys(overlay, () => finish(null));
     input.addEventListener('keydown', (e) => {
       e.stopPropagation();
       if (e.key === 'Enter') finish(input.value.trim());
@@ -304,7 +304,7 @@ async function applyLoadedProjectText(text) {
   let proj;
   try { proj = JSON.parse(text); }
   catch (err) {
-    await _bssConfirm('Load Project', 'This file is not valid JSON — is it a BSS project file?', 'OK');
+    await _bssgrooverConfirm('Load Project', 'This file is not valid JSON — is it a BSSGroover project file?', 'OK');
     return;
   }
   const ok = await confirmDiscardCurrentProject();
@@ -319,7 +319,7 @@ async function applyLoadedProjectText(text) {
     markProjectClean();
     setStatus('Project loaded', false);
   } catch (err) {
-    await _bssConfirm('Load Project', 'Could not load the project: ' + err.message, 'OK');
+    await _bssgrooverConfirm('Load Project', 'Could not load the project: ' + err.message, 'OK');
   }
 }
 
@@ -327,7 +327,7 @@ async function applyLoadedProjectText(text) {
 async function loadProjectFromFile(file) {
   const text = await file.text().catch(() => null);
   if (text === null) {
-    await _bssConfirm('Load Project', 'Could not read the file.', 'OK');
+    await _bssgrooverConfirm('Load Project', 'Could not read the file.', 'OK');
     return;
   }
   await applyLoadedProjectText(text);

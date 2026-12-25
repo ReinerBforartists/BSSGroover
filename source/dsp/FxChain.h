@@ -6,7 +6,7 @@
 
 #include <cmath>
 
-namespace bss {
+namespace bssgroover {
 
 struct FxParams
 {
@@ -145,7 +145,7 @@ inline double Clamped01(double v) { return v < 0.0 ? 0.0 : (v > 1.0 ? 1.0 : v); 
 // --- Soft-clip drive: y = tanh(k x) / tanh(k), k in (1, 3]. Drive-pedal character:
 // adds gain below unity, limits peaks above it (y(1)=1 by construction), saturates at
 // ~±1. amount <= 0 bypasses (exact identity).
-class BssDrive
+class BSSGrooverDrive
 {
 public:
   void SetAmount(double amount01)
@@ -162,4 +162,4 @@ private:
 
 // The effect chain is StereoFxChain (StereoFx.h).
 
-} // namespace bss
+} // namespace bssgroover

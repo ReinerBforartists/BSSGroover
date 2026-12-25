@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Reiner Prokein
-#include "Bss.h"
+#include "BSSGroover.h"
 #include "IPlug_include_in_plug_src.h"
 #ifdef VST3_API
 #include "pluginterfaces/vst/ivstcontextmenu.h"
@@ -21,11 +21,11 @@
 #include "../iPlug2/IGraphics/Platforms/IGraphicsWin_dnd.h"
 
 // Web interface compiled into the plugin; when this hook is set, the WebView serves it from memory.
-bool BssEmbeddedWebResource(const char* path, const unsigned char** data, size_t* size, const char** mime);
+bool BSSGrooverEmbeddedWebResource(const char* path, const unsigned char** data, size_t* size, const char** mime);
 extern bool (*gIPlugEmbeddedWebResource)(const char* path, const unsigned char** data, size_t* size, const char** mime);
 #ifdef OS_WIN
-void BssWebViewLog(const char* fmt, ...);
-void BssSetWebViewDevTools(iplug::IWebView* owner, bool enable);
+void BSSGrooverWebViewLog(const char* fmt, ...);
+void BSSGrooverSetWebViewDevTools(iplug::IWebView* owner, bool enable);
 #endif
 #endif
 
@@ -168,11 +168,11 @@ std::string AskProjectSavePath(void* view, const std::string& suggested)
 
 } // namespace
 
-Bss::Bss(const InstanceInfo& info)
-: Plugin(info, MakeConfig(bss::kNumHostParams, 1))
+BSSGroover::BSSGroover(const InstanceInfo& info)
+: Plugin(info, MakeConfig(bssgroover::kNumHostParams, 1))
 {
   InitHostParams();
-  bss::WtBank::Get().Prepare(0);   // the table every oscillator starts with
+  bssgroover::WtBank::Get().Prepare(0);   // the table every oscillator starts with
 #if IPLUG_DSP
   const double sr = GetSampleRate();
   for (auto& v : mVoices) v.SetSampleRate(sr);
@@ -181,7 +181,7 @@ Bss::Bss(const InstanceInfo& info)
   mPendingPreviews.reserve(64);
   mTakenPreviews.reserve(64);
   mDue.reserve(1024);
-  ApplyEngineState(std::string("{\"engine\":") + bss::DefaultSoundJson() + "}");
+  ApplyEngineState(std::string("{\"engine\":") + bssgroover::DefaultSoundJson() + "}");
   ParamsFromSound();
 #endif
 
@@ -192,39 +192,39 @@ Bss::Bss(const InstanceInfo& info)
   SetEnableDevTools(false);
 
 #ifdef OS_WIN
-  BssWebViewLog("=== BSS plugin constructed (this DLL is loaded) ===");
-  BssWebViewLog("editor size %dx%d, HasUI=%d", GetEditorWidth(), GetEditorHeight(), HasUI() ? 1 : 0);
-  // The web interface is part of the plugin. With the environment variable BSS_WEB_ROOT set to a folder containing
+  BSSGrooverWebViewLog("=== BSSGroover plugin constructed (this DLL is loaded) ===");
+  BSSGrooverWebViewLog("editor size %dx%d, HasUI=%d", GetEditorWidth(), GetEditorHeight(), HasUI() ? 1 : 0);
+  // The web interface is part of the plugin. With the environment variable BSSGROOVER_WEB_ROOT set to a folder containing
   // index.html it is loaded from there, so the page can be edited without rebuilding.
   char devWebRoot[MAX_PATH] = {};
-  const bool useDevWebRoot = GetEnvironmentVariableA("BSS_WEB_ROOT", devWebRoot, MAX_PATH) > 0;
-  if (!useDevWebRoot) gIPlugEmbeddedWebResource = &BssEmbeddedWebResource;
-  BssWebViewLog("embedded resource hook %s", useDevWebRoot ? "OFF (BSS_WEB_ROOT set)" : "set");
+  const bool useDevWebRoot = GetEnvironmentVariableA("BSSGROOVER_WEB_ROOT", devWebRoot, MAX_PATH) > 0;
+  if (!useDevWebRoot) gIPlugEmbeddedWebResource = &BSSGrooverEmbeddedWebResource;
+  BSSGrooverWebViewLog("embedded resource hook %s", useDevWebRoot ? "OFF (BSSGROOVER_WEB_ROOT set)" : "set");
 #endif
 
   mEditorInitFunc = [this]()
   {
-    DBGMSG("BSS: mEditorInitFunc / OnWebViewReady fired\n");
+    DBGMSG("BSSGroover: mEditorInitFunc / OnWebViewReady fired\n");
 #ifdef OS_WIN
-    BssWebViewLog("mEditorInitFunc fired (webview ready)");
+    BSSGrooverWebViewLog("mEditorInitFunc fired (webview ready)");
 #endif
 #ifdef OS_WIN
     char root[MAX_PATH] = {};
-    if (GetEnvironmentVariableA("BSS_WEB_ROOT", root, MAX_PATH) > 0)
+    if (GetEnvironmentVariableA("BSSGROOVER_WEB_ROOT", root, MAX_PATH) > 0)
     {
       const std::string indexPath = (std::filesystem::path(root) / "index.html").string();
-      DBGMSG("BSS: loading web UI from BSS_WEB_ROOT: %s\n", indexPath.c_str());
+      DBGMSG("BSSGroover: loading web UI from BSSGROOVER_WEB_ROOT: %s\n", indexPath.c_str());
       LoadFile(indexPath.c_str());
     }
     else
     {
       // The interface is served from the compiled-in files.
-      DBGMSG("BSS: loading embedded web UI\n");
+      DBGMSG("BSSGroover: loading embedded web UI\n");
       LoadURL("https://iplug.example/index.html");
     }
 #else
 #if defined(DEBUG) || defined(_DEBUG)
-    LoadFile((std::string(BSS_WEB_DIR) + "/index.html").c_str());
+    LoadFile((std::string(BSSGROOVER_WEB_DIR) + "/index.html").c_str());
 #else
     LoadFile("index.html", GetBundleID());
 #endif
@@ -244,17 +244,17 @@ namespace {
   const UINT kDragResizeMsg = WM_APP + 1;
   const UINT kParamMenuMsg = WM_APP + 2;
 
-  LRESULT CALLBACK BSS_ResizeTimerWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
+  LRESULT CALLBACK BSSGROOVER_ResizeTimerWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
   {
     if (msg == kDragResizeMsg)
     {
-      Bss* self = reinterpret_cast<Bss*>(GetWindowLongPtrW(hwnd, GWLP_USERDATA));
+      BSSGroover* self = reinterpret_cast<BSSGroover*>(GetWindowLongPtrW(hwnd, GWLP_USERDATA));
       if (self) self->OnDragResizeTimerFired();
       return 0;
     }
     if (msg == kParamMenuMsg)
     {
-      Bss* self = reinterpret_cast<Bss*>(GetWindowLongPtrW(hwnd, GWLP_USERDATA));
+      BSSGroover* self = reinterpret_cast<BSSGroover*>(GetWindowLongPtrW(hwnd, GWLP_USERDATA));
       if (self) self->ShowParamMenu();
       return 0;
     }
@@ -262,21 +262,21 @@ namespace {
   }
 }
 
-void Bss::EnsureResizeTimerWindow()
+void BSSGroover::EnsureResizeTimerWindow()
 {
   if (mResizeTimerWnd) return;
   HWND hwnd = CreateWindowExW(0, L"STATIC", L"", 0, 0, 0, 0, 0, HWND_MESSAGE, nullptr, nullptr, nullptr);
   if (!hwnd)
   {
-    BssWebViewLog("EnsureResizeTimerWindow: CreateWindowExW failed, GetLastError=%lu", (unsigned)GetLastError());
+    BSSGrooverWebViewLog("EnsureResizeTimerWindow: CreateWindowExW failed, GetLastError=%lu", (unsigned)GetLastError());
     return;
   }
   SetWindowLongPtrW(hwnd, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(this));
-  SetWindowLongPtrW(hwnd, GWLP_WNDPROC, reinterpret_cast<LONG_PTR>(BSS_ResizeTimerWndProc));
+  SetWindowLongPtrW(hwnd, GWLP_WNDPROC, reinterpret_cast<LONG_PTR>(BSSGROOVER_ResizeTimerWndProc));
   mResizeTimerWnd = hwnd;
 }
 
-void Bss::OnDragResizeTimerFired()
+void BSSGroover::OnDragResizeTimerFired()
 {
   mDragResizePosted = false;
   mAwaitingSelfInitiatedResize = true;
@@ -286,7 +286,7 @@ void Bss::OnDragResizeTimerFired()
 }
 #endif // OS_WIN
 
-void Bss::CloseWindow()
+void BSSGroover::CloseWindow()
 {
   HandlePreviewStop();
 #ifdef OS_WIN
@@ -301,7 +301,7 @@ void Bss::CloseWindow()
   WebViewEditorDelegate::CloseWindow();
 }
 
-void Bss::UpdateWebViewBoundsForHostWindow()
+void BSSGroover::UpdateWebViewBoundsForHostWindow()
 {
 #ifdef OS_WIN
   HWND hwnd = static_cast<HWND>(WebViewEditorDelegate::mView);
@@ -317,7 +317,7 @@ void Bss::UpdateWebViewBoundsForHostWindow()
 #endif
 }
 
-bool Bss::ConstrainEditorResize(int& w, int& h) const
+bool BSSGroover::ConstrainEditorResize(int& w, int& h) const
 {
   const int origW = w, origH = h;
   const double scale = (static_cast<double>(w) / PLUG_WIDTH + static_cast<double>(h) / PLUG_HEIGHT) / 2.0;
@@ -330,7 +330,7 @@ bool Bss::ConstrainEditorResize(int& w, int& h) const
   return (w == origW && h == origH);
 }
 
-void Bss::OnParentWindowResize(int width, int height)
+void BSSGroover::OnParentWindowResize(int width, int height)
 {
 
   if (mAwaitingSelfInitiatedResize)
@@ -368,12 +368,12 @@ void Bss::OnParentWindowResize(int width, int height)
 
 // Right click on an Engine control. The menu runs its own message loop, so it is opened after the web view's message
 // handler has returned.
-void Bss::HandleParamMenu(const nlohmann::json& payload)
+void BSSGroover::HandleParamMenu(const nlohmann::json& payload)
 {
 #ifdef OS_WIN
   const std::string id = payload.value("id", "");
-  for (int i = 0; i < bss::kNumHostParams; ++i)
-    if (id == bss::kHostParams[i].id)
+  for (int i = 0; i < bssgroover::kNumHostParams; ++i)
+    if (id == bssgroover::kHostParams[i].id)
     {
       mMenuParam = i;
       EnsureResizeTimerWindow();
@@ -388,7 +388,7 @@ void Bss::HandleParamMenu(const nlohmann::json& payload)
 #ifdef OS_WIN
 // The host's own menu for a parameter (automation clip, MIDI link, ...), at the mouse position. Hosts without such a
 // menu show nothing.
-void Bss::ShowParamMenu()
+void BSSGroover::ShowParamMenu()
 {
   const int param = mMenuParam;
   mMenuParam = -1;
@@ -411,7 +411,7 @@ void Bss::ShowParamMenu()
 }
 #endif
 
-void Bss::HandleSetUIScale(const nlohmann::json& payload)
+void BSSGroover::HandleSetUIScale(const nlohmann::json& payload)
 {
   float scale = payload.value("scale", 1.0);
   scale = std::max(0.5f, std::min(3.0f, scale));
@@ -427,11 +427,11 @@ void Bss::HandleSetUIScale(const nlohmann::json& payload)
   EditorResizeFromUI(w, h, true);
 }
 
-void Bss::HandleSetDevTools(const nlohmann::json& payload)
+void BSSGroover::HandleSetDevTools(const nlohmann::json& payload)
 {
   const bool enabled = payload.value("enabled", false);
 #ifdef OS_WIN
-  BssSetWebViewDevTools(this, enabled);
+  BSSGrooverSetWebViewDevTools(this, enabled);
 #else
   SetEnableDevTools(enabled);
 #endif
@@ -440,7 +440,7 @@ void Bss::HandleSetDevTools(const nlohmann::json& payload)
 
 #if IPLUG_DSP
 // The host reports its sample rate after construction (and again when it changes).
-void Bss::OnReset()
+void BSSGroover::OnReset()
 {
   const double sr = GetSampleRate();
   for (auto& v : mVoices) v.SetSampleRate(sr);
@@ -457,12 +457,12 @@ void Bss::OnReset()
 // until note-off (or CC 120 / 123) and then release. Stopping the playback does not end them.
 
 // Called before ProcessBlock: the message waits for its position inside the block (RenderVoices).
-void Bss::ProcessMidiMsg(const IMidiMsg& msg)
+void BSSGroover::ProcessMidiMsg(const IMidiMsg& msg)
 {
   if (!mMidiQueue.Add(msg)) HandleMidi(msg);   // queue full: at once rather than never
 }
 
-void Bss::HandleMidi(const IMidiMsg& msg)
+void BSSGroover::HandleMidi(const IMidiMsg& msg)
 {
   const bool mono = mMono.load(std::memory_order_relaxed);
   const bool legato = mLegato.load(std::memory_order_relaxed);
@@ -497,7 +497,7 @@ void Bss::HandleMidi(const IMidiMsg& msg)
     case IMidiMsg::kControlChange:
       mCtlIn.cc[msg.mData1 & 127] = msg.mData2 / 127.0; mCtlDirty = true;
       if (msg.mData1 == 1) mCtlIn.wheel = msg.mData2 / 127.0;
-      if (msg.mData1 == 121) mCtlIn = bss::CtlInput();
+      if (msg.mData1 == 121) mCtlIn = bssgroover::CtlInput();
       switch (msg.mData1)
       {
         case 1:  for (auto& v : mVoices) v.SetModWheel(msg.mData2 / 127.0); break;
@@ -519,7 +519,7 @@ void Bss::HandleMidi(const IMidiMsg& msg)
   }
 }
 
-bool Bss::ChokeForMono()
+bool BSSGroover::ChokeForMono()
 {
   if (!mMono.load(std::memory_order_relaxed)) return false;
   for (int i = 0; i < kNumVoices; ++i)
@@ -529,7 +529,7 @@ bool Bss::ChokeForMono()
 }
 
 // A free voice, or -1.
-int Bss::IdleVoice() const
+int BSSGroover::IdleVoice() const
 {
   const int poly = mPoly.load(std::memory_order_relaxed);
   for (int i = 0; i < poly; ++i)
@@ -538,7 +538,7 @@ int Bss::IdleVoice() const
 }
 
 // One-shot notes queued by the note editor. They only take free voices: a preview never cuts a sounding note.
-void Bss::TriggerPreviews()
+void BSSGroover::TriggerPreviews()
 {
   if (mPreviewMutex.try_lock())   // never wait for the UI thread: the note then starts one block later
   {
@@ -565,11 +565,11 @@ void Bss::TriggerPreviews()
 
 // Fills mDue with the sequencer notes of this block. Only one source plays: a running DAW transport stops the internal
 // playback.
-void Bss::CollectDueNotes(int nFrames)
+void BSSGroover::CollectDueNotes(int nFrames)
 {
   mDue.clear();
   // With no notes armed (empty song) the DAW transport does not take over from the preview.
-  const bss::Sequence* armedSeq = mHostScheduler.AudioSequence();
+  const bssgroover::Sequence* armedSeq = mHostScheduler.AudioSequence();
   if (mFreeScheduler.IsPlaying() && mHostArmed.load(std::memory_order_relaxed) && GetTransportIsRunning()
       && !(armedSeq && armedSeq->events.empty()))
   {
@@ -581,15 +581,15 @@ void Bss::CollectDueNotes(int nFrames)
   mFreeScheduler.Advance(nFrames, GetSampleRate(), mDue);
 
   std::sort(mDue.begin(), mDue.end(),
-            [](const bss::DueEvent& a, const bss::DueEvent& b) { return a.sampleOffset < b.sampleOffset; });
+            [](const bssgroover::DueEvent& a, const bssgroover::DueEvent& b) { return a.sampleOffset < b.sampleOffset; });
 
   // Mono: of the notes that start together (a chord), only the lowest one sounds.
-  if (mMono.load(std::memory_order_relaxed)) bss::KeepLowestPerOffset(mDue);
+  if (mMono.load(std::memory_order_relaxed)) bssgroover::KeepLowestPerOffset(mDue);
 }
 
 // Voice for a sequencer note: the mono voice, else a free one, else the one closest to its natural end (a young drone
 // is never cut by a short note).
-int Bss::SequencerVoice()
+int BSSGroover::SequencerVoice()
 {
   if (ChokeForMono()) return kMonoVoice;
   int idx = IdleVoice();
@@ -606,7 +606,7 @@ int Bss::SequencerVoice()
 }
 
 // Renders the voices into mMonoBuf / mVoiceR, starting each note of mDue at its sample offset.
-void Bss::RenderVoices(int nFrames)
+void BSSGroover::RenderVoices(int nFrames)
 {
   if (static_cast<int>(mMonoBuf.size()) < nFrames) mMonoBuf.resize(nFrames);
   std::fill(mMonoBuf.begin(), mMonoBuf.begin() + nFrames, 0.0);
@@ -616,9 +616,9 @@ void Bss::RenderVoices(int nFrames)
   // Gate clock (gate steps of the synth voice): the host's PPQ position while the DAW transport runs, else a counter that restarts with the
   // internal playback and otherwise just runs, so the gate also works for notes played live. Every voice is set to the exact position of the
   // segment it renders next (sample accurate, also for notes that start inside the block).
-  // While the DAW transport runs, the same host position also anchors the tempo-synced LFO phases (B3): every voice receives it at each
-  // segment start, so restarts and position jumps are reproducible (original: absolute phase from transport 0). Free-rate LFOs and
-  // retrig/envelope triggers keep their own phase; without a running transport nothing is injected and the LFOs run as before.
+  // While the DAW transport runs, the same position also anchors the tempo-synced LFO phases: every voice receives it at each
+  // segment start, so restarts and position jumps are reproducible. Free-rate LFOs and retrig/envelope triggers keep their
+  // own phase; without a running transport nothing is injected.
   const bool gateHost = mHostArmed.load(std::memory_order_relaxed) && GetTransportIsRunning();
   double gateBpm = gateHost ? GetTempo() : mFreeBpm.load(std::memory_order_relaxed);
   if (!(gateBpm > 0.0)) gateBpm = 120.0;
@@ -643,7 +643,7 @@ void Bss::RenderVoices(int nFrames)
     mMidiQueue.TakeUntil(pos, midi);
     for (; evIdx < mDue.size() && mDue[evIdx].sampleOffset == pos; ++evIdx)
     {
-      const bss::DueEvent& ev = mDue[evIdx];
+      const bssgroover::DueEvent& ev = mDue[evIdx];
       mGateNoteBeat = mGateBeatPos;
       const double gate = mGate.load(std::memory_order_relaxed) / std::max(1.0, mSeqGate.load(std::memory_order_relaxed));
       // Auto portamento: without a note still held there is nothing to glide from; a slide note always glides.
@@ -673,14 +673,14 @@ void Bss::RenderVoices(int nFrames)
 
 // Loop position for the UI cursor (OnIdle forwards it). The DAW-synced sequence wins, because that is what sounds;
 // otherwise the internal preview. A negative beat clears the cursor.
-void Bss::PublishPlayPosition()
+void BSSGroover::PublishPlayPosition()
 {
   double beat = -1.0;
   double total = 0.0;
 
   if (mHostArmed.load(std::memory_order_relaxed) && GetTransportIsRunning())
   {
-    const bss::Sequence* seq = mHostScheduler.AudioSequence();
+    const bssgroover::Sequence* seq = mHostScheduler.AudioSequence();
     if (seq && seq->totalBeats > 1e-9)
     {
       const double r = std::fmod(GetPPQPos(), seq->totalBeats);
@@ -699,7 +699,7 @@ void Bss::PublishPlayPosition()
 }
 
 // Effect chain behind the voices (mMonoBuf / mVoiceR -> mFxL / mFxR), plus the tempo for effects and LFOs.
-void Bss::ApplyEffects(int nFrames)
+void BSSGroover::ApplyEffects(int nFrames)
 {
   const bool synced = mHostArmed.load(std::memory_order_relaxed) && GetTransportIsRunning();
   const double bpm = synced ? GetTempo() : mFreeBpm.load(std::memory_order_relaxed);
@@ -712,7 +712,7 @@ void Bss::ApplyEffects(int nFrames)
     if (mSynthMutex.try_lock())   // the assignments belong to the sound
     {
       mCtlSynth = mSynthParams;
-      bss::CtlApply(mSynthParams, mCtlIn, mCtlSynth, mCtlFx);
+      bssgroover::CtlApply(mSynthParams, mCtlIn, mCtlSynth, mCtlFx);
       mSynthMutex.unlock();
     }
     mFx.SetParams(mCtlFx, bpm);
@@ -721,7 +721,7 @@ void Bss::ApplyEffects(int nFrames)
   mFx.SetTempo(bpm);
   if (mFxMutex.try_lock())   // the host asks how long the sound rings on, e.g. before it renders
   {
-    const double tail = bss::TailSeconds(mReleaseMs.load(std::memory_order_relaxed), mFxParams, bpm);
+    const double tail = bssgroover::TailSeconds(mReleaseMs.load(std::memory_order_relaxed), mFxParams, bpm);
     mFxMutex.unlock();
     SetTailSize(static_cast<int>(tail * GetSampleRate()));
   }
@@ -734,7 +734,7 @@ void Bss::ApplyEffects(int nFrames)
     mFx.Process(mMonoBuf[s], mVoiceR[s], mFxL[s], mFxR[s],
                 [&](double& l, double& r) { l = mDcL.Process(l, dcBleed); r = mDcR.Process(r, dcBleed); });
   }
-  const bss::LimiterMeter m = mFx.TakeMeter();
+  const bssgroover::LimiterMeter m = mFx.TakeMeter();
   if (m.in > mLimIn.load(std::memory_order_relaxed)) mLimIn.store(m.in, std::memory_order_relaxed);
   if (m.out > mLimOut.load(std::memory_order_relaxed)) mLimOut.store(m.out, std::memory_order_relaxed);
   if (m.gain < mLimGain.load(std::memory_order_relaxed)) mLimGain.store(m.gain, std::memory_order_relaxed);
@@ -747,7 +747,7 @@ void Bss::ApplyEffects(int nFrames)
 }
 
 // Master volume as the final gain; a mono bus gets the centre mix.
-void Bss::WriteOutput(sample** outputs, int nFrames, int nChans)
+void BSSGroover::WriteOutput(sample** outputs, int nFrames, int nChans)
 {
   const double volume = mMasterVol.load(std::memory_order_relaxed);
   const int nOut = std::max(1, nChans);
@@ -764,7 +764,7 @@ void Bss::WriteOutput(sample** outputs, int nFrames, int nChans)
   }
 }
 
-void Bss::ProcessBlock(sample** inputs, sample** outputs, int nFrames)
+void BSSGroover::ProcessBlock(sample** inputs, sample** outputs, int nFrames)
 {
   (void)inputs;   // instrument: no audio input
 
@@ -795,7 +795,7 @@ void Bss::ProcessBlock(sample** inputs, sample** outputs, int nFrames)
   WriteOutput(outputs, nFrames, nChans);
 }
 
-void Bss::CutSound(int nFrames)
+void BSSGroover::CutSound(int nFrames)
 {
   const double step = 1.0 / (0.008 * std::max(1.0, GetSampleRate()));   // 8 ms, no click
   for (int s = 0; s < nFrames; s++)
@@ -820,7 +820,7 @@ void Bss::CutSound(int nFrames)
   mCutGain = 1.0;
 }
 
-bool Bss::SerializeState(IByteChunk& chunk) const
+bool BSSGroover::SerializeState(IByteChunk& chunk) const
 {
   nlohmann::json state;
   state["formatVersion"] = 1;
@@ -835,7 +835,7 @@ bool Bss::SerializeState(IByteChunk& chunk) const
   return true;
 }
 
-int Bss::UnserializeState(const IByteChunk& chunk, int startPos)
+int BSSGroover::UnserializeState(const IByteChunk& chunk, int startPos)
 {
   WDL_String str;
   const int nextPos = chunk.GetStr(str, startPos);
@@ -856,19 +856,9 @@ int Bss::UnserializeState(const IByteChunk& chunk, int startPos)
   // The parameter values are the newest: automation may have changed them after the page saved its state.
   if (state.contains("params") && state["params"].is_object())
   {
-    // Legacy sessions (saved before osc 3 replaced the sub) carry the old parameter ids at positions 13-16; map them
-    // onto the renamed ones so their values are not lost. Explicit new ids win (D3.0 5.6). The positions are stable:
-    // the host parameter list is append-only.
+    for (int i = 0; i < bssgroover::kNumHostParams; ++i)
     {
-      auto& pv = state["params"];
-      static const char* kLegacySubIds[4] = { "synSubOn", "synSubWave", "synSubOct", "synSub" };
-      for (int i = 0; i < 4; ++i)
-        if (!pv.contains(bss::kHostParams[13 + i].id) && pv.contains(kLegacySubIds[i]))
-          pv[bss::kHostParams[13 + i].id] = pv[kLegacySubIds[i]];
-    }
-    for (int i = 0; i < bss::kNumHostParams; ++i)
-    {
-      const auto it = state["params"].find(bss::kHostParams[i].id);
+      const auto it = state["params"].find(bssgroover::kHostParams[i].id);
       if (it != state["params"].end() && it->is_number()) GetParam(i)->Set(it->get<double>());
     }
     ApplyAllHostParams();
@@ -883,14 +873,14 @@ int Bss::UnserializeState(const IByteChunk& chunk, int startPos)
       text = mCachedProjectJson;
     }
     const auto ui = nlohmann::json::parse(text, nullptr, false);
-    for (int i = 0; ui.is_object() && i < bss::kNumHostParams; ++i)
+    for (int i = 0; ui.is_object() && i < bssgroover::kNumHostParams; ++i)
     {
-      const auto it = ui.find(bss::kHostParams[i].id);
+      const auto it = ui.find(bssgroover::kHostParams[i].id);
       if (it == ui.end()) continue;
       if (it->is_boolean()) GetParam(i)->Set(it->get<bool>() ? 1.0 : 0.0);
       else if (it->is_string()) GetParam(i)->Set(std::atof(it->get<std::string>().c_str()));
     }
-    mGate.store(GetParam(bss::kHostGate)->Value());
+    mGate.store(GetParam(bssgroover::kHostGate)->Value());
   }
   mHostValuesOwned.store(true, std::memory_order_relaxed);
 
@@ -902,7 +892,7 @@ int Bss::UnserializeState(const IByteChunk& chunk, int startPos)
 #endif // IPLUG_DSP
 
 #if IPLUG_EDITOR
-void Bss::OnWebContentLoaded()
+void BSSGroover::OnWebContentLoaded()
 {
   WebViewEditorDelegate::OnWebContentLoaded();
   mHostTempoSent = 0.0;   // a fresh page needs the host tempo again
@@ -917,7 +907,7 @@ void Bss::OnWebContentLoaded()
   if (mHostValuesOwned.load(std::memory_order_relaxed)) SendHostParams(false);
 }
 
-void Bss::OnIdle()
+void BSSGroover::OnIdle()
 {
   Plugin::OnIdle();
 
@@ -926,7 +916,7 @@ void Bss::OnIdle()
   {
     const int set = wanted.exchange(-1, std::memory_order_acq_rel);
     if (set < 0) continue;
-    bss::WtBank::Get().Prepare(set);
+    bssgroover::WtBank::Get().Prepare(set);
     mWtBuilt.store(true, std::memory_order_release);
   }
 #endif
@@ -994,7 +984,7 @@ void Bss::OnIdle()
 #endif
 }
 
-void Bss::SendBridgeMessage(const char* type, const nlohmann::json& payload)
+void BSSGroover::SendBridgeMessage(const char* type, const nlohmann::json& payload)
 {
   nlohmann::json msg;
   msg["type"] = type;
@@ -1019,9 +1009,9 @@ void Bss::SendBridgeMessage(const char* type, const nlohmann::json& payload)
   SendJSONFromDelegate(msg);
 }
 
-bss::Sequence Bss::SequenceFromPayload(const nlohmann::json& payload)
+bssgroover::Sequence BSSGroover::SequenceFromPayload(const nlohmann::json& payload)
 {
-  bss::Sequence seq;
+  bssgroover::Sequence seq;
   mSeqGate.store(payload.value("gate", mGate.load()), std::memory_order_relaxed);
 
   if (payload.contains("events") && payload["events"].is_array())
@@ -1029,7 +1019,7 @@ bss::Sequence Bss::SequenceFromPayload(const nlohmann::json& payload)
     for (const auto& e : payload["events"])
     {
       if (!e.is_object()) continue;
-      bss::Event ev;
+      bssgroover::Event ev;
       ev.midi = std::clamp(e.value("midi", 0), 0, 127);
       ev.vel = std::clamp(e.value("vel", 100), 1, 127);
       ev.slide = e.value("slide", false);
@@ -1038,7 +1028,7 @@ bss::Sequence Bss::SequenceFromPayload(const nlohmann::json& payload)
       seq.events.push_back(ev);
     }
     std::sort(seq.events.begin(), seq.events.end(),
-              [](const bss::Event& a, const bss::Event& b) { return a.beatStart < b.beatStart; });
+              [](const bssgroover::Event& a, const bssgroover::Event& b) { return a.beatStart < b.beatStart; });
   }
 
   seq.totalBeats = payload.value("totalBeats", 0.0);
@@ -1048,22 +1038,22 @@ bss::Sequence Bss::SequenceFromPayload(const nlohmann::json& payload)
   return seq;
 }
 
-void Bss::HandlePreviewPlay(const nlohmann::json& payload)
+void BSSGroover::HandlePreviewPlay(const nlohmann::json& payload)
 {
 #if IPLUG_DSP
   mMasterVol.store(payload.value("masterVol", mMasterVol.load()), std::memory_order_relaxed);
-  bss::Sequence seq = SequenceFromPayload(payload);
+  bssgroover::Sequence seq = SequenceFromPayload(payload);
   mFreeScheduler.SetSequence(std::move(seq));
   mFreeBpm.store(payload.value("bpm", 120.0), std::memory_order_relaxed);
   mFreeScheduler.Start(payload.value("bpm", 120.0));
 #endif
 }
 
-void Bss::HandleFxParams(const nlohmann::json& payload)
+void BSSGroover::HandleFxParams(const nlohmann::json& payload)
 {
 #if IPLUG_DSP
-  bss::FxParams p = bss::DefaultFxParams();
-  if (!bss::FxParamsFromJson(payload, p)) return;
+  bssgroover::FxParams p = bssgroover::DefaultFxParams();
+  if (!bssgroover::FxParamsFromJson(payload, p)) return;
   {
     std::lock_guard<std::mutex> lock(mFxMutex);
     mFxParams = p;
@@ -1072,7 +1062,7 @@ void Bss::HandleFxParams(const nlohmann::json& payload)
 #endif
 }
 
-void Bss::HandleMixParams(const nlohmann::json& payload)
+void BSSGroover::HandleMixParams(const nlohmann::json& payload)
 {
 #if IPLUG_DSP
   const bool mute = payload.is_object() && payload.contains("mute") && payload["mute"].is_boolean()
@@ -1084,7 +1074,7 @@ void Bss::HandleMixParams(const nlohmann::json& payload)
 #endif
 }
 
-void Bss::HandlePreviewSwap(const nlohmann::json& payload)
+void BSSGroover::HandlePreviewSwap(const nlohmann::json& payload)
 {
 #if IPLUG_DSP
   // Swaps sequence and tempo of the running playback; its position keeps running.
@@ -1094,19 +1084,19 @@ void Bss::HandlePreviewSwap(const nlohmann::json& payload)
     mFreeBpm.store(payload.value("bpm", 120.0), std::memory_order_relaxed);
     mFreeScheduler.SetBpm(payload.value("bpm", 120.0));
   }
-  bss::Sequence seq = SequenceFromPayload(payload);
+  bssgroover::Sequence seq = SequenceFromPayload(payload);
   mFreeScheduler.SetSequence(std::move(seq));
 #endif
 }
 
-void Bss::HandlePreviewStop()
+void BSSGroover::HandlePreviewStop()
 {
 #if IPLUG_DSP
   mFreeScheduler.Stop();
 #endif
 }
 
-void Bss::HandleNotePreview(const nlohmann::json& payload)
+void BSSGroover::HandleNotePreview(const nlohmann::json& payload)
 {
 #if IPLUG_DSP
   const int midi = payload.value("midi", -1);
@@ -1126,11 +1116,11 @@ void Bss::HandleNotePreview(const nlohmann::json& payload)
 #endif
 }
 
-void Bss::HandleNoteHold(const nlohmann::json& payload)
+void BSSGroover::HandleNoteHold(const nlohmann::json& payload)
 {
 #if IPLUG_DSP
   const int midi = payload.value("midi", -1);
-  if (midi < 0 || midi >= bss::Keyboard::kKeys) return;
+  if (midi < 0 || midi >= bssgroover::Keyboard::kKeys) return;
   double vel01 = payload.value("vel", 100.0) / 127.0;
   if (vel01 < 0.0) vel01 = 0.0;
   if (vel01 > 1.0) vel01 = 1.0;
@@ -1143,7 +1133,7 @@ void Bss::HandleNoteHold(const nlohmann::json& payload)
 #endif
 }
 
-void Bss::HandleSyncArm(const nlohmann::json& payload)
+void BSSGroover::HandleSyncArm(const nlohmann::json& payload)
 {
 #if IPLUG_DSP
   const bool armed = payload.value("armed", false);
@@ -1156,7 +1146,7 @@ void Bss::HandleSyncArm(const nlohmann::json& payload)
 #endif
 }
 
-void Bss::HandleCacheState(const nlohmann::json& payload)
+void BSSGroover::HandleCacheState(const nlohmann::json& payload)
 {
   const std::string text = payload.value("text", "");
   if (text.empty()) return;
@@ -1164,7 +1154,7 @@ void Bss::HandleCacheState(const nlohmann::json& payload)
   mCachedProjectJson = text;
 }
 
-void Bss::ApplyEngineState(const std::string& stateJson)
+void BSSGroover::ApplyEngineState(const std::string& stateJson)
 {
   const auto state = nlohmann::json::parse(stateJson, nullptr, false);
   if (!state.is_object() || !state.contains("engine") || !state["engine"].is_object()) return;   // state without sound settings
@@ -1178,17 +1168,17 @@ void Bss::ApplyEngineState(const std::string& stateJson)
   }
   catch (const std::exception& ex)
   {
-    DBGMSG("BSS: engine state not applied: %s\n", ex.what());
+    DBGMSG("BSSGroover: engine state not applied: %s\n", ex.what());
   }
 }
 
-void Bss::HandleSoundChange(const nlohmann::json& payload)
+void BSSGroover::HandleSoundChange(const nlohmann::json& payload)
 {
 #if IPLUG_DSP
-  bss::SynthParams synth = bss::DefaultSynthParams();
-  bss::FxParams fx = bss::DefaultFxParams();
+  bssgroover::SynthParams synth = bssgroover::DefaultSynthParams();
+  bssgroover::FxParams fx = bssgroover::DefaultFxParams();
   if (!payload.contains("synth") || !payload.contains("fx")) return;
-  if (!bss::SynthParamsFromJson(payload["synth"], synth) || !bss::FxParamsFromJson(payload["fx"], fx)) return;
+  if (!bssgroover::SynthParamsFromJson(payload["synth"], synth) || !bssgroover::FxParamsFromJson(payload["fx"], fx)) return;
 
   PrepareWavetables(synth);
   std::lock_guard<std::mutex> lock(mSynthMutex);
@@ -1200,11 +1190,11 @@ void Bss::HandleSoundChange(const nlohmann::json& payload)
 #endif // IPLUG_DSP
 }
 
-void Bss::HandleSynthParams(const nlohmann::json& payload)
+void BSSGroover::HandleSynthParams(const nlohmann::json& payload)
 {
 #if IPLUG_DSP
-  bss::SynthParams p = bss::DefaultSynthParams();
-  if (!bss::SynthParamsFromJson(payload, p)) return;
+  bssgroover::SynthParams p = bssgroover::DefaultSynthParams();
+  if (!bssgroover::SynthParamsFromJson(payload, p)) return;
 
   PrepareWavetables(p);
   std::lock_guard<std::mutex> lock(mSynthMutex);
@@ -1217,7 +1207,7 @@ void Bss::HandleSynthParams(const nlohmann::json& payload)
 
 #if IPLUG_DSP
 // Hands the controller values to the voices and recomputes what the parameter assignments move.
-void Bss::ApplyControllers()
+void BSSGroover::ApplyControllers()
 {
   if (!mCtlDirty.load(std::memory_order_acquire) || !mSynthMutex.try_lock()) return;   // never wait for the UI thread
   mCtlDirty.store(false, std::memory_order_relaxed);
@@ -1226,8 +1216,8 @@ void Bss::ApplyControllers()
   bool param = false;
   for (int c = 0; c < 2; ++c)
   {
-    for (auto& v : mVoices) v.SetCtl(c, bss::CtlSourceValue(src[c], cc[c], mCtlIn));
-    param = param || (src[c] > 0 && dest[c] == bss::kCtlParameter);
+    for (auto& v : mVoices) v.SetCtl(c, bssgroover::CtlSourceValue(src[c], cc[c], mCtlIn));
+    param = param || (src[c] > 0 && dest[c] == bssgroover::kCtlParameter);
   }
   if (param)
   {
@@ -1237,12 +1227,12 @@ void Bss::ApplyControllers()
   mSynthMutex.unlock();
 }
 
-void Bss::SetVoiceParams()
+void BSSGroover::SetVoiceParams()
 {
   if (mCutPending.load(std::memory_order_acquire)) return;   // CutSound() applies them
   mCtlSynth = mSynthParams;
-  bss::FxParams unused;
-  bss::CtlApply(mSynthParams, mCtlIn, mCtlSynth, unused);
+  bssgroover::FxParams unused;
+  bssgroover::CtlApply(mSynthParams, mCtlIn, mCtlSynth, unused);
   HoldUnbuiltWavetables();
   for (auto& v : mVoices) v.SetParams(mCtlSynth);
   mMono.store(mCtlSynth.mono, std::memory_order_relaxed);
@@ -1250,27 +1240,27 @@ void Bss::SetVoiceParams()
   mGlideAuto.store(mCtlSynth.glideAuto, std::memory_order_relaxed);
   mPoly.store(std::max(1, std::min(kNumVoices, mCtlSynth.polyphony)), std::memory_order_relaxed);
   mReleaseMs.store(mCtlSynth.aReleaseMs, std::memory_order_relaxed);
-  // Moog mode (D7 Ausklang): the DC blocker may bleed its stored charge during exact silence; classic sounds keep ringing.
+  // Moog mode: the DC blocker may bleed its stored charge during exact silence; classic sounds keep ringing.
   mDcSilenceBleed.store(mCtlSynth.envCurve > 0.0 || mCtlSynth.filterMode == 5 || mCtlSynth.filterMode == 6, std::memory_order_relaxed);
 }
 
-void Bss::PrepareWavetables(const bss::SynthParams& p)
+void BSSGroover::PrepareWavetables(const bssgroover::SynthParams& p)
 {
-  const bss::WtBank& bank = bss::WtBank::Get();
-  if (p.osc1Wave == bss::kWavetable) bank.Prepare(p.osc1WtSet);
-  if (p.osc2Wave == bss::kWavetable) bank.Prepare(p.osc2WtSet);
-  if (p.osc3Wave == bss::kWavetable) bank.Prepare(p.osc3WtSet);
+  const bssgroover::WtBank& bank = bssgroover::WtBank::Get();
+  if (p.osc1Wave == bssgroover::kWavetable) bank.Prepare(p.osc1WtSet);
+  if (p.osc2Wave == bssgroover::kWavetable) bank.Prepare(p.osc2WtSet);
+  if (p.osc3Wave == bssgroover::kWavetable) bank.Prepare(p.osc3WtSet);
 }
 
-void Bss::HoldUnbuiltWavetables()
+void BSSGroover::HoldUnbuiltWavetables()
 {
-  const bss::WtBank& bank = bss::WtBank::Get();
-  const bool wavetable[3] = { mCtlSynth.osc1Wave == bss::kWavetable, mCtlSynth.osc2Wave == bss::kWavetable, mCtlSynth.osc3Wave == bss::kWavetable };
+  const bssgroover::WtBank& bank = bssgroover::WtBank::Get();
+  const bool wavetable[3] = { mCtlSynth.osc1Wave == bssgroover::kWavetable, mCtlSynth.osc2Wave == bssgroover::kWavetable, mCtlSynth.osc3Wave == bssgroover::kWavetable };
   int* set[3] = { &mCtlSynth.osc1WtSet, &mCtlSynth.osc2WtSet, &mCtlSynth.osc3WtSet };
   for (int i = 0; i < 3; ++i)
   {
     if (!wavetable[i]) continue;   // not read, nothing to build
-    const int want = std::max(0, std::min(bss::kWtSets - 1, *set[i]));
+    const int want = std::max(0, std::min(bssgroover::kWtSets - 1, *set[i]));
     if (!bank.Ready(want) && GetRenderingOffline()) bank.Prepare(want);   // a render may wait, and must be exact
     if (bank.Ready(want)) mWtInUse[i] = want;
     else
@@ -1281,19 +1271,19 @@ void Bss::HoldUnbuiltWavetables()
   }
 }
 
-void Bss::InitHostParams()
+void BSSGroover::InitHostParams()
 {
-  for (int i = 0; i < bss::kNumHostParams; ++i)
+  for (int i = 0; i < bssgroover::kNumHostParams; ++i)
   {
-    const bss::HostParam& h = bss::kHostParams[i];
+    const bssgroover::HostParam& h = bssgroover::kHostParams[i];
     switch (h.kind)
     {
-      case bss::HostKind::Switch:
+      case bssgroover::HostKind::Switch:
         GetParam(i)->InitBool(h.name, h.def > 0.5);
         break;
-      case bss::HostKind::Choice:
+      case bssgroover::HostKind::Choice:
         GetParam(i)->InitInt(h.name, static_cast<int>(h.def), static_cast<int>(h.min), static_cast<int>(h.max));
-        for (const bss::HostChoice& c : bss::kHostChoices)
+        for (const bssgroover::HostChoice& c : bssgroover::kHostChoices)
           if (c.param == i) GetParam(i)->SetDisplayText(c.value, c.text);
         break;
       default:
@@ -1306,30 +1296,30 @@ void Bss::InitHostParams()
   }
 }
 
-void Bss::ParamsFromSound()
+void BSSGroover::ParamsFromSound()
 {
   std::lock_guard<std::mutex> synthLock(mSynthMutex);
   std::lock_guard<std::mutex> fxLock(mFxMutex);
-  for (int i = 0; i < bss::kNumHostParams; ++i)
-    GetParam(i)->Set(i == bss::kHostGate ? mSeqGate.load() : bss::HostParamFrom(i, mSynthParams, mFxParams));
-  mGate.store(GetParam(bss::kHostGate)->Value());
+  for (int i = 0; i < bssgroover::kNumHostParams; ++i)
+    GetParam(i)->Set(i == bssgroover::kHostGate ? mSeqGate.load() : bssgroover::HostParamFrom(i, mSynthParams, mFxParams));
+  mGate.store(GetParam(bssgroover::kHostGate)->Value());
 }
 
 // Returns true for an effect parameter.
-bool Bss::ApplyOneHostParam(int idx)
+bool BSSGroover::ApplyOneHostParam(int idx)
 {
   const double v = GetParam(idx)->Value();
-  if (idx == bss::kHostGate) mGate.store(v, std::memory_order_relaxed);
-  else bss::ApplyHostParam(idx, v, mSynthParams, mFxParams);
-  return bss::IsFxHostParam(idx);
+  if (idx == bssgroover::kHostGate) mGate.store(v, std::memory_order_relaxed);
+  else bssgroover::ApplyHostParam(idx, v, mSynthParams, mFxParams);
+  return bssgroover::IsFxHostParam(idx);
 }
 
-void Bss::ApplyAllHostParams()
+void BSSGroover::ApplyAllHostParams()
 {
   std::lock_guard<std::mutex> synthLock(mSynthMutex);
   {
     std::lock_guard<std::mutex> fxLock(mFxMutex);
-    for (int i = 0; i < bss::kNumHostParams; ++i) ApplyOneHostParam(i);
+    for (int i = 0; i < bssgroover::kNumHostParams; ++i) ApplyOneHostParam(i);
   }
   PrepareWavetables(mSynthParams);
   SetVoiceParams();
@@ -1337,10 +1327,10 @@ void Bss::ApplyAllHostParams()
 }
 
 // Called by the host, usually on the audio thread: only note what changed.
-void Bss::OnParamChange(int paramIdx, EParamSource source, int sampleOffset)
+void BSSGroover::OnParamChange(int paramIdx, EParamSource source, int sampleOffset)
 {
   (void)sampleOffset;
-  if (source != kHost || paramIdx < 0 || paramIdx >= bss::kNumHostParams) return;
+  if (source != kHost || paramIdx < 0 || paramIdx >= bssgroover::kNumHostParams) return;
   mHostDirty[paramIdx].store(true, std::memory_order_relaxed);
   mUiDirty[paramIdx].store(true, std::memory_order_relaxed);
   mAnyHostDirty.store(true, std::memory_order_release);
@@ -1348,7 +1338,7 @@ void Bss::OnParamChange(int paramIdx, EParamSource source, int sampleOffset)
   mHostValuesOwned.store(true, std::memory_order_relaxed);
 }
 
-void Bss::ApplyHostChanges()
+void BSSGroover::ApplyHostChanges()
 {
   if (mWtBuilt.load(std::memory_order_acquire) && mSynthMutex.try_lock())
   {
@@ -1361,11 +1351,11 @@ void Bss::ApplyHostChanges()
   if (!mSynthMutex.try_lock()) { mAnyHostDirty.store(true, std::memory_order_release); return; }
   if (!mFxMutex.try_lock()) { mSynthMutex.unlock(); mAnyHostDirty.store(true, std::memory_order_release); return; }
   bool synth = false, fx = false;
-  for (int i = 0; i < bss::kNumHostParams; ++i)
+  for (int i = 0; i < bssgroover::kNumHostParams; ++i)
     if (mHostDirty[i].exchange(false, std::memory_order_relaxed))
     {
       if (ApplyOneHostParam(i)) fx = true;
-      else if (i != bss::kHostGate) synth = true;
+      else if (i != bssgroover::kHostGate) synth = true;
     }
   if (fx) mFxDirty.store(true, std::memory_order_release);
   mFxMutex.unlock();
@@ -1374,41 +1364,41 @@ void Bss::ApplyHostChanges()
 }
 #endif // IPLUG_DSP
 
-nlohmann::json Bss::HostValues() const
+nlohmann::json BSSGroover::HostValues() const
 {
   nlohmann::json values = nlohmann::json::object();
-  for (int i = 0; i < bss::kNumHostParams; ++i) values[bss::kHostParams[i].id] = GetParam(i)->Value();
+  for (int i = 0; i < bssgroover::kNumHostParams; ++i) values[bssgroover::kHostParams[i].id] = GetParam(i)->Value();
   return values;
 }
 
 // The page keeps its controls as texts, switches as booleans.
-std::string Bss::PatchStateText(const std::string& text) const
+std::string BSSGroover::PatchStateText(const std::string& text) const
 {
   if (!mHostValuesOwned.load(std::memory_order_relaxed)) return text;
   auto state = nlohmann::json::parse(text, nullptr, false);
   if (!state.is_object()) return text;
-  for (int i = 0; i < bss::kNumHostParams; ++i)
+  for (int i = 0; i < bssgroover::kNumHostParams; ++i)
   {
-    const bss::HostParam& h = bss::kHostParams[i];
+    const bssgroover::HostParam& h = bssgroover::kHostParams[i];
     if (!state.contains(h.id)) continue;
     const double v = GetParam(i)->Value();
-    if (h.kind == bss::HostKind::Switch) state[h.id] = v > 0.5;
+    if (h.kind == bssgroover::HostKind::Switch) state[h.id] = v > 0.5;
     else state[h.id] = std::to_string(static_cast<long long>(std::llround(v)));
   }
   return state.dump();
 }
 
 // A control was set in the page (knob, preset, project file): tell the host, so it can record and automate it.
-void Bss::HandleParamEdit(const nlohmann::json& payload)
+void BSSGroover::HandleParamEdit(const nlohmann::json& payload)
 {
   if (!payload.is_object() || !payload.contains("values") || !payload["values"].is_object()) return;
   const bool notify = payload.value("notify", false);
   // The first values of a fresh page count only while nothing else has set the parameters.
   if (!notify && mHostValuesOwned.load(std::memory_order_relaxed)) return;
   const auto& values = payload["values"];
-  for (int i = 0; i < bss::kNumHostParams; ++i)
+  for (int i = 0; i < bssgroover::kNumHostParams; ++i)
   {
-    const auto it = values.find(bss::kHostParams[i].id);
+    const auto it = values.find(bssgroover::kHostParams[i].id);
     if (it == values.end() || !it->is_number()) continue;
     const double v = it->get<double>();
     if (std::fabs(GetParam(i)->Value() - v) < 1e-9) continue;
@@ -1420,23 +1410,23 @@ void Bss::HandleParamEdit(const nlohmann::json& payload)
     }
     else
       GetParam(i)->Set(v);
-    if (i == bss::kHostGate) mGate.store(v, std::memory_order_relaxed);
+    if (i == bssgroover::kHostGate) mGate.store(v, std::memory_order_relaxed);
   }
   if (notify) mHostValuesOwned.store(true, std::memory_order_relaxed);
 }
 
-void Bss::SendHostParams(bool onlyChanged)
+void BSSGroover::SendHostParams(bool onlyChanged)
 {
   nlohmann::json values = nlohmann::json::object();
-  for (int i = 0; i < bss::kNumHostParams; ++i)
+  for (int i = 0; i < bssgroover::kNumHostParams; ++i)
   {
     const bool changed = mUiDirty[i].exchange(false, std::memory_order_relaxed);
-    if (!onlyChanged || changed) values[bss::kHostParams[i].id] = GetParam(i)->Value();
+    if (!onlyChanged || changed) values[bssgroover::kHostParams[i].id] = GetParam(i)->Value();
   }
   if (!values.empty()) SendBridgeMessage("hostParams", { {"values", values} });
 }
 
-void Bss::HandleExportMidi(const nlohmann::json& payload)
+void BSSGroover::HandleExportMidi(const nlohmann::json& payload)
 {
   std::string smf;
   if (!DecodeMidi(payload, smf))
@@ -1460,12 +1450,12 @@ void Bss::HandleExportMidi(const nlohmann::json& payload)
     return;
   }
 
-  DBGMSG("BSS: exported MIDI to %s (%zu bytes)\n", path.c_str(), smf.size());
+  DBGMSG("BSSGroover: exported MIDI to %s (%zu bytes)\n", path.c_str(), smf.size());
   SendBridgeMessage("exportResult", { {"ok", true}, {"path", path} });
 }
 
 // Writes the project file chosen in a save dialog; the page has already serialized it.
-void Bss::HandleSaveProject(const nlohmann::json& payload)
+void BSSGroover::HandleSaveProject(const nlohmann::json& payload)
 {
   const std::string json = payload.value("json", "");
   if (json.empty())
@@ -1474,7 +1464,7 @@ void Bss::HandleSaveProject(const nlohmann::json& payload)
     return;
   }
 
-  const std::string path = AskProjectSavePath(WebViewEditorDelegate::mView, payload.value("suggestedFilename", "bss-project.json"));
+  const std::string path = AskProjectSavePath(WebViewEditorDelegate::mView, payload.value("suggestedFilename", "bssgroover-project.json"));
 
   // cancelled or not written: the page's state stays as it is
   if (path.empty() || WriteFileBytes(std::filesystem::u8path(path), json) != EFileWrite::Ok)
@@ -1483,7 +1473,7 @@ void Bss::HandleSaveProject(const nlohmann::json& payload)
     return;
   }
 
-  DBGMSG("BSS: saved project to %s (%zu bytes)\n", path.c_str(), json.size());
+  DBGMSG("BSSGroover: saved project to %s (%zu bytes)\n", path.c_str(), json.size());
   SendBridgeMessage("projectSaved", {});
 }
 
@@ -1511,7 +1501,7 @@ static std::filesystem::path UserPresetFile(const std::string& name)
   return dir / std::filesystem::u8path(name + ".json");
 }
 
-void Bss::SendUserPresets(const std::string& error)
+void BSSGroover::SendUserPresets(const std::string& error)
 {
   nlohmann::json list = nlohmann::json::array();
   std::error_code ec;
@@ -1531,7 +1521,7 @@ void Bss::SendUserPresets(const std::string& error)
   SendBridgeMessage("userPresets", payload);
 }
 
-void Bss::HandleUserPresetSave(const nlohmann::json& payload)
+void BSSGroover::HandleUserPresetSave(const nlohmann::json& payload)
 {
   const std::filesystem::path file = UserPresetFile(payload.value("name", ""));
   if (file.empty() || !payload.contains("values")) { SendUserPresets("Invalid sound name."); return; }
@@ -1541,7 +1531,7 @@ void Bss::HandleUserPresetSave(const nlohmann::json& payload)
   SendUserPresets(written ? "" : "The sound file could not be written.");
 }
 
-void Bss::HandleUserPresetDelete(const nlohmann::json& payload)
+void BSSGroover::HandleUserPresetDelete(const nlohmann::json& payload)
 {
   const std::filesystem::path file = UserPresetFile(payload.value("name", ""));
   std::error_code ec;
@@ -1550,7 +1540,7 @@ void Bss::HandleUserPresetDelete(const nlohmann::json& payload)
 }
 
 // Reads the chosen project file and hands its text to the page, which checks and applies it.
-void Bss::HandleRequestLoadProject()
+void BSSGroover::HandleRequestLoadProject()
 {
 #ifdef OS_WIN
   const std::string path = Win32OpenFileDialog(L"BSSGroover Project (*.json)\0*.json\0All files (*.*)\0*.*\0", L"json");
@@ -1567,18 +1557,18 @@ void Bss::HandleRequestLoadProject()
   std::ifstream in(std::filesystem::u8path(path), std::ios::binary);
   if (!in)
   {
-    DBGMSG("BSS: could not open project file: %s\n", path.c_str());
+    DBGMSG("BSSGroover: could not open project file: %s\n", path.c_str());
     SendBridgeMessage("projectIoDone", {});
     return;
   }
 
   std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
-  DBGMSG("BSS: read project from %s (%zu bytes)\n", path.c_str(), text.size());
+  DBGMSG("BSSGroover: read project from %s (%zu bytes)\n", path.c_str(), text.size());
   SendBridgeMessage("projectLoaded", { {"text", text} });
 }
 
 // One save dialog for the whole batch; each block becomes <name>-<block>.mid, with -2, -3, ... for equal block names.
-void Bss::HandleExportBlocks(const nlohmann::json& payload)
+void BSSGroover::HandleExportBlocks(const nlohmann::json& payload)
 {
   const nlohmann::json files = payload.value("files", nlohmann::json::array());
   if (!files.is_array() || files.empty())
@@ -1587,7 +1577,7 @@ void Bss::HandleExportBlocks(const nlohmann::json& payload)
     return;
   }
 
-  const std::string chosen = AskMidiSavePath(WebViewEditorDelegate::mView, payload.value("suggestedFilename", "bss-blocks.mid"));
+  const std::string chosen = AskMidiSavePath(WebViewEditorDelegate::mView, payload.value("suggestedFilename", "bssgroover-blocks.mid"));
   if (chosen.empty())
   {
     SendBridgeMessage("exportResult", { {"ok", false}, {"cancelled", true} });
@@ -1630,7 +1620,7 @@ void Bss::HandleExportBlocks(const nlohmann::json& payload)
     else ++failed;
   }
 
-  DBGMSG("BSS: exported %d block file(s) to %s (%d failed)\n", written, dir.c_str(), failed);
+  DBGMSG("BSSGroover: exported %d block file(s) to %s (%d failed)\n", written, dir.c_str(), failed);
   if (failed == 0) SendBridgeMessage("exportResult", { {"ok", true}, {"path", dir}, {"count", written} });
   else             SendBridgeMessage("exportResult", { {"ok", false}, {"error", "MIDI export failed for " + std::to_string(failed) + " block(s)"}, {"count", written} });
 }
@@ -1638,7 +1628,7 @@ void Bss::HandleExportBlocks(const nlohmann::json& payload)
 #ifdef OS_WIN
 // Runs the blocking system drag of a finished file on the UI thread and reports whether it was dropped. The final
 // ReleaseCapture lets the DAW window take over.
-bool Bss::RunNativeFileExportDrag(const std::string& path)
+bool BSSGroover::RunNativeFileExportDrag(const std::string& path)
 {
   using namespace igraphics::DragAndDropHelpers;
 
@@ -1648,12 +1638,12 @@ bool Bss::RunNativeFileExportDrag(const std::string& path)
   DataObject* dataObj = new DataObject(&format, path.c_str());
   DropSource* dropSource = new DropSource();
 
-  DBGMSG("BSS: drag export: calling DoDragDrop for %s\n", path.c_str());
+  DBGMSG("BSSGroover: drag export: calling DoDragDrop for %s\n", path.c_str());
   DWORD dropEffect = 0;
   HRESULT hr = DoDragDrop(dataObj, dropSource, DROPEFFECT_COPY, &dropEffect);
   char hrText[16] = {};
   sprintf_s(hrText, sizeof(hrText), "%08lX", static_cast<unsigned long>(hr));
-  DBGMSG("BSS: drag export: DoDragDrop returned hr=0x%s (%s) dropEffect=%lu\n",
+  DBGMSG("BSSGroover: drag export: DoDragDrop returned hr=0x%s (%s) dropEffect=%lu\n",
          hrText, (hr == DRAGDROP_S_DROP ? "DRAGDROP_S_DROP" : hr == DRAGDROP_S_CANCEL ? "DRAGDROP_S_CANCEL" : "other"),
          static_cast<unsigned long>(dropEffect));
 
@@ -1668,7 +1658,7 @@ bool Bss::RunNativeFileExportDrag(const std::string& path)
 
 // The page supplies the MIDI data. It is written to a temporary folder and dragged from there; the file stays only if
 // the drop is accepted.
-void Bss::HandleStartNativeDragExport(const nlohmann::json& payload)
+void BSSGroover::HandleStartNativeDragExport(const nlohmann::json& payload)
 {
   std::string smf;
   if (!DecodeMidi(payload, smf))
@@ -1693,10 +1683,10 @@ void Bss::HandleStartNativeDragExport(const nlohmann::json& payload)
   };
 
   std::string name = sanitize(payload.value("name", ""));
-  if (name.empty()) name = "bss-drag.mid";
+  if (name.empty()) name = "bssgroover-drag.mid";
 
   std::error_code ec;
-  const std::filesystem::path exportsDir = std::filesystem::temp_directory_path(ec) / "BssExports";
+  const std::filesystem::path exportsDir = std::filesystem::temp_directory_path(ec) / "BSSGrooverExports";
   if (!ec) std::filesystem::create_directories(exportsDir, ec);
   const std::string path = (exportsDir / name).string();
 
@@ -1709,7 +1699,7 @@ void Bss::HandleStartNativeDragExport(const nlohmann::json& payload)
     return;
   }
 
-  DBGMSG("BSS: drag export: wrote %s (%zu bytes)\n", path.c_str(), smf.size());
+  DBGMSG("BSSGroover: drag export: wrote %s (%zu bytes)\n", path.c_str(), smf.size());
 
   if (RunNativeFileExportDrag(path))
   {
@@ -1719,16 +1709,16 @@ void Bss::HandleStartNativeDragExport(const nlohmann::json& payload)
   {
     std::error_code ec2;
     std::filesystem::remove(path, ec2);
-    DBGMSG("BSS: drag export: drop not accepted, removed %s\n", path.c_str());
+    DBGMSG("BSSGroover: drag export: drop not accepted, removed %s\n", path.c_str());
     SendBridgeMessage("dragExportFailed", { {"error", "drag cancelled or rejected"} });
   }
 #else
-  DBGMSG("BSS: startNativeDragExport: unsupported on this platform\n");
+  DBGMSG("BSSGroover: startNativeDragExport: unsupported on this platform\n");
   SendBridgeMessage("dragExportFailed", { {"error", "unsupported"} });
 #endif
 }
 
-bool Bss::OnKeyDown(const IKeyPress& key)
+bool BSSGroover::OnKeyDown(const IKeyPress& key)
 {
 #ifdef OS_WIN
   if (key.VK == kVK_SPACE)
@@ -1741,14 +1731,14 @@ bool Bss::OnKeyDown(const IKeyPress& key)
   return WebViewEditorDelegate::OnKeyDown(key);
 }
 
-void Bss::OnMessageFromWebView(const char* jsonStr)
+void BSSGroover::OnMessageFromWebView(const char* jsonStr)
 {
   mInWebViewMessage = true;
   WebViewEditorDelegate::OnMessageFromWebView(jsonStr);
   mInWebViewMessage = false;
 }
 
-bool Bss::OnMessage(int msgTag, int ctrlTag, int dataSize, const void* pData)
+bool BSSGroover::OnMessage(int msgTag, int ctrlTag, int dataSize, const void* pData)
 {
   (void)ctrlTag;
 
@@ -1759,7 +1749,7 @@ bool Bss::OnMessage(int msgTag, int ctrlTag, int dataSize, const void* pData)
   auto json = nlohmann::json::parse(jsonStr, nullptr, false);
   if (json.is_discarded())
   {
-    DBGMSG("BSS OnMessage: JSON parse failed\n");
+    DBGMSG("BSSGroover OnMessage: JSON parse failed\n");
     return false;
   }
 
@@ -1793,18 +1783,18 @@ bool Bss::OnMessage(int msgTag, int ctrlTag, int dataSize, const void* pData)
     else if (type == "setDevTools") HandleSetDevTools(payload);
     else
     {
-      DBGMSG("BSS OnMessage: unrecognized type='%s'\n", type.c_str());
+      DBGMSG("BSSGroover OnMessage: unrecognized type='%s'\n", type.c_str());
       return false;
     }
   }
   catch (const std::exception& ex)
   {
-    DBGMSG("BSS OnMessage: handler for '%s' threw: %s\n", type.c_str(), ex.what());
+    DBGMSG("BSSGroover OnMessage: handler for '%s' threw: %s\n", type.c_str(), ex.what());
     return false;
   }
   catch (...)
   {
-    DBGMSG("BSS OnMessage: handler for '%s' threw a non-std exception value\n", type.c_str());
+    DBGMSG("BSSGroover OnMessage: handler for '%s' threw a non-std exception value\n", type.c_str());
     return false;
   }
 

@@ -85,7 +85,7 @@ const hostBridge = (() => {
   window.SCVFD = function (/* ctrlTag, normalizedValue */) {};
   window.SCMFD = function (/* ctrlTag, msgTag, dataSize, base64Data */) {};
   window.SMMFD = function (/* statusByte, data1, data2 */) {
-    // Intentionally empty: BSS does not take physical MIDI input.
+    // Intentionally empty: BSSGroover does not take physical MIDI input.
   };
 
   return { isEmbedded: embedded, send, on };

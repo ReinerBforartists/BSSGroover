@@ -16,7 +16,7 @@
   function ensureEl() {
     if (!el) {
       el = document.createElement('div');
-      el.className = 'bss-tooltip';
+      el.className = 'bssgroover-tooltip';
       document.body.appendChild(el);
     }
     return el;

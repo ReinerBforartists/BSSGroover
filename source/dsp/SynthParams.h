@@ -4,19 +4,17 @@
 
 // Parameters of the synth voice (see SynthParamsJson.h) and the shared constants. No DSP code here.
 
-namespace bss {
+namespace bssgroover {
 
 inline constexpr int kWtSets = 100;   // wavetable sets (Wavetable.h)
 inline constexpr int kWtFirstFormulaSet = 12;   // sets from here on are defined in WtTables.h
 
 // Free targets of the LFO slots (LFO 1..4). Full amount: resonance +/-0.8, main cutoff +/-4 octaves, filter 2 cutoff +/-4 octaves, drive +/-2 octaves,
 // levels, filter 2 resonance and ring mix +/-1 of their range, oscillator pitch +/-12 semitones, ring carrier +/-4 octaves.
-// Pitch targets (C2): pitchModRange sets the octaves the three pitch targets span at amount 1.0 (default 1 = ±12 semitones, 5 = ±60 semitones,
-// the depth range of the original at knob 10, 6000 ct * vca(level/10), sections 10/23). The amount knobs stay 0..1.
-// Slot 8 used to be the sub oscillator; it is now osc 3 (same slot, saved target values keep pointing at it).
-// Amp Decay / Flt Decay (A3): stretch the time axis of the decay stage by the factor S of the measured original model
-// (tools/MMVA_ORIGINALVERHALTEN.md section 16.7) - the amount is the level L/10 of that law, NOT an oscillating deflection:
-// the fall runs with constant speed S (measured: phase-independent, no periodic wobble).
+// Pitch targets: pitchModRange sets the octaves the three pitch targets span at amount 1.0 (default 1 = ±12 semitones,
+// 5 = ±60 semitones). The amount knobs stay 0..1.
+// Amp Decay / Flt Decay: stretch the time axis of the decay stage by a factor S - the amount is a level, NOT an
+// oscillating deflection: the fall runs with constant speed S.
 // Cutoff: the slot value adds cents to the main filter cutoff at control rate, at the same point as the fixed LFO
 // depth; amount 1.0 = +/-4 octaves (like the filter 2 cutoff target), zero is an exact no-op.
 // Amp: unipolar tremolo factor like the fixed amp depth - it only ever attenuates; amount 1.0 = silence at the LFO
@@ -24,8 +22,8 @@ inline constexpr int kWtFirstFormulaSet = 12;   // sets from here on are defined
 // Vibrato: global pitch target - raw cents added in the exponent of the fixed LFO pitch depths, moving every
 // oscillator together; amount 1.0 = +/-1 octave, never scaled by the pitch x5 switch, zero is an exact no-op.
 // PW: shared pulse width target - added to the width deviation at the same point as the fixed LFO PWM depths, so it
-// moves every pulse and wavetable oscillator (own-PW oscillators included); amount 1.0 = +/-0.45 width like the
-// maximum of pwmDepth, clamped to 0.05..0.95 like before, zero is an exact no-op.
+// moves every pulse and wavetable oscillator; amount 1.0 = +/-0.45 width like the maximum of pwmDepth, clamped to
+// 0.05..0.95, zero is an exact no-op.
 // WtPos: shared wavetable position target - added to the morph position of every oscillator reading a wavetable,
 // beside the PWM side effect that moves the position too; amount 1.0 = +/-1.0 of the position range (clamped to
 // 0..1 in the read), oscillators with another wave ignore it, zero is an exact no-op.
@@ -46,8 +44,8 @@ enum LfoTrig { kLfoFree = 0, kLfoRetrig = 1, kLfoEnvelope = 2 };
 
 // Waveforms for the band-limited wavetable oscillators.
 enum Wave { kSine = 0, kSaw = 1, kSquare = 2, kTriangle = 3, kPulse = 4, kWavetable = 5, kPulse35 = 6, kPulse15 = 7, kNoiseWhite = 8, kNoisePink = 9, kPulse25 = 10, kNoisePitched = 11, kTexture = 12 };   // kPulse = variable pulse width (PWM), built from two saws;
-// kNoiseWhite / kNoisePink / kPulse25: a 25 % pulse and two noise waves (measured against the original: white and -3 dB/oct); every oscillator can select them
-// kPulse35 / kPulse15 = the two fixed pulses of the original: always the same level span as the square, not renormalised
+// kNoiseWhite / kNoisePink / kPulse25: a 25 % pulse and two noise waves (white and -3 dB/oct); every oscillator can select them
+// kPulse35 / kPulse15 = two fixed pulses: always the same level span as the square, not renormalised
 
 inline constexpr double kPi = 3.14159265358979323846;   // portable pi (M_PI is not guaranteed under MSVC)
 inline constexpr double kHeldNoteDurSec = 3600.0;       // keyboard notes: "held" = one hour of sustain until released
@@ -60,28 +58,27 @@ struct SynthParams
   // --- Oscillators ---
   Wave   osc1Wave = kSaw;           // main voice (bright sequences: kSquare)
   Wave   osc2Wave = kSaw;
-  bool   osc1On = true;             // D3.3: an oscillator can be switched off - then it leaves the mix completely,
+  bool   osc1On = true;             // an oscillator can be switched off - then it leaves the mix completely,
   bool   osc2On = true;             // but its phase keeps running so that osc sync still restarts osc 2 at every wrap
   double osc2DetuneCents = 7.0;     // beating between the two mains (analog width)
   int    osc1Octave = 0;            // -2..+2 octaves relative to the note; like osc 2 and osc 3
-  int    osc1Semi = 0;              // tuning step 1: pitch of osc 1 in whole semitones (-12..+12), a selector like its octave
+  int    osc1Semi = 0;              // pitch of osc 1 in whole semitones (-12..+12), a selector like its octave
   double osc1FineCents = 0.0;       // -50..+50 cents fine tuning of osc 1
-  double osc1DetuneCents = 0.0;     // tuning step 1: detuning of osc 1 in cents (-2400..+2400), like the one of osc 2
+  double osc1DetuneCents = 0.0;     // detuning of osc 1 in cents (-2400..+2400), like the one of osc 2
   int    osc2Octave = 0;            // -2..+2 octaves relative to the note, on top of the detune above
-  int    osc2Semi = 0;              // tuning step 1: pitch of osc 2 in whole semitones (-12..+12)
+  int    osc2Semi = 0;              // pitch of osc 2 in whole semitones (-12..+12)
   double osc2FineCents = 0.0;       // -50..+50 cents fine tuning of osc 2
   int    pitchSemi = 0;             // global transpose in semitones (-12..+12); live — retunes running voices too (UI: Transpose)
   double osc1Level = 1.0;           // mix weights, 0..1
   double osc2Level = 1.0;
   // --- Oscillator 3: a full third oscillator like osc 1/2 (waveforms 0..5 incl. pulse and wavetable). Default off,
-  // so sounds without the keys keep their mix; sounds saved before osc 3 existed are migrated from their sub values
-  // by SynthParamsFromJson (legacy tolerance) and by the page. ---
+  // so sounds without the keys keep their mix; sounds with sub-oscillator values are mapped onto it
   bool   osc3On = false;
   Wave   osc3Wave = kSaw;
   int    osc3Octave = 0;            // -2..+2 octaves relative to the mains
-  int    osc3Semi = 0;              // tuning step 1: pitch of osc 3 in whole semitones (-12..+12); it moves the modulation source too
+  int    osc3Semi = 0;              // pitch of osc 3 in whole semitones (-12..+12); it moves the modulation source too
   double osc3FineCents = 0.0;       // -50..+50 cents fine tuning
-  double osc3DetuneCents = 0.0;     // -2400..+2400 cents detuning, like the detune of osc 2 (D3.3); it moves osc 3
+  double osc3DetuneCents = 0.0;     // -2400..+2400 cents detuning, like the detune of osc 2; it moves osc 3
                                     // as well when it only runs as a modulation source
   double osc3Level = 0.0;           // mix level 0..1
   bool   osc3Uni = true;            // unison participation: true = detuned copies like osc 1/2; false = one single voice outside the voice loop
@@ -100,14 +97,12 @@ struct SynthParams
   double osc1ModPitch = 0.0;        // pitch modulation by this oscillator 0..1 (curve: 1 = +/-6000 cents), moves the other two
   double osc2ModPitch = 0.0;
   double osc3ModPitch = 0.0;
-  double wheelDepth = 0.5;          // 0..1: how far the Pitch Mod depth follows the mod wheel (0 = constant, 1 = the wheel scales it by PitchModCurve, wheel down = none). Default 0.5 since step 6 v5c (user decision 2026-12-20): half depth at wheel rest, the wheel sweeps to full; SYNTH_BASE and DefaultSound.h carry the same default
+  double wheelDepth = 0.5;          // 0..1: how far the Pitch Mod depth follows the mod wheel (0 = constant, 1 = the wheel scales it by PitchModCurve, wheel down = none). Default 0.5: half depth at wheel rest, the wheel sweeps to full.
   double osc3WtPos = 0.0;           // kWavetable: morph position across the 5 frames (like osc1WtPos/osc2WtPos)
 
-  // --- Rectify je Oszillator (D2): asymmetrische Soft-Formung vor Level/Mix, 0..1,
-  // 0 = clean = heutiges Verhalten. Kurve kalibriert an den MMVA-Ankern aus D2.1
-  // (tools/d2_2_curve_fit.py); Clamp01 am Verwendungsort wie bei den Levels. ---
-  // Waveform polarity per oscillator: the original has sawtooths of both directions on its wave control; inverted
-  // waves add and cancel differently with the other oscillators.
+  // --- Rectify per oscillator: asymmetric soft shaping in front of level and mix, 0..1, 0 = clean. ---
+  // Waveform polarity per oscillator: there are sawtooths of both directions; inverted waves add and cancel differently
+  // with the other oscillators.
   bool   osc1Invert = false;
   bool   osc2Invert = false;
   bool   osc3Invert = false;
@@ -115,8 +110,8 @@ struct SynthParams
   double osc2Rectify = 0.0;
   double osc3Rectify = 0.0;
 
-  // --- Saturation per oscillator (D5, OQ5): a normalized tanh stage after the level multiplication, 0..1,
-  // 0 = linear = today's behaviour. Same curve family as BssDrive (FxChain.h): y = tanh(k x)/tanh(k) with
+  // --- Saturation per oscillator: a normalized tanh stage after the level multiplication, 0..1,
+  // 0 = linear. Same curve family as BSSGrooverDrive (FxChain.h): y = tanh(k x)/tanh(k) with
   // k = 3 s, so y(1) = 1 by construction and the identity is reached continuously as s -> 0; Clamp01 at the
   // point of use like the levels. ---
   double osc1Sat = 0.0;
@@ -131,8 +126,8 @@ struct SynthParams
 
   // --- Allpass with feedback per voice, after the sine shaper and before drive and filter:
   // out = (1 - apMix) x + apMix y, y = A(x + apFb y[n-1]), A = four first order allpasses at apHz. apMix 0 = off,
-  // 0.5 = the structure measured on the reference (half direct, half loop). apTrack 0..1: how far the corner follows
-  // the note (1 = one octave per octave, apHz then applies at middle C). ---
+  // 0.5 = half direct, half loop. apTrack 0..1: how far the corner follows the note (1 = one octave per octave, apHz
+  // then applies at middle C). ---
   double apMix = 0.0;
   double apHz = 100.0;
   double apFb = 0.5;
@@ -152,7 +147,7 @@ struct SynthParams
   double osc1Lp = 1.0;
   double osc2Lp = 1.0;
   double osc3Lp = 1.0;
-  // shaper curve: 0 = sine (shape, shapePhase), 1 = the measured Gelee curve (shape = input gain, phase unused)
+  // shaper curve: 0 = sine (shape, shapePhase), 1 = the Gelee curve (shape = input gain, phase unused)
   int shapeCurve = 0;
   // Panorama of the single oscillator, -1 left .. 1 right (balance law: the far side is turned down, the centre is
   // untouched). Acts before the shaper; unison copies keep their own spread on top (not with the ring modulator).
@@ -167,13 +162,12 @@ struct SynthParams
   double osc3Phase = 0.0;
   double osc3DblPhase = 0.0;
 
-  // --- Osc 3 as a modulation source (D4): low mode takes osc 3 out of the audio path (it keeps running as a
-  // modulation source); filter mod injects its raw signal into the cutoff at audio rate, independent of its level.
-  // Measured semantics: tools/out/d4_1_mod_meas/D4_1_ERGEBNIS.md. Defaults = feature off = today's behaviour. ---
+  // --- Osc 3 as a modulation source: low mode takes osc 3 out of the audio path (it keeps running as a modulation
+  // source); filter mod injects its raw signal into the cutoff at audio rate, independent of its level. ---
   bool   osc3LowMode = false;
   double osc3ModFilter = 0.0;        // amount 0..1; full deflection = +/-2400 cents of cutoff (kOsc3ModMaxCents)
-  bool   osc3ModTrack = true;        // keyboard tracking of the modulation source: on = follows the note (measured
-                                     // MMVA behaviour), off = fixed pitch at middle C plus the osc 3 octave/fine
+  bool   osc3ModTrack = true;        // keyboard tracking of the modulation source: on = follows the note,
+                                     // off = fixed pitch at middle C plus the osc 3 octave/fine
 
   // --- Filter: 4-pole ladder lowpass (Moog-style) ---
   double cutoffHz = 950.0;          // base cutoff (bright sequences: raise, pads: lower)
@@ -183,14 +177,14 @@ struct SynthParams
   // oscillator level units. A limit of 0 means no clip on that side; gain 1 with both limits 0 = bypassed.
   bool   clipDist = false;          // dist switch: clipGain and the two limits below take effect
   double velAmpCurve = 1.0;         // 0..1: loudness follows velocity^curve (1 = linear, 0 = fixed loudness)
-  double velCutAnchor = 0.79;       // 0..1: the velocity at which velToCutoffSemi leaves the cutoff unchanged (the original anchors at 1)
+  double velCutAnchor = 0.79;       // 0..1: the velocity at which velToCutoffSemi leaves the cutoff unchanged
   double glideCurve = 0.0;          // 0..1: glide shape, 0 = exponential approach, 1 = linear in pitch over glideMs
-  double envCurve = 0.0;            // 0..1: envelope shapes, 0 = classic, 1 = the measured shapes with the VCA law, in between a mix (Amp, Filter and Env 3)
+  double envCurve = 0.0;            // 0..1: envelope shapes, 0 = classic, 1 = exponential shapes with the VCA law, in between a mix (Amp, Filter and Env 3)
   double clipGain = 1.0;            // 0..5
   double clipHigh = 1.16;           // 0..2; used with clipDist
   double clipLow = 1.16;             // 0..2; used with clipDist
-  double resTrimAmt = 1.0;          // scale of the ladder input trim with rising resonance (D5, OQ7);
-                                    // 1 = today's curve, 0 = no trim: more saturation and growl under high
+  double resTrimAmt = 1.0;          // scale of the ladder input trim with rising resonance;
+                                    // 1 = full trim, 0 = no trim: more saturation and growl under high
                                     // resonance. Clamp01 at the point of use.
 
   // --- Filter envelope: moves the cutoff by fEnvAmtSemi at its peak and decays to the sustain fraction of it ---
@@ -280,15 +274,13 @@ struct SynthParams
   double unisonPhase = 0.0;         // above 0 the unison copies restart too, spread over this part of a cycle
   double pan = 0.0;                 // position of the voice in the stereo field -1..1, 0 = centre
   bool   oscSync = false;           // osc2 hard-synced to osc1
-  // Gate steps of the original (measured, tools/MMVA_ORIGINALVERHALTEN.md): 32 steps on the tempo grid; every active step opens the amp envelope
-  // (soft retrigger from the level it has), the filter envelope keeps running with the held note. gateRate: 0 = 1/8, 1 = 1/4T, 2 = 1/16, 3 = 1/32.
-  // Steps 17..32 were appended on 2026-12-21 (user: the rate list reaches 1/32 and 1/8 needs a longer pattern); saved sounds
-  // without them load with all steps open, like the first 16.
+  // Gate steps: 32 steps on the tempo grid; every active step opens the amp envelope (soft retrigger from the level it
+  // has), the filter envelope keeps running with the held note. gateRate: 0 = 1/8, 1 = 1/4T, 2 = 1/16, 3 = 1/32.
   bool   gateOn = false;
   int    gateRate = 2;
-  int    gateLength = 32;       // G1 (2026-12-21): pattern length in steps (1..32) - the pattern runs over the first gateLength
-                                // steps and starts again there; the rate (step length) is untouched, so a short length against
-                                // the tempo gives polymeter. Data without the key: upper steps present -> 32, else 16.
+  int    gateLength = 32;       // pattern length in steps (1..32) - the pattern runs over the first gateLength steps and
+                                // starts again there; the rate (step length) is untouched, so a short length against the
+                                // tempo gives polymeter. Data without the key: upper steps present -> 32, else 16.
   bool   gateStep1 = true;
   bool   gateStep2 = true;
   bool   gateStep3 = true;
@@ -332,7 +324,7 @@ struct SynthParams
   bool   legato = false;            // mono, MIDI keyboard: a key played while another is down does not restart the envelopes
   double glideMs = 0.0;             // portamento time (0 = off)
   double slideMs = 70.0;            // glide time of notes marked "slide" in the sequence (legato slide)
-  int    filterMode = 0;            // 0 LP24, 1 LP12, 2 BP, 3 HP, 4 Wide (stretched-pole ladder), 5 LP24 measured, 6 LP12 measured (the original's filter), 7 LP soft (unbuffered ladder), 8 off
+  int    filterMode = 0;            // 0 LP24, 1 LP12, 2 BP, 3 HP, 4 Wide (stretched-pole ladder), 5 LP24 Moog, 6 LP12 Moog, 7 LP soft (unbuffered ladder), 8 off
   double keyTrack = 0.0;            // cutoff follows the note, 0..2 (1 = one octave per octave, centred on MIDI 60)
   double velToCutoffSemi = 0.0;     // cutoff shift in semitones per unit velocity (relative to vel 0.79)
   double aftertouchOct = 2.0;       // channel pressure opens the main filter by this many octaves at full deflection (0..4); 0 switches the effect off
@@ -343,9 +335,8 @@ struct SynthParams
   // 1 = 4 bars, 2 = 2 bars, 3 = 1 bar, 4 = 1/2, 5 = 1/4, 6 = 1/8, 7 = 1/16 note of the tempo.
   int    lfo1Shape = 0;
   int    lfo1SyncDiv = 0;
-  // B2 (ARBEITSAUFTRAG Teil B): general division - beats per LFO cycle as a number instead of the fixed table.
-  // > 0 wins over lfo1SyncDiv, 0 = off (the sync division decides). The original has no "free" rate: its rate knob
-  // maps to beats per cycle (MMVA_ORIGINALVERHALTEN.md 19.5); 20/3 is original rate 8, 32/64/128 are rates 2/1/0.
+  // General LFO division - beats per cycle as a number instead of the fixed table.
+  // > 0 wins over lfo1SyncDiv, 0 = off (the sync division decides).
   double lfo1BeatsExt = 0.0;        // beats per LFO 1 cycle; the JSON parser clamps to 0..kLfoBeatsExtMax
   double lfo1FadeInMs = 0.0;        // fade-in after each note start
   double lfo1PitchCents = 0.0;      // vibrato depth
@@ -355,7 +346,7 @@ struct SynthParams
   double lfo2RateHz = 0.2;
   int    lfo2Shape = 0;
   int    lfo2SyncDiv = 0;
-  double lfo2BeatsExt = 0.0;        // beats per LFO 2 cycle, like lfo1BeatsExt (B2)
+  double lfo2BeatsExt = 0.0;        // beats per LFO 2 cycle, like lfo1BeatsExt
   double lfo2FadeInMs = 0.0;
   double lfo2CutoffCents = 0.0;
   double lfo2PitchCents = 0.0;
@@ -453,10 +444,8 @@ struct SynthParams
   double env3AmtA = 0.0;              // 0..1
   int    env3DestB = 0;               // LfoDest
   double env3AmtB = 0.0;              // 0..1
-  // C2 (ARBEITSAUFTRAG Teil C): range of the three pitch targets (kDestPitch1/2/3). Off = former behaviour, amount
-  // 1.0 = ±1 octave; on = fixed factor 5, amount 1.0 = ±5 octaves (linear), like the original at knob 10. The
-  // translator sets it for MiniMogue presets; sounds saved before C2 carry no key and keep the default.
-  double pitchModRange = 1.0;       // range of the three pitch targets in octaves at amount 1.0 (0..8); the original at knob 10 is 5
+  // Range of the three pitch targets (kDestPitch1/2/3): amount 1.0 = pitchModRange octaves (1 = ±1 octave).
+  double pitchModRange = 1.0;       // range of the three pitch targets in octaves at amount 1.0 (0..8)
   LfoCurve lfo1Curve, lfo2Curve, lfo3Curve, lfo4Curve;      // drawn shape; ignored for sample & hold
   LfoCurve shapeDraw;   // shaper curve 2: transfer curve, table position 0..1 = input -1..1; off = straight line
   // --- Ring modulator: the oscillator mix times a sine carrier, before the filters. ringMix 0 = off. ---
@@ -486,13 +475,13 @@ inline double LfoSyncBeats(int div)
   switch (div) { case 1: return 16.0; case 2: return 8.0; case 3: return 4.0; case 4: return 2.0; case 5: return 1.0; case 6: return 0.5; case 7: return 0.25; default: return 0.0; }
 }
 
-// Upper bound of the extended division (B2): the UI options reach 128 beats, the bound leaves room for translators
-// and measurements; SynthParamsFromJson clamps to it.
+// Upper bound of the extended division: the UI options reach 128 beats, the bound leaves room;
+// SynthParamsFromJson clamps to it.
 constexpr double kLfoBeatsExtMax = 512.0;
 
-// Effective cycle length in beats of one LFO (B2): the extended division wins when it is on (> 0), else the table.
+// Effective cycle length in beats of one LFO: the extended division wins when it is on (> 0), else the table.
 inline double LfoBeatsOf(int syncDiv, double extBeats) { return extBeats > 0.0 ? extBeats : LfoSyncBeats(syncDiv); }
 
 inline const SynthParams& DefaultSynthParams() { static const SynthParams p; return p; }
 
-} // namespace bss
+} // namespace bssgroover

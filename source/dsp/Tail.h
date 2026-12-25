@@ -11,7 +11,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace bss {
+namespace bssgroover {
 
 inline constexpr double kMaxTailSec = 60.0;   // feedback close to 1 would otherwise mean minutes
 
@@ -38,4 +38,4 @@ inline double TailSeconds(double releaseMs, const FxParams& f, double bpm)
   return std::min(kMaxTailSec, t);
 }
 
-} // namespace bss
+} // namespace bssgroover

@@ -81,13 +81,13 @@ cmake -G "Visual Studio 17 2022" -A x64 ..
 cmake --build . --config Release
 ```
 
-On Windows the web interface is compiled into the plugin DLL. During development you can point the plugin to the web files on disk instead: set the environment variable `BSS_WEB_ROOT` to the `resources/web` folder.
+On Windows the web interface is compiled into the plugin DLL. During development you can point the plugin to the web files on disk instead: set the environment variable `BSSGROOVER_WEB_ROOT` to the `resources/web` folder.
 
 ## Repository layout
 
 | Path | Content |
 | --- | --- |
-| `source/` | Plugin class (`Bss.cpp/.h`), file dialogs |
+| `source/` | Plugin class (`BSSGroover.cpp/.h`), file dialogs |
 | `source/dsp/` | Scheduler and DSP code |
 | `source/platform/` | Windows WebView2 backend |
 | `resources/web/` | The user interface (HTML, CSS, JavaScript) |

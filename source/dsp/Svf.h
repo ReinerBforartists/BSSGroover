@@ -7,7 +7,7 @@
 
 #include <cmath>
 
-namespace bss {
+namespace bssgroover {
 
 class Svf
 {
@@ -46,8 +46,7 @@ public:
   }
   // LP/HP crossfade of the same state step (the filter-2 morph): weights 1-m / m with the level compensation
   // g = 1/max(1-m, m), so the dominant passband keeps unity gain over the whole range; at the midpoint the
-  // compensated sum equals the notch output (LP + HP). The blend law between the lowpass and highpass anchors
-  // is defined here - it is not measured from any source.
+  // compensated sum equals the notch output (LP + HP).
   double ProcessMorph(double x, double m)
   {
     const double v3 = x - mIc2;
@@ -68,7 +67,7 @@ private:
 };
 
 // The Moog filter's 24 dB position: four equal one-pole lowpasses with feedback, linear and without a sample of delay
-// in the loop (TPT form). H(s) = 1 / ((1 + s)^4 + k); k = 4 is undamped. Measured on the original: no saturation.
+// in the loop (TPT form). H(s) = 1 / ((1 + s)^4 + k); k = 4 is undamped.
 class LinearLadder
 {
 public:
@@ -100,4 +99,4 @@ private:
   double mSr = 44100.0, mG = 0.0, mK = 0.0, mNorm = 1.0, mZ1 = 0.0, mZ2 = 0.0, mZ3 = 0.0, mZ4 = 0.0;
 };
 
-} // namespace bss
+} // namespace bssgroover

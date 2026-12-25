@@ -1,10 +1,12 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Reiner Prokein
 #pragma once
 // Controller assignments beyond the voice's own targets: a MIDI controller moves a sound parameter. The sound keeps
 // its set values; the moved ones are computed on a copy. No allocation.
 #include "HostParams.h"
 #include <cstring>
 
-namespace bss {
+namespace bssgroover {
 
 struct CtlInput
 {
@@ -52,4 +54,4 @@ inline void CtlApply(const SynthParams& cfg, const CtlInput& in, SynthParams& s,
   }
 }
 
-} // namespace bss
+} // namespace bssgroover

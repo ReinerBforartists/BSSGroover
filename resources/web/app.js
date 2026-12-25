@@ -303,7 +303,7 @@ function initGenerateSongMenu() {
 /** Options menu: UI scale buttons, the engine layout switch and the developer tools toggle. */
 function initOptionsMenu() {
   try {
-    const DEVTOOLS_KEY = 'bssDevToolsEnabled.v1';
+    const DEVTOOLS_KEY = 'bssgrooverDevToolsEnabled.v1';
     const uiScaleSubmenu = document.getElementById('uiScaleSubmenu');
     if (uiScaleSubmenu) {
       uiScaleSubmenu.querySelectorAll('.add-block-menu-item[data-scale]').forEach(btn => {
@@ -351,8 +351,8 @@ function initOptionsMenu() {
 async function deriveTransposeFromPrompt() {
   const b = (typeof findOpenBlock === 'function') ? findOpenBlock() : null;
   if (!b || typeof newDerivedBlock !== 'function') return;
-  const answer = (typeof _bssPrompt === 'function')
-    ? await _bssPrompt('Derive: Transpose', 'Transpose in semitones (-48 to 48)', '5', 'Create')
+  const answer = (typeof _bssgrooverPrompt === 'function')
+    ? await _bssgrooverPrompt('Derive: Transpose', 'Transpose in semitones (-48 to 48)', '5', 'Create')
     : '5';
   if (answer === null) return;
   const n = parseInt(answer, 10);

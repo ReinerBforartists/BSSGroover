@@ -17,7 +17,7 @@ function knobParseNumber(str) {
 }
 
 /** Default of a control. Engine controls: the value of the selected sound preset (preset over SYNTH_BASE, as
- *  applySynthPreset does it - through the load migration, so e.g. an old gate pattern resets to its effective length).
+ *  applySynthPreset does it, so e.g. a gate pattern resets to its effective length).
  *  Everything else, or no preset selected: the value attribute in index.html. */
 function knobDefault(slider) {
   const sel = document.getElementById('synthPresetSelect');

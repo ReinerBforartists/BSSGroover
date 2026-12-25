@@ -5,11 +5,11 @@
 // MIDI keyboard on the voice pool: held keys, sustain pedal, and in mono mode last-note priority with optional legato.
 // Audio thread only; no allocations.
 
-#include "BssVoice.h"
+#include "BSSGrooverVoice.h"
 
 #include <array>
 
-namespace bss {
+namespace bssgroover {
 
 class Keyboard
 {
@@ -19,7 +19,7 @@ public:
 
   // Voices a polyphonic note may use, from the first one on.
   void SetLimit(int n) { mLimit = n < 1 ? 1 : n; }
-  void Init(BssVoice* voices, int count) { mVoices = voices; mCount = count; Clear(); }
+  void Init(BSSGrooverVoice* voices, int count) { mVoices = voices; mCount = count; Clear(); }
 
   // lastMidi: previous note of the playing line (portamento), updated here.
   // autoGlide: the portamento applies only while another key is still down.
@@ -141,7 +141,7 @@ private:
     return idx;
   }
 
-  BssVoice* mVoices = nullptr;
+  BSSGrooverVoice* mVoices = nullptr;
   int mLimit = 32, mCount = 0;
   std::array<int, kKeys> mVoice{};        // voice sounding for this key, -1 = none
   std::array<bool, kKeys> mPedalOnly{};   // key is up, the pedal keeps the note
@@ -151,4 +151,4 @@ private:
   bool mPedal = false;
 };
 
-} // namespace bss
+} // namespace bssgroover

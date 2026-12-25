@@ -11,7 +11,7 @@
 #include <string>
 #include <vector>
 
-#include "dsp/BssVoice.h"
+#include "dsp/BSSGrooverVoice.h"
 #include "dsp/CtlMap.h"
 #include "dsp/Keyboard.h"
 #include "dsp/MidiQueue.h"
@@ -26,7 +26,7 @@
 
 using namespace iplug;
 
-// BSSGroover: algorithmic sequence generator with a WebView user interface.
+// BSSGroover: instrument plugin with a sequence generator and a WebView user interface.
 // 
 // * The interface is a web page compiled into the plugin. All generation logic (random numbers, phrases,
 //   evolution) lives there.
@@ -34,10 +34,10 @@ using namespace iplug;
 //   syncArm), sound (synthParams, fxParams, mixParams), files (export, drag-out, project and sound files) and
 //   the UI state for the DAW project (cacheState).
 // * Audio: a pool of synth voices and a stereo effect chain, driven on the audio thread by the schedulers.
-class Bss final : public Plugin
+class BSSGroover final : public Plugin
 {
 public:
-  Bss(const InstanceInfo& info);
+  BSSGroover(const InstanceInfo& info);
 
 #if IPLUG_DSP
   void ProcessBlock(sample** inputs, sample** outputs, int nFrames) override;
@@ -153,8 +153,8 @@ private:
   // Sends a bridge message to JS via SendJSONFromDelegate (envelope: {type, payload}).
   void SendBridgeMessage(const char* type, const nlohmann::json& payload);
 
-  // Builds a bss::Sequence from the JS payload {events:[{midi,vel,start,len}], totalBeats}.
-  bss::Sequence SequenceFromPayload(const nlohmann::json& payload);   // also remembers its gate
+  // Builds a bssgroover::Sequence from the JS payload {events:[{midi,vel,start,len}], totalBeats}.
+  bssgroover::Sequence SequenceFromPayload(const nlohmann::json& payload);   // also remembers its gate
 
   // Cached UI state JSON from JS; survives editor WebView recreation and is written into
   // the host project by SerializeState().
@@ -189,7 +189,7 @@ private:
   // Voice pool. Sequences overlap heavily (held notes and new entries), so it covers a wide polyphony; when all
   // voices sound, the one closest to its end is taken.
   static constexpr int kNumVoices = 32;
-  std::array<bss::BssVoice, kNumVoices> mVoices;
+  std::array<bssgroover::BSSGrooverVoice, kNumVoices> mVoices;
 
   // Notes from the note editor, queued by the UI thread and started by the audio thread.
   // hold: 0 = one-shot of durSec, 1 = key down, -1 = key up.
@@ -197,11 +197,11 @@ private:
   mutable std::mutex mPreviewMutex;
   std::vector<PreviewNote> mPendingPreviews;   // vectors keep their capacity: no allocation on the audio thread
   std::vector<PreviewNote> mTakenPreviews;     // audio thread only
-  std::vector<bss::DueEvent> mDue;             // audio thread only: events of the current block
+  std::vector<bssgroover::DueEvent> mDue;             // audio thread only: events of the current block
 
   // MIDI keyboard on mVoices (audio thread only).
-  bss::Keyboard mKeyboard;
-  bss::MidiQueue<IMidiMsg> mMidiQueue;   // messages of the coming block, played at their sample positions
+  bssgroover::Keyboard mKeyboard;
+  bssgroover::MidiQueue<IMidiMsg> mMidiQueue;   // messages of the coming block, played at their sample positions
   void HandleMidi(const IMidiMsg& msg);
   void ApplyControllers();
   // A wavetable chosen by automation or a controller is built in OnIdle; until then the oscillator keeps its table.
@@ -209,14 +209,14 @@ private:
   std::atomic<bool> mWtBuilt{false};
   int mWtInUse[3] = { 0, 0, 0 };                // last built table of each oscillator (mSynthMutex)
   std::atomic<bool> mCtlDirty{false};           // a controller has moved or the assignments have changed
-  bss::CtlInput mCtlIn;                         // audio thread writes; read with mSynthMutex held
-  bss::SynthParams mCtlSynth;                   // the set values with the assignments applied, mSynthMutex held
-  bss::FxParams mCtlFx;                         // the same for the effects, mFxMutex held
+  bssgroover::CtlInput mCtlIn;                         // audio thread writes; read with mSynthMutex held
+  bssgroover::SynthParams mCtlSynth;                   // the set values with the assignments applied, mSynthMutex held
+  bssgroover::FxParams mCtlFx;                         // the same for the effects, mFxMutex held
 
   // Mono (SynthParams::mono): called before every new note, from all three note sources (keyboard, preview,
   // sequencer). The note then plays on kMonoVoice, which carries on (oscillators, filter, level); voices still
   // sounding from poly mode are faded out. Returns false (and does nothing) in poly mode.
-  static constexpr int kMonoVoice = bss::Keyboard::kMonoVoice;
+  static constexpr int kMonoVoice = bssgroover::Keyboard::kMonoVoice;
   bool ChokeForMono();
 
   // Steps of ProcessBlock, all on the audio thread.
@@ -237,7 +237,7 @@ private:
   std::atomic<bool> mGlideAuto{false};
   std::atomic<int> mPoly{kNumVoices};
   std::atomic<double> mReleaseMs{400.0};   // amp release, part of the tail told to the host
-  std::atomic<bool> mDcSilenceBleed{false};   // measured shapes (envCurve > 0) or measured filter type (filterMode >= 5): DC blocker bleeds its charge during exact silence (D7 Ausklang)
+  std::atomic<bool> mDcSilenceBleed{false};   // envCurve > 0 or filterMode >= 5: the DC blocker bleeds its charge during exact silence
 
   // --- Host parameters (dsp/HostParams.h): one per Engine control, so the host can automate every one. ---
   void InitHostParams();
@@ -246,7 +246,7 @@ private:
   void ApplyAllHostParams();              // all parameter values -> sound (state load)
   bool ApplyOneHostParam(int idx);        // one value into mSynthParams / mFxParams; mSynthMutex and mFxMutex held
   void SetVoiceParams();                  // mSynthParams -> voices; mSynthMutex held
-  static void PrepareWavetables(const bss::SynthParams& p);   // builds the tables a sound reads; not for the audio thread
+  static void PrepareWavetables(const bssgroover::SynthParams& p);   // builds the tables a sound reads; not for the audio thread
   void HoldUnbuiltWavetables();           // keeps the voices off tables that are not built yet; mSynthMutex held
   // Another sound was chosen: until the old one has faded out and been cleared, new values are only stored.
   void HandleSoundChange(const nlohmann::json& payload);
@@ -259,9 +259,9 @@ private:
   nlohmann::json HostValues() const;      // control id -> value
   std::string PatchStateText(const std::string& text) const;   // UI state with the current parameter values
   std::mutex mSynthMutex;                 // guards mSynthParams
-  bss::SynthParams mSynthParams;          // the sound: from the page, changed by automation
-  std::array<std::atomic<bool>, bss::kNumHostParams> mHostDirty{};   // automated, not yet applied
-  std::array<std::atomic<bool>, bss::kNumHostParams> mUiDirty{};     // automated, not yet shown
+  bssgroover::SynthParams mSynthParams;          // the sound: from the page, changed by automation
+  std::array<std::atomic<bool>, bssgroover::kNumHostParams> mHostDirty{};   // automated, not yet applied
+  std::array<std::atomic<bool>, bssgroover::kNumHostParams> mUiDirty{};     // automated, not yet shown
   std::atomic<bool> mAnyHostDirty{false}, mAnyUiDirty{false};
   std::atomic<bool> mHostValuesOwned{false};   // the parameters hold the project's values: a fresh page must not reset them
   std::atomic<double> mGate{90.0}, mSeqGate{90.0};   // Gate now, and as the playing sequences were built with
@@ -274,9 +274,9 @@ private:
 
   // Effect chain behind the voices. Only the audio thread (and OnReset) touches it; the UI thread hands new
   // parameters over through mFxParams / mFxDirty.
-  bss::StereoFxChain mFx;                 // chorus, phaser, flanger, tempo-synced echo, reverb; audio thread only
+  bssgroover::StereoFxChain mFx;                 // chorus, phaser, flanger, tempo-synced echo, reverb; audio thread only
   std::mutex mFxMutex;                    // guards mFxParams (UI thread writes, audio thread takes over)
-  bss::FxParams mFxParams;                // last params from the UI
+  bssgroover::FxParams mFxParams;                // last params from the UI
   std::atomic<bool> mFxDirty{false};      // new params waiting for the audio thread
   std::atomic<double> mFxBpm{120.0};      // tempo the synced echo follows (host tempo when armed+running, else the preview BPM)
   std::atomic<double> mHostTempo{0.0};    // DAW tempo (audio thread writes, OnIdle sends it to the UI)
@@ -288,15 +288,15 @@ private:
   bool mLimMeterQuiet = true;             // UI thread: the last values sent were silence
   std::atomic<double> mFreeBpm{120.0};    // BPM of the internal preview (previewPlay/previewSwap)
   std::vector<double> mFxL, mFxR;
-  bss::DcBlocker mDcL, mDcR;              // removes the DC offset left by saturating filters and long drones
+  bssgroover::DcBlocker mDcL, mDcR;              // removes the DC offset left by saturating filters and long drones
 
   // Mute button (HandleMixParams): the audio thread silences the voices before the FX chain.
   std::atomic<bool> mVoiceMute{false};
 
   // Host-transport-synced playback and free-running preview.
-  bss::HostScheduler mHostScheduler;
+  bssgroover::HostScheduler mHostScheduler;
   std::atomic<bool> mPreviewStoppedByHost{false};
-  bss::FreeScheduler mFreeScheduler;
+  bssgroover::FreeScheduler mFreeScheduler;
 
   // Armed flag for host-synced playback: audio only flows while the DAW transport runs.
   std::atomic<bool> mHostArmed{false};

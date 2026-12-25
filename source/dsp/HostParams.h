@@ -8,7 +8,7 @@
 #include "FxChain.h"
 #include "SynthParams.h"
 
-namespace bss {
+namespace bssgroover {
 
 enum class HostKind { Knob, Switch, Choice };
 
@@ -452,10 +452,10 @@ inline constexpr HostChoice kHostChoices[] = {
   { 0, 4, "PWM Pulse" },
   { 0, 5, "Wavetable" },
   { 0, 6, "Pulse 35 %" },
-  { 0, 10, "Pulse 25 %" },
   { 0, 7, "Pulse 15 %" },
   { 0, 8, "White Noise" },
   { 0, 9, "Pink Noise" },
+  { 0, 10, "Pulse 25 %" },
   { 0, 11, "Pitch Noise" },
   { 0, 12, "Texture" },
   { 1, 0, "Sine" },
@@ -465,10 +465,10 @@ inline constexpr HostChoice kHostChoices[] = {
   { 1, 4, "PWM Pulse" },
   { 1, 5, "Wavetable" },
   { 1, 6, "Pulse 35 %" },
-  { 1, 10, "Pulse 25 %" },
   { 1, 7, "Pulse 15 %" },
   { 1, 8, "White Noise" },
   { 1, 9, "Pink Noise" },
+  { 1, 10, "Pulse 25 %" },
   { 1, 11, "Pitch Noise" },
   { 1, 12, "Texture" },
   { 10, 0, "Sine" },
@@ -478,10 +478,10 @@ inline constexpr HostChoice kHostChoices[] = {
   { 10, 4, "PWM Pulse" },
   { 10, 5, "Wavetable" },
   { 10, 6, "Pulse 35 %" },
-  { 10, 10, "Pulse 25 %" },
   { 10, 7, "Pulse 15 %" },
   { 10, 8, "White Noise" },
   { 10, 9, "Pink Noise" },
+  { 10, 10, "Pulse 25 %" },
   { 10, 11, "Pitch Noise" },
   { 10, 12, "Texture" },
   { 14, 0, "White" },
@@ -1278,14 +1278,14 @@ inline constexpr HostChoice kHostChoices[] = {
   { 304, 21, "Pan" },
   { 304, 22, "Pitch Mod" },
   { 304, 23, "FM 1" },
+  { 304, 24, "LFO1 Depth" },
+  { 304, 25, "LFO1 Rate" },
+  { 304, 26, "Param…" },
   { 304, 27, "FM 2" },
   { 304, 28, "FM 3" },
   { 304, 29, "Tex Density" },
   { 304, 30, "Tex Range" },
   { 304, 31, "Tex Speed" },
-  { 304, 24, "LFO1 Depth" },
-  { 304, 25, "LFO1 Rate" },
-  { 304, 26, "Param…" },
   { 304, 32, "Shaper" },
   { 304, 33, "Shp Phase" },
   { 304, 34, "Allpass" },
@@ -1317,14 +1317,14 @@ inline constexpr HostChoice kHostChoices[] = {
   { 308, 21, "Pan" },
   { 308, 22, "Pitch Mod" },
   { 308, 23, "FM 1" },
+  { 308, 24, "LFO1 Depth" },
+  { 308, 25, "LFO1 Rate" },
+  { 308, 26, "Param…" },
   { 308, 27, "FM 2" },
   { 308, 28, "FM 3" },
   { 308, 29, "Tex Density" },
   { 308, 30, "Tex Range" },
   { 308, 31, "Tex Speed" },
-  { 308, 24, "LFO1 Depth" },
-  { 308, 25, "LFO1 Rate" },
-  { 308, 26, "Param…" },
   { 308, 32, "Shaper" },
   { 308, 33, "Shp Phase" },
   { 308, 34, "Allpass" },
@@ -1762,6 +1762,12 @@ inline void ApplyHostParam(int i, double v, SynthParams& s, FxParams& f)
     case 397: s.shapeCurve = static_cast<int>(v + 0.5); break;
     case 398: s.osc1Phase = v / 100.0; break;
     case 399: s.osc1DblPhase = v / 100.0; break;
+    case 400: s.osc1EnvCurve = v; break;
+    case 401: s.osc2EnvCurve = v; break;
+    case 402: s.osc3EnvCurve = v; break;
+    case 403: s.osc1Pan = v / 100.0; break;
+    case 404: s.osc2Pan = v / 100.0; break;
+    case 405: s.osc3Pan = v / 100.0; break;
     case 406: s.osc2Dbl = v / 100.0; break;
     case 407: s.osc2DblSemi = v; break;
     case 408: s.osc2DblPos = v / 100.0; break;
@@ -1772,12 +1778,6 @@ inline void ApplyHostParam(int i, double v, SynthParams& s, FxParams& f)
     case 413: s.osc3DblPos = v / 100.0; break;
     case 414: s.osc3Phase = v / 100.0; break;
     case 415: s.osc3DblPhase = v / 100.0; break;
-    case 400: s.osc1EnvCurve = v; break;
-    case 401: s.osc2EnvCurve = v; break;
-    case 402: s.osc3EnvCurve = v; break;
-    case 403: s.osc1Pan = v / 100.0; break;
-    case 404: s.osc2Pan = v / 100.0; break;
-    case 405: s.osc3Pan = v / 100.0; break;
     default: break;
   }
 }
@@ -2181,9 +2181,15 @@ inline double HostParamFrom(int i, const SynthParams& s, const FxParams& f)
     case 394: return s.osc1Lp * 100.0;
     case 395: return s.osc2Lp * 100.0;
     case 396: return s.osc3Lp * 100.0;
-    case 397: return s.shapeCurve;
+    case 397: return static_cast<double>(s.shapeCurve);
     case 398: return s.osc1Phase * 100.0;
     case 399: return s.osc1DblPhase * 100.0;
+    case 400: return s.osc1EnvCurve;
+    case 401: return s.osc2EnvCurve;
+    case 402: return s.osc3EnvCurve;
+    case 403: return s.osc1Pan * 100.0;
+    case 404: return s.osc2Pan * 100.0;
+    case 405: return s.osc3Pan * 100.0;
     case 406: return s.osc2Dbl * 100.0;
     case 407: return s.osc2DblSemi;
     case 408: return s.osc2DblPos * 100.0;
@@ -2194,14 +2200,8 @@ inline double HostParamFrom(int i, const SynthParams& s, const FxParams& f)
     case 413: return s.osc3DblPos * 100.0;
     case 414: return s.osc3Phase * 100.0;
     case 415: return s.osc3DblPhase * 100.0;
-    case 400: return s.osc1EnvCurve;
-    case 401: return s.osc2EnvCurve;
-    case 402: return s.osc3EnvCurve;
-    case 403: return s.osc1Pan * 100.0;
-    case 404: return s.osc2Pan * 100.0;
-    case 405: return s.osc3Pan * 100.0;
     default: return kHostParams[i].def;
   }
 }
 
-} // namespace bss
+} // namespace bssgroover

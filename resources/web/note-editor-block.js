@@ -59,7 +59,7 @@ async function neSetBlockType(type) {
   const b = (typeof findOpenBlock === 'function') ? findOpenBlock() : null;
   if (!b || !BLOCK_TYPES.includes(type) || type === b.type) return false;
   if (typeof isFollowingBlock === 'function' && isFollowingBlock(b)) return false;
-  if (b.edited === true && !(await _bssConfirm('Change Block Type', 'The hand edits of this block will be replaced by new notes — continue?', 'Change'))) return false;
+  if (b.edited === true && !(await _bssgrooverConfirm('Change Block Type', 'The hand edits of this block will be replaced by new notes — continue?', 'Change'))) return false;
   const before = blockUndoSnapshot(b);
   const old = { type: b.type, steps: b.steps };
   try {
@@ -266,7 +266,7 @@ function neInitDeriveControls() {
 }
 
 /** 'Discard Edits' — discard hand edits, regenerate the block from params + seed.
- *  Only active for an edited block (otherwise no-op). Confirmation via _bssConfirm
+ *  Only active for an edited block (otherwise no-op). Confirmation via _bssgrooverConfirm
  *  (project-io.js) because the hand edits are lost. Afterwards: redraw, scheduleCacheState(),
  *  rearmPlayback() — like neCommitSteps. Undoable via the block undo stack. */
 async function neDiscardEdits() {
@@ -274,8 +274,8 @@ async function neDiscardEdits() {
   if (!b || b.edited !== true) return;   // the button is not active in this state anyway
   let ok = false;
   try {
-    if (typeof _bssConfirm === 'function') {
-      ok = await _bssConfirm('Discard Edits',
+    if (typeof _bssgrooverConfirm === 'function') {
+      ok = await _bssgrooverConfirm('Discard Edits',
         'The manual edits of this block will be lost. The block will be regenerated from its saved parameters and seed.',
         'Yes, discard', 'discardEdits');
     } else {

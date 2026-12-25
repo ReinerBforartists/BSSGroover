@@ -358,16 +358,16 @@ function selectedSlotsSmfBase64(indices, fallbackIndex) {
 async function exportSongMidi() {
   const payload = assembleSongPayload();
   if (!payload.events.length) {
-    await _bssConfirm('Export Song', 'No arrangement to export — the timeline is empty.', 'OK');
+    await _bssgrooverConfirm('Export Song', 'No arrangement to export — the timeline is empty.', 'OK');
     return;
   }
 
   const smf = buildSongSmfBytes(payload.events, 0);
 
-  // Filename bss-song-{timestamp}.mid (same format as defaultProjectFilename).
+  // Filename bssgroover-song-{timestamp}.mid (same format as defaultProjectFilename).
   const d = new Date();
   const p = (n) => String(n).padStart(2, '0');
-  const suggestedName = 'bss-song-' + d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '-' + p(d.getHours()) + p(d.getMinutes()) + '.mid';
+  const suggestedName = 'bssgroover-song-' + d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '-' + p(d.getHours()) + p(d.getMinutes()) + '.mid';
 
   if (typeof hostBridge !== 'undefined' && hostBridge.isEmbedded) {
     // In the plugin the bytes go to C++, which shows the save dialog.
@@ -391,7 +391,7 @@ async function exportSongMidi() {
  *  'exportBlocks' message asks once for a file name prefix; a browser downloads the files one after the other. */
 async function exportAllBlocksMidi() {
   if (!blocks.length) {
-    await _bssConfirm('Export All Blocks', 'No blocks to export — the block pool is empty.', 'OK');
+    await _bssgrooverConfirm('Export All Blocks', 'No blocks to export — the block pool is empty.', 'OK');
     return;
   }
 
@@ -427,7 +427,7 @@ async function exportAllBlocksMidi() {
     // In the plugin: one 'exportBlocks' message, one save dialog, one file per block.
     hostBridge.send('exportBlocks', {
       files: files.map((f) => ({ name: f.name, data: f.data })),
-      suggestedFilename: 'bss-blocks-' + stamp + '.mid'
+      suggestedFilename: 'bssgroover-blocks-' + stamp + '.mid'
     });
     setStatus('Blocks export…', true);
     return;
@@ -438,7 +438,7 @@ async function exportAllBlocksMidi() {
     setTimeout(() => {
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([f.bytes], { type: 'audio/midi' }));
-      a.download = 'bss-block-' + f.name + '-' + stamp + '.mid';
+      a.download = 'bssgroover-block-' + f.name + '-' + stamp + '.mid';
       a.click();
       URL.revokeObjectURL(a.href);
     }, i * 200);

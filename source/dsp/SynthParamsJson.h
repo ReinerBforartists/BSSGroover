@@ -10,7 +10,7 @@
 #include "CtlMap.h"
 #include "SynthParams.h"
 
-namespace bss {
+namespace bssgroover {
 
 // Editor points [[x, y, m], ...] -> table. x 0..1 ascending, y -1..1, m = progress at the middle of the segment that starts
 // at this point (0.5 = straight). An empty or invalid list switches the curve off.
@@ -58,7 +58,7 @@ inline bool SynthParamsFromJson(const nlohmann::json& j, SynthParams& p)
     return fallback;
   };
 
-  // Waveforms: bss::Wave as integer, osc 1/2/3 0..10; out-of-range keeps current.
+  // Waveforms: bssgroover::Wave as integer, osc 1/2/3 0..10; out-of-range keeps current.
   auto wave = [&j](const char* key, int fallback) -> int {
     if (j.contains(key) && j[key].is_number_integer()) return j[key].get<int>();
     return fallback;
@@ -85,7 +85,7 @@ inline bool SynthParamsFromJson(const nlohmann::json& j, SynthParams& p)
   if (j.contains("osc1ModFilter") && j["osc1ModFilter"].is_number()) p.osc1ModFilter = j["osc1ModFilter"].get<double>();   // Clamp01 at the point of use
   if (j.contains("osc2ModFilter") && j["osc2ModFilter"].is_number()) p.osc2ModFilter = j["osc2ModFilter"].get<double>();
 
-  // D3.3: osc 1 / osc 2 on-off switches. A sound saved before they existed has no key and keeps the default (on).
+  // osc 1 / osc 2 on-off switches. Data without the key keeps the default (on).
   if (j.contains("osc1On") && j["osc1On"].is_boolean()) p.osc1On = j["osc1On"].get<bool>();
   if (j.contains("osc2On") && j["osc2On"].is_boolean()) p.osc2On = j["osc2On"].get<bool>();
 
@@ -131,10 +131,10 @@ inline bool SynthParamsFromJson(const nlohmann::json& j, SynthParams& p)
   { int o = j["osc3Octave"].get<int>(); if (o >= -2 && o <= 2) p.osc3Octave = o; }
   if (j.contains("osc3FineCents") && j["osc3FineCents"].is_number())
   { double f = j["osc3FineCents"].get<double>(); if (f >= -50.0 && f <= 50.0) p.osc3FineCents = f; }
-  // D3.3: wide detune of osc 3 (+/- two octaves, like the detune of osc 2); out-of-range keeps the current value.
+  // wide detune of osc 3 (+/- two octaves, like the detune of osc 2); out-of-range keeps the current value.
   if (j.contains("osc3DetuneCents") && j["osc3DetuneCents"].is_number())
   { double d = j["osc3DetuneCents"].get<double>(); if (d >= -2400.0 && d <= 2400.0) p.osc3DetuneCents = d; }
-  // Tuning step 1: pitch in whole semitones per oscillator (-12..+12, like the octaves) and the detune of osc 1
+  // pitch in whole semitones per oscillator (-12..+12, like the octaves) and the detune of osc 1
   // (+/- two octaves, like the one of osc 2); out-of-range keeps the current value.
   if (j.contains("osc1Semi") && j["osc1Semi"].is_number_integer())
   { int s = j["osc1Semi"].get<int>(); if (s >= -12 && s <= 12) p.osc1Semi = s; }
@@ -195,33 +195,14 @@ inline bool SynthParamsFromJson(const nlohmann::json& j, SynthParams& p)
   // --- Pulse width, noise, unison, filter settings ---
   p.osc1Level         = num("osc1Level", p.osc1Level);
   p.osc2Level         = num("osc2Level", p.osc2Level);
-  // Step 2 (ARCHITEKTUR_OSZILLATOREN 5.2): table selection per oscillator (0..5), the "Own PW" switches and their own
-  // width/PWM/rate; out of range or wrong type keeps the current value, like the octaves. Sounds saved while the table
-  // was shared carry "wtSet" and -1 ("Shared") for the oscillators: those take the old shared value.
-  const int legacyWt = (j.contains("wtSet") && j["wtSet"].is_number_integer()) ? j["wtSet"].get<int>() : -1;
-  if (j.contains("osc1WtSet") && j["osc1WtSet"].is_number_integer())
-  { int s = j["osc1WtSet"].get<int>(); if (s >= 0 && s < kWtSets) p.osc1WtSet = s; else if (s < 0 && legacyWt >= 0 && legacyWt <= 5) p.osc1WtSet = legacyWt; }
-  else if (legacyWt >= 0 && legacyWt <= 5) p.osc1WtSet = legacyWt;
-  if (j.contains("osc2WtSet") && j["osc2WtSet"].is_number_integer())
-  { int s = j["osc2WtSet"].get<int>(); if (s >= 0 && s < kWtSets) p.osc2WtSet = s; else if (s < 0 && legacyWt >= 0 && legacyWt <= 5) p.osc2WtSet = legacyWt; }
-  else if (legacyWt >= 0 && legacyWt <= 5) p.osc2WtSet = legacyWt;
-  if (j.contains("osc3WtSet") && j["osc3WtSet"].is_number_integer())
-  { int s = j["osc3WtSet"].get<int>(); if (s >= 0 && s < kWtSets) p.osc3WtSet = s; else if (s < 0 && legacyWt >= 0 && legacyWt <= 5) p.osc3WtSet = legacyWt; }
-  else if (legacyWt >= 0 && legacyWt <= 5) p.osc3WtSet = legacyWt;
-  // Pulse per oscillator. Sounds saved while shared values and "Own PW" existed carry "pulseWidth"/"pwmDepth"/"pwmRateHz"
-  // and the switches: an oscillator whose switch was off (or missing) takes the old shared values, one with the switch
-  // on keeps its own. Data without any of the old keys passes through unchanged.
-  const bool legacyPulse = j.contains("pulseWidth") || j.contains("pwmDepth") || j.contains("pwmRateHz")
-                        || j.contains("osc1OwnPw") || j.contains("osc2OwnPw") || j.contains("osc3OwnPw");
-  const double shW = num("pulseWidth", 0.5), shD = num("pwmDepth", 0.0), shR = num("pwmRateHz", 0.3);
-  const auto ownOn = [&](const char* k) { return j.contains(k) && j[k].is_boolean() && j[k].get<bool>(); };
-  const bool own1 = ownOn("osc1OwnPw"), own2 = ownOn("osc2OwnPw"), own3 = ownOn("osc3OwnPw");
-  if (legacyPulse && !own1) { p.osc1PulseWidth = shW; p.osc1PwmDepth = shD; p.osc1PwmRateHz = shR; }
-  if (legacyPulse && !own2) { p.osc2PulseWidth = shW; p.osc2PwmDepth = shD; p.osc2PwmRateHz = shR; }
-  if (legacyPulse && !own3) { p.osc3PulseWidth = shW; p.osc3PwmDepth = shD; p.osc3PwmRateHz = shR; }
-  if (!legacyPulse || own1) { p.osc1PulseWidth = num("osc1PulseWidth", p.osc1PulseWidth); p.osc1PwmDepth = num("osc1PwmDepth", p.osc1PwmDepth); p.osc1PwmRateHz = num("osc1PwmRateHz", p.osc1PwmRateHz); }   // clamped at the point of use
-  if (!legacyPulse || own2) { p.osc2PulseWidth = num("osc2PulseWidth", p.osc2PulseWidth); p.osc2PwmDepth = num("osc2PwmDepth", p.osc2PwmDepth); p.osc2PwmRateHz = num("osc2PwmRateHz", p.osc2PwmRateHz); }
-  if (!legacyPulse || own3) { p.osc3PulseWidth = num("osc3PulseWidth", p.osc3PulseWidth); p.osc3PwmDepth = num("osc3PwmDepth", p.osc3PwmDepth); p.osc3PwmRateHz = num("osc3PwmRateHz", p.osc3PwmRateHz); }
+  // Table selection per oscillator (0..5); out of range or wrong type keeps the current value, like the octaves.
+  if (j.contains("osc1WtSet") && j["osc1WtSet"].is_number_integer()) { const int s = j["osc1WtSet"].get<int>(); if (s >= 0 && s < kWtSets) p.osc1WtSet = s; }
+  if (j.contains("osc2WtSet") && j["osc2WtSet"].is_number_integer()) { const int s = j["osc2WtSet"].get<int>(); if (s >= 0 && s < kWtSets) p.osc2WtSet = s; }
+  if (j.contains("osc3WtSet") && j["osc3WtSet"].is_number_integer()) { const int s = j["osc3WtSet"].get<int>(); if (s >= 0 && s < kWtSets) p.osc3WtSet = s; }
+  // Pulse per oscillator, clamped at the point of use
+  p.osc1PulseWidth = num("osc1PulseWidth", p.osc1PulseWidth); p.osc1PwmDepth = num("osc1PwmDepth", p.osc1PwmDepth); p.osc1PwmRateHz = num("osc1PwmRateHz", p.osc1PwmRateHz);
+  p.osc2PulseWidth = num("osc2PulseWidth", p.osc2PulseWidth); p.osc2PwmDepth = num("osc2PwmDepth", p.osc2PwmDepth); p.osc2PwmRateHz = num("osc2PwmRateHz", p.osc2PwmRateHz);
+  p.osc3PulseWidth = num("osc3PulseWidth", p.osc3PulseWidth); p.osc3PwmDepth = num("osc3PwmDepth", p.osc3PwmDepth); p.osc3PwmRateHz = num("osc3PwmRateHz", p.osc3PwmRateHz);
   p.noiseLevel        = num("noiseLevel", p.noiseLevel);
   p.noiseType         = static_cast<int>(num("noiseType", p.noiseType));
   p.osc1TexDensity = num("osc1TexDensity", p.osc1TexDensity);
@@ -272,8 +253,6 @@ inline bool SynthParamsFromJson(const nlohmann::json& j, SynthParams& p)
   p.fm3               = num("fm3", p.fm3);
   if (j.contains("ringOsc") && j["ringOsc"].is_boolean()) p.ringOsc = j["ringOsc"].get<bool>();
   if (j.contains("oscSync") && j["oscSync"].is_boolean()) p.oscSync = j["oscSync"].get<bool>();
-  // Key osc3Special (1 = 25 % pulse, 2 = white noise, 3 = pink noise) is read as the wave of oscillator 3 and replaces osc3Wave
-  if (j.contains("osc3Special") && j["osc3Special"].is_number_integer()) { const int w = j["osc3Special"].get<int>(); if (w == 1) p.osc3Wave = kPulse25; else if (w == 2) p.osc3Wave = kNoiseWhite; else if (w == 3) p.osc3Wave = kNoisePink; }
   if (j.contains("gateOn") && j["gateOn"].is_boolean()) p.gateOn = j["gateOn"].get<bool>();
   if (j.contains("gateStep1") && j["gateStep1"].is_boolean()) p.gateStep1 = j["gateStep1"].get<bool>();
   if (j.contains("gateStep2") && j["gateStep2"].is_boolean()) p.gateStep2 = j["gateStep2"].get<bool>();
@@ -308,16 +287,15 @@ inline bool SynthParamsFromJson(const nlohmann::json& j, SynthParams& p)
   if (j.contains("gateStep31") && j["gateStep31"].is_boolean()) p.gateStep31 = j["gateStep31"].get<bool>();
   if (j.contains("gateStep32") && j["gateStep32"].is_boolean()) p.gateStep32 = j["gateStep32"].get<bool>();
   if (j.contains("gateRate") && j["gateRate"].is_number_integer()) { int g = j["gateRate"].get<int>(); if (g >= 0 && g <= 3) p.gateRate = g; }
-  // Pattern length in steps (G1, 2026-12-21): clamped to 1..32 like the bend range, fractions truncate toward zero.
+  // Pattern length in steps: clamped to 1..32 like the bend range, fractions truncate toward zero.
   if (j.contains("gateLength") && j["gateLength"].is_number()) { double L = j["gateLength"].get<double>(); p.gateLength = L < 1.0 ? 1 : (L > 32.0 ? 32 : static_cast<int>(L)); }
-  // Gate steps 17..32 were appended on 2026-12-21 (the pattern is 32 steps long now). A state that only knows the first
-  // sixteen keeps its old pattern by repeating it in the second half: the gate then opens exactly where it opened before,
-  // so those sounds stay bit-identical. Steps that are present are never overwritten.
+  // A pattern that only knows the first sixteen gate steps repeats them in the second half, so the gate opens at the same
+  // places. Steps that are present are never overwritten.
   {
     bool upperSeen = false;
     for (int i = 17; i <= 32 && !upperSeen; ++i) if (j.contains(std::string("gateStep") + std::to_string(i))) upperSeen = true;
-    // G1: data without the length key gets it from the steps it carries - upper half present -> 32, only the first
-    // sixteen -> 16 (the old pattern). A present value is never overwritten.
+    // Data without the length key gets it from the steps it carries - upper half present -> 32, only the first
+    // sixteen -> 16. A present value is never overwritten.
     if (!j.contains("gateLength")) p.gateLength = upperSeen ? 32 : 16;
     if (!upperSeen)
     {
@@ -369,7 +347,7 @@ inline bool SynthParamsFromJson(const nlohmann::json& j, SynthParams& p)
   p.lfo1Phase         = num("lfo1Phase", p.lfo1Phase);
   p.lfo2Phase         = num("lfo2Phase", p.lfo2Phase);
   // LFO targets: integer with a range check (0..kDestCount-1);
-  // out-of-range keeps the current value, like the octaves. Old values keep their meaning.
+  // out-of-range keeps the current value, like the octaves.
   if (j.contains("lfo1DestA") && j["lfo1DestA"].is_number_integer()) { int d = j["lfo1DestA"].get<int>(); if (d >= kDestOff && d < kDestCount) p.lfo1DestA = d; }
   p.lfo1AmtA          = num("lfo1AmtA", p.lfo1AmtA);
   if (j.contains("lfo1DestB") && j["lfo1DestB"].is_number_integer()) { int d = j["lfo1DestB"].get<int>(); if (d >= kDestOff && d < kDestCount) p.lfo1DestB = d; }
@@ -464,28 +442,7 @@ inline bool SynthParamsFromJson(const nlohmann::json& j, SynthParams& p)
     if (s >= -24 && s <= 24) p.pitchSemi = s;
   }
 
-  // Legacy tolerance (D3.0 5.2c): data saved before osc 3 replaced the sub oscillator still carries the sub keys.
-  // Map them onto the osc 3 fields so old sessions and projects sound as before, also when the editor is never
-  // opened; explicit osc3* keys win. Missing keys take the values the old defaults had (sub on, sine, octave -1).
-  const bool legacySub = j.contains("subOn") || j.contains("subWave") || j.contains("subOctave") || j.contains("subLevel");
-  if (legacySub)
-  {
-    bool mappedOn = false;
-    if (!j.contains("osc3On"))
-    {
-      p.osc3On = j.contains("subOn") && j["subOn"].is_boolean() ? j["subOn"].get<bool>() : true;   // old default: on
-      mappedOn = true;
-    }
-    if (!j.contains("osc3Wave") && j.contains("subWave") && j["subWave"].is_number_integer())
-    { int w = j["subWave"].get<int>(); if (w >= 0 && w <= 3) p.osc3Wave = static_cast<Wave>(w); }   // old range was 0..3
-    if (!j.contains("osc3Octave") && j.contains("subOctave") && j["subOctave"].is_number_integer())
-    { int o = j["subOctave"].get<int>(); if (o >= -2 && o <= 2) p.osc3Octave = o; }                 // old data only holds -2..+1
-    if (!j.contains("osc3Level") && j.contains("subLevel") && j["subLevel"].is_number())
-      p.osc3Level = j["subLevel"].get<double>();
-    // A sub that was on with unison ran as one single voice (no detuned copies): keep exactly that behaviour.
-    if (!j.contains("osc3Uni") && mappedOn && p.osc3On && p.unisonVoices >= 2) p.osc3Uni = false;
-  }
   return true;
 }
 
-} // namespace bss
+} // namespace bssgroover

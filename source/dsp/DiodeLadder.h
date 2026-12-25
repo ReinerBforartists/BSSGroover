@@ -1,9 +1,11 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Reiner Prokein
 #pragma once
 // Unbuffered four-stage ladder low-pass with feedback: the stages load each other, so the poles lie far apart and the
 // response falls off early and softly before it reaches its full slope. Trapezoidal integration, no allocation.
 #include <cmath>
 
-namespace bss {
+namespace bssgroover {
 
 class DiodeLadder
 {
@@ -45,4 +47,4 @@ private:
   double mSr = 44100.0, mG = 0.0, mK = 0.0, mZ[4] = {}, mQ[4] = {}, mInv[4] = { 1.0, 1.0, 1.0, 1.0 };
 };
 
-} // namespace bss
+} // namespace bssgroover

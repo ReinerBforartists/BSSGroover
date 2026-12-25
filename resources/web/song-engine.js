@@ -8,7 +8,7 @@
 // Slots: { blockId, startBeat, loopCount }. Positions are in beats; spans are
 // exact (block step count / stepsPerBeat), so non-integer-bar blocks work too.
 // =========================================
-class BssSongEngine {
+class BSSGrooverSongEngine {
   constructor() {
     this.songSequence = [];
     this.knownSpans = new WeakMap();   // slot -> length in beats, see followLengthChanges()
@@ -334,7 +334,7 @@ class BssSongEngine {
   }
 }
 
-const songEngine = new BssSongEngine();
+const songEngine = new BSSGrooverSongEngine();
 
 // =========================================
 // SONG ASSEMBLY: the arrangement as one playback payload {events, totalBeats}.

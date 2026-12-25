@@ -42,8 +42,7 @@ function userSoundSnap(id, v) {
   return Number(probe.value);
 }
 /** True if the Engine controls differ from the selected sound, or no sound is selected. The comparison runs against
- *  the effective state of the preset (through the load migration, G1): an old gate pattern applied through
- *  migrateGateSteps must not look modified right after it was loaded. */
+ *  the effective state of the preset, so a gate pattern completed while loading does not look modified. */
 function userSoundDirty() {
   const sel = userSoundEl('synthPresetSelect'), p = sel && sel.value ? SYNTH_PRESETS[sel.value] : null;
   if (!p) return true;
@@ -51,7 +50,8 @@ function userSoundDirty() {
   const now = userSoundValues();
   return Object.keys(now).some((id) => {
     const want = id in eff ? eff[id] : SYNTH_BASE[id];
-    return typeof SYNTH_BASE[id] === 'string' ? now[id] !== String(want) : now[id] !== userSoundSnap(id, Number(want));
+    if (typeof SYNTH_BASE[id] === 'string') return now[id] !== String(want);
+    return now[id] !== Number(want) && now[id] !== userSoundSnap(id, Number(want));   // snapping clones the slider: only on a difference
   });
 }
 /** The Save button is only visible while there is something to save. */
@@ -69,10 +69,6 @@ function userSoundsLoad(list) {
   if (sel) Array.from(sel.querySelectorAll('option[data-user]')).forEach((o) => o.remove());
   (list || []).slice().sort((a, b) => String(a.name).localeCompare(String(b.name))).forEach((p) => {
     if (!p || !p.name || !p.values || userSoundFind(p.name)) return;
-    if (typeof migrateLegacySubKeys === 'function') migrateLegacySubKeys(p.values);   // sounds saved before osc 3 replaced the sub
-    if (typeof migrateSharedTable === 'function') migrateSharedTable(p.values);       // sounds saved with the shared wavetable table
-    if (typeof migrateSharedPulse === 'function') migrateSharedPulse(p.values);       // sounds saved with shared pulse values and Own PW
-    if (typeof migrateOsc3Special === 'function') migrateOsc3Special(p.values);       // sounds saved with the special wave of osc 3 in its own key
     SYNTH_PRESETS[p.name] = p.values;
     SYNTH_PRESET_CAT[p.name] = USER_SOUND_CATS.includes(p.cat) ? p.cat : 'Other';
     USER_SOUNDS.add(p.name);
@@ -87,10 +83,10 @@ function userSoundsLoad(list) {
 function userSoundAwait(name) { _userSoundAwaited = SYNTH_PRESETS[name] ? '' : name; }
 
 function userSoundStored() {
-  try { return JSON.parse(localStorage.getItem('bssUserSounds') || '[]'); } catch (_) { return []; }
+  try { return JSON.parse(localStorage.getItem('bssgrooverUserSounds') || '[]'); } catch (_) { return []; }
 }
 function userSoundStore(list) {
-  try { localStorage.setItem('bssUserSounds', JSON.stringify(list)); } catch (e) { console.error(e); }
+  try { localStorage.setItem('bssgrooverUserSounds', JSON.stringify(list)); } catch (e) { console.error(e); }
   userSoundsLoad(list);
 }
 function userSoundWrite(name, cat, values) {
@@ -119,7 +115,7 @@ function userSoundDialog(title, name, cat) {
     document.body.appendChild(overlay);
     let unguard = null;
     const finish = (v) => { overlay.remove(); if (unguard) unguard(); resolve(v); };
-    if (typeof _bssModalKeys === 'function') unguard = _bssModalKeys(overlay, () => finish(null));
+    if (typeof _bssgrooverModalKeys === 'function') unguard = _bssgrooverModalKeys(overlay, () => finish(null));
     const submit = () => {
       const n = input.value.trim(), problem = userSoundNameError(n);
       if (problem) { err.textContent = problem; return; }
@@ -139,7 +135,7 @@ async function userSoundSave() {
   const r = await userSoundDialog('Save Sound', suggest.replace(/[\\/:*?"<>|]/g, '-'), SYNTH_PRESET_CAT[cur]);
   if (!r) return;
   const hit = userSoundFind(r.name);
-  if (hit && !(await _bssConfirm('Save Sound', 'Replace your sound "' + hit + '"?', 'Replace', 'saveOverSound'))) return;
+  if (hit && !(await _bssgrooverConfirm('Save Sound', 'Replace your sound "' + hit + '"?', 'Replace', 'saveOverSound'))) return;
   const values = userSoundValues();
   _userSoundSelect = r.name;
   if (hit && hit !== r.name) userSoundRemove(hit);   // same file, new spelling
@@ -152,7 +148,7 @@ async function userSoundRename(name) {
   const r = await userSoundDialog('Rename Sound', name, SYNTH_PRESET_CAT[name]);
   if (!r) return;
   const hit = userSoundFind(r.name);
-  if (hit && hit !== name && !(await _bssConfirm('Rename Sound', 'Replace your sound "' + hit + '"?', 'Replace', 'renameOverSound'))) return;
+  if (hit && hit !== name && !(await _bssgrooverConfirm('Rename Sound', 'Replace your sound "' + hit + '"?', 'Replace', 'renameOverSound'))) return;
   const values = SYNTH_PRESETS[name], sel = userSoundEl('synthPresetSelect');
   const select = sel && sel.value === name ? r.name : '';
   if (window.soundBrowser && r.name !== name) window.soundBrowser.renameFav(name, r.name);
@@ -165,7 +161,7 @@ async function userSoundRename(name) {
 }
 
 async function userSoundDelete(name) {
-  if (!(await _bssConfirm('Delete Sound', 'Delete your sound "' + name + '"? This cannot be undone.', 'Delete', 'deleteSound'))) return;
+  if (!(await _bssgrooverConfirm('Delete Sound', 'Delete your sound "' + name + '"? This cannot be undone.', 'Delete', 'deleteSound'))) return;
   if (window.soundBrowser) window.soundBrowser.renameFav(name, '');
   userSoundRemove(name);
 }
@@ -193,7 +189,7 @@ function userSoundMenu(name, x, y) {
   if (userSoundEmbedded()) {
     hostBridge.on('userPresets', (p) => {
       userSoundsLoad(p && p.presets);
-      if (p && p.error) _bssConfirm('User Sounds', p.error, 'OK');
+      if (p && p.error) _bssgrooverConfirm('User Sounds', p.error, 'OK');
     });
     hostBridge.send('userPresetList', {});
   } else if (typeof localStorage !== 'undefined') userSoundsLoad(userSoundStored());

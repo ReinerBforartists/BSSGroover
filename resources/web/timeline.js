@@ -17,7 +17,7 @@ let tlTrackAuto = true;
 try {
   const ls = tlStorage();
   if (ls) {
-    const savedTlH = parseInt(ls.getItem('bss.tlTrackH.v1'), 10);
+    const savedTlH = parseInt(ls.getItem('bssgroover.tlTrackH.v1'), 10);
     if (savedTlH >= TL_TRACK_H_MIN && savedTlH <= TL_TRACK_H_MAX) { tlTrackH = savedTlH; tlTrackAuto = false; }
   }
 } catch (_) {}

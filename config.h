@@ -10,7 +10,7 @@
 #define PLUG_URL_STR "https://reinerprokein.com"
 #define PLUG_EMAIL_STR ""
 #define PLUG_COPYRIGHT_STR "Copyright 2026 Reiner Prokein"
-#define PLUG_CLASS_NAME Bss
+#define PLUG_CLASS_NAME BSSGroover
 
 #define BUNDLE_NAME "BSSGroover"
 #define BUNDLE_MFR "ReinerProkein"

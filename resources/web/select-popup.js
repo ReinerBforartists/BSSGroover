@@ -45,10 +45,9 @@
     open = null;
   }
 
-  // A dropdown never makes you scroll (user rule 2026-12-22): the list takes all the room the viewport offers in its
-  // direction and splits the entries into columns while they still do not fit - column by column, like a catalogue.
-  // POPUP_MAX_COLS is the break-away: a very long list (the preset library has hundreds of entries) stays one column
-  // and scrolls instead of turning into a wall of columns.
+  // The list takes all the room the viewport offers in its direction and splits the entries into columns while they still
+  // do not fit - column by column, like a catalogue. POPUP_MAX_COLS is the break-away: a very long list (the preset library
+  // has hundreds of entries) stays one column and scrolls instead of turning into a wall of columns.
   const POPUP_MAX_COLS = 4;
 
   function buildPopupColumns(list, items, cols, colW) {

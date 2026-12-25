@@ -3,11 +3,11 @@
 #pragma once
 #include "GeleeWaves.h"
 
-// Band-limited single-cycle wavetables for the BSS oscillators.
+// Band-limited single-cycle wavetables for the BSSGroover oscillators.
 //
 // A table is the Fourier series of the waveform truncated at Nyquist (maxK harmonics, at most kMaxHarmonics), normalised to peak 1.
 // Building one costs kTabN x maxK sin() calls — far too much for the audio thread — so all tables are built ONCE, in
-// WavetableBank (a function-local static, created when the first BssVoice is constructed, i.e. in the plugin constructor),
+// WavetableBank (a function-local static, created when the first BSSGrooverVoice is constructed, i.e. in the plugin constructor),
 // and voices only keep a pointer to the table matching their note. The bank builds each waveform cumulatively
 // (table for maxK = table for maxK-1 plus one harmonic), adding the terms in the same order as BuildWaveTable(),
 // so both give bit-identical tables.
@@ -20,7 +20,7 @@
 #include <mutex>
 #include <vector>
 
-namespace bss {
+namespace bssgroover {
 
 // The cap must never exceed kTabN/2 - 1: harmonic kTabN/2 is identically zero in the table and everything above it
 // would fold back inside the table (aliasing) — hence the static_assert. With kTabN = 2048 the bank covers every note
@@ -79,7 +79,7 @@ inline void BuildWaveTable(Wave w, double freq, double sr, std::vector<double>& 
 
 // Cubic (Catmull-Rom) read-out of the tables. Linear two-point interpolation tilts every harmonic k of a
 // table by sinc^2(k/kTabN) — about -0.64 dB at harmonic 305 (~10 kHz on a C1) — so the played spectrum
-// falls off where the built one is flat. Cubic interpolation keeps it flat (measured: -0.08 dB at that
+// falls off where the built one is flat. Cubic interpolation keeps it flat (-0.08 dB at that
 // harmonic, <= -0.22 dB up to ~13 kHz); the tables themselves stay exactly as built.
 inline double TabRead(const std::vector<double>& tab, double phase)
 {
@@ -222,7 +222,7 @@ private:
   }
   static double Gauss(double k, double c, double w) { const double d = (k - c) / w; return std::exp(-d * d); }
 
-  // Gelee: frames 0..2 are the measured waves of GeleeWaves.h (Additive Formants, Vocal B, Analog 2), 3: channel B (the sample) as measured.
+  // Gelee: frames 0..2 are the waves of GeleeWaves.h (Additive Formants, Vocal B, Analog 2), 3: channel B (the sample).
   static double GeleeAmp(int f, int k)
   {
     if (f == 2) return k <= kGeleeCHarmonics ? kGeleeCSin[k - 1] : 0.0;
@@ -353,15 +353,15 @@ private:
         if (lvl < kWtLevels && k == kWtLimits[lvl])
         {
           double peak = 0.0; for (int n = 0; n < kTabN; ++n) peak = std::max(peak, std::fabs(acc[n]));
-          // the Gelee frames are measured waves: every level keeps the scale of the full wave (peak of the amplitudes as given)
-          if (s == 11) peak = f == 1 ? 0.9977206 : f == 2 ? 1.0 : GeleePeak(f);   // fixed for the two long waves, so that the preset levels stay as measured
+          // the Gelee frames are fixed waves: every level keeps the scale of the full wave (peak of the amplitudes as given)
+          if (s == 11) peak = f == 1 ? 0.9977206 : f == 2 ? 1.0 : GeleePeak(f);   // fixed for the two long waves, so that the preset levels stay as they are
           float* dst = data.data() + (static_cast<size_t>(f) * kWtLevels + lvl) * kTabN;
           const double dc = (s == 11 && f == 3) ? kGeleeBDc : 0.0;   // channel B of Gelee has a mean, the others none
           if (peak > 1e-9) for (int n = 0; n < kTabN; ++n) dst[n] = static_cast<float>((acc[n] + dc) / peak);
           ++lvl;
         }
       }
-      // the second wave of A and wave C of Gelee alias in Absynth: every note reads the full table
+      // the second wave of A and wave C of Gelee alias on purpose: every note reads the full table
       if (s == 11 && (f == 1 || f == 2))
       {
         float* all = data.data() + static_cast<size_t>(f) * kWtLevels * kTabN;
@@ -376,4 +376,4 @@ private:
   mutable std::atomic<const float*> mReady[kWtSets];   // set once a set is complete
 };
 
-} // namespace bss
+} // namespace bssgroover

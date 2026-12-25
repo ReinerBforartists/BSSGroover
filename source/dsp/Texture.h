@@ -1,8 +1,10 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Reiner Prokein
 #pragma once
 
 #include <cmath>
 
-namespace bss
+namespace bssgroover
 {
 
 // Oscillator wave "Texture": a cloud of up to 16 short sine grains around the played note. Every grain gets its own
@@ -105,4 +107,4 @@ struct OscTexture
   }
 };
 
-}   // namespace bss
+}   // namespace bssgroover

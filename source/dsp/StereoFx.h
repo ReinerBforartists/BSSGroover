@@ -12,13 +12,13 @@
 // right side detuned by 23 samples).
 // Header-only, double precision. All parameters can change while audio runs; delay times are slewed.
 
-#include "FxChain.h"   // FxParams, BssDrive, Clamped01
+#include "FxChain.h"   // FxParams, BSSGrooverDrive, Clamped01
 
 #include <cmath>
 #include <initializer_list>
 #include <vector>
 
-namespace bss {
+namespace bssgroover {
 
 // Echo time as a note value of the tempo (quarter note = one beat). 0 = free time in ms.
 inline double DelaySyncBeats(int div)
@@ -599,12 +599,10 @@ class DcBlocker
 {
 public:
   double Process(double x) { return Step(x, false); }
-  // Moog mode only (D7 Ausklang): once the input has been exactly zero for kSilenceN samples or more, the stored charge
-  // bleeds off with a fast pole instead of ringing on with the 0.9995 pole (tau = 41.7 ms at 48 kHz). A short release
-  // otherwise leaves a tail of several hundred milliseconds after the voice is already silent (measured in D7: the
-  // original ends in exact digital silence, the plugin rang on for 250-496 ms). The bleed never steps - the output keeps
-  // decaying from its current value, only faster. While any input sounds, Step() computes exactly what it computed before,
-  // so non-Moog renders stay bit-identical.
+  // Moog mode only: once the input has been exactly zero for kSilenceN samples or more, the stored charge bleeds off with
+  // a fast pole instead of ringing on with the 0.9995 pole (tau = 41.7 ms at 48 kHz); a short release would otherwise
+  // leave a tail of several hundred milliseconds after the voice is already silent. The bleed never steps - the output
+  // keeps decaying from its current value, only faster. While any input sounds, Step() computes what it always computes.
   double Process(double x, bool silenceBleed) { return Step(x, silenceBleed); }
   void Reset() { mX1 = mY1 = 0.0; mZeroRun = 0; }
 private:
@@ -881,7 +879,7 @@ private:
 // --- The chain.
 // Look-ahead peak limiter, after DrumGroover's: the gain each incoming sample needs is min-filtered over the look-ahead
 // and then averaged over it, so the gain is already down when the peak leaves the delay; release is a one-pole recovery.
-// Both channels share one gain, so the stereo image does not move. Switched off it passes the signal unchanged and undelayed.
+// Look-ahead peak limiter: the gain each incoming sample needs is min-filtered over the look-ahead
 class StereoLimiter
 {
 public:
@@ -1191,4 +1189,4 @@ private:
   StereoEq mEq; StereoComp mComp; StereoRing mRing;
 };
 
-} // namespace bss
+} // namespace bssgroover

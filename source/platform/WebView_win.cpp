@@ -67,14 +67,14 @@ bool (*gIPlugEmbeddedWebResource)(const char* path, const unsigned char** data, 
 // ---- Diagnostics ----------------------------------------------------------
 // A black plugin window shows no error inside a DAW, so the WebView's life cycle is written to a log file in the
 // temporary folder. If the file is missing after a test, the host did not load this plugin.
-void BssWebViewLog(const char* fmt, ...)
+void BSSGrooverWebViewLog(const char* fmt, ...)
 {
   static std::mutex sMutex;
   std::lock_guard<std::mutex> lock(sMutex);
 
   char dir[MAX_PATH] = {};
   if (GetTempPathA(MAX_PATH, dir) == 0) return;
-  const std::string path = std::string(dir) + "bss_webview.log";
+  const std::string path = std::string(dir) + "bssgroover_webview.log";
 
   va_list args;
   va_start(args, fmt);
@@ -152,7 +152,7 @@ using namespace iplug;
 using namespace Microsoft::WRL;
 
 namespace {
-// Every open WebView, so BssSetWebViewDevTools() can reach the settings of a running one.
+// Every open WebView, so BSSGrooverSetWebViewDevTools() can reach the settings of a running one.
 std::mutex gImplMutex;
 std::vector<IWebViewImpl*> gImpls;
 }
@@ -186,7 +186,7 @@ void IWebViewImpl::SetDevTools(bool enable)
 }
 
 // Switches DevTools and the right-click menu of the WebView owned by `owner` on or off while it is running.
-void BssSetWebViewDevTools(iplug::IWebView* owner, bool enable)
+void BSSGrooverSetWebViewDevTools(iplug::IWebView* owner, bool enable)
 {
   owner->SetEnableDevTools(enable);
   std::lock_guard<std::mutex> lock(gImplMutex);
@@ -204,7 +204,7 @@ void* IWebViewImpl::OpenWebView(void* pParent, float x, float y, float w, float 
 
   RECT parentRect = {0};
   GetClientRect(mParentWnd, &parentRect);
-  BssWebViewLog("OpenWebView called (parent=0x%p, req=%dx%d, parentClient=%dx%d)", pParent, (int)w, (int)h,
+  BSSGrooverWebViewLog("OpenWebView called (parent=0x%p, req=%dx%d, parentClient=%dx%d)", pParent, (int)w, (int)h,
                 parentRect.right - parentRect.left, parentRect.bottom - parentRect.top);
 
   // WebView2 needs full OLE initialisation (not just CoInitializeEx) for OS-level drag-and-drop, e.g. dragging a
@@ -230,7 +230,7 @@ void* IWebViewImpl::OpenWebView(void* pParent, float x, float y, float w, float 
                                                                            ICoreWebView2Environment* env) -> HRESULT {
       if (FAILED(result) || env == nullptr)
       {
-        BssWebViewLog("ENVIRONMENT CREATION FAILED hr=0x%08X env=%p", (unsigned)result, (void*)env);
+        BSSGrooverWebViewLog("ENVIRONMENT CREATION FAILED hr=0x%08X env=%p", (unsigned)result, (void*)env);
         // Typically the WebView2 Runtime is not installed. Without this check the call below dereferences null.
         const int answer = MessageBoxW(
           mParentWnd,
@@ -244,12 +244,12 @@ void* IWebViewImpl::OpenWebView(void* pParent, float x, float y, float w, float 
       }
 
       mWebViewEnvironment = env;
-      BssWebViewLog("environment created OK");
+      BSSGrooverWebViewLog("environment created OK");
 
       mWebViewEnvironment->CreateCoreWebView2Controller(
         mParentWnd,
           Callback<ICoreWebView2CreateCoreWebView2ControllerCompletedHandler>([&](HRESULT result, ICoreWebView2Controller* controller) -> HRESULT {
-            BssWebViewLog("controller creation hr=0x%08X controller=%p", (unsigned)result, (void*)controller);
+            BSSGrooverWebViewLog("controller creation hr=0x%08X controller=%p", (unsigned)result, (void*)controller);
             if (controller != nullptr)
             {
               mWebViewCtrlr = controller;
@@ -372,12 +372,12 @@ void* IWebViewImpl::OpenWebView(void* pParent, float x, float y, float w, float 
                       std::wstring headers = L"Content-Type: " + std::wstring(mime, mime + strlen(mime)) + L"\r\nCache-Control: no-store";
                       mWebViewEnvironment->CreateWebResourceResponse(stream, 200, L"OK", headers.c_str(), &response);
                       if (stream) stream->Release();
-                      BssWebViewLog("resource %s -> 200 (%zu bytes)", pathUtf8, size);
+                      BSSGrooverWebViewLog("resource %s -> 200 (%zu bytes)", pathUtf8, size);
                     }
                     else
                     {
                       mWebViewEnvironment->CreateWebResourceResponse(nullptr, 404, L"Not Found", L"", &response);
-                      BssWebViewLog("resource %s -> 404 NOT FOUND IN BUNDLE", pathUtf8);
+                      BSSGrooverWebViewLog("resource %s -> 404 NOT FOUND IN BUNDLE", pathUtf8);
                     }
                     args->put_Response(response.get());
                     return S_OK;
@@ -396,7 +396,7 @@ void* IWebViewImpl::OpenWebView(void* pParent, float x, float y, float w, float 
                   UTF16ToUTF8(uriUTF8, uriUTF16.c_str());
                   
                   const bool allowNav = mIWebView->OnCanNavigateToURL(uriUTF8.Get());
-                  BssWebViewLog("NavigationStarting: %s -> %s", uriUTF8.Get(), allowNav ? "allowed" : "CANCELLED");
+                  BSSGrooverWebViewLog("NavigationStarting: %s -> %s", uriUTF8.Get(), allowNav ? "allowed" : "CANCELLED");
                   if (!allowNav)
                   {
                     args->put_Cancel(TRUE);
@@ -416,7 +416,7 @@ void* IWebViewImpl::OpenWebView(void* pParent, float x, float y, float w, float 
                   args->get_WebErrorStatus(&webError);
                   wil::com_ptr<ICoreWebView2NavigationCompletedEventArgs2> args2;
                   if (SUCCEEDED(args->QueryInterface(IID_PPV_ARGS(&args2)))) args2->get_HttpStatusCode(&httpStatus);
-                  BssWebViewLog("NavigationCompleted: success=%d webError=%d httpStatus=%d", success ? 1 : 0, (int)webError, httpStatus);
+                  BSSGrooverWebViewLog("NavigationCompleted: success=%d webError=%d httpStatus=%d", success ? 1 : 0, (int)webError, httpStatus);
                   if (success)
                   {
                     mIWebView->OnWebContentLoaded();
@@ -566,9 +566,9 @@ void* IWebViewImpl::OpenWebView(void* pParent, float x, float y, float w, float 
                 mWebViewBounds = RECT{0, 0, rc.right, rc.bottom};
             }
 
-            BssWebViewLog("controller bounds set: %d,%d - %d,%d", mWebViewBounds.left, mWebViewBounds.top, mWebViewBounds.right, mWebViewBounds.bottom);
+            BSSGrooverWebViewLog("controller bounds set: %d,%d - %d,%d", mWebViewBounds.left, mWebViewBounds.top, mWebViewBounds.right, mWebViewBounds.bottom);
             mWebViewCtrlr->put_Bounds(mWebViewBounds);
-            BssWebViewLog("webview ready -> OnWebViewReady");
+            BSSGrooverWebViewLog("webview ready -> OnWebViewReady");
             mIWebView->OnWebViewReady();
             return S_OK;
           })
@@ -609,7 +609,7 @@ void IWebViewImpl::LoadHTML(const char* html)
 {
   if (mCoreWebView)
   {
-    BssWebViewLog("LoadHTML: %zu bytes", html ? strlen(html) : 0);
+    BSSGrooverWebViewLog("LoadHTML: %zu bytes", html ? strlen(html) : 0);
     int bufSize = UTF8ToUTF16Len(html);
     std::vector<WCHAR> htmlWide(bufSize);
     UTF8ToUTF16(htmlWide.data(), html, bufSize);
@@ -617,7 +617,7 @@ void IWebViewImpl::LoadHTML(const char* html)
   }
   else
   {
-    BssWebViewLog("LoadHTML DROPPED (webview not ready)");
+    BSSGrooverWebViewLog("LoadHTML DROPPED (webview not ready)");
   }
 }
 
@@ -625,7 +625,7 @@ void IWebViewImpl::LoadURL(const char* url)
 {
   if (mCoreWebView)
   {
-    BssWebViewLog("LoadURL: %s", url ? url : "(null)");
+    BSSGrooverWebViewLog("LoadURL: %s", url ? url : "(null)");
     int bufSize = UTF8ToUTF16Len(url);
     std::vector<WCHAR> urlWide(bufSize);
     UTF8ToUTF16(urlWide.data(), url, bufSize);
@@ -633,13 +633,13 @@ void IWebViewImpl::LoadURL(const char* url)
   }
   else
   {
-    BssWebViewLog("LoadURL DROPPED (webview not ready): %s", url ? url : "(null)");
+    BSSGrooverWebViewLog("LoadURL DROPPED (webview not ready): %s", url ? url : "(null)");
   }
 }
 
 void IWebViewImpl::LoadFile(const char* fileName, const char* bundleID)
 {
-  BssWebViewLog("LoadFile: %s", fileName ? fileName : "(null)");
+  BSSGrooverWebViewLog("LoadFile: %s", fileName ? fileName : "(null)");
   if (mCoreWebView)
   {
     wil::com_ptr<ICoreWebView2_3> webView3 = mCoreWebView.try_query<ICoreWebView2_3>();
@@ -715,7 +715,7 @@ void IWebViewImpl::SetWebViewBounds(float x, float y, float w, float h, float sc
   const float hwndScale = GetScaleForHWND(mParentWnd);
   mWebViewBounds = GetScaledRect(x, y, w, h, hwndScale);
 
-  BssWebViewLog("SetWebViewBounds: %gx%g (hwndScale=%.2f) -> rect %d,%d-%d,%d ctrlr=%p",
+  BSSGrooverWebViewLog("SetWebViewBounds: %gx%g (hwndScale=%.2f) -> rect %d,%d-%d,%d ctrlr=%p",
                 (int)w, (int)h, hwndScale, mWebViewBounds.left, mWebViewBounds.top, mWebViewBounds.right, mWebViewBounds.bottom,
                 (void*)mWebViewCtrlr.get());
 

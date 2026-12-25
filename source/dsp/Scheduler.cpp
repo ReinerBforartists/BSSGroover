@@ -5,7 +5,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace bss {
+namespace bssgroover {
 
 namespace {
 
@@ -210,4 +210,4 @@ void FreeScheduler::Advance(int nFrames, double sampleRate, std::vector<DueEvent
             [](const DueEvent& a, const DueEvent& b) { return a.sampleOffset < b.sampleOffset; });
 }
 
-} // namespace bss
+} // namespace bssgroover

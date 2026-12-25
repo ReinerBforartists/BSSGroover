@@ -91,7 +91,7 @@
     g.beginPath(); g.arc(x, y, hot ? rad + 2 : rad, 0, 7); g.fillStyle = hot ? '#fff' : '#101114'; g.fill();
     g.strokeStyle = col; g.lineWidth = 1.6; g.stroke();
   }
-  // The two formula curves as the engine computes them (SineShape, MeasuredShape in BssVoice.h), for input -1..1.
+  // The two formula curves as the engine computes them (SineShape, MeasuredShape in BSSGrooverVoice.h), for input -1..1.
   function formula(u) {
     const amt = +$('synShape').value / 100, a = 25 * amt * amt;
     if (a <= 0) return u;

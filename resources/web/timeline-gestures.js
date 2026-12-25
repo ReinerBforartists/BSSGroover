@@ -226,7 +226,7 @@ function attachTlResizeOnce() {
     if (!drag) return;
     drag = null;
     const ls = tlStorage();
-    if (ls) { try { ls.setItem('bss.tlTrackH.v1', String(tlTrackH)); } catch (_) {} }
+    if (ls) { try { ls.setItem('bssgroover.tlTrackH.v1', String(tlTrackH)); } catch (_) {} }
   };
   handle.addEventListener('pointerup', end);
   handle.addEventListener('pointercancel', end);
@@ -235,7 +235,7 @@ function attachTlResizeOnce() {
     tlTrackH = TL_TRACK_H_DEFAULT;
     tlTrackAuto = false;
     const ls = tlStorage();
-    if (ls) { try { ls.setItem('bss.tlTrackH.v1', String(tlTrackH)); } catch (_) {} }
+    if (ls) { try { ls.setItem('bssgroover.tlTrackH.v1', String(tlTrackH)); } catch (_) {} }
     renderTimeline();
   });
 }

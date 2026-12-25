@@ -66,9 +66,8 @@
   // ---- filters: complex responses of the analog prototypes, s = j f / fc ----
   // Ladder taps as in MoogLadder::Tap, all over D = (1+s)^4 + 4k: LP24 1, LP12 (1+s)^2, BP 2s(s+2), HP s^4.
   // Wide mode (filterMode 4) as in MoogLadder.h: every stage gets its own pre-warp coefficient, so the poles
-  // sit at scale_i * fc instead of on fc; wide never closes below its floor; the resonance feedback is
-  // k = gain * res^pow instead of k = res * 4. The parallel bright path has a measured share of 0, so it
-  // does not appear here. Idealized analog model like the other modes (no pre-warp table, no oversampling).
+  // k = gain * res^pow instead of k = res * 4. The parallel bright path has a share of 0, so it does not appear here.
+  // Idealized analog model like the other modes (no pre-warp table, no oversampling).
   const WIDE_SCALE = [1.2107, 1.2705, 1.5652, 13.9647];
   const WIDE_FLOOR_HZ = 323;
   const WIDE_RES_GAIN = 4.73, WIDE_RES_POW = 0.75;
@@ -135,7 +134,7 @@
     const fcDot = mode === 4 ? Math.max(fc, WIDE_FLOOR_HZ) : fc;   // wide never closes below its floor
     const cx = fToX(fcDot) * w, cy = dbToY(alone(fcDot), h);
     if (!vcfOff) { dashed(g, cx, cy, cx, h); dot(g, cx, cy, acc); }
-    if (m2) {   // Filter 2 as a dashed reference over the VCF graph, like the LFO references (user decision 2026-12-20):
+    if (m2) {   // Filter 2 as a dashed reference over the VCF graph, like the LFO references:
       // its own curve with its morph law applied, plus its cutoff dot; the legend names the three curves.
       const morphOn = on('synF2MorphOn'), mm = Math.max(0, Math.min(1, num('synF2Morph') / 100));
       const dbAt2 = (f) => cdb(morphOn ? svfMorphC(f, f2, r2, mm) : svfC(f, f2, r2, m2));
@@ -181,8 +180,8 @@
     }, () => commit(['synApHz', 'synApFb']));
   }
 
-  // One graph for both filters (user decision 2026-12-20): the drag follows the active tab - on VCF it moves cutoff and
-  // reso of the ladder, on Filter 2 its own cutoff and reso while that filter is on.
+  // One graph for both filters: the drag follows the active tab - on VCF it moves cutoff and reso of the ladder, on
+  // Filter 2 its own cutoff and reso while that filter is on.
   function initFilterDrag() {
     const f2Active = () => { const c = $('engFiltCard'); return !!c && c.dataset.filt === 'f2' && num('synF2Mode') !== 0; };
     dragGraph('engVcf', () => true, (p) => {
@@ -196,9 +195,9 @@
     }, () => commit(f2Active() ? ['synF2Hz', 'synF2Reso'] : ['synCutoff', 'synReso']));
   }
 
-  // ---- Filters card: tabs in signal-chain order and the Filter 2 pill (user decisions 2026-12-20). The dropdown has no
-  // "Off" entry any more: a hidden option value 0 carries the off state, the pill in the card head switches it like the
-  // LFO switches, and while Filter 2 is off its tab content is greyed out as a whole. ----
+  // ---- Filters card: tabs in signal-chain order and the Filter 2 pill. The dropdown has no "Off" entry: a hidden option
+  // value 0 carries the off state, the pill in the card head switches it like the LFO switches, and while Filter 2 is off
+  // its tab content is greyed out as a whole. ----
   let lastF2Mode = 1;
   function syncF2Pill() {
     const sel = $('synF2Mode'), pill = $('synF2Sw'), panel = $('evFiltF2');
@@ -342,7 +341,7 @@
     }
     return { v, pts, nodes };
   }
-  // Env Curve: the drawn curve is the mix of the classic and the measured shape, like the engine mixes the two levels.
+  // Env Curve: the drawn curve is the mix of the two shapes, like the engine mixes the two levels.
   function envShape(k, ax) {
     const m = Math.max(0, Math.min(1, num('synEnvCurve') / 100));
     if (isOsc(k) || m <= 0) return envShapeOf(k, ax, false);
@@ -432,8 +431,8 @@
   // data stores; the unit shows the effective state — the extended division wins while it is on, like the engine —
   // and an edit writes the mechanism that carries it. Loading never goes through here: it only reads.
   const RATE_LIST_LABEL = { 1: '4 bars', 2: '2 bars', 3: '1 bar', 4: '1/2', 5: '1/4', 6: '1/8', 7: '1/16' };
-  // The option texts of the division select carry both units (user 2026-12-22): "2 bars / 8 beats" - the dropdown is
-  // the only place the cycle length is shown now, so it names the division and translates it into beats in one go.
+  // The option texts of the division select carry both units ("2 bars / 8 beats"): the dropdown is the only place the
+  // cycle length is shown, so it names the division and translates it into beats in one go.
   const RATE_LIST_LABEL2 = { 1: '4 bars / 16 beats', 2: '2 bars / 8 beats', 3: '1 bar / 4 beats', 4: '1/2 / 2 beats',
                              5: '1/4 / 1 beat', 6: '1/8 / 0.5 beats', 7: '1/16 / 0.25 beats' };
   const RATE_EXT_LABEL = { 20: '20/3 beats', 96: '32 beats', 192: '64 beats', 384: '128 beats' };
@@ -447,7 +446,7 @@
   }
   /** Cycle length in beats of the effective state (0 = free). */
   function lfoRateBeats(n) { const s = lfoRateState(n); return s.mode === 'free' ? 0 : (s.kind === 'ext' ? s.raw / 3 : SYNC_BEATS_UI[s.div]); }
-  /** Display label of the rate unit in Sync mode (user 2026-12-22): the division with its cycle length in one text -
+  /** Display label of the rate unit in Sync mode: the division with its cycle length in one text -
    *  list divisions as "2 bars / 8 beats", extended ones as they are named ("32 beats"), and for a host value outside
    *  both option lists the plain cycle length ("4 beats"). Free keeps the Hz formatting of the knob via _updateSynthVal. */
   function lfoRateText(n) {
@@ -506,10 +505,9 @@
     }
   }
 
-  // ---- LFO card Sample & Hold line (user 2026-12-22): Quant of the shown LFO plus the global scale grid sit together
-  // as their own first row, hidden while no shape runs sample & hold (LFO 3 and 4 carry no Quant switch). The pitch-
-  // range knob belongs to the targets: it is re-parented into the active set's target row so the single instance sits
-  // beside Slot A and Slot B.
+  // ---- LFO card Sample & Hold line: Quant of the shown LFO plus the global scale grid sit together as their own first
+  // row, hidden while no shape runs sample & hold (LFO 3 and 4 carry no Quant switch). The pitch-range knob belongs to the
+  // targets: it is re-parented into the active set's target row so the single instance sits beside Slot A and Slot B.
   function lmMoreSync(card, n) {
     const row = card.querySelector ? card.querySelector('.lm-shrow') : null;
     if (!row || !row.querySelectorAll) return;
@@ -520,7 +518,7 @@
       if (qBox) qBox.hidden = !(k === n && sh(k));
     });
     // Root and Scale only snap the held S&H value, so they show while any quantize switch is on - not merely while a
-    // shape runs sample & hold (user 2026-12-22: without an active Quant they do nothing, so they are not shown).
+    // shape runs sample & hold.
     const qOn = (k) => { const s = $('synL' + k + 'Quant'); return !!(s && s.checked); };
     const quantActive = [1, 2].some((k) => qOn(k) && sh(k));
     const grid = row.querySelector('.lm-qgrid');
@@ -538,7 +536,7 @@
     const n = curLfo();
     card.classList.toggle('off', !on(LFO[n].on));
     card.querySelectorAll('.ev-lfoset').forEach((x) => { x.hidden = +x.dataset.set !== n; });
-    // the Trig select follows the tab like the sets do (user 2026-12-22): it lives in the head, one per LFO
+    // the Trig select follows the tab like the sets do: it lives in the head, one per LFO
     [1, 2, 3, 4].forEach((k) => { const t = $('synL' + k + 'Trig'); if (t) t.hidden = k !== n; });
     card.querySelectorAll('.ev-lfotabs button').forEach((b) => {
       const k = +b.dataset.lfo;
@@ -549,8 +547,8 @@
     Array.prototype.forEach.call(card.querySelectorAll('.lm-shapebtn'), (b) => {
       b.classList.toggle('on', num(LFO[n].shape) === +b.dataset.shape);
     });
-    // Draw mode is a status button now (user 2026-12-22): checked follows the edit mode of the shown LFO, the white
-    // dot marks a drawn curve, and the button hides while that shape ignores drawn curves - then the mode switches off.
+    // Draw mode is a status button: checked follows the edit mode of the shown LFO, the white dot marks a drawn curve, and
+    // the button hides while that shape ignores drawn curves - then the mode switches off.
     const drawBtn = card.querySelector('.lm-drawbtn');
     if (drawBtn && drawBtn.querySelectorAll) {
       const cb = drawBtn.querySelector('input');
@@ -576,7 +574,7 @@
         schedule();
       });
     });
-    // Draw button toggles the curve editor's edit mode of the shown LFO (user 2026-12-22). The listener sits on the
+    // Draw button toggles the curve editor's edit mode of the shown LFO. The listener sits on the
     // checkbox, not on the label: a label click also synthesizes one on its input, which would toggle twice.
     const drawBtn = card.querySelector('.lm-drawbtn');
     if (drawBtn && drawBtn.querySelectorAll) {
@@ -602,7 +600,7 @@
     });
   }
 
-  // Step 6 v9: per-oscillator tabs. Tuning is always available; Pulse only for pulse / wavetable waves,
+  // per-oscillator tabs. Tuning is always available; Pulse only for pulse / wavetable waves,
   // Wavetable only for the wavetable wave, Cloud and Grain only for the texture wave. The active tab is pure UI state (not saved); if the wave change
   // makes it unavailable, the row falls back to Tuning. Level belongs to the Tuning tab; the Table list sits in the row header.
   const OSC_WAVE_IDS = ['synOsc1', 'synOsc2', 'synOsc3Wave'];
@@ -639,7 +637,7 @@
     });
   }
 
-  // Step 6 v9: the Pulse panel is shown by the row's tab (syncOscTabs), only for pulse / wavetable waves.
+  // the Pulse panel is shown by the row's tab (syncOscTabs), only for pulse / wavetable waves.
   // Inside it Width/PWM/Rate stay dimmed while the wave cannot use them -
   // Width only for the pulse wave, PWM and Rate also for the wavetable morph.
   function syncPulseUse() {
@@ -656,9 +654,9 @@
     });
   }
 
-  // Engine details (user 2026-12-21): an oscillator that is off dims its whole row except the On pill, which stays
-  // bright as the way back on. Dimmed stays operable like .idle - Filter Mod and Pitch Mod keep using the signal of
-  // an off oscillator (their tooltips say so), so nothing here gets locked.
+  // An oscillator that is off dims its whole row except the On pill, which stays bright as the way back on. Dimmed stays
+  // operable like .idle - Filter Mod and Pitch Mod keep using the signal of an off oscillator (their tooltips say so), so
+  // nothing here gets locked.
   const OSC_ON_IDS = ['synOsc1On', 'synOsc2On', 'synOsc3On'];
   function syncOscOff() {
     if (!document.querySelectorAll) return;
@@ -667,8 +665,6 @@
     });
   }
 
-  // step 6 v5b: syncKbd is gone - it greyed the MKT buttons out while Kbd was off, and its own-off class never
-  // matched a style rule inside the modulation columns anyway. The MKT buttons are pure status buttons now.
 
   // Controls that do nothing in the current setting are dimmed (they stay operable).
   function syncIdle() {
@@ -678,26 +674,23 @@
       else if (el) el.classList.toggle('idle', idle);
     });
     const dests = ['synL1DestA', 'synL1DestB', 'synL2DestA', 'synL2DestB', 'synL3DestA', 'synL3DestB', 'synL4DestA', 'synL4DestB', 'synE3DestA', 'synE3DestB'].map(num);
-    // step 6 filter redesign (user decisions 2026-12-20): while Filter 2 is off its whole tab content is greyed out
-    // (syncF2Pill), so the per-control rules below it are gone; and the ring knobs stay active at Mix 0 - they are
-    // settings of a module that may be switched on again at any time, like the MKT buttons in step 6 v5b.
+    // While Filter 2 is off its whole tab content is greyed out (syncF2Pill). The ring knobs stay active at Mix 0 - they are
+    // settings of a module that may be switched on again at any time.
     // the sine carrier and its knobs have no part in the oscillator product
     ['synRingHz', 'synRingFine'].forEach((id) => { const el = $(id), box = el && el.closest ? el.closest('.ctrl') : null; if (box) box.hidden = on('synRingOsc'); });
     syncRingMode();
     dim(['synF2Morph'], !on('synF2MorphOn'));   // the knob does nothing while the morph switch is off
-    // user 2026-12-22 (same rule as the PWM knobs below): a control without effect in the current state is not shown
-    // at all. Pitch Range scales the pitch targets only, so it appears while any LFO or Env 3 slot targets Pitch 1/2/3
-    // (dests 9/12/13); the global line hides with it whenever the scale grid is hidden too (same S&H condition as
-    // lmMoreSync), so no empty row is left behind.
+    // A control without effect in the current state is not shown at all. Pitch Range scales the pitch targets only, so it
+    // appears while any LFO or Env 3 slot targets Pitch 1/2/3 (dests 9/12/13); the global line hides with it whenever the
+    // scale grid is hidden too (same S&H condition as lmMoreSync), so no empty row is left behind.
     const hasPitchDest = dests.some((d) => d === 9 || d === 12 || d === 13);
     const prEl = $('synPitchRange');
     const prBox = prEl && prEl.closest ? prEl.closest('.ctrl') : null;
     if (prBox) prBox.hidden = !hasPitchDest;
     // a synced echo takes its time from the tempo; the LFO rate unit shows its own mode instead of dimming
-    // user 2026-12-22, refined the same day: a control without effect in the current state is not shown at all - the
-    // LFO PWM knobs appear only while an oscillator runs "PWM Pulse" (wave 4) or Wavetable (wave 5), the two waves
-    // the DSP modulates pulse width on (BssVoice.h; the fixed pulse variants carry a fixed width and ignore it).
-    // Hiding keeps the row closed up instead of leaving a greyed-out knob behind ("we do not grey out, we hide").
+    // A control without effect in the current state is not shown at all - the LFO PWM knobs appear only while an oscillator
+    // runs "PWM Pulse" (wave 4) or Wavetable (wave 5), the two waves the DSP modulates pulse width on (the fixed pulse
+    // variants carry a fixed width and ignore it). Hiding keeps the row closed up ("we do not grey out, we hide").
     const hasPulse = [num('synOsc1'), num('synOsc2'), num('synOsc3Wave')].some((w) => w === 4 || w === 5);
     ['synL1Pwm', 'synL2Pwm'].forEach((id) => { const el = $(id), box = el && el.closest ? el.closest('.ctrl') : null; if (box) box.hidden = !hasPulse; });
     dim(['synClipGain', 'synClipHigh', 'synClipLow'], !on('synClipDist'));
@@ -710,33 +703,26 @@
       tab.style.display = idle ? 'none' : '';
       if (idle && curEnv() === 'filt') tabs.querySelector('button[data-env="amp"]').click();
     }
-    dim(['synResTrim'], num('synFiltMode') >= 5);   // the measured types and the soft ladder have no resonance trim
-    // step UI small fixes (user): the noise type stays active at Level 0 - it is a setting of the module that
-    // takes effect as soon as the level rises, like the MKT buttons in step 6 v5b.
-    // step 6 v5b: no dim rule for the MKT buttons - like Wheel Depth (v5) they exist at every setting; greying them
-    // out while Filter/Pitch Mod sit at 0 (or Kbd is off) reads as "broken", not as "no effect".
+    dim(['synResTrim'], num('synFiltMode') >= 5);   // the Moog types and the soft ladder have no resonance trim
+    // the noise type stays active at Level 0 - it is a setting of the module that takes effect as soon as the level rises
+    // no dim rule for the MKT buttons: they exist at every setting; greying them out while Filter/Pitch Mod sit at 0 (or
+    // Kbd is off) would read as "broken", not as "no effect".
     dim(['synPoly'], on('synMono'));
     // the level envelope of an oscillator does nothing while its switch is off
     [1, 2, 3].forEach((n) => dim(['Dly', 'Att', 'Dec', 'Sus', 'Rel'].map((k) => 'synO' + n + 'Env' + k), !on('synO' + n + 'EnvOn')));
     syncPlayMode();
-    // step 6 v5: no dim rule for synWheelDepth - the knob exists at every setting (it only has an effect while a
-    // Pitch Mod amount is above 0), and it now sits in the card head like Transpose.
-    // step UI small fixes follow-up (user): no dim rules in the effects - a switched-on effect stays active at mix
-    // zero like every other module setting here; greying the group out while its switch reads ON looked broken.
   }
-
-  // Step 6 v13/v16/v18 (user decisions): "we do not grey out, we hide" - while Voices is at 1 Detune and Spread are
-  // hidden instead of dimmed (they keep their space via visibility:hidden so the card layout does not jump).
-  // The three Include Osc buttons stay visible at every voice count (v18): their state is preset data that also
-  // survives Voices 1 and takes effect as soon as Voices rises, so hiding them would make it unadjustable.
+  // While Voices is at 1 Detune and Spread are hidden instead of dimmed (they keep their space via visibility:hidden so
+  // the card layout does not jump). The three Include Osc buttons stay visible at every voice count: their state is preset
+  // data that takes effect as soon as Voices rises, so hiding them would make it unadjustable.
   function syncUnisonVisibility() {
     const idle = num('synUniVoices') < 2;
     ['synUniDetune', 'synUniSpread', 'synUniPhase', 'synUniInt'].forEach((id) => { const el = $(id), box = el && el.closest('.ctrl'); if (box) box.classList.toggle('ev-ghost', idle); });
   }
 
-  // Step gate (user 2026-12-22): while the switch in the head row is off, everything below it - rate, Length and the
-  // 32 step buttons - is greyed out, so the block reads as inactive at a glance. Like every other dimmed control in this
-  // tab it stays operable: the pattern can be set before the gate is switched on (the rule of the oscillator rows).
+  // Step gate: while the switch in the head row is off, everything below it - rate, Length and the 32 step buttons - is
+  // greyed out, so the block reads as inactive at a glance. Like every other dimmed control in this tab it stays operable:
+  // the pattern can be set before the gate is switched on.
   function syncGateOff() {
     const sec = $('engGateRow');
     if (sec && sec.classList) sec.classList.toggle('off', !on('synGateOn'));
@@ -836,7 +822,7 @@
   // Effect panels: Echo is open at the start. The head line (name and triangle) opens and closes its group; the On pill
   // keeps its own job. Which groups are open is session-only. How many may be open at once is an option (Options menu,
   // stored in localStorage): one - the default - or as many as you like.
-  const FX_MANY_KEY = 'bssFxPanelsMany.v1';
+  const FX_MANY_KEY = 'bssgrooverFxPanelsMany.v1';
   let fxMany = false;
   window.fxPanelsMany = function () { return fxMany; };
   window.fxPanelsSetMany = function (many) {
@@ -868,10 +854,9 @@
     });
   }
 
-  // ---- Engine layout option (user 2026-12-21): Filters / Envelope / LFO side by side in their columns or inside
-  // one tab card. Pure UI state - no parameter, and only the mode itself is stored (localStorage, like the developer
-  // tools switch); engine-view moves the three sections while the option is switched. ----
-  const LAYOUT_KEY = 'bssEngineLayout.v1';
+  // ---- Engine layout option: Filters / Envelope / LFO side by side in their columns or inside one tab card. Pure UI
+  // state - no parameter, only the mode itself is stored (localStorage); the three sections move while it is switched. ----
+  const LAYOUT_KEY = 'bssgrooverEngineLayout.v1';
   const UNI_IDS = { filters: 'engFiltCard', env: 'engEnvCard', lfo: 'engLfoCard', ctl: 'engCtlCard' };
   let uniMode = false, uniCur = 'filters';
   function storedLayout() {
@@ -1032,7 +1017,7 @@
   window.lfoRate = { state: lfoRateState, beats: lfoRateBeats, text: lfoRateText, apply: lfoRateApply, sync: lfoRateSync };
 })();
 
-// ───────────── Limiter scope (after DrumGroover's): one column per meter message, newest at the right ─────────────
+// ───────────── Limiter scope: one column per meter message, newest at the right ─────────────
 // White: the output (heard). Violet: the input where it was above the ceiling. Green: the ceiling. Orange, hanging from
 // the top: the gain reduction. Scale +12 .. -32 dB.
 (() => {

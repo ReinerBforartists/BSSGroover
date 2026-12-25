@@ -7,7 +7,7 @@
 
 #include "FxChain.h"
 
-namespace bss {
+namespace bssgroover {
 
 // Maps a JSON object from the web UI onto FxParams. Key names are the FxParams field
 // names (distAmount, delayTimeMs, delayFeedback, delayMix, revSize, revDamp, revMix).
@@ -127,4 +127,4 @@ inline bool FxParamsFromJson(const nlohmann::json& j, FxParams& p)
   return true;
 }
 
-} // namespace bss
+} // namespace bssgroover

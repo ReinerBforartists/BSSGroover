@@ -7,7 +7,7 @@
 #include <mutex>
 #include <vector>
 
-namespace bss {
+namespace bssgroover {
 
 // One generated note, in quarter-note units (beats), as sent by the web UI.
 struct Event
@@ -112,4 +112,4 @@ private:
   std::atomic<bool> mPlaying{false};
 };
 
-} // namespace bss
+} // namespace bssgroover

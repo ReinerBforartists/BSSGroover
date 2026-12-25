@@ -7,7 +7,7 @@
 
 #include <array>
 
-namespace bss {
+namespace bssgroover {
 
 template <class Msg, int N = 1024>
 class MidiQueue
@@ -46,4 +46,4 @@ private:
   int mCount = 0, mNext = 0;
 };
 
-} // namespace bss
+} // namespace bssgroover

@@ -7,7 +7,7 @@
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const P = (x, y, m) => [x, y, m === undefined ? 0.5 : m];
   const MAX_POINTS = 64, PAD = 9;
-  // Start points per shape (0 sine, 1 triangle, 2 saw, 3 square), matching LfoShape() in BssVoice.h.
+  // Start points per shape (0 sine, 1 triangle, 2 saw, 3 square), matching LfoShape() in BSSGrooverVoice.h.
   const SHAPE_POINTS = [
     () => [P(0, 0, 0.707), P(0.25, 1, 0.293), P(0.5, 0, 0.707), P(0.75, -1, 0.293), P(1, 0)],
     () => [P(0, 1), P(0.5, -1), P(1, 1)],

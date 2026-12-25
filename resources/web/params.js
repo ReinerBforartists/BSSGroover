@@ -16,26 +16,26 @@ const SYNTH_KNOBS = ['synO1EnvCurve','synO2EnvCurve','synO3EnvCurve','synOsc1Pha
   'synL4On','synL4Rate','synL4Shape','synL4Sync','synL4BeatsExt','synL4Trig','synL4Delay','synL4Fade','synL4Smooth','synL4Phase','synL4Curve',
   'synL4DestA','synL4AmtA','synL4DestB','synL4AmtB',   // LFO 4: a fourth slot source with its own state, no fixed depths
   'synO1EnvOn','synO1EnvDly','synO1EnvAtt','synO1EnvDec','synO1EnvSus','synO1EnvRel','synO2EnvOn','synO2EnvDly','synO2EnvAtt','synO2EnvDec','synO2EnvSus','synO2EnvRel','synO3EnvOn','synO3EnvDly','synO3EnvAtt','synO3EnvDec','synO3EnvSus','synO3EnvRel','synE3Att','synE3Dec','synE3Sus','synE3Rel','synE3Inv','synE3DestA','synE3AmtA','synE3DestB','synE3AmtB',   // Env 3: a free ADSR with two slots; no switch of its own, an amount above 0 is what turns it on
-  'synL1Quant','synL2Quant','synScaleRoot','synScaleType',   // Z2.4 quantized S&H: the switch per LFO and the global scale grid
+  'synL1Quant','synL2Quant','synScaleRoot','synScaleType',   // quantized S&H: the switch per LFO and the global scale grid
   'synAftertouch',                                            // channel pressure depth in octaves; 0 switches the effect off
   'synBendRange',                                             // pitch bend range in semitones; 0 switches the bend off
   'synRingMix','synRingHz','synRingFine','synRingFollow',
-  'synOsc3Fine','synOsc3Wt',   // osc 3 fine tuning and wavetable morph (visible row since D3.2)
-  'synOsc3Detune',             // osc 3 detune in cents, like the detune of osc 2 (D3.3)
-  'synOsc1Fine','synOsc1Oct','synOsc2Fine','synOsc2Oct',   // osc 1/2 fine tuning and octave range (D1)
-  'synOsc1Rect','synOsc2Rect','synOsc3Rectify','synOsc1Inv','synOsc2Inv','synOsc3Inv',            // rectify per oscillator (D2)
-  'synShape','synShapePhase','synApMix','synApHz','synApFb','synApTrack','synOsc1Dbl','synOsc1DblSemi','synOsc1DblPos','synOsc2Dbl','synOsc2DblSemi','synOsc2DblPos','synOsc3Dbl','synOsc3DblSemi','synOsc3DblPos','synOsc1Sat','synOsc2Sat','synOsc3Sat','synOsc1Lp','synOsc2Lp','synOsc3Lp',                  // saturation per oscillator (D5)
-  'synOsc3ModFilter',                                      // osc 3 audio-rate filter modulation amount (D4)
-  'synOsc1Pitch','synOsc2Pitch','synOsc3Pitch',            // tuning step 1: pitch in whole semitones per oscillator, live like the octave
-  'synOsc1Detune',                                         // tuning step 1: detuning of osc 1 in cents, like the one of osc 2
-  'synShapeCurve','synShapeDraw','synOsc1Pan','synOsc2Pan','synOsc3Pan','synOsc1WtSet','synOsc2WtSet','synOsc3WtSet',            // step 2 (ARCHITEKTUR_OSZILLATOREN 5.2): table selection per oscillator
-  'synOsc1Width','synOsc1PwmDepth','synOsc1PwmRate',       // step 2: own width/PWM/rate, only while Own PW is on
+  'synOsc3Fine','synOsc3Wt',   // osc 3 fine tuning and wavetable morph
+  'synOsc3Detune',             // osc 3 detune in cents, like the detune of osc 2
+  'synOsc1Fine','synOsc1Oct','synOsc2Fine','synOsc2Oct',   // osc 1/2 fine tuning and octave range
+  'synOsc1Rect','synOsc2Rect','synOsc3Rectify','synOsc1Inv','synOsc2Inv','synOsc3Inv',            // rectify per oscillator
+  'synShape','synShapePhase','synApMix','synApHz','synApFb','synApTrack','synOsc1Dbl','synOsc1DblSemi','synOsc1DblPos','synOsc2Dbl','synOsc2DblSemi','synOsc2DblPos','synOsc3Dbl','synOsc3DblSemi','synOsc3DblPos','synOsc1Sat','synOsc2Sat','synOsc3Sat','synOsc1Lp','synOsc2Lp','synOsc3Lp',                  // saturation per oscillator
+  'synOsc3ModFilter',                                      // osc 3 audio-rate filter modulation amount
+  'synOsc1Pitch','synOsc2Pitch','synOsc3Pitch',            // pitch in whole semitones per oscillator, live like the octave
+  'synOsc1Detune',                                         // detuning of osc 1 in cents, like the one of osc 2
+  'synShapeCurve','synShapeDraw','synOsc1Pan','synOsc2Pan','synOsc3Pan','synOsc1WtSet','synOsc2WtSet','synOsc3WtSet',            // table selection per oscillator
+  'synOsc1Width','synOsc1PwmDepth','synOsc1PwmRate',       // pulse width / PWM depth / PWM rate per oscillator
   'synOsc2Width','synOsc2PwmDepth','synOsc2PwmRate',
   'synOsc3Width','synOsc3PwmDepth','synOsc3PwmRate',
   'synOsc1TexDensity','synOsc1TexRange','synOsc1TexGlide','synOsc1TexSpeed','synOsc1TexShape','synOsc1TexPulse','synOsc1TexSeed','synOsc2TexDensity','synOsc2TexRange','synOsc2TexGlide','synOsc2TexSpeed','synOsc2TexShape','synOsc2TexPulse','synOsc2TexSeed','synOsc3TexDensity','synOsc3TexRange','synOsc3TexGlide','synOsc3TexSpeed','synOsc3TexShape','synOsc3TexPulse','synOsc3TexSeed'];
 
 function _fmtMs(v) { v = +v; return v >= 1000 ? String(+((v / 1000).toFixed(3))) + ' s' : v + ' ms'; }
-// L1: the extended-division stores (raw value = beats x 3, step 0.25 = 1/12 beat) show their cycle length in beats:
+// The extended-division stores (raw value = beats x 3, step 0.25 = 1/12 beat) show their cycle length in beats:
 // whole beats as "6 beats", thirds as "20/3 beats", anything else rounded to two decimals; 0 = off.
 function _fmtBeats(v) { v = +v || 0; if (v === 0) return 'off'; if (v % 3 === 0) return (v / 3) + ' beats'; if (Number.isInteger(v)) return v + '/3 beats'; return Math.round((v / 3) * 100) / 100 + ' beats'; }
 
@@ -65,7 +65,7 @@ const SYNTH_FMT = {
   synGate:     v => v + '%',
   synLfoRate:  v => lfoHzText(v),
   synLfoDepth: v => v + ' ct',
-  synL1BeatsExt: _fmtBeats, synL2BeatsExt: _fmtBeats,   // L1: extended divisions read out as beats ("6 beats", "20/3 beats", "off")
+  synL1BeatsExt: _fmtBeats, synL2BeatsExt: _fmtBeats,   // extended divisions read out as beats ("6 beats", "20/3 beats", "off")
   synL3BeatsExt: _fmtBeats, synL4BeatsExt: _fmtBeats,
   synOsc3Level: v => v + '%',
   synDetune:   v => (v > 0 ? '+' : '') + v + ' ct',
@@ -74,11 +74,11 @@ const SYNTH_FMT = {
   synOsc2Fine: v => (v > 0 ? '+' : '') + v + ' ct',
   synOsc3Fine: v => (v > 0 ? '+' : '') + v + ' ct',
   synOsc3Detune: v => (v > 0 ? '+' : '') + v + ' ct',
-  synOsc1Pitch: v => (v > 0 ? '+' : '') + v + ' ST',   // tuning step 1: like the global Transpose
+  synOsc1Pitch: v => (v > 0 ? '+' : '') + v + ' ST',   // like the global Transpose
   synOsc2Pitch: v => (v > 0 ? '+' : '') + v + ' ST',
   synOsc3Pitch: v => (v > 0 ? '+' : '') + v + ' ST',
-  synOsc1Detune: v => (v > 0 ? '+' : '') + v + ' ct',   // tuning step 1: like the detune of osc 2 / osc 3
-  synOsc1Width: v => v + '%',   // step 2: own width/PWM/rate, formatted like the shared ones in the Pulse Shared row
+  synOsc1Detune: v => (v > 0 ? '+' : '') + v + ' ct',   // like the detune of osc 2 / osc 3
+  synOsc1Width: v => v + '%',   // pulse width
   synOsc1PwmDepth: v => v + '%',
   synOsc1PwmRate: v => (+v / 100).toFixed(2) + ' Hz',
   synOsc2Width: v => v + '%',
@@ -89,7 +89,7 @@ const SYNTH_FMT = {
   synOsc3PwmRate: v => (+v / 100).toFixed(2) + ' Hz',
   synOsc1Oct:  v => (v > 0 ? '+' : '') + v,
   synOsc2Oct:  v => (v > 0 ? '+' : '') + v,
-  synOsc3Oct:  v => (v > 0 ? '+' : '') + v,   // D3.4: the octave of osc 3 is a knob like the one of osc 1 / osc 2
+  synOsc3Oct:  v => (v > 0 ? '+' : '') + v,   // the octave of osc 3 is a knob like the one of osc 1 / osc 2
   synOsc1Rect: v => v + '%',
   synEnvCurve: v => v + '%',
   synVelAmpCurve: v => v + '%',
@@ -161,7 +161,7 @@ const SYNTH_FMT = {
   synVelCut:   v => '+' + v + ' ST',
   synAftertouch: v => (+v === 0 ? 'off' : Number(v).toFixed(2) + ' oct'),
   synBendRange: v => (+v === 0 ? 'off' : Math.round(v) + ' st'),
-  synGateLen:  v => Math.round(+v || 1) + ' steps',   // G1: the pattern length, shown in steps
+  synGateLen:  v => Math.round(+v || 1) + ' steps',   // the pattern length, shown in steps
   synGlide:    v => (+v === 0 ? 'off' : _fmtMs(v)),
   synSlide:    _fmtMs,
   synL1Fade:   v => (+v === 0 ? 'off' : _fmtMs(v)),
@@ -247,9 +247,9 @@ function syncHiddenOptions() {
   });
 }
 
-// G1 (2026-12-21, user rule "wir grauen nicht aus, wir hiden"): the pattern length hides the step buttons beyond it -
-// hidden, not dimmed, and they keep their place (ev-ghost = visibility:hidden), so the card geometry stays rigid when
-// the length changes. The hidden steps keep their value in the DOM and in the payload.
+// The pattern length hides the step buttons beyond it - hidden, not dimmed, and they keep their place
+// (ev-ghost = visibility:hidden), so the card geometry stays rigid when the length changes. The hidden steps keep their
+// value in the DOM and in the payload.
 function syncGateLengthVisibility() {
   const el = document.getElementById('synGateLen');
   if (!el) return;
@@ -268,20 +268,20 @@ function _lfoCurve(id) {
   try { const a = JSON.parse(document.getElementById(id).value || '[]'); return Array.isArray(a) ? a : []; } catch (_) { return []; }
 }
 
-// Physical values for the C++ engine — key names match bss::SynthParams fields.
+// Physical values for the C++ engine — key names match bssgroover::SynthParams fields.
 function synthPayloadFromUI() {
   const g = id => +document.getElementById(id).value || 0;
   const sel = id => +document.getElementById(id).value;
   return {
     osc1Wave: sel('synOsc1'),
     osc2Wave: sel('synOsc2'),
-    osc1On: document.getElementById('synOsc1On').checked,   // D3.3: an oscillator that is off leaves the mix
+    osc1On: document.getElementById('synOsc1On').checked,   // an oscillator that is off leaves the mix
     osc2On: document.getElementById('synOsc2On').checked,
     osc3On: document.getElementById('synOsc3On').checked,
     osc3Wave: sel('synOsc3Wave'),
     osc3Octave: sel('synOsc3Oct'),
     osc3FineCents: g('synOsc3Fine'),
-    osc3DetuneCents: g('synOsc3Detune'),   // D3.3: wide detune of osc 3, like the one of osc 2
+    osc3DetuneCents: g('synOsc3Detune'),   // wide detune of osc 3, like the one of osc 2
     osc3Level: g('synOsc3Level') / 100,
     osc3WtPos: g('synOsc3Wt') / 100,
     osc1Uni: document.getElementById('synOsc1Uni').checked,
@@ -328,10 +328,10 @@ function synthPayloadFromUI() {
     osc1Octave: g('synOsc1Oct'),
     osc2FineCents: g('synOsc2Fine'),
     osc2Octave: g('synOsc2Oct'),
-    osc1Semi: g('synOsc1Pitch'),      // tuning step 1: pitch in whole semitones per oscillator (-12..+12)
+    osc1Semi: g('synOsc1Pitch'),      // pitch in whole semitones per oscillator (-12..+12)
     osc2Semi: g('synOsc2Pitch'),
     osc3Semi: g('synOsc3Pitch'),
-    osc1DetuneCents: g('synOsc1Detune'),   // tuning step 1: detuning of osc 1 in cents, like the one of osc 2
+    osc1DetuneCents: g('synOsc1Detune'),   // detuning of osc 1 in cents, like the one of osc 2
     osc1Invert: document.getElementById('synOsc1Inv').checked,
     osc2Invert: document.getElementById('synOsc2Inv').checked,
     osc3Invert: document.getElementById('synOsc3Inv').checked,
@@ -399,7 +399,7 @@ function synthPayloadFromUI() {
     fm2: g('synFm2') / 100,
     fm3: g('synFm3') / 100,
     ringOsc: document.getElementById('synRingOsc').checked,
-    osc1WtSet: sel('synOsc1WtSet'),   // step 2 (ARCHITEKTUR_OSZILLATOREN 5.2): table selection per oscillator
+    osc1WtSet: sel('synOsc1WtSet'),   // table selection per oscillator
     osc2WtSet: sel('synOsc2WtSet'),
     osc3WtSet: sel('synOsc3WtSet'),
     osc1PulseWidth: g('synOsc1Width') / 100,
@@ -485,7 +485,7 @@ function synthPayloadFromUI() {
     gateStep30: document.getElementById('synGate30').checked,
     gateStep31: document.getElementById('synGate31').checked,
     gateStep32: document.getElementById('synGate32').checked,
-    gateLength: g('synGateLen'),            // G1 (2026-12-21): pattern length in steps (1..32); the pattern runs over the first gateLength steps and starts again
+    gateLength: g('synGateLen'),            // pattern length in steps (1..32); the pattern runs over the first gateLength steps and starts again
     osc1ModPitch: g('synOsc1ModPitch') / 100,
     osc2ModPitch: g('synOsc2ModPitch') / 100,
     osc3ModPitch: g('synOsc3ModPitch') / 100,
@@ -595,81 +595,11 @@ function synthPayloadFromUI() {
     env3DestB: sel('synE3DestB'),
     env3AmtB: g('synE3AmtB') / 100,
     pitchModRange: g('synPitchRange'),   // octaves the pitch targets span at amount 1.0
-    lfo1Quantize: document.getElementById('synL1Quant').checked,   // Z2.4: snap the held S&H value to the scale on the pitch targets only
+    lfo1Quantize: document.getElementById('synL1Quant').checked,   // snap the held S&H value to the scale on the pitch targets only
     lfo2Quantize: document.getElementById('synL2Quant').checked,
     scaleRoot: sel('synScaleRoot'),
-    scaleType: sel('synScaleType')   // Z2.4: the grid - root pitch class (C = 0) and scale type (chromatic, major, minor, pentatonic)
+    scaleType: sel('synScaleType')   // the grid - root pitch class (C = 0) and scale type (chromatic, major, minor, pentatonic)
   };
-}
-
-// Migration of sounds saved before osc 3 replaced the sub oscillator: map the old synSub* keys onto the new synOsc3*
-// keys so old projects and user sounds keep their sound. Explicit synOsc3* keys win; a missing key takes the value the
-// old SYNTH_BASE had (sub on, sine, octave -1, level 45 %). A sub that was on with unisonVoices >= 2 ran as one single
-// voice: the migrated osc 3 keeps exactly that with synOsc3Uni = false. Idempotent — data without sub keys passes through.
-function migrateLegacySubKeys(vals) {
-  if (!vals || typeof vals !== 'object') return vals;
-  const OLD = { synSubOn: 1, synSubWave: 0, synSubOct: -1, synSub: 45 };   // the SYNTH_BASE of before the migration
-  const MAP = { synSubOn: 'synOsc3On', synSubWave: 'synOsc3Wave', synSubOct: 'synOsc3Oct', synSub: 'synOsc3Level' };
-  if (!Object.keys(MAP).some((old) => old in vals)) return vals;
-  for (const old of Object.keys(MAP))
-  {
-    const neu = MAP[old];
-    if (!(neu in vals)) vals[neu] = old in vals ? vals[old] : OLD[old];
-    delete vals[old];
-  }
-  // The unison rule of the migration: single voice outside the loop, like the sub was.
-  if (!('synOsc3Uni' in vals) && Number(vals.synOsc3On) > 0
-      && Number('synUniVoices' in vals ? vals.synUniVoices : 1) >= 2) vals.synOsc3Uni = 0;
-  return vals;
-}
-
-// Migration of sounds saved while the wavetable table was still shared: the old shared key held one table for every
-// oscillator whose own selection was "Shared" (-1). Each oscillator now carries its own table (0..5), so a missing or
-// -1 selection takes the old shared value; an explicit own table wins. Idempotent — data without the old key passes through.
-function migrateSharedTable(vals) {
-  if (!vals || typeof vals !== 'object') return vals;
-  const SHARED = { synWtSet: ['synOsc1WtSet', 'synOsc2WtSet', 'synOsc3WtSet'] };   // old shared key -> per-oscillator keys
-  for (const old of Object.keys(SHARED))
-  {
-    if (!(old in vals)) continue;
-    const shared = Number(vals[old]);
-    for (const id of SHARED[old])
-      if (!(id in vals) || Number(vals[id]) < 0) vals[id] = shared;
-    delete vals[old];
-  }
-  return vals;
-}
-
-// Migration of sounds saved while pulse width / PWM depth / PWM rate were shared and an "Own PW" switch chose per
-// oscillator: an oscillator whose switch was off (or missing) takes the old shared values, one with the switch on keeps
-// its own. Every oscillator carries its own three values now. Idempotent — data without the old keys passes through.
-function migrateSharedPulse(vals) {
-  if (!vals || typeof vals !== 'object') return vals;
-  // old key -> field of the per-oscillator keys (synOsc<n><field>); built from parts so no engine control id appears here
-  const SHARED = { ['syn' + 'PulseW']: ['Width', 50], ['syn' + 'PwmDepth']: ['PwmDepth', 0], ['syn' + 'PwmRate']: ['PwmRate', 30] };
-  const ownKey = (n) => 'syn' + 'Osc' + n + 'OwnPw';
-  const old = Object.keys(SHARED).concat([1, 2, 3].map(ownKey));
-  if (!old.some((k) => k in vals)) return vals;
-  for (let n = 1; n <= 3; n++)
-  {
-    if (Number(vals[ownKey(n)]) > 0) continue;
-    for (const k of Object.keys(SHARED)) vals['syn' + 'Osc' + n + SHARED[k][0]] = k in vals ? vals[k] : SHARED[k][1];
-  }
-  for (const k of old) delete vals[k];
-  return vals;
-}
-
-// Migration of data that selects the special wave of oscillator 3 in its own key (synOsc3Special: 1 = 25 % pulse,
-// 2 = white noise, 3 = pink noise): that value is the wave of oscillator 3 (10 / 8 / 9) and replaces its wave
-// selection; 0 means the wave selection stands. Idempotent - data without the key passes through.
-function migrateOsc3Special(vals) {
-  if (!vals || typeof vals !== 'object') return vals;
-  const key = 'syn' + 'Osc3Special';   // built from parts so no engine control id appears here
-  if (!(key in vals)) return vals;
-  const wave = { 1: 10, 2: 8, 3: 9 }[Number(vals[key])];
-  if (wave !== undefined) vals.synOsc3Wave = wave;
-  delete vals[key];
-  return vals;
 }
 
 // Sent before the two pushes above and below when another sound is chosen (not for knob moves).
@@ -737,7 +667,7 @@ function applyHostParams(values) {
   if (!changed) return;
   syncHiddenOptions();
   syncFxPresets();
-  if (typeof syncGateLengthVisibility === 'function') syncGateLengthVisibility();   // G1: an automated length hides the step buttons beyond it
+  if (typeof syncGateLengthVisibility === 'function') syncGateLengthVisibility();   // an automated length hides the step buttons beyond it
   if (typeof window.engineViewRedraw === 'function') window.engineViewRedraw();
   if (typeof scheduleCacheState === 'function') scheduleCacheState();
 }
@@ -852,8 +782,8 @@ const FX_FMT = {
   fxEqTone:    v => +v === 0 ? 'off' : (v < 0 ? 'LP ' + Math.round(20000 * Math.pow(0.01, -v / 100)) : 'HP ' + Math.round(20 * Math.pow(200, v / 100)))
 };
 
-// The movable effects by their data-fx name, in the default order (bss::FxSlot). fxOrder is the number of the
-// permutation in lexicographic order, 0 = this list (bss::FxOrderDecode).
+// The movable effects by their data-fx name, in the default order (bssgroover::FxSlot). fxOrder is the number of the
+// permutation in lexicographic order, 0 = this list (bssgroover::FxOrderDecode).
 const FX_SLOTS = ['dist', 'ring', 'comp', 'chorus', 'phaser', 'flanger', 'echo', 'reverb', 'eq'];
 
 function fxOrderNames(code) {
@@ -1032,7 +962,7 @@ function _updateFxVal(id) {
 }
 
 
-// Physical values for the C++ engine — key names match bss::FxParams fields.
+// Physical values for the C++ engine — key names match bssgroover::FxParams fields.
 function fxPayloadFromUI() {
   const g = id => +document.getElementById(id).value || 0;
   const on = id => document.getElementById(id).checked;
