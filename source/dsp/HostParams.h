@@ -409,8 +409,8 @@ inline constexpr HostParam kHostParams[] = {
   { "synO3EnvDec", "Osc 3 Env Decay", HostKind::Knob, 1, 45000, 1, 1000, true },
   { "synO3EnvSus", "Osc 3 Env Sustain", HostKind::Knob, 0, 100, 0.1, 100, false },
   { "synO3EnvRel", "Osc 3 Env Release", HostKind::Knob, 0, 45000, 1, 0, true },
-  { "synShape", "Shaper", HostKind::Knob, 0, 100, 0.1, 0, false },
-  { "synShapePhase", "Shaper Phase", HostKind::Knob, 0, 360, 1, 0, false },
+  { "synShape", "Shaper", HostKind::Knob, 0, 100, 0.01, 0, false },
+  { "synShapePhase", "Shaper Phase", HostKind::Knob, 0, 360, 0.1, 0, false },
   { "synApMix", "Allpass Mix", HostKind::Knob, 0, 100, 0.1, 0, false },
   { "synApHz", "Allpass Freq", HostKind::Knob, 5, 12000, 0.1, 100, true },
   { "synApFb", "Allpass Feedback", HostKind::Knob, -90, 90, 1, 50, false },
@@ -421,7 +421,7 @@ inline constexpr HostParam kHostParams[] = {
   { "synOsc1Lp", "Osc 1 Low Pass", HostKind::Knob, 0, 100, 0.01, 100, false },
   { "synOsc2Lp", "Osc 2 Low Pass", HostKind::Knob, 0, 100, 0.01, 100, false },
   { "synOsc3Lp", "Osc 3 Low Pass", HostKind::Knob, 0, 100, 0.01, 100, false },
-  { "synShapeCurve", "Shaper Curve", HostKind::Choice, 0, 2, 1, 0, false },
+  { "synShapeCurve", "Shaper Curve", HostKind::Choice, 0, 1, 1, 0, false },
   { "synOsc1Phase", "Osc 1 Start Phase", HostKind::Knob, 0, 100, 0.1, 0, false },
   { "synOsc1DblPhase", "Osc 1 Double Start Phase", HostKind::Knob, 0, 100, 0.1, 0, false },
   { "synO1EnvCurve", "Osc 1 Env Curve", HostKind::Knob, 0.1, 4, 0.01, 1, false },
@@ -440,8 +440,9 @@ inline constexpr HostParam kHostParams[] = {
   { "synOsc3DblPos", "Osc 3 Double Morph", HostKind::Knob, 0, 100, 0.001, 0, false },
   { "synOsc3Phase", "Osc 3 Start Phase", HostKind::Knob, 0, 100, 0.1, 0, false },
   { "synOsc3DblPhase", "Osc 3 Double Start Phase", HostKind::Knob, 0, 100, 0.1, 0, false },
+  { "synShapeMs", "Shaper Mid/Side", HostKind::Switch, 0, 1, 1, 0, false },
 };
-inline constexpr int kNumHostParams = 416;
+inline constexpr int kNumHostParams = 417;
 inline constexpr int kHostGate = 35;
 
 inline constexpr HostChoice kHostChoices[] = {
@@ -1353,9 +1354,8 @@ inline constexpr HostChoice kHostChoices[] = {
   { 332, 16, "4 bars" },
   { 332, 32, "8 bars" },
   { 332, 64, "16 bars" },
-  { 397, 0, "Shaper: Sine" },
-  { 397, 1, "Shaper: Gelee" },
-  { 397, 2, "Shaper: Own" },
+  { 397, 0, "Sine" },
+  { 397, 1, "Own" },
 };
 
 inline bool IsFxHostParam(int i) { return kHostParams[i].id[0] == 'f'; }
@@ -1778,6 +1778,7 @@ inline void ApplyHostParam(int i, double v, SynthParams& s, FxParams& f)
     case 413: s.osc3DblPos = v / 100.0; break;
     case 414: s.osc3Phase = v / 100.0; break;
     case 415: s.osc3DblPhase = v / 100.0; break;
+    case 416: s.shapeMs = v > 0.5; break;
     default: break;
   }
 }
@@ -2200,6 +2201,7 @@ inline double HostParamFrom(int i, const SynthParams& s, const FxParams& f)
     case 413: return s.osc3DblPos * 100.0;
     case 414: return s.osc3Phase * 100.0;
     case 415: return s.osc3DblPhase * 100.0;
+    case 416: return s.shapeMs ? 1.0 : 0.0;
     default: return kHostParams[i].def;
   }
 }

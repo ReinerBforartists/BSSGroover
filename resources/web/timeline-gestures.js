@@ -123,7 +123,7 @@ function armTlContextMenuSuppress() {
 }
 
 // Right-button paint delete: press on the empty lane or on a clip and drag — every clip
-// the pointer passes over is marked (.paint-marked) and deleted in one undo entry when
+// the pointer passes over is marked (.paint-marked) and deleted when
 // the button is released (a single tlDeleteSlots call). elementFromPoint resolves the
 // clip under the pointer because pointer capture pins e.target to the track. A right
 // click without a real gesture (no clip passed over, no travel beyond the lasso
@@ -293,8 +293,7 @@ function attachTlLoopOnce() {
   };
 
   // Right-click on the ruler row clears the loop: discard any running gesture,
-  // clear via setTlLoop (which adds one 'Loop cleared' undo entry only when a
-  // loop was active) and re-render.
+  // clear via setTlLoop and re-render.
   rulerRow.addEventListener('contextmenu', (e) => {
     e.preventDefault();
     drag = null;

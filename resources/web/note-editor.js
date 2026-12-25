@@ -167,14 +167,11 @@ function neReleaseNote() {
 
 /** Commit: write new steps to the open block + sequence, then the standard pattern.
  *  Every hand edit marks the block `edited` (lock against regeneration) and adopts it
- *  (origin -> null — also for evo blocks). Central undo snapshot BEFORE the change
- *  (block-undo.js, one entry per gesture); no-op commits (steps unchanged) store no entry. */
+ *  (origin -> null — also for evo blocks); no-op commits (steps unchanged) do nothing. */
 function neCommitSteps(newSteps) {
   const b = (typeof findOpenBlock === 'function') ? findOpenBlock() : null;
-  // Unchanged steps are no edit: no flag, no undo entry, no redraw, the project does not become dirty.
+  // Unchanged steps are no edit: no flag, no redraw, the project does not become dirty.
   if (b && Array.isArray(newSteps) && JSON.stringify(b.steps) === JSON.stringify(newSteps)) return;
-  let undoBefore = null;   // snapshot before the change (only if a stack exists)
-  if (b && typeof blockUndoSnapshot === 'function') undoBefore = blockUndoSnapshot(b);
   if (b) {
     b.steps = newSteps;
     b.edited = true;
@@ -186,36 +183,4 @@ function neCommitSteps(newSteps) {
   if (typeof renderSequence === 'function') { try { renderSequence(); } catch (e) { console.error(e); } }
   neAfterBlockChange();
   neUpdateDiscardBtn();   // hand edit -> the 'Discard Edits' button becomes active
-  // Stack entry AFTER the change (after-snapshot), only if the steps really changed.
-  if (undoBefore && b && typeof blockUndoPush === 'function' && JSON.stringify(undoBefore.steps) !== JSON.stringify(newSteps)) {
-    blockUndoPush(b.id, 'Note edited', undoBefore, blockUndoSnapshot(b));
-  }
-}
-
-/** Undo/redo on the stack of the OPEN block (block tab). Applies the snapshot and does
- *  exactly the same UI cleanup as neCommitSteps/neDiscardEdits.
- *  true = an entry was performed, false = nothing to undo/redo. */
-function neBlockUndoPerform(dir) {
-  const b = (typeof findOpenBlock === 'function') ? findOpenBlock() : null;
-  if (!b) return false;
-  let ok = false;
-  try {
-    ok = (dir === 'redo')
-      ? !!(typeof blockUndoRedo === 'function' && blockUndoRedo(b.id, b))
-      : !!(typeof blockUndoUndo === 'function' && blockUndoUndo(b.id, b));
-  } catch (err) { console.error('neBlockUndoPerform', err); return false; }
-  if (!ok) return false;
-  applyBlockBars(b);    // restore a stored bars length after the step swap
-  // A follower is recomputed from its parent (the restored steps may be older than the parent), and so are this block's followers.
-  if (typeof isFollowingBlock === 'function' && isFollowingBlock(b)) rederiveBlock(b);
-  if (typeof refreshDerivedBlocks === 'function') refreshDerivedBlocks(b.id);
-  sequence = b.steps;   // global alias to the restored array
-  if (typeof neShowBlockType === 'function' && b.type !== currentMode) neShowBlockType(b);   // undo of a type change
-  if (typeof renderSequence === 'function') { try { renderSequence(); } catch (e) { console.error(e); } }
-  neAfterBlockChange(true);
-  neUpdateDiscardBtn();   // edited may have changed (undo of the first hand edit)
-  if (typeof neUpdateBarsInput === 'function') { try { neUpdateBarsInput(); } catch (e) {} }
-  if (typeof neUpdateFeelSelect === 'function') { try { neUpdateFeelSelect(); } catch (e) {} }
-  if (typeof neUpdateTypeSelect === 'function') { try { neUpdateTypeSelect(); } catch (e) {} }
-  return true;
 }

@@ -142,22 +142,19 @@ function tlClipDragFollow(clip, idx, drag, e) {
 
 // Moves (or with duplicate = true copies) the dragged clip or the whole selection to the drop beat, pushing others.
 function tlDropClips(idx, desired, duplicate) {
-  const capture = (label) => { if (typeof songUndoCapture === 'function') songUndoCapture(label); };
   if (tlIsGroupDrag(idx)) {
     const indices = [...tlSelectedIndices].sort((a, b) => a - b);
-    capture(duplicate ? 'Clips duplicated' : 'Clips moved');
     const result = duplicate
       ? songEngine.duplicateSlotsAtRipple(indices, idx, desired)
       : songEngine.moveSlotsRipple(indices, idx, desired);
     tlSetSelection(result && result.ok ? result.newIndices : []);
   } else if (duplicate) {
-    capture('Clip duplicated');   // the original stays, a copy is inserted at the drop point
+    // the original stays, a copy is inserted at the drop point
     const before = new Set(songEngine.songSequence);
     songEngine.duplicateSlotAtRipple(idx, desired);
     const created = songEngine.songSequence.find(s => !before.has(s));
     tlSetSelection(created ? [songEngine.songSequence.indexOf(created)] : []);
   } else {
-    capture('Clip moved');
     const ref = songEngine.songSequence[idx];
     songEngine.moveSlotRipple(idx, desired);
     tlSetSelection([songEngine.songSequence.indexOf(ref)]);

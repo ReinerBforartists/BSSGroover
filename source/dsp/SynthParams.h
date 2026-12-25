@@ -147,7 +147,8 @@ struct SynthParams
   double osc1Lp = 1.0;
   double osc2Lp = 1.0;
   double osc3Lp = 1.0;
-  // shaper curve: 0 = sine (shape, shapePhase), 1 = the Gelee curve (shape = input gain, phase unused)
+  // shaper curve: 0 = sine, 1 = own curve (shapeDraw); shape and shapePhase act on both
+  bool shapeMs = false;   // the curve bends mid and side of a stereo signal instead of left and right
   int shapeCurve = 0;
   // Panorama of the single oscillator, -1 left .. 1 right (balance law: the far side is turned down, the centre is
   // untouched). Acts before the shaper; unison copies keep their own spread on top (not with the ring modulator).

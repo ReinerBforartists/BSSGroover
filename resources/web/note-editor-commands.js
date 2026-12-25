@@ -111,45 +111,38 @@ function neDoToggleSlide() {
   return true;
 }
 
-/** Edit menu onOpen — disabled states per active tab.
- *  Block tab = note commands + block stack (open block); song tab = undo/redo on the
- *  song stack (undo.js), all note commands disabled; engine tab = everything disabled
- *  (no active target). Which tab uses which stack: block tab ONLY the block-undo.js
- *  stacks per block ID, song tab ONLY undo.js. */
+/** Edit menu onOpen - states per tab. Undo and redo act on the whole program (undo.js) and are offered everywhere;
+ *  the note commands show in the Note Editor, the selection commands also in the Song tab. */
 function neEditMenuRefresh() {
   const set = (id, disabled) => { const el = document.getElementById(id); if (el) el.disabled = !!disabled; };
-  const noteItems = ['editSelectAllBtn', 'editSelectNoneBtn', 'editInvertSelectionBtn',
-    'editCopyBtn', 'editCutBtn', 'editPasteBtn', 'editDiscardBtn'];
-  // The note-only commands (and their separators) are not shown in the Song tab.
-  const inSong = typeof currentSection !== 'undefined' && currentSection === 'song';
-  noteItems.slice(3).forEach((id) => {
+  const show = (id, visible) => {
     const el = document.getElementById(id);
     if (!el || !el.style) return;
-    el.style.display = inSong ? 'none' : '';
+    el.style.display = visible ? '' : 'none';
     const sep = el.previousElementSibling;
-    if (sep && sep.classList && sep.classList.contains('add-block-menu-sep')) sep.style.display = inSong ? 'none' : '';
-  });
-  if (typeof currentSection !== 'undefined' && currentSection === 'song') {
-    set('editUndoBtn', !((typeof _undoStack !== 'undefined') ? _undoStack.length > 0 : false));
-    set('editRedoBtn', !((typeof _redoStack !== 'undefined') ? _redoStack.length > 0 : false));
-    // Selection commands in the song tab:
-    // Select All/Invert active for a non-empty sequence, Select None only with an existing
-    // timeline selection; the other note commands stay disabled.
+    if (sep && sep.classList && sep.classList.contains('add-block-menu-sep')) sep.style.display = visible ? '' : 'none';
+  };
+  const section = (typeof currentSection !== 'undefined') ? currentSection : 'sequencer';
+  const inSong = section === 'song', inNotes = section === 'sequencer';
+  ['editSelectAllBtn', 'editSelectNoneBtn', 'editInvertSelectionBtn'].forEach((id) => show(id, inSong || inNotes));
+  ['editCopyBtn', 'editCutBtn', 'editPasteBtn', 'editDiscardBtn'].forEach((id) => show(id, inNotes));
+  set('editUndoBtn', (typeof historyCanUndo !== 'function') || !historyCanUndo());
+  set('editRedoBtn', (typeof historyCanRedo !== 'function') || !historyCanRedo());
+  if (inSong) {
+    ['editCopyBtn', 'editCutBtn', 'editPasteBtn', 'editDiscardBtn'].forEach((id) => set(id, true));
+    // Select All/Invert active for a non-empty sequence, Select None only with an existing timeline selection
     const hasClips = (typeof songEngine !== 'undefined') && songEngine.songSequence.length > 0;
     const hasTlSel = (typeof tlSelectedIndices !== 'undefined') && tlSelectedIndices.size > 0;
     set('editSelectAllBtn', !hasClips);
     set('editSelectNoneBtn', !hasTlSel);
     set('editInvertSelectionBtn', !hasClips);
-    ['editCopyBtn', 'editCutBtn', 'editPasteBtn', 'editDiscardBtn'].forEach((id) => set(id, true));
     return;
   }
-  if (typeof currentSection !== 'undefined' && currentSection === 'synth') {
-    set('editUndoBtn', true);
-    set('editRedoBtn', true);
-    noteItems.forEach((id) => set(id, true));
+  if (!inNotes) {
+    ['editSelectAllBtn', 'editSelectNoneBtn', 'editInvertSelectionBtn', 'editCopyBtn', 'editCutBtn', 'editPasteBtn', 'editDiscardBtn']
+      .forEach((id) => set(id, true));
     return;
   }
-  // Block tab (default): state of the open block.
   const b = (typeof findOpenBlock === 'function') ? findOpenBlock() : null;
   const hasNotes = !!(sequence && sequence.length > 0);
   const sel = neSelection.size;
@@ -159,9 +152,6 @@ function neEditMenuRefresh() {
   set('editCopyBtn', sel === 0);
   set('editCutBtn', sel === 0);
   set('editPasteBtn', !(neClipboard && neClipboard.notes.length));
-  const openId = b ? b.id : null;
-  set('editUndoBtn', !openId || (typeof blockUndoCanUndo !== 'function') || !blockUndoCanUndo(openId));
-  set('editRedoBtn', !openId || (typeof blockUndoCanRedo !== 'function') || !blockUndoCanRedo(openId));
   set('editDiscardBtn', !(b && b.edited === true));
 }
 
@@ -196,19 +186,6 @@ function neHandleKey(e) {
   const ctrl = !!(e.ctrlKey || e.metaKey);
   const key = e.key;
   if (!sequence || sequence.length === 0) return false;
-
-  // Undo/redo on the block stack of the OPEN block (block-undo.js).
-  // The song tab stays with undo.js (its guard there: currentSection === 'song'); here only
-  // the block-tab guard above applies — the two stacks do not touch each other.
-  if (ctrl && !e.altKey && (key === 'z' || key === 'Z')) {
-    const dir = e.shiftKey ? 'redo' : 'undo';
-    if (!neBlockUndoPerform(dir)) report(dir === 'undo' ? 'Nothing to undo' : 'Nothing to redo');
-    return true;   // consumed in the block tab (no browser default)
-  }
-  if (ctrl && !e.altKey && (key === 'y' || key === 'Y')) {
-    if (!neBlockUndoPerform('redo')) report('Nothing to redo');
-    return true;
-  }
 
   // The other shortcuts call the same actions as the Edit menu.
   if (ctrl && (key === 'a' || key === 'A')) {

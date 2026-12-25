@@ -32,12 +32,13 @@ const HOTKEY_SHEETS = {
     ['Drag on the empty lane', 'Rubber-band select; Shift adds, Ctrl toggles'],
     ['Delete / Backspace', 'Delete the selected clips'],
     ['Ctrl+A / Alt+A / Ctrl+I', 'Select all / none / invert'],
-    ['Ctrl+Z / Ctrl+Y', 'Undo / redo the arrangement'],
+    ['Ctrl+Z / Ctrl+Y', 'Undo / redo'],
     ['Drag on the ruler', 'Set the loop range'],
     ['Right-click the ruler', 'Clear the loop range'],
     ['Ctrl+wheel', 'Zoom the timeline']
   ],
   synth: [
+    ['Ctrl+Z / Ctrl+Y', 'Undo / redo'],
     ['Click / drag keys', 'Audition the sound (C0..B10)'],
     ['Drag a knob', 'Change the value; Shift = fine'],
     ['Wheel over a knob', 'One step; Shift = ten steps'],

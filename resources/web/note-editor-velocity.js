@@ -243,13 +243,11 @@ function neRampFromControls() {
   return { from: num('velStart'), to: num('velEnd') };
 }
 
-/** Stores the ramp on the open block (one undo step); null = off. The notes are not edited. */
+/** Stores the ramp on the open block; null = off. The notes are not edited. */
 function neSetBlockRamp(ramp) {
   const b = (typeof findOpenBlock === 'function') ? findOpenBlock() : null;
   if (!b || JSON.stringify(ramp) === JSON.stringify(b.ramp || null)) return false;
-  const before = (typeof blockUndoSnapshot === 'function') ? blockUndoSnapshot(b) : null;
   if (ramp) b.ramp = ramp; else delete b.ramp;
-  if (before && typeof blockUndoPush === 'function') blockUndoPush(b.id, 'Ramp', before, blockUndoSnapshot(b));
   neSaveAndRearm();
   neRampSync(b);
   neRenderVelocityLane();

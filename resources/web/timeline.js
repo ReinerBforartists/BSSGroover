@@ -52,9 +52,8 @@ function tlPxPerBeat() { return tlCurrentPxPerBar() / tlBeatsPerBar(); }
 let tlLoopStart = null, tlLoopEnd = null;
 
 /**
- * Internal apply: sets or clears the loop window without undo capture and
- * without the song-end check. Used by restoreSongState so that recall and
- * undo/redo never create their own undo entries. Validation: both values
+ * Internal apply: sets or clears the loop window without the song-end check.
+ * Used by restoreSongState. Validation: both values
  * finite, start >= 0, end - start >= one bar (4 beats); anything else (or
  * null/null) clears the loop.
  */
@@ -71,16 +70,9 @@ function tlApplyLoop(start, end) {
 /**
  * Set or clear the loop window from the UI. Returns true if accepted.
  * Validation: both values finite, start >= 0, end > start, (end - start) >= one bar
- * (4 beats), and end <= song end (tlSongEndBeat). Exactly one undo entry per
- * action ('Loop set' / 'Loop cleared'), captured before the mutation because the
- * loop window is part of the Song state snapshot (serializeSongState reads
- * getTlLoop) and must appear in the 'before' image.
- */
+ * (4 beats), and end <= song end (tlSongEndBeat). */
 function setTlLoop(start, end) {
-  const wasActive = (tlLoopStart !== null);
   if (start === null && end === null) {
-    // Clearing: only capture when a loop was actually active (no-op otherwise).
-    if (wasActive && typeof songUndoCapture === 'function') songUndoCapture('Loop cleared');
     tlApplyLoop(null, null);
     return true;
   }
@@ -89,7 +81,6 @@ function setTlLoop(start, end) {
   if (end - start < tlBeatsPerBar()) return false;
   const songEnd = tlSongEndBeat();
   if (songEnd > 0 && end > songEnd) return false;
-  if (typeof songUndoCapture === 'function') songUndoCapture('Loop set');
   tlApplyLoop(start, end);
   return true;
 }

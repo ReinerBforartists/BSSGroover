@@ -13,6 +13,7 @@
 // Header-only, double precision. All parameters can change while audio runs; delay times are slewed.
 
 #include "FxChain.h"   // FxParams, BSSGrooverDrive, Clamped01
+#include "Oversampler.h"
 
 #include <cmath>
 #include <initializer_list>
@@ -179,11 +180,17 @@ private:
 // 1 tube:       tanh with a bias, asymmetric, even harmonics
 // 2 wavefolder: folds back at +-1 (k = 1..6), metallic overtones
 // 3 bitcrusher: lowers bit depth (12 -> 3 bits) and sample rate (hold 1 -> 8 samples)
+// Types 0..2 run oversampled and are late by Oversampler4::kDelay samples, the dry share with them.
 class Shaper
 {
 public:
   void SetType(int t) { mType = (t < 0 || t > 3) ? 0 : t; Recalc(); }
   void SetAmount(double a) { mAmt = Clamped01(a); Recalc(); }
+  void Clear()
+  {
+    mOs.Reset(); for (double& v : mDry) v = 0.0;
+    mDryPos = 0; mLp = mHp = mS1 = mS2 = mHeld = 0.0; mCnt = 0;
+  }
   // Behind the shaper: low-pass (20 kHz and above = off), output gain and the share of the shaped signal.
   void SetOutput(double toneHz, double levelDb, double mix, double sr)
   {
@@ -208,8 +215,17 @@ public:
   void SetCrush(int bits, int hold) { mBits = bits < 0 ? 0 : (bits > 16 ? 16 : bits); mOwnHold = hold < 0 ? 0 : (hold > 64 ? 64 : hold); Recalc(); }
   double Process(double x)
   {
-    if (mAmt <= 0.0) return x;
-    double y = Shape(mPre == 1.0 ? x : mPre * x);
+    if (mAmt <= 0.0 || mMix <= 0.0) return x;
+    const double in = mPre == 1.0 ? x : mPre * x;
+    double y, dry = x;
+    if (mType == 3) y = Shape(in);   // the crusher is meant to alias
+    else
+    {
+      y = mOs.Process(in, [this](double v) { return Shape(v); });
+      mDry[mDryPos & kDryMask] = x;
+      dry = mDry[(mDryPos - Oversampler4::kDelay) & kDryMask];
+      ++mDryPos;
+    }
     if (mRes)   // trapezoidal state-variable low-pass
     {
       const double hp = (y - (mQinv + mG) * mS1 - mS2) / (1.0 + mG * (mG + mQinv));
@@ -219,7 +235,7 @@ public:
     else if (mToneK > 0.0) { mLp += mToneK * (y - mLp); y = mLp; }
     if (mCutK > 0.0) { mHp += mCutK * (y - mHp); y -= mHp; }
     if (mGain != 1.0) y *= mGain;
-    return mMix >= 1.0 ? y : x + mMix * (y - x);
+    return mMix >= 1.0 ? y : dry + mMix * (y - dry);
   }
 private:
   double Shape(double x)
@@ -242,6 +258,10 @@ private:
     }
   }
   static constexpr double kBias = 0.35;
+  static constexpr int kDryMask = 31;
+  Oversampler4 mOs;
+  double mDry[kDryMask + 1] = {};
+  unsigned mDryPos = 0;
   void Recalc()
   {
     if (mType == 0) { mK = 1.0 + 2.0 * mAmt; mNorm = std::tanh(mK); }
@@ -1117,6 +1137,7 @@ private:
 
   void ClearFx(int i)
   {
+    if (i == kDist) { mShapeL.Clear(); mShapeR.Clear(); }
     if (i == kChorus) mChorus.Clear();
     else if (i == kPhaser) mPhaser.Clear();
     else if (i == kFlanger) mFlanger.Clear();

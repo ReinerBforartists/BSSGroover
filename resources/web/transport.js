@@ -345,7 +345,7 @@ function initHostMessages() {
   hostBridge.on('previewStopped', () => { if (playing) _setPlayingUI(false, 'DAW is playing', false); });
 
   hostBridge.on('restoreState', (p) => {
-    if (p && p.text) applyHostState(p.text);
+    if (p && p.text) { applyHostState(p.text); if (typeof historyClear === 'function') historyClear(); }
     SYNTH_KNOBS.forEach(_updateSynthVal);   // refresh knob displays after restore
     pushSynthParams();                      // restored values must also reach the C++ engine
     hostBridge.send('mixParams', { masterVol: masterVolGain() });   // restored volume: also for MIDI keyboard play
@@ -414,6 +414,7 @@ function initWheelControls() {
       // (prevents stealing scroll from siblings)
       e.preventDefault();
       const dir = e.deltaY < 0 ? -1 : 1;
+      if (window.sortSelect) window.sortSelect(sel);
       const n = sel.options.length;
       // The sound list goes round in both directions; the other lists stop at their ends and skip
       // entries the interface hides.

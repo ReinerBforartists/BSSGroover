@@ -255,16 +255,12 @@ function _bssgrooverPrompt(title, label, value, okLabel = 'OK') {
   });
 }
 
-/** File > New: the state of a first start, with empty undo stacks. */
+/** File > New: the state of a first start, with an empty undo history. */
 async function newProject() {
   const ok = await confirmDiscardCurrentProject('New', 'Start a new project');
   if (!ok) return;
   try { stopPlayback(); } catch (e) { console.error(e); }
-  // Clear undo/redo: snapshots belong to the old project.
-  if (typeof _undoStack !== 'undefined') _undoStack.length = 0;
-  if (typeof _redoStack !== 'undefined') _redoStack.length = 0;
-  // Per-block stacks also belong to the old project.
-  if (typeof blockUndoClearAll === 'function') blockUndoClearAll();
+  if (typeof historyClear === 'function') historyClear();
   // Empty pool and arrangement, one classic block.
   blocks.length = 0;
   blockCounter = 0;
@@ -312,10 +308,7 @@ async function applyLoadedProjectText(text) {
   try {
     try { stopPlayback(); } catch (e) { console.error(e); }
     deserializeProject(proj);   // throws on invalid header — state remains unchanged
-    if (typeof _undoStack !== 'undefined') _undoStack.length = 0;
-    if (typeof _redoStack !== 'undefined') _redoStack.length = 0;
-    // Discard per-block stacks of the replaced project.
-    if (typeof blockUndoClearAll === 'function') blockUndoClearAll();
+    if (typeof historyClear === 'function') historyClear();
     markProjectClean();
     setStatus('Project loaded', false);
   } catch (err) {

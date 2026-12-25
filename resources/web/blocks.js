@@ -423,20 +423,14 @@ function deleteBlock(id) {
   const b = findBlock(id);
   if (!b) return false;
   if (blocks.length <= 1) { noteLastBlockStays(); return false; }
-  // Undo capture only where the undo UI is active (Song tab), like the other captures.
-  if (typeof songUndoCapture === 'function' && typeof currentSection !== 'undefined' && currentSection === 'song') {
-    songUndoCapture('Block deleted (' + b.name + ')');
-  }
   removeBlockData(b);
   afterBlocksRemoved();
   return true;
 }
 
-/** Removes one block from the pool and its slots from the arrangement (no undo capture, no rendering). */
+/** Removes one block from the pool and its slots from the arrangement (no rendering). */
 function removeBlockData(b) {
   const id = b.id;
-  // block deleted -> its undo/redo stack is discarded.
-  if (typeof blockUndoDropBlock === 'function') blockUndoDropBlock(id);
   // Followers of the deleted block stay as normal blocks (their link is dropped, steps are kept).
   for (const c of blocks) { if (c.derive && c.derive.parentId === id) delete c.derive; }
   blocks.splice(blocks.indexOf(b), 1);
@@ -465,8 +459,7 @@ function afterBlocksRemoved() {
 }
 
 /**
- * Deletes several blocks at once (right-button paint delete in the block line): ONE undo entry in the Song tab,
- * one redraw. Unknown ids are skipped. Returns the number of deleted blocks.
+ * Deletes several blocks at once (right-button paint delete in the block line): one redraw. Unknown ids are skipped. Returns the number of deleted blocks.
  */
 function deleteBlocks(ids) {
   let targets = [...new Set(ids)].map((id) => findBlock(id)).filter(Boolean);
@@ -478,9 +471,6 @@ function deleteBlocks(ids) {
     if (!targets.length) return 0;
   }
   if (targets.length === 1) return deleteBlock(targets[0].id) ? 1 : 0;
-  if (typeof songUndoCapture === 'function' && typeof currentSection !== 'undefined' && currentSection === 'song') {
-    songUndoCapture('Blocks deleted (' + targets.length + ')');
-  }
   targets.forEach(removeBlockData);
   afterBlocksRemoved();
   return targets.length;
@@ -553,9 +543,6 @@ function attachBlockLinePaintDelete(wrap) {
 function duplicateBlock(id) {
   const b = findBlock(id);
   if (!b) return null;
-  if (typeof songUndoCapture === 'function' && typeof currentSection !== 'undefined' && currentSection === 'song') {
-    songUndoCapture('Block duplicated (' + b.name + ')');
-  }
   const base = b.name + ' copy';
   let name = base, n = 2;
   while (blocks.some(x => x.name === name)) { name = base + ' ' + n; n++; }

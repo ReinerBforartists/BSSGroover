@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Reiner Prokein
-// Shaper tab of the Filters card: the transfer curve of the shaper (input left to right, output bottom to top). Sine and
-// Gelee are formulas and only shown; the own curve is drawn with points, stored in the hidden input synShapeDraw as JSON
+// Shaper tab of the Filters card: the transfer curve of the shaper (input left to right, output bottom to top). Sine is
+// a formula and only shown; the own curve is drawn with points, stored in the hidden input synShapeDraw as JSON
 // [[x, y, m], ...] like an LFO curve (x 0..1 = input -1..1, m = progress at the middle of the segment); empty = straight line.
 (function () {
   const $ = (id) => document.getElementById(id);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const P = (x, y, m) => [x, y, m === undefined ? 0.5 : m];
-  const MAX_POINTS = 64, PAD = 9, OWN = 2;
+  const MAX_POINTS = 64, PAD = 9, SINE = 0, OWN = 1;
   const LINE = () => [P(0, -1), P(1, 1)];
   // a smooth curve from few points: each segment bent so that its middle lies on the function
   const fit = (f, xs) => xs.map((x, i) => {
@@ -25,7 +25,6 @@
     ['Rectify', () => [P(0, 1), P(0.5, -1), P(1, 1)]],
     ['Steps', () => { const a = []; for (let k = 0; k < 8; k++) { const y = -1 + 2 * k / 7; a.push(P(k / 8, y), P((k + 1) / 8, y)); } return a; }]
   ];
-  const history = { undo: [], redo: [], seen: '' };
   let hover = null, drag = null, work = null;
 
   const stored = () => ($('synShapeDraw') || {}).value || '';
@@ -41,7 +40,7 @@
   }
   const encode = (pts) => JSON.stringify(pts.map((p) => p.map((v) => Math.round(v * 10000) / 10000)));
 
-  // ---- store, undo ----
+  // ---- store ----
   function setControl(id, value) {
     const el = $(id);
     if (!el || +el.value === value) return;
@@ -52,30 +51,29 @@
   }
   function write(text) {
     const el = $('synShapeDraw');
-    history.seen = text;
     el.value = text;
     el.dispatchEvent(new Event('change', { bubbles: true }));   // engine push and project cache
     draw();
   }
   function commit(text) {
     if (text === stored()) return;
-    history.undo.push(stored()); if (history.undo.length > 100) history.undo.shift();
-    history.redo.length = 0;
     write(text);
   }
-  function step(from, to) {
-    if (!history[from].length) return;
-    history[to].push(stored());
-    write(history[from].pop());
-  }
-  // A template switches to the own curve; a shaper at 0 is off, so it goes to unity (50 %).
-  function loadTemplate(name) {
+  // ---- the curve list: sine, the own curve and the templates for it ----
+  function pick(name) {
     const t = TEMPLATES.find((e) => e[0] === name);
-    if (!t) return;
-    commit(encode(t[1]()));
-    setControl('synShapeCurve', OWN);
+    if (t) commit(encode(t[1]()));
+    setControl('synShapeCurve', name === 'sine' ? SINE : OWN);
+    // picking a curve switches the shaper on: at 0 it is off and every curve shows as the straight line
     if (+$('synShape').value === 0) setControl('synShape', 50);
     draw();
+  }
+  /** The entry that is in use: the template's name as long as the own curve is unchanged. */
+  function syncList() {
+    const sel = $('shapeSelect');
+    if (!sel || !$('synShapeDraw')) return;
+    const text = stored() || encode(LINE()), t = TEMPLATES.find((e) => encode(e[1]()) === text);
+    sel.value = mode() === SINE ? 'sine' : t ? t[0] : 'own';
   }
 
   // ---- drawing ----
@@ -91,18 +89,17 @@
     g.beginPath(); g.arc(x, y, hot ? rad + 2 : rad, 0, 7); g.fillStyle = hot ? '#fff' : '#101114'; g.fill();
     g.strokeStyle = col; g.lineWidth = 1.6; g.stroke();
   }
-  // The two formula curves as the engine computes them (SineShape, MeasuredShape in BSSGrooverVoice.h), for input -1..1.
+  // The sine curve as the engine computes it (SineShape in BSSGrooverVoice.h), for input -1..1.
   function formula(u) {
     const amt = +$('synShape').value / 100, a = 25 * amt * amt;
     if (a <= 0) return u;
-    if (mode() === 1) { const off = 66.4 * Math.PI / 180; return -0.5138 * (Math.sin(5.236 * u * a / 5.5225 + off) - Math.sin(off)); }
-    const phi = 2 * Math.PI * +$('synShapePhase').value / 360, g = a < 2 ? 1 / a : 0.5;
+    const phi = 2 * Math.PI * +$('synShapePhase').value / 360, g = a < 1 ? (1 - a) / a + 0.5138 * a : 0.5138;
     return g * (Math.sin(a * u + phi) - Math.sin(phi));
   }
   function draw() {
+    syncList();
     const cv = $('engShaper');
     if (!cv || !cv.getContext || !$('synShapeDraw')) return;
-    if (history.seen !== stored()) { history.undo.length = history.redo.length = 0; history.seen = stored(); }   // a preset replaced the curve
     const r = cv.getBoundingClientRect();
     if (!r.width) return;
     const d = window.devicePixelRatio || 1;
@@ -218,13 +215,13 @@
 
   window.shaperEditorDraw = draw;
   window.shaperEditorInit = function () {
-    const cv = $('engShaper'), tpl = $('shapeTemplate');
-    if (!cv || !cv.addEventListener || !tpl) return;
+    const cv = $('engShaper'), list = $('shapeSelect');
+    if (!cv || !cv.addEventListener || !list) return;
     initEditing(cv);
-    tpl.innerHTML = '<option value="">Template\u2026</option>' + TEMPLATES.map((t) => '<option value="' + t[0] + '">' + t[0] + '</option>').join('');
-    tpl.addEventListener('change', () => { const name = tpl.value; tpl.value = ''; loadTemplate(name); });
-    $('shapeUndo').addEventListener('click', () => step('undo', 'redo'));
-    $('shapeRedo').addEventListener('click', () => step('redo', 'undo'));
+    const option = (value, label) => '<option value="' + value + '">' + label + '</option>';
+    list.innerHTML = '<optgroup label="Curve">' + option('sine', 'Sine') + option('own', 'Own') + '</optgroup>'
+      + '<optgroup label="Templates">' + TEMPLATES.map((t) => option(t[0], t[0])).join('') + '</optgroup>';
+    list.addEventListener('change', () => pick(list.value));
     ['synShapeCurve', 'synShape', 'synShapePhase'].forEach((id) => ['input', 'change'].forEach((ev) => $(id).addEventListener(ev, draw)));
   };
   window.shaperTemplates = TEMPLATES;

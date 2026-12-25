@@ -114,7 +114,6 @@ function attachPaletteChipDrag(chip, blockId) {
     chip._justDragged = true;
     setTimeout(() => { chip._justDragged = false; }, 0);
     if (!onTl) return;
-    if (typeof songUndoCapture === 'function') songUndoCapture('Block inserted');
     const span = songEngine.slotSpanBeats({ blockId, loopCount: 1 });
     const boundary = songEngine.insertWithRipple(dropBeat(e), span, null);
     songEngine.songSequence.push({ blockId, startBeat: boundary, loopCount: 1 });
@@ -147,10 +146,6 @@ function renderBlockPalette() {
     chip.addEventListener('dblclick', async () => {
       const nn = await _bssgrooverPrompt('Rename block', 'New name', b.name, 'Rename');
       if (nn && nn !== b.name) {
-        // Undo capture only where the undo UI is active (Song tab), like deleteBlock().
-        if (typeof songUndoCapture === 'function' && typeof currentSection !== 'undefined' && currentSection === 'song') {
-          songUndoCapture('Block renamed (' + b.name + ')');
-        }
         b.name = nn;
         renderSongTab();
         renderBlockEditorPalette();
@@ -167,7 +162,7 @@ function renderBlockPalette() {
 /**
  * Closes every gap in the arrangement: the clips keep their order and each one starts right
  * after the one before it. Returns true when the arrangement changed, false when it was empty
- * or already tight (nothing is captured for undo then).
+ * or already tight.
  */
 function consolidateSong() {
   const report = (msg) => { if (typeof setStatus === 'function') setStatus(msg, false); };
@@ -180,7 +175,6 @@ function consolidateSong() {
     return tight;
   });
   if (alreadyTight) { report('Already consolidated — no gaps to close'); return false; }
-  if (typeof songUndoCapture === 'function') songUndoCapture('Song consolidated');
   let beat = 0;
   songEngine.songSequence = sorted.map((slot) => {
     const moved = { ...slot, startBeat: beat };
@@ -271,13 +265,12 @@ function initSongUI() {
     if (typeof renderEvolutionPreview === 'function') { try { renderEvolutionPreview(); } catch (e) {} }
   });
 
-  // Evolution panel toggle (open/closed) — NOT an arrangement edit (no undo capture).
+  // Evolution panel toggle (open/closed) — NOT an arrangement edit .
   document.getElementById('genModeEvolution')?.addEventListener('click', () => setGenMode(songGenMode === 'evolution' ? 'structure' : 'evolution'));
 
   document.getElementById('consolidateSongBtn')?.addEventListener('click', () => consolidateSong());
 
   document.getElementById('clearSongBtn')?.addEventListener('click', () => {
-    if (typeof songUndoCapture === 'function') songUndoCapture('Song cleared');
     songEngine.songSequence = [];
     renderSongTab();
   });
@@ -302,15 +295,15 @@ function initSongUI() {
 
   // Rectangle lasso over the empty lane area, incl. click-to-clear (timeline.js).
   if (typeof attachLassoSelectOnce === 'function') attachLassoSelectOnce();
-  // Right-drag paint delete over clips, one undo entry per gesture (timeline.js).
+  // Right-drag paint delete over clips, timeline.js.
   if (typeof attachPaintDeleteOnce === 'function') attachPaintDeleteOnce();
   // Height grip below the lane: drag resizes the clip lane, double-click resets (timeline.js).
   if (typeof attachTlResizeOnce === 'function') attachTlResizeOnce();
   // Loop row: drag on the ruler sets a new loop range (timeline.js).
   if (typeof attachTlLoopOnce === 'function') attachTlLoopOnce();
 
-  // Undo/Redo buttons + Ctrl+Z wiring (undo.js; guarded so the page works without it).
-  if (typeof initSongUndo === 'function') initSongUndo();
+  // Undo/redo of the program (undo.js; guarded so the page works without it).
+  if (typeof initHistory === 'function') initHistory();
 
   renderSongTab();
 }

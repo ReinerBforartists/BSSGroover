@@ -47,7 +47,7 @@ function ensureSongBlocks(opts) {
   if (opts.helpers === false) { songSortBlockLine(); return { letters, intro: null, outro: null, breaks: [] }; }
   const helper = (role, parent, name) =>
     blocks.find((b) => b.derive && b.derive.role === role && b.derive.parentId === parent.id)
-    || newDerivedBlock(parent.id, SONG_ROLE_RECIPES[role], { name, role, noCapture: true });
+    || newDerivedBlock(parent.id, SONG_ROLE_RECIPES[role], { name, role });
   const intro = helper('intro', letters[0], 'Intro');
   const outro = helper('outro', letters[0], 'Outro');
   const breaks = letters.map((b) => helper('break', b, b.name + ' Break'));
@@ -67,7 +67,6 @@ function generateSong(structureKey, opts) {
   if (!code) return;
   opts = (opts && typeof opts === 'object') ? opts : {};
   const frame = opts.frame !== false;
-  if (typeof songUndoCapture === 'function') songUndoCapture('Song generated (' + code + ')');
   const prevOpen = openBlockId;
   const set = ensureSongBlocks({ letters: new Set([...code]).size, helpers: frame });
   songEngine.songSequence = [];
@@ -100,13 +99,12 @@ const SONG_LONG_TAKES = {
 
 /**
  * Lays out a long take (SONG_LONG_TAKES[key]): every part becomes one clip with its loop count, one after the
- * other. Missing blocks are created first (nothing is missing in a new project). One song-undo entry; the block
+ * other. Missing blocks are created first (nothing is missing in a new project). The block
  * that was open stays open. Returns the number of clips (0 for an unknown key).
  */
 function generateLongTake(takeKey) {
   const take = SONG_LONG_TAKES[takeKey];
   if (!take) return 0;
-  if (typeof songUndoCapture === 'function') songUndoCapture('Long take generated (' + take.label + ')');
   const prevOpen = openBlockId;
   const letterCount = Math.max(...take.parts.map(([p]) => (/^[A-C]/.test(p) ? p.charCodeAt(0) - 64 : 1)));
   const set = ensureSongBlocks({ letters: letterCount });
@@ -134,9 +132,7 @@ function generateLongTake(takeKey) {
 
 /**
  * Evolution song generator. Start block -> chain of new blocks on the timeline.
- * - Start block missing: abort WITHOUT any change (no capture, no exception), status message only.
- * - The undo capture taken before all changes is the FIRST mutating action — a Ctrl+Z restores
- *   pool, slots and the runId counter.
+ * - Start block missing: abort WITHOUT any change (no exception), status message only.
  * - Blocks of previous evolution runs with origin.kind='evo' along with their slots are removed;
  *   adopted blocks (origin = null) stay. If the start block itself is a non-adopted evo block, it
  *   is exempt from deletion and adopted (origin = null) — then a normal block.
@@ -145,13 +141,12 @@ function generateLongTake(takeKey) {
 function generateEvolutionSong(startBlockId) {
   const startBlock = findBlock(String(startBlockId || ''));
   if (!startBlock) {
-    // abort without any change: no capture, no exception — status message only.
+    // abort without any change: no exception — status message only.
     if (typeof setStatus === 'function') { try { setStatus('Start block not found', false); } catch (e) {} }
     return null;
   }
 
-  // COMPUTE the chain before the capture is taken — purely read-only. If evolveChain throws,
-  // there is no undo entry and no change; status message + null returned.
+  // COMPUTE the chain first — purely read-only. If evolveChain throws, there is no change; status message + null returned.
   let chain;
   try {
     const evo = readEvoControlsFromDOM();        // song.evo form, seed under evoSeed
@@ -162,9 +157,6 @@ function generateEvolutionSong(startBlockId) {
     }
     return null;
   }
-
-  // First MUTATING action: undo capture before all changes (pool, slots, runId).
-  if (typeof songUndoCapture === 'function') songUndoCapture('Evolution generated');
 
   songEvoRunCounter++;
   const runId = songEvoRunCounter;

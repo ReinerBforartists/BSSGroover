@@ -19,7 +19,6 @@
   const SH_PREVIEW = [0.3, -0.6, 0.8, 0.1, -0.9, 0.55, -0.2, -0.45];
   const SYNC_BEATS = [0, 16, 8, 4, 2, 1, 0.5, 0.25];
 
-  const history = { 1: { undo: [], redo: [], seen: '' }, 2: { undo: [], redo: [], seen: '' }, 3: { undo: [], redo: [], seen: '' }, 4: { undo: [], redo: [], seen: '' } };
   let hover = null, drag = null, work = null;
   // Draw mode: the curve editor is a mode of the shape buttons instead of a second system. Outside it the canvas
   // shows the active shape as a preview and ignores pointer edits; the Draw button toggles it per LFO.
@@ -45,10 +44,9 @@
   }
   const grid = () => ({ x: +$('lfoGridX').value || 8, y: +$('lfoGridY').value || 4, snap: $('lfoSnap').checked });
 
-  // ---- store, undo ----
+  // ---- store ----
   function write(n, text) {
     const el = $('synL' + n + 'Curve');
-    history[n].seen = text;
     el.value = text;
     el.dispatchEvent(new Event('change', { bubbles: true }));   // engine push and project cache
     draw();
@@ -72,19 +70,10 @@
   function commit(n, text) {
     if (text === stored(n)) return;
     if (hasJump(text) && !hasJump(stored(n))) smoothHardShape(n);
-    const h = history[n];
-    h.undo.push(stored(n)); if (h.undo.length > 100) h.undo.shift();
-    h.redo.length = 0;
     write(n, text);
   }
-  window.lfoLoadCurve = (n, text) => commit(+n, text);   // ready-made curves (engine-presets.js); undo works as after drawing
+  window.lfoLoadCurve = (n, text) => commit(+n, text);   // ready-made curves (engine-presets.js)
   const encode = (pts) => JSON.stringify(pts.map((p) => p.map((v) => Math.round(v * 10000) / 10000)));
-  function step(from, to) {
-    const n = lfo(), h = history[n];
-    if (!h[from].length) return;
-    h[to].push(stored(n));
-    write(n, h[from].pop());
-  }
 
   // ---- drawing ----
   const px = (r, x) => PAD + x * (r.width - 2 * PAD);
@@ -136,8 +125,6 @@
   function draw() {
     const cv = $('engLfo');
     if (!cv || !cv.getContext || !$('synL1Curve')) return;
-    // A preset or a loaded project replaced the curve: its undo history does not belong to it.
-    [1, 2, 3, 4].forEach((n) => { const h = history[n]; if (h.seen !== stored(n)) { h.undo.length = h.redo.length = 0; h.seen = stored(n); } });
     markShape();
     const r = cv.getBoundingClientRect();
     if (!r.width) return;
@@ -302,20 +289,11 @@
     const cv = $('engLfo');
     if (!cv || !cv.addEventListener || !$('synL1Curve')) return;
     initEditing(cv);
-    // Choosing a shape loads its start curve (undo brings the drawn one back).
+    // Choosing a shape loads its start curve.
     [1, 2, 3, 4].forEach((n) => $('synL' + n + 'Shape').addEventListener('change', () => {
       if (['2', '3', '4'].includes($('synL' + n + 'Shape').value)) smoothHardShape(n);
       commit(n, '');
     }));
     ['lfoGridX', 'lfoGridY', 'lfoSnap'].forEach((id) => $(id).addEventListener('change', draw));
-    // Ctrl+Z / Ctrl+Y / Ctrl+Shift+Z while the Engine tab is open: curve of the shown LFO.
-    document.addEventListener('keydown', (e) => {
-      if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
-      const k = (e.key || '').toLowerCase();
-      if ((k !== 'z' && k !== 'y') || typeof currentSection === 'undefined' || currentSection !== 'synth') return;
-      if (e.target && e.target.tagName === 'INPUT' && e.target.type === 'text') return;
-      e.preventDefault();
-      if (k === 'y' || e.shiftKey) step('redo', 'undo'); else step('undo', 'redo');
-    });
   };
 })();

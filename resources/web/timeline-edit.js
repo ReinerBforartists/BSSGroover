@@ -101,7 +101,6 @@ function tlInitKeyboard() {
 function tlDeleteSlots(indices) {
   const idxArr = [...indices].sort((a, b) => b - a);
   if (!idxArr.length) return;
-  if (typeof songUndoCapture === 'function') songUndoCapture('Clip deleted');
   tlSetSelection([]);
   idxArr.forEach(i => songEngine.removeSlot(i));
   renderSongTab();

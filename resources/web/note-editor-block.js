@@ -5,8 +5,7 @@
 /** Keep the #blockBars input in sync with the OPEN block: shows its length in bars
  *  (stored bars field when valid, otherwise the step count rounded up to whole bars),
  *  caps the max attribute at maxBars for the current steps per beat and disables the
- *  field when no block is open. Runs on every neUpdateDiscardBtn call plus after an
- *  undo/redo redraw in neBlockUndoPerform. */
+ *  field when no block is open. Runs on every neUpdateDiscardBtn call. */
 function neUpdateBarsInput() {
   const el = document.getElementById('blockBars');
   if (!el) return;
@@ -53,14 +52,13 @@ function neShowBlockType(b) {
   if (typeof renderSongTab === 'function') { try { renderSongTab(); } catch (e) { console.error(e); } }
 }
 
-/** Change the type of the OPEN block (undoable): the notes are generated anew from params + seed. Hand edits are lost, so
+/** Change the type of the OPEN block: the notes are generated anew from params + seed. Hand edits are lost, so
  *  an edited block asks first. */
 async function neSetBlockType(type) {
   const b = (typeof findOpenBlock === 'function') ? findOpenBlock() : null;
   if (!b || !BLOCK_TYPES.includes(type) || type === b.type) return false;
   if (typeof isFollowingBlock === 'function' && isFollowingBlock(b)) return false;
   if (b.edited === true && !(await _bssgrooverConfirm('Change Block Type', 'The hand edits of this block will be replaced by new notes — continue?', 'Change'))) return false;
-  const before = blockUndoSnapshot(b);
   const old = { type: b.type, steps: b.steps };
   try {
     b.type = type;
@@ -79,7 +77,6 @@ async function neSetBlockType(type) {
   if (typeof renderSequence === 'function') { try { renderSequence(); } catch (e) { console.error(e); } }
   neAfterBlockChange(true);
   neUpdateDiscardBtn();
-  blockUndoPush(b.id, 'Type: ' + BLOCK_TYPE_LABELS[type], before, blockUndoSnapshot(b));
   return true;
 }
 
@@ -92,10 +89,9 @@ function neInitTypeSelect() {
   });
 }
 
-/** Set the length of the OPEN block in bars (undoable). The value is rounded and clamped
+/** Set the length of the OPEN block in bars. The value is rounded and clamped
  *  to [1, BLOCK_MAX_BARS]. No-op (false) when the step count already matches the target. The steps
- *  are resized via applyBlockBars; edited, params and seed stay untouched. Pushes one
- *  block-undo entry 'Length: <bars>'. */
+ *  are resized via applyBlockBars; edited, params and seed stay untouched. */
 function neSetBlockBars(bars) {
   const b = (typeof findOpenBlock === 'function') ? findOpenBlock() : null;
   if (!b) return false;
@@ -111,8 +107,6 @@ function neSetBlockBars(bars) {
   // Current length in whole bars; no change when the step count already matches.
   const currentBars = Math.max(1, Math.ceil(b.steps.length / ((typeof beatsPerBar === 'function' ? beatsPerBar() : 4) * stepsPerBeat)));
   if (v === currentBars) return false;
-  let undoBefore = null;   // snapshot before the change (only if a stack exists)
-  if (typeof blockUndoSnapshot === 'function') undoBefore = blockUndoSnapshot(b);
   b.bars = v;
   if (b.edited !== true) {   // generated block: the pattern repeats (with its variation) into the new length
     regenerateBlockSteps(b);
@@ -123,19 +117,14 @@ function neSetBlockBars(bars) {
   if (typeof renderSequence === 'function') { try { renderSequence(); } catch (e) { console.error(e); } }
   neAfterBlockChange(true);
   neUpdateDiscardBtn();
-  // Length entry on the block stack (undo restores the previous length and bars field).
-  if (undoBefore && typeof blockUndoPush === 'function') {
-    blockUndoPush(b.id, 'Length: ' + v, undoBefore, blockUndoSnapshot(b));
-  }
   return true;
 }
 
-/** Set the groove feel of the OPEN block (undoable). value must be '', 'straight',
+/** Set the groove feel of the OPEN block. value must be '', 'straight',
  *  'swing' or 'halftime'; '' clears the stored feel field (which plays straight). No-op (false) when no block is open, the value is invalid or it
  *  equals the current feel. For a non-edited block, setting or clearing 'halftime'
  *  regenerates the steps from params + seed and applies the bars and feel afterwards;
- *  an edited block only changes the field (its hand-edited steps stay untouched).
- *  Pushes one block-undo entry 'Feel: <label>'. */
+ *  an edited block only changes the field (its hand-edited steps stay untouched). */
 function neSetBlockFeel(value) {
   const b = (typeof findOpenBlock === 'function') ? findOpenBlock() : null;
   if (!b) return false;
@@ -147,12 +136,8 @@ function neSetBlockFeel(value) {
   // Current feel: the stored field when valid, otherwise none ('').
   const current = (b.feel === 'straight' || b.feel === 'swing' || b.feel === 'halftime') ? b.feel : '';
   if (value === current) return false;
-  let undoBefore = null;   // snapshot before the change (only if a stack exists)
-  if (typeof blockUndoSnapshot === 'function') undoBefore = blockUndoSnapshot(b);
   if (value === '') delete b.feel;
   else b.feel = value;
-  const label = (value === 'straight') ? 'Straight' : (value === 'swing') ? 'Swing'
-    : (value === 'halftime') ? 'Half-Time' : 'None';
   // Half-Time changes the generated steps: for a non-edited block, set or clear of
   // 'halftime' regenerates them from params + seed (like neDiscardEdits).
   if (b.edited !== true && (current === 'halftime' || value === 'halftime')) {
@@ -163,10 +148,6 @@ function neSetBlockFeel(value) {
   if (typeof renderSequence === 'function') { try { renderSequence(); } catch (e) { console.error(e); } }
   neAfterBlockChange(true);
   neUpdateDiscardBtn();
-  // Feel entry on the block stack (undo restores the previous feel field).
-  if (undoBefore && typeof blockUndoPush === 'function') {
-    blockUndoPush(b.id, 'Feel: ' + label, undoBefore, blockUndoSnapshot(b));
-  }
   return true;
 }
 
@@ -268,7 +249,7 @@ function neInitDeriveControls() {
 /** 'Discard Edits' — discard hand edits, regenerate the block from params + seed.
  *  Only active for an edited block (otherwise no-op). Confirmation via _bssgrooverConfirm
  *  (project-io.js) because the hand edits are lost. Afterwards: redraw, scheduleCacheState(),
- *  rearmPlayback() — like neCommitSteps. Undoable via the block undo stack. */
+ *  rearmPlayback() — like neCommitSteps. */
 async function neDiscardEdits() {
   const b = (typeof findOpenBlock === 'function') ? findOpenBlock() : null;
   if (!b || b.edited !== true) return;   // the button is not active in this state anyway
@@ -283,9 +264,6 @@ async function neDiscardEdits() {
     }
   } catch (e) { console.error(e); return; }
   if (!ok) return;
-  // Discard is undoable — snapshot BEFORE the change (steps + edited=true + origin).
-  let undoBefore = null;
-  if (typeof blockUndoSnapshot === 'function') undoBefore = blockUndoSnapshot(b);
   let newSteps;
   // A derived block is "discarded" back to its parent's state (re-linked), not to params + seed.
   const derivedParent = (b.derive && typeof findBlock === 'function') ? findBlock(b.derive.parentId) : null;
@@ -309,10 +287,6 @@ async function neDiscardEdits() {
   if (typeof renderSequence === 'function') { try { renderSequence(); } catch (e) { console.error(e); } }
   neAfterBlockChange(true);
   neUpdateDiscardBtn();
-  // Discard entry on the block stack (undo restores edited=true + the hand edits).
-  if (undoBefore && typeof blockUndoPush === 'function') {
-    blockUndoPush(b.id, 'Discard Edits', undoBefore, blockUndoSnapshot(b));
-  }
 }
 
 /** Wire the #blockBars length field: on change, apply the typed bar count to the open
@@ -351,8 +325,7 @@ function neInitFeelSelect() {
 // Last time-signature numerator applied to the blocks; initialized on first neInit call.
 let neNumeratorPrev = (typeof beatsPerBar === 'function') ? beatsPerBar() : 4;
 
-// Re-read #numerator into neNumeratorPrev without touching the blocks or the song undo
-// stack; presets and host-state restores set the select directly and must not replay the
+// Re-read #numerator into neNumeratorPrev without touching the blocks; presets and host-state restores set the select directly and must not replay the
 // change flow. A value that does not parse to an integer in 2-16 leaves neNumeratorPrev
 // unchanged.
 function neSyncNumeratorPrev() {
@@ -392,7 +365,6 @@ function neApplyStepsPerBeat() {
     if (isFollowingBlock(b)) continue;
     neFixBlockBars(b, beatsPerBar(), old);
     regenerateBlockSteps(b);
-    if (typeof blockUndoDropBlock === 'function') blockUndoDropBlock(b.id);
   }
   for (const b of blocks.slice()) refreshDerivedBlocks(b.id);
   if (typeof renderBlockEditorPalette === 'function') { try { renderBlockEditorPalette(); } catch (e) { console.error(e); } }
@@ -435,8 +407,7 @@ function neInitBeatsSelect() {
 
 /** Wire the #numerator select: on change, re-apply every block's stored bar length at the
  *  new numerator via applyBlockNumerator — non-edited blocks are regenerated from params +
- *  seed; an edited block keeps its hand edits and is cut or padded at the new target.
- *  One song-undo entry 'Change time signature' per change (restored via restoreSongState). */
+ *  seed; an edited block keeps its hand edits and is cut or padded at the new target. */
 function neInitNumeratorSelect() {
   const sel = document.getElementById('numerator');
   if (!sel || sel._neAttached) return;
@@ -445,11 +416,6 @@ function neInitNumeratorSelect() {
     try {
       const neu = (typeof beatsPerBar === 'function') ? beatsPerBar() : 4;
       if (neu === neNumeratorPrev) return;
-      // The song state must be captured while the control still shows the previous
-      // numerator; restore it for the capture, then set the new value again.
-      sel.value = String(neNumeratorPrev);
-      if (typeof songUndoCapture === 'function') songUndoCapture('Change time signature');
-      sel.value = String(neu);
       for (const b of blocks) if (!isFollowingBlock(b)) neFixBlockBars(b, neNumeratorPrev, +document.getElementById('stepsPerBeat').value || 1);
       neScalePhrasesForBeats(neNumeratorPrev, neu);
       for (const b of blocks) applyBlockNumerator(b);
@@ -470,8 +436,7 @@ function neInitNumeratorSelect() {
 const GENRE_NUMERATOR = { straight: 4, three_four: 3, swing: 4 };
 
 /** Wire the #genreSelect: switching the genre sets the time signature (#numerator,
- *  replayed through neInitNumeratorSelect's change flow — existing blocks are resized,
- *  one song-undo entry) and the baseline Feel for NEW blocks (createBlock reads the
+ *  replayed through neInitNumeratorSelect's change flow — existing blocks are resized) and the baseline Feel for NEW blocks (createBlock reads the
  *  select; existing blocks keep their stored feel). No-op when the value is unchanged.
  *  The numerator change handler is invoked directly (not via dispatchEvent) so it works
  *  in test harnesses where dispatchEvent is a no-op stub. */
@@ -495,7 +460,7 @@ function neInitGenreSelect() {
 }
 
 /** Wire the #denominator select: it only scales the pulse length (secPerBeat =
- *  (4/denominator)*60/bpm), so no blocks, lengths or undo state are touched — the
+ *  (4/denominator)*60/bpm), so no blocks or lengths are touched — the
  *  running playback just re-arms to pick up the new tempo mapping. */
 function neInitDenominatorSelect() {
   const sel = document.getElementById('denominator');

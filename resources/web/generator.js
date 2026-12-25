@@ -720,11 +720,6 @@ function generateSequence() {
     } else {
       if (typeof regenerateBlockSteps === 'function') regenerateBlockSteps(b);
       else b.steps = buildSteps(b.params, b.type, b.seed);
-      // Regeneration OUTSIDE the editor (knobs/preset/seed re-roll) invalidates this
-      // block's undo entries — they no longer match the chain. The stack is discarded;
-      // only THIS block is affected, others keep their stack. For edited blocks (locked)
-      // nothing happens: their steps were not touched.
-      if (typeof blockUndoDropBlock === 'function') blockUndoDropBlock(b.id);
     }
     // The steps of this block may have changed: its followers are recomputed from them.
     if (typeof refreshDerivedBlocks === 'function') refreshDerivedBlocks(b.id);

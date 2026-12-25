@@ -169,6 +169,7 @@ inline bool SynthParamsFromJson(const nlohmann::json& j, SynthParams& p)
   p.osc2Lp          = num("osc2Lp", p.osc2Lp);
   p.osc3Lp          = num("osc3Lp", p.osc3Lp);
   p.shapeCurve      = static_cast<int>(num("shapeCurve", p.shapeCurve));
+  if (j.contains("shapeMs") && j["shapeMs"].is_boolean()) p.shapeMs = j["shapeMs"].get<bool>();
   p.osc1Pan         = num("osc1Pan", p.osc1Pan);
   p.osc2Pan         = num("osc2Pan", p.osc2Pan);
   p.osc3Pan         = num("osc3Pan", p.osc3Pan);

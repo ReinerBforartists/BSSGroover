@@ -5,6 +5,25 @@
 (function () {
   'use strict';
 
+  // Lists of names are offered in alphabetical order (inside each category of a grouped list). Lists of values - numbers,
+  // note lengths, note names - keep their order by value, and the "nothing" entry (title, dash, Off, Free) stays on top.
+  // The options themselves are moved, so the popup and the mouse wheel step through the same order.
+  const PINNED = /^(—|--|off\b|none\b|free$)/i;
+  const VALUE = /^(\d|[A-G]#?$)/;
+  const byName = new Intl.Collator("en", { numeric: true }).compare;
+  window.sortSelect = function (sel) {
+    const selected = sel.options[sel.selectedIndex];
+    [sel].concat(Array.from(sel.querySelectorAll("optgroup"))).forEach((box) => {
+      const names = Array.from(box.children).filter((o) => o.tagName === "OPTION" && o.value !== "" && !PINNED.test(o.text));
+      if (names.every((o) => VALUE.test(o.text))) return;
+      const sorted = names.slice().sort((a, b) => byName(a.text, b.text));
+      if (sorted.every((o, i) => o === names[i])) return;
+      const places = names.map((o) => { const mark = document.createComment(""); o.replaceWith(mark); return mark; });
+      sorted.forEach((o, i) => places[i].replaceWith(o));
+    });
+    if (selected) selected.selected = true;
+  };
+
   function currentViewportScale() {
     // min(): a window that is not exactly 16:9 never clips the right or bottom edge.
     return Math.min(window.innerWidth / 1440, window.innerHeight / 810);
@@ -82,6 +101,7 @@
     list.style.transform = 'scale(' + scale + ')';
     list.style.transformOrigin = 'top left';
 
+    window.sortSelect(selectEl);
     const items = [];
     const groups = [];   // a list with categories: heading and entries of each one
     let group = null;

@@ -41,15 +41,6 @@ class BSSGrooverSongEngine {
     }
   }
 
-  // After restoring positions that were laid out with another steps-per-beat value (undo/redo): note those lengths,
-  // so followLengthChanges() moves the clips to the current ones.
-  noteSpansFor(stepsPerBeat) {
-    for (const slot of this.songSequence) {
-      const b = findBlock(slot.blockId);
-      if (b && stepsPerBeat > 0) this.knownSpans.set(slot, Math.ceil((b.steps.length / stepsPerBeat) * (slot.loopCount || 1) - 1e-9));
-    }
-  }
-
   // Checks if a range overlaps any existing slot except the one excluded.
   overlapsAny(startBeat, spanBeats, excludeSlot) {
     return this.songSequence.some(s => {

@@ -153,8 +153,8 @@
     }
   }
 
-  // Allpass stage as the engine computes it (four first-order sections, feedback over one sample, then the mix), at middle
-  // C: complex response at f. The sample rate is taken as 44.1 kHz.
+  // Allpass stage as the engine computes it (four first-order sections, feedback over one sample, then the mix):
+  // complex response at f. The sample rate is taken as 44.1 kHz.
   function apDbAt(f, hz, fb, mix) {
     const sr = 44100, t = Math.tan(Math.PI * Math.min(0.45 * sr, Math.max(2, hz)) / sr), c = (t - 1) / (t + 1), w = 2 * Math.PI * f / sr;
     const z = [Math.cos(w), -Math.sin(w)];   // one sample of delay
@@ -172,6 +172,21 @@
     g.lineTo(w, h); g.lineTo(0, h); g.closePath(); g.fillStyle = fillGrad(g, h, acc, 0.5); g.fill(); g.globalAlpha = 1;
     const cx = fToX(Math.max(F_MIN, Math.min(F_MAX, hz))) * w, cy = dbToY(apDbAt(Math.max(F_MIN, hz), hz, fb, mix), h);
     dashed(g, cx, cy, cx, h); dot(g, cx, cy, acc);
+    // With Track the frequency follows the note: the curve above is the one at middle C, two more show low and high notes.
+    const track = num('synApTrack') / 100;
+    if (track <= 0) return;
+    const notes = [['#F0A030', [5, 4], 'C2', -2], [acc, [], 'C4', 0], ['#5AB4E8', [2, 3], 'C6', 2]];
+    g.font = '9px sans-serif'; g.textAlign = 'left';
+    notes.forEach((n, i) => {
+      g.strokeStyle = n[0]; g.lineWidth = 1.6; g.setLineDash(n[1]);
+      if (n[3]) {
+        const at = hz * Math.pow(2, track * n[3]);
+        g.globalAlpha = mix > 0 ? 1 : 0.45; curve(g, w, h, (f) => apDbAt(f, at, fb, mix)); g.stroke(); g.globalAlpha = 1;
+      }
+      const lx = 8 + i * 46;
+      g.beginPath(); g.moveTo(lx, 9); g.lineTo(lx + 14, 9); g.stroke(); g.setLineDash([]);
+      g.fillStyle = 'rgba(210,214,220,.85)'; g.fillText(n[2], lx + 18, 12);
+    });
   }
   function initApDrag() {
     dragGraph('engAp', () => true, (p) => {
@@ -666,7 +681,7 @@
   }
 
 
-  // Controls that do nothing in the current setting are dimmed (they stay operable).
+  // What depends on a mode is hidden; what belongs to a section that is switched off is dimmed (and stays operable).
   function syncIdle() {
     const dim = (ids, idle) => ids.forEach((id) => {
       const el = $(id), box = el && el.closest('.ctrl, .ev-switch');
@@ -679,7 +694,8 @@
     // the sine carrier and its knobs have no part in the oscillator product
     ['synRingHz', 'synRingFine'].forEach((id) => { const el = $(id), box = el && el.closest ? el.closest('.ctrl') : null; if (box) box.hidden = on('synRingOsc'); });
     syncRingMode();
-    dim(['synF2Morph'], !on('synF2MorphOn'));   // the knob does nothing while the morph switch is off
+    const hide = (id, away) => { const el = $(id), box = el && el.closest ? el.closest('.ctrl') : null; if (box) box.hidden = away; };
+    hide('synF2Morph', !on('synF2MorphOn'));   // the knob does nothing while the morph switch is off
     // A control without effect in the current state is not shown at all. Pitch Range scales the pitch targets only, so it
     // appears while any LFO or Env 3 slot targets Pitch 1/2/3 (dests 9/12/13); the global line hides with it whenever the
     // scale grid is hidden too (same S&H condition as lmMoreSync), so no empty row is left behind.
@@ -695,7 +711,7 @@
     ['synL1Pwm', 'synL2Pwm'].forEach((id) => { const el = $(id), box = el && el.closest ? el.closest('.ctrl') : null; if (box) box.hidden = !hasPulse; });
     dim(['synClipGain', 'synClipHigh', 'synClipLow'], !on('synClipDist'));
     // VCF Off: its controls have nothing to act on (Drive stays, as the level into the voice)
-    ['synCutoff', 'synReso', 'synKeyTrack', 'synVelCut', 'synVelCutAnchor', 'synResTrim', 'synAftertouch'].forEach((id) => { const el = $(id), box = el && el.closest ? el.closest('.ctrl') : null; if (box) box.hidden = num('synFiltMode') === 8; });
+    ['synCutoff', 'synReso', 'synKeyTrack', 'synVelCut', 'synVelCutAnchor', 'synAftertouch'].forEach((id) => { const el = $(id), box = el && el.closest ? el.closest('.ctrl') : null; if (box) box.hidden = num('synFiltMode') === 8; });
     // the filter envelope only moves cutoffs: with the VCF off it matters only while Filter 2 follows the VCF
     const tabs = $('engEnvTabs'), tab = tabs && tabs.querySelector ? tabs.querySelector('button[data-env="filt"]') : null;
     if (tab) {
@@ -703,13 +719,13 @@
       tab.style.display = idle ? 'none' : '';
       if (idle && curEnv() === 'filt') tabs.querySelector('button[data-env="amp"]').click();
     }
-    dim(['synResTrim'], num('synFiltMode') >= 5);   // the Moog types and the soft ladder have no resonance trim
+    hide('synResTrim', num('synFiltMode') >= 5);   // the Moog types, the soft ladder and VCF Off have no resonance trim
     // the noise type stays active at Level 0 - it is a setting of the module that takes effect as soon as the level rises
     // no dim rule for the MKT buttons: they exist at every setting; greying them out while Filter/Pitch Mod sit at 0 (or
     // Kbd is off) would read as "broken", not as "no effect".
-    dim(['synPoly'], on('synMono'));
+    hide('synPoly', on('synMono'));
     // the level envelope of an oscillator does nothing while its switch is off
-    [1, 2, 3].forEach((n) => dim(['Dly', 'Att', 'Dec', 'Sus', 'Rel'].map((k) => 'synO' + n + 'Env' + k), !on('synO' + n + 'EnvOn')));
+    [1, 2, 3].forEach((n) => dim(['Att', 'Dec', 'Sus', 'Rel', 'Dly', 'Curve'].map((k) => 'synO' + n + 'Env' + k), !on('synO' + n + 'EnvOn')));
     syncPlayMode();
   }
   // While Voices is at 1 Detune and Spread are hidden instead of dimmed (they keep their space via visibility:hidden so

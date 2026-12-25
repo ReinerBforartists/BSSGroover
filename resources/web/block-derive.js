@@ -122,16 +122,13 @@ function freeBlockName(base) {
 }
 
 /** Creates a block derived from parentId, appends it to the pool and opens it (no clip on the timeline).
- *  Returns null when the parent does not exist or the recipe is invalid. In the Song tab it captures an undo step. */
+ *  Returns null when the parent does not exist or the recipe is invalid. */
 function newDerivedBlock(parentId, recipe, opts) {
   const parent = findBlock(parentId);
   const rc = normalizeDeriveRecipe(recipe);
   if (!parent || !rc) return null;
   opts = (opts && typeof opts === 'object') ? opts : {};
-  // opts.noCapture: the caller already took an undo capture (generateSong). opts.role: 'intro' | 'outro'.
-  if (opts.noCapture !== true && typeof songUndoCapture === 'function' && typeof currentSection !== 'undefined' && currentSection === 'song') {
-    songUndoCapture('Block derived (' + parent.name + ')');
-  }
+  // opts.role: 'intro' | 'outro'.
   const name = (typeof opts.name === 'string' && opts.name) ? opts.name : derivedBlockName(parent, rc);
   // the parent may have no params; the child owns its steps anyway
   return newBlock(parent.type, (parent.params && typeof parent.params === 'object') ? parent.params : {}, parent.seed, {

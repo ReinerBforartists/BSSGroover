@@ -409,7 +409,7 @@ function initFileMenu() {
 }
 
 /** Edit menu. The entries call the same actions as the keyboard shortcuts. Which tab is meant is read at click time:
- *  Note Editor = note commands and block undo, Song = selection and song undo, Engine = nothing. */
+ *  Note Editor = note commands and block undo, Song = selection. Undo and redo act on the whole program. */
 function initEditMenu() {
   const editTab = () => ((typeof currentSection !== 'undefined') ? currentSection : 'sequencer');
   // One handler per tab; a missing one makes the entry inert there.
@@ -427,9 +427,8 @@ function initEditMenu() {
   bind('editCutBtn', (typeof neDoCut === 'function') ? neDoCut : null);
   bind('editPasteBtn', (typeof neDoPaste === 'function') ? neDoPaste : null);
   bind('editDiscardBtn', (typeof neDiscardEdits === 'function') ? neDiscardEdits : null);
-  const blockUndo = (dir) => () => { if (typeof neBlockUndoPerform === 'function') neBlockUndoPerform(dir); };
-  bind('editUndoBtn', blockUndo('undo'), () => { if (typeof songUndo === 'function') songUndo(); });
-  bind('editRedoBtn', blockUndo('redo'), () => { if (typeof songRedo === 'function') songRedo(); else if (typeof songUndo === 'function') songUndo(); });
+  onClick('editUndoBtn', () => { if (typeof historyUndo === 'function') historyUndo(); });
+  onClick('editRedoBtn', () => { if (typeof historyRedo === 'function') historyRedo(); });
 }
 
 /** At least one block exists and is open. The further blocks of a song come with Generate Song. */
@@ -531,9 +530,6 @@ function setSection(name) {
   if (rndBox)    rndBox.hidden    = (name !== 'synth');
   const sndPane   = document.getElementById('soundsSection');
   if (sndPane)   sndPane.hidden   = (name !== 'sounds');
-  // Edit menu: only where there is something to edit (notes or clips).
-  const editWrap = document.getElementById('editMenuWrap');
-  if (editWrap) editWrap.style.display = (name === 'sequencer' || name === 'song') ? '' : 'none';
   // Generate Song menu: only on the Song tab.
   const genSongWrap = document.getElementById('generateSongMenuWrap');
   if (genSongWrap) genSongWrap.style.display = (name === 'song') ? '' : 'none';

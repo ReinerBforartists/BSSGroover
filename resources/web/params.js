@@ -28,7 +28,7 @@ const SYNTH_KNOBS = ['synO1EnvCurve','synO2EnvCurve','synO3EnvCurve','synOsc1Pha
   'synOsc3ModFilter',                                      // osc 3 audio-rate filter modulation amount
   'synOsc1Pitch','synOsc2Pitch','synOsc3Pitch',            // pitch in whole semitones per oscillator, live like the octave
   'synOsc1Detune',                                         // detuning of osc 1 in cents, like the one of osc 2
-  'synShapeCurve','synShapeDraw','synOsc1Pan','synOsc2Pan','synOsc3Pan','synOsc1WtSet','synOsc2WtSet','synOsc3WtSet',            // table selection per oscillator
+  'synShapeCurve','synShapeMs','synShapeDraw','synOsc1Pan','synOsc2Pan','synOsc3Pan','synOsc1WtSet','synOsc2WtSet','synOsc3WtSet',            // table selection per oscillator
   'synOsc1Width','synOsc1PwmDepth','synOsc1PwmRate',       // pulse width / PWM depth / PWM rate per oscillator
   'synOsc2Width','synOsc2PwmDepth','synOsc2PwmRate',
   'synOsc3Width','synOsc3PwmDepth','synOsc3PwmRate',
@@ -357,6 +357,7 @@ function synthPayloadFromUI() {
     osc2Lp: g('synOsc2Lp') / 100,
     osc3Lp: g('synOsc3Lp') / 100,
     shapeCurve: sel('synShapeCurve'),
+    shapeMs: document.getElementById('synShapeMs').checked,
     shapeDraw: _lfoCurve('synShapeDraw'),
     osc1Pan: g('synOsc1Pan') / 100,
     osc2Pan: g('synOsc2Pan') / 100,

@@ -1373,7 +1373,6 @@ input:disabled, select:disabled, textarea:disabled { opacity:1; color:#D4D4D4; }
 .ev-moderow { display:flex; align-items:center; gap:10px; height:20px; flex:none; }
 .ev-moderow .ev-sel { height:20px; min-width:120px; }
 .ev-shaperow .ev-sel { min-width:0; flex:1; }
-.ev-shaperow .ev-mini { height:20px; width:26px; flex:none; padding:0; color:#D1D4DA; background:none; border:1px solid var(--border); border-radius:3px; cursor:pointer; }
 
 /* tabs */
 .ev-tabs { display:flex; gap:4px; height:20px; flex:none; }
@@ -1383,6 +1382,8 @@ input:disabled, select:disabled, textarea:disabled { opacity:1; color:#D4D4D4; }
 .ev-env[data-env="filt"] { --acc:#26A69A; --rgb:38,166,154; }
 .ev-env[data-env="env3"] { --acc:#42A5F5; --rgb:66,165,245; }
 .ev-env[data-env^="osc"] { --acc:#42A5F5; --rgb:66,165,245; }
+/* a target field has two head lines, Pitch Range only one: align the target row at the bottom */
+#engLfoCard .lm-trow { align-items:flex-end; }
 #engEnvAmp .ev-knobs, #engEnvFilt .ev-knobs, #engEnv3 .ev-knobs, [id^="engEnvOsc"] .ev-knobs { column-gap:6px; }
 #env3SubRow[hidden] { display:none; }
 /* "Invert" belongs to Env 3 alone - like the On switches of the LFO card it shows only with its own tab. */

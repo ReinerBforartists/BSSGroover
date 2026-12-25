@@ -138,7 +138,7 @@ function evoStartFollowOpenBlock(b) {
 /** Snapshot of the Song tab: block pool (with params and seed), arrangement and name counter. */
 function serializeSongState() {
   const loop = (typeof getTlLoop === 'function') ? getTlLoop() : null;
-  const snap = {
+  return {
     blocks: cloneDeep(blocks),                       // [{id, name, type, params, seed, steps, edited, bars?, feel?, origin}]
     blockCounter: blockCounter,
     songSequence: (songEngine.followLengthChanges(), cloneDeep(songEngine.songSequence)), // [{blockId, startBeat, loopCount}]
@@ -151,9 +151,6 @@ function serializeSongState() {
     loopStart: loop ? loop.start : null,             // loop window (null = no loop)
     loopEnd:   loop ? loop.end   : null
   };
-  // Marks in-memory undo/redo snapshots. Not enumerable, so it is never copied or saved.
-  Object.defineProperty(snap, '_undoSnapshot', { value: true });
-  return snap;
 }
 
 /** A saved block with only valid fields. Optional fields that are missing or invalid are left out. */
@@ -275,23 +272,19 @@ function restoreSongState(st) {
     if (typeof renderSequence === 'function') { try { renderSequence(); } catch (_) {} }
   }
 
-  // song.evo -> controls. Undo/redo snapshots keep the current values; a restore from the host or a file applies them,
-  // missing or invalid values give the control defaults.
-  if (!st._undoSnapshot) applyEvoControls(st);
+  // song.evo -> controls; missing or invalid values give the control defaults.
+  applyEvoControls(st);
 
-  // Generator choice: kept on undo/redo, applied on a restore.
-  if (st._undoSnapshot) setGenMode(songGenMode);
-  else setGenMode(st.genMode);
+  setGenMode(st.genMode);
 
   renderSongTab();
 
   // song.evo.startBlockId -> #evoStartBlock. Here and not in applyEvoControls, because the
   // assignment must run AFTER syncEvoStartBlockOptions — that builds the options in renderSongTab()
   // exactly from `blocks`; before it a value without a matching option in the select would be
-  // dropped and the fallback (open block) would win. Same condition as applyEvoControls: no
-  // _undoSnapshot (undo/redo keep the current selection). Only if the block is in the pool — that
+  // dropped and the fallback (open block) would win. Only if the block is in the pool — that
   // is exactly "the id exists as an option"; otherwise the previous behavior stays.
-  if (!st._undoSnapshot && st.evo && typeof st.evo.startBlockId === 'string' && st.evo.startBlockId) {
+  if (st.evo && typeof st.evo.startBlockId === 'string' && st.evo.startBlockId) {
     const sbSel = document.getElementById('evoStartBlock');
     if (sbSel && blocks.some(b => b.id === st.evo.startBlockId && !isSongHelperBlock(b))) sbSel.value = st.evo.startBlockId;
   }

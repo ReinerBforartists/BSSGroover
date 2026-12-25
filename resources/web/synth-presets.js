@@ -36,7 +36,7 @@ const SYNTH_BASE = {
   // Rectify per oscillator: 0 = clean.
   synOsc1Rect: 0, synOsc2Rect: 0, synOsc3Rectify: 0,
   // Saturation per oscillator: 0 = linear.
-  synOsc1Sat: 0, synOsc2Sat: 0, synOsc3Sat: 0, synOsc1Lp: 100, synOsc2Lp: 100, synOsc3Lp: 100, synShapeCurve: 0, synShapeDraw: '', synOsc1Pan: 0, synOsc2Pan: 0, synOsc3Pan: 0, synOsc1Phase: 0, synOsc1DblPhase: 0, synOsc2Phase: 0, synOsc2DblPhase: 0, synOsc3Phase: 0, synOsc3DblPhase: 0, synO1EnvCurve: 1, synO2EnvCurve: 1, synO3EnvCurve: 1,
+  synOsc1Sat: 0, synOsc2Sat: 0, synOsc3Sat: 0, synOsc1Lp: 100, synOsc2Lp: 100, synOsc3Lp: 100, synShapeCurve: 0, synShapeMs: 0, synShapeDraw: '', synOsc1Pan: 0, synOsc2Pan: 0, synOsc3Pan: 0, synOsc1Phase: 0, synOsc1DblPhase: 0, synOsc2Phase: 0, synOsc2DblPhase: 0, synOsc3Phase: 0, synOsc3DblPhase: 0, synO1EnvCurve: 1, synO2EnvCurve: 1, synO3EnvCurve: 1,
   synShape: 0, synShapePhase: 0, synApMix: 0, synApHz: 100, synApFb: 50, synApTrack: 0, synOsc1Dbl: 0, synOsc1DblSemi: 0, synOsc1DblPos: 0, synOsc2Dbl: 0, synOsc2DblSemi: 0, synOsc2DblPos: 0, synOsc3Dbl: 0, synOsc3DblSemi: 0, synOsc3DblPos: 0,
   synFDec: 2500, synFSus: 30, synAAtt: 250, synACurve: 0, synDrift: 0, synADec: 2000, synASus: 70, synRel: 400, synLfoRate: 70, synLfoDepth: 300,
   synDetune: 7, synPitch: 0, synOsc1Lvl: 100, synOsc2Lvl: 100, synUniVoices: 1, synUniDetune: 12, synUniSpread: 80, synPan: 0, synPhase: 0, synUniPhase: 0, synUniInt: 0, synPoly: 32, synOsc1Super: 0, synOsc2Super: 0, synOsc3Super: 0, synC1Src: 0, synC1Cc: 11, synC1Par: '', synC1Dest: 0, synC1Amt: 0, synC2Src: 0, synC2Cc: 11, synC2Par: '', synC2Dest: 0, synC2Amt: 0, synGlideAuto: 0, synFm: 0, synFm2: 0, synFm3: 0, synRingOsc: 0,

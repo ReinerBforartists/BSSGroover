@@ -14,6 +14,7 @@
 #include "Texture.h"
 #include "SynthParams.h"
 #include "Wavetable.h"
+#include "SineShaper.h"
 
 namespace bssgroover {
 
@@ -318,7 +319,7 @@ public:
     mRect3 = Clamp01(p.osc3Rectify);
     mRampAmp1 = RampAmp(p.osc1Wave); mRampAmp2 = RampAmp(p.osc2Wave); mRampAmp3 = RampAmp(p.osc3Wave);
     mSine = Clamp01(p.shape); mSinePhase = Clamp01(p.shapePhase);
-    mShapeCurve = p.shapeCurve; SetShapeCurve(p.shapeDraw);
+    mShapeCurve = p.shapeCurve; mShapeMs = p.shapeMs; SetShapeCurve(p.shapeDraw);
     mOscPan[0] = ClampPan(p.osc1Pan); mOscPan[1] = ClampPan(p.osc2Pan); mOscPan[2] = ClampPan(p.osc3Pan);
     mApMix = Clamp01(p.apMix); mApHz = ApHzOf(p.apHz); mApFb = ApFbOf(p.apFb); mApTrack = Clamp01(p.apTrack);
     mOscLp[0] = Clamp01(p.osc1Lp); mOscLp[1] = Clamp01(p.osc2Lp); mOscLp[2] = Clamp01(p.osc3Lp);
@@ -390,7 +391,7 @@ public:
 
     mFilterR.SetSampleRate(sr);
     mFilter.SetSampleRate(sr);
-    if (!keepFilter) { mSineLastL = mSineLastR = mSineDcL = mSineDcR = 0.0; mApL = ApState(); mApR = ApState(); mApCoefHz = -1.0; for (auto& a : mLpState) for (auto& b : a) b = LpState(); mPhDbl[0] = mPhDbl[1] = mPhDbl[2] = 0.0; mFilter.Reset(); mFilterR.Reset(); mDiodeL.Reset(); mDiodeR.Reset(); }
+    if (!keepFilter) { mSineLastL = mSineLastR = mSineDcL = mSineDcR = 0.0; mSineOsL.Reset(); mSineOsR.Reset(); mOwnOsL.Reset(); mOwnOsR.Reset(); mApL = ApState(); mApR = ApState(); mApCoefHz = -1.0; for (auto& a : mLpState) for (auto& b : a) b = LpState(); mPhDbl[0] = mPhDbl[1] = mPhDbl[2] = 0.0; mFilter.Reset(); mFilterR.Reset(); mDiodeL.Reset(); mDiodeR.Reset(); }
     // own start phases of an oscillator and its Double; they replace the common ones for that oscillator
     if (!sounding)
     {
@@ -697,12 +698,44 @@ private:
     return inc > 0.0 && inc * f > 0.49 ? 0.49 / inc : f;
   }
 
+  // Hard sync. A follower restarts at the very moment osc 1 wraps, between two samples: m is the phase of osc 1 after
+  // that step, dm and ds are the steps of osc 1 and of the follower. SyncStep rounds the jump of the follower's wave on
+  // the sample before and after the restart (two-point polynomial), which keeps its aliasing down. m and d are the phase
+  // and step of osc 1 at this sample, ph is the follower's phase, r = follower step / step of osc 1, wave reads the follower.
+  static double SyncPhase(double m, double dm, double ds) { return dm > 0.0 ? Frac(m / dm * ds) : 0.0; }
+  template <class Wave_>
+  static double SyncStep(double m, double d, double ph, double r, Wave_ wave)
+  {
+    if (d <= 0.0 || d >= 0.5) return 0.0;
+    if (m >= 1.0 - d)
+    {
+      const double t = (1.0 - m) / d;   // samples until the restart
+      return 0.5 * (wave(0.0) - wave(Frac(ph + t * d * r))) * (1.0 - t) * (1.0 - t);
+    }
+    if (m < d)
+    {
+      const double t = m / d;   // samples since the restart
+      return -0.5 * (wave(0.0) - wave(Frac(r))) * (1.0 - t) * (1.0 - t);
+    }
+    return 0.0;
+  }
+  double Synced2(double ph, double pw, double m, double d, double ds) const
+  {
+    const double v = Osc2Stack(ph, pw);
+    return mSync && d > 0.0 ? v + SyncStep(m, d, ph, ds / d, [this, pw](double p) { return Osc2Stack(p, pw); }) : v;
+  }
+  double Synced3(double ph, double pw, double m, double d, double ds) const
+  {
+    const double v = Osc3Stack(ph, pw);
+    return mSync3 && d > 0.0 ? v + SyncStep(m, d, ph, ds / d, [this, pw](double p) { return Osc3Stack(p, pw); }) : v;
+  }
+
   // Moves a follower of osc 1 n samples ahead. end1 is where osc 1 gets to (unwrapped): with sync and a wrap on the way the
   // follower restarted at the last one and ran on since then.
   static void AdvanceSlave(double& ph, double inc, double end1, double inc1, bool sync, double n)
   {
     if (sync && end1 >= 1.0 && inc1 > 0.0)
-      ph = Frac((std::floor(Frac(end1) / inc1) + 1.0) * inc);
+      ph = SyncPhase(Frac(end1), inc1, inc);
     else
       ph = Frac(ph + n * inc);
   }
@@ -1251,6 +1284,8 @@ private:
       AdvanceStack(1, mOsc2Inc * mPitch2Mul);
       AdvanceStack(2, mOsc3Inc * mPitch3Mul);
       UpdateOscLp();
+      // steps of the three oscillators before linear FM, for hard sync
+      const double d1 = i1 * f1 * mPitch1Mul * mDriftMul1, d2 = i2 * f2 * mPitch2Mul * mDriftMul2, d3 = i3 * f3 * mPitch3Mul * mDriftMul3;
       double panL[3], panR[3];
       for (int k = 0; k < 3; ++k) { const double p = mOscPan[k]; panL[k] = p > 0.0 ? 1.0 - p : 1.0; panR[k] = p < 0.0 ? 1.0 + p : 1.0; }
       if (mUni <= 1)
@@ -1259,25 +1294,29 @@ private:
         // An oscillator that is switched off leaves the mix; its phase keeps running so that osc sync still
         // restarts osc 2 at every wrap of osc 1.
         const double v1 = mOsc1On && !mOsc1LowMode ? OscLp(0, 0, SatShape(Osc1Stack(mOsc1Phase, pw1) * lv1, mSat1)) : 0.0;
-        const double v2 = mOsc2On && !mOsc2LowMode ? OscLp(1, 0, SatShape(Osc2Stack(mOsc2Phase, pw2) * lv2, mSat2)) : 0.0;
+        const double v2 = mOsc2On && !mOsc2LowMode ? OscLp(1, 0, SatShape(Synced2(mOsc2Phase, pw2, mOsc1Phase, d1, d2) * lv2, mSat2)) : 0.0;
         const double prod = oscRing > 0.0 ? oscRing * Osc1(mOsc1Phase, pw1) * Osc2(mOsc2Phase, pw2) * lv1 : 0.0;
         double x = v1 + v2;
         if (oscRing > 0.0) x = (1.0 - oscRing) * x + prod;
         double v3 = 0.0;
         if (mOsc3On && mTabOsc3 != nullptr && !mOsc3LowMode)   // low mode: osc 3 leaves the audio path, it keeps running as modulation source
         {
-          v3 = OscLp(2, 0, SatShape(Osc3Stack(mOsc3Phase, pw3) * lvOsc3, mSat3));
+          v3 = OscLp(2, 0, SatShape(Synced3(mOsc3Phase, pw3, mOsc1Phase, d1, d3) * lvOsc3, mSat3));
           x += v3;
         }
         if (lvNoise > 0.0) x += NoiseSample(0) * lvNoise;
 
         const double src1 = fm3 > 0.0 ? Osc1(mOsc1Phase, pw1) : 0.0;   // read before osc 1 moves on
-        mOsc1Phase += i1 * f1 * mPitch1Mul * mDriftMul1 * (fmI > 0.0 ? 1.0 + fmI * FmSource(fm2 > 0.0, 0, kMaxUnison, Osc2(mOsc2Phase, pw2)) : 1.0);
-        if (mOsc1Phase >= 1.0) { mOsc1Phase = Frac(mOsc1Phase); if (mSync) mOsc2Phase = 0.0; if (mSync3) mOsc3Phase = 0.0; }
+        const double step1 = d1 * (fmI > 0.0 ? 1.0 + fmI * FmSource(fm2 > 0.0, 0, kMaxUnison, Osc2(mOsc2Phase, pw2)) : 1.0);
+        mOsc1Phase += step1;
+        bool restart = false;
+        if (mOsc1Phase >= 1.0) { mOsc1Phase = Frac(mOsc1Phase); restart = true; }
         else if (mOsc1Phase < 0.0) mOsc1Phase = Frac(mOsc1Phase);   // FM through zero runs backwards
         mOsc2Phase += i2 * f2 * mPitch2Mul * mDriftMul2 * (fm2 > 0.0 ? 1.0 + fm2 * FmSource(fm3 > 0.0, 1, kMaxUnison, Osc3(mOsc3Phase, pw3)) : 1.0); mOsc2Phase = Wrap(mOsc2Phase);
         if (fm2 > 0.0) mOsc2Phase = Wrap(mOsc2Phase);
-        if ((mOsc3On || mSync3 || mFm2Src) && mTabOsc3 != nullptr)
+        if (restart && mSync) mOsc2Phase = SyncPhase(mOsc1Phase, step1, d2);
+        if (restart && mSync3) mOsc3Phase = SyncPhase(mOsc1Phase, step1, d3);
+        if ((mOsc3On || mSync3 || mFm2Src) && mTabOsc3 != nullptr && !(restart && mSync3))
         {
           mOsc3Phase += i3 * f3 * mPitch3Mul * mDriftMul3 * (fm3 > 0.0 ? 1.0 + fm3 * FmSource(fmI > 0.0, 2, kMaxUnison, src1) : 1.0); mOsc3Phase = Wrap(mOsc3Phase);
           if (fm3 > 0.0) mOsc3Phase = Wrap(mOsc3Phase);
@@ -1300,16 +1339,19 @@ private:
         const bool o3one = mTabOsc3 != nullptr && !mOsc3Uni && (mOsc3On || mSync3 || mFm2Src);
         const double single1 = fm3 > 0.0 && !mOsc3Uni ? Osc1(mOsc1Uni ? mPh1[mUni / 2] : mOsc1Phase, pw1) : 0.0;   // source of a single osc 3
         const double s1 = (mOsc1On && !mOsc1Uni && !mOsc1LowMode) ? OscLp(0, 0, SatShape(Osc1Stack(mOsc1Phase, pw1) * lv1, mSat1)) : 0.0;
-        const double s2 = (mOsc2On && !mOsc2Uni && !mOsc2LowMode) ? OscLp(1, 0, SatShape(Osc2Stack(mOsc2Phase, pw2) * lv2, mSat2)) : 0.0;
-        const double s3 = (o3one && mOsc3On && !mOsc3LowMode) ? OscLp(2, 0, SatShape(Osc3Stack(mOsc3Phase, pw3) * lvOsc3, mSat3)) : 0.0;
+        const double s2 = (mOsc2On && !mOsc2Uni && !mOsc2LowMode) ? OscLp(1, 0, SatShape(Synced2(mOsc2Phase, pw2, mOsc1Phase, d1, d2) * lv2, mSat2)) : 0.0;
+        const double s3 = (o3one && mOsc3On && !mOsc3LowMode) ? OscLp(2, 0, SatShape(Synced3(mOsc3Phase, pw3, mOsc1Phase, d1, d3) * lvOsc3, mSat3)) : 0.0;
         // unison copies of a filtered oscillator are summed per oscillator and filtered once per side (not with ring)
         const bool panned = mOscPan[0] != 0.0 || mOscPan[1] != 0.0 || mOscPan[2] != 0.0;
         const bool lpCopies = (mLpAny || panned) && !(oscRing > 0.0);   // panned copies need the sum per oscillator too
         double bL[3] = {}, bR[3] = {};
         bool wrap = false;   // the single voice of osc 1 has just started a new cycle
+        const double m0 = mOsc1Phase;   // the single voice of osc 1 at this sample
+        double step1 = d1;
         if (SingleMasterRuns())
         {
-          mOsc1Phase += i1 * f1 * mPitch1Mul * mDriftMul1 * (fmI > 0.0 ? 1.0 + fmI * FmSource(fm2 > 0.0, 0, kMaxUnison, Osc2(mOsc2Uni ? mPh2[mUni / 2] : mOsc2Phase, pw2)) : 1.0);
+          step1 = d1 * (fmI > 0.0 ? 1.0 + fmI * FmSource(fm2 > 0.0, 0, kMaxUnison, Osc2(mOsc2Uni ? mPh2[mUni / 2] : mOsc2Phase, pw2)) : 1.0);
+          mOsc1Phase += step1;
           if (mOsc1Phase >= 1.0) { mOsc1Phase = Frac(mOsc1Phase); wrap = true; }
           else if (mOsc1Phase < 0.0) mOsc1Phase = Frac(mOsc1Phase);
         }
@@ -1320,8 +1362,8 @@ private:
           const bool transposed = mUniIv != 0 && u > 0;
           if (transposed) SwapIntervalTables();
           const double t1 = mOsc1On && mOsc1Uni && !mOsc1LowMode ? SatShape(Osc1Stack(mPh1[u], pw1) * lv1, mSat1) : 0.0;   // off leaves the mix
-          const double t2 = mOsc2On && mOsc2Uni && !mOsc2LowMode ? SatShape(Osc2Stack(mPh2[u], pw2) * lv2, mSat2) : 0.0;
-          const double t3 = o3loop && mOsc3On && !mOsc3LowMode ? SatShape(Osc3Stack(mPh3[u], pw3) * lvOsc3, mSat3) : 0.0;
+          const double t2 = mOsc2On && mOsc2Uni && !mOsc2LowMode ? SatShape(Synced2(mPh2[u], pw2, mOsc1Uni ? mPh1[u] : m0, mOsc1Uni ? d1 * mUniRatio[u] : d1, d2 * mUniRatio[u]) * lv2, mSat2) : 0.0;
+          const double t3 = o3loop && mOsc3On && !mOsc3LowMode ? SatShape(Synced3(mPh3[u], pw3, mOsc1Uni ? mPh1[u] : m0, mOsc1Uni ? d1 * mUniRatio[u] : d1, d3 * mUniRatio[u]) * lvOsc3, mSat3) : 0.0;
           double o = t1 + t2;
           if (oscRing > 0.0)
           {
@@ -1332,23 +1374,27 @@ private:
           if (lpCopies) { bL[0] += t1 * mUniGL[u]; bR[0] += t1 * mUniGR[u]; bL[1] += t2 * mUniGL[u]; bR[1] += t2 * mUniGR[u]; bL[2] += t3 * mUniGL[u]; bR[2] += t3 * mUniGR[u]; }
           else { sumL += o * mUniGL[u]; sumR += o * mUniGR[u]; }
           const double src1 = fm3 > 0.0 && mOsc3Uni ? Osc1(mOsc1Uni ? mPh1[u] : mOsc1Phase, pw1) : 0.0;   // read before the copy of osc 1 moves on
-          mPh1[u] += i1 * mUniRatio[u] * f1 * mPitch1Mul * mDriftMul1 * (fmI > 0.0 ? 1.0 + fmI * FmSource(fm2 > 0.0, 0, u, Osc2(mOsc2Uni ? mPh2[u] : mOsc2Phase, pw2)) : 1.0);
+          const double stepU = d1 * mUniRatio[u] * (fmI > 0.0 ? 1.0 + fmI * FmSource(fm2 > 0.0, 0, u, Osc2(mOsc2Uni ? mPh2[u] : mOsc2Phase, pw2)) : 1.0);
+          mPh1[u] += stepU;
+          bool restartU = false;
           if (mPh1[u] < 0.0) mPh1[u] = Frac(mPh1[u]);
           else if (mPh1[u] >= 1.0)
           {
             mPh1[u] = Frac(mPh1[u]);
-            if (mSync && mOsc1Uni && mOsc2Uni) mPh2[u] = 0.0;
-            if (mSync3 && mOsc1Uni && mOsc3Uni) mPh3[u] = 0.0;
+            restartU = true;
           }
-          if (one2 && mOsc2Uni) mPh2[u] = 0.0;
-          if (one3 && mOsc3Uni) mPh3[u] = 0.0;
           mPh2[u] += i2 * mUniRatio[u] * f2 * mPitch2Mul * mDriftMul2 * (fm2 > 0.0 ? 1.0 + fm2 * FmSource(fm3 > 0.0, 1, u, Osc3(mOsc3Uni ? mPh3[u] : mOsc3Phase, pw3)) : 1.0); mPh2[u] = Wrap(mPh2[u]);
           if (fm2 > 0.0) mPh2[u] = Wrap(mPh2[u]);
+          // a copy restarts with the copy of osc 1 beside it, or with the single voice when osc 1 is not in unison
+          if (mOsc2Uni && mSync && mOsc1Uni && restartU) mPh2[u] = SyncPhase(mPh1[u], stepU, d2 * mUniRatio[u]);
+          if (mOsc2Uni && one2 && !mOsc1Uni) mPh2[u] = SyncPhase(mOsc1Phase, step1, d2 * mUniRatio[u]);
           if (o3loop)
           {
             mPh3[u] += i3 * mUniRatio[u] * f3 * mPitch3Mul * mDriftMul3 * (fm3 > 0.0 ? 1.0 + fm3 * FmSource(fmI > 0.0, 2, u, src1) : 1.0); mPh3[u] = Wrap(mPh3[u]);
             if (fm3 > 0.0) mPh3[u] = Wrap(mPh3[u]);
           }
+          if (mOsc3Uni && mSync3 && mOsc1Uni && restartU) mPh3[u] = SyncPhase(mPh1[u], stepU, d3 * mUniRatio[u]);
+          if (mOsc3Uni && one3 && !mOsc1Uni) mPh3[u] = SyncPhase(mOsc1Phase, step1, d3 * mUniRatio[u]);
           if (transposed) SwapIntervalTables();
         }
         if (lpCopies)
@@ -1369,16 +1415,16 @@ private:
         if (!mOsc2Uni)
         {
           xL += ringS2 * panL[1]; xR += ringS2 * panR[1];
-          if (one2) mOsc2Phase = 0.0;
           mOsc2Phase += i2 * f2 * mPitch2Mul * mDriftMul2 * (fm2 > 0.0 ? 1.0 + fm2 * FmSource(fm3 > 0.0, 1, kMaxUnison, Osc3(mOsc3Uni ? mPh3[mUni / 2] : mOsc3Phase, pw3)) : 1.0); mOsc2Phase = Wrap(mOsc2Phase);
           if (fm2 > 0.0) mOsc2Phase = Wrap(mOsc2Phase);
+          if (one2) mOsc2Phase = SyncPhase(mOsc1Phase, step1, d2);
         }
         if (o3one)
         {
           xL += s3 * panL[2]; xR += s3 * panR[2];
-          if (one3) mOsc3Phase = 0.0;
           mOsc3Phase += i3 * f3 * mPitch3Mul * mDriftMul3 * (fm3 > 0.0 ? 1.0 + fm3 * FmSource(fmI > 0.0, 2, kMaxUnison, single1) : 1.0); mOsc3Phase = Wrap(mOsc3Phase);
           if (fm3 > 0.0) mOsc3Phase = Wrap(mOsc3Phase);
+          if (one3) mOsc3Phase = SyncPhase(mOsc1Phase, step1, d3);
         }
         // the modulator clone of a unison note restarts with the single voice of osc 1 as well
         if (wrap && Osc3CloneSynced()) mModPhase = Frac(i3 * f3 * mPitch3Mul * mDriftMul3);
@@ -1404,49 +1450,37 @@ private:
         xL *= g; xR *= g;
       }
 
-      // --- Sine shaper (see SynthParams::shape), on the oscillator mix of this voice ---
+      // --- Shaper (see SynthParams::shape): sine or own curve, on the oscillator mix of this voice ---
       {
         double amt = mSine, ph = mSinePhase;
         if (mHasDest) { if (mMod[kDestShape] != 0.0) amt = Clamp01(amt + mMod[kDestShape]); ph += mMod[kDestShapePhase]; }
         if (amt > 0.0)
         {
           const double a = 25.0 * amt * amt, phi = 2.0 * kPi * ph, off = std::sin(phi), off0 = off;
-          // unity gain for small signals while a is small, never more than half of full scale above that
-          const double g = a < 2.0 ? 1.0 / a : 0.5;
+          // fixed level from a = 1 on; below it blends to unity gain for small signals, so that a low amount stays audible
+          const double g = a < 1.0 ? (1.0 - a) / a + 0.5138 * a : 0.5138;
+          // the two signals the curve bends: left and right, or mid and side of a stereo signal
+          const bool ms = stereo && mShapeMs;
+          const double mid = ms ? 0.5 * (xL + xR) : xL, side = ms ? 0.5 * (xR - xL) : xR;
+          double yM = 0.0, yS = 0.0;
           if (mShapeCurve == 1)
-          {
-            // Measured law (MeasuredShape); the amount is the input gain (47 % = reference). It shapes not left and right but
-            // mid and side: R = S(mid) + S(side), L = S(mid) - S(side). Equal channels give S of the channel.
-            const double drive = a / kShaperRefGain;
-            if (stereo)
-            {
-              const double mid = MeasuredShape(0.5 * (xL + xR) * drive), side = MeasuredShape(0.5 * (xR - xL) * drive);
-              xL = mid - side;
-              xR = mid + side;
-            }
-            else xL = xR = MeasuredShape(xL * drive);
-          }
-          else if (mShapeCurve == 2)
           {
             // Own curve: the amount is the input gain (1/8 .. 8, unity at 50 %), the phase moves the working point. The whole
             // curve is half of full scale (one oscillator), as loud as the sine shaper at most. Below unity the output is
-            // scaled back up, so a straight line is neutral there. Mid and side as with the measured law.
+            // scaled back up, so a straight line is neutral there.
             const double d = std::exp2(6.0 * amt - 3.0), o = 0.5 * off0, back = 0.5 / std::min(d, 1.0), rest = OwnShape(o), in = 2.0 * d;
-            if (stereo)
-            {
-              const double mid = back * (ShapeOwn(0.5 * (xL + xR) * in + o, mSineLastL) - rest), side = back * (ShapeOwn(0.5 * (xR - xL) * in + o, mSineLastR) - rest);
-              xL = mid - side;
-              xR = mid + side;
-            }
-            else xL = xR = back * (ShapeOwn(xL * in + o, mSineLastL) - rest);
+            yM = back * (mOwnOsL.Process(mid, [&](double v) { return ShapeOwn(v * in + o, mSineLastL); }) - rest);
+            if (stereo) yS = back * (mOwnOsR.Process(side, [&](double v) { return ShapeOwn(v * in + o, mSineLastR); }) - rest);
           }
           else
           {
-            xL = g * (SineShape(xL, mSineLastL, a, phi) - off);
-            xR = stereo ? g * (SineShape(xR, mSineLastR, a, phi) - off) : xL;
+            yM = g * (mSineOsL.Process(mid, a, phi) - off);
+            if (stereo) yS = g * (mSineOsR.Process(side, a, phi) - off);
           }
+          if (ms) { xL = yM - yS; xR = yM + yS; }
+          else { xL = yM; xR = stereo ? yS : yM; }
           // the even harmonics come with an offset that follows the level: take it out before drive and filter
-          const double k = 2.0 * kPi * (mShapeCurve == 1 ? 4.4 : 8.0) / mSampleRate;   // 4.4 Hz belongs to the curve
+          const double k = 2.0 * kPi * (mShapeCurve == 1 ? 8.0 : 4.4) / mSampleRate;
           mSineDcL += k * (xL - mSineDcL); xL -= mSineDcL;
           mSineDcR += k * (xR - mSineDcR); xR -= mSineDcR;
         }
@@ -2538,19 +2572,8 @@ private:
     return x + mix * (v - x);
   }
 
-  // sin(a x + phi), averaged over the way from the last input to this one (first order antiderivative anti-aliasing)
-  static double SineShape(double x, double& last, double a, double phi)
-  {
-    const double half = 0.5 * a * (x - last), mid = 0.5 * a * (x + last) + phi;
-    last = x;
-    return std::sin(mid) * (std::fabs(half) < 1e-4 ? 1.0 : std::sin(half) / half);
-  }
-
-  static constexpr double kShaperRefGain = 5.5225;   // sine-shaper gain at 47 %
-  // Sine shaper: -amp * (sin(gain x + phase) - sin(phase)), x = 1 at the full level of one oscillator. The offset term
-  // keeps S(0) = 0.
-  // without points a straight line. Read through its antiderivative (mean of the curve between two samples), which keeps
-  // the aliasing of hard edges down.
+  // Own shaper curve over the input -1..1; without points a straight line. The shaper reads it oversampled and through its
+  // antiderivative (mean of the curve between two samples), which keeps the aliasing of hard edges down.
   void SetShapeCurve(const LfoCurve& c)
   {
     constexpr double h = 2.0 / kLfoTabN;
@@ -2564,6 +2587,7 @@ private:
     const int i = std::min(static_cast<int>(f), kLfoTabN - 1);
     return mShapeTab[i] + (mShapeTab[i + 1] - mShapeTab[i]) * (f - i);
   }
+
   double OwnIntegral(double u) const
   {
     if (u <= -1.0) return (u + 1.0) * mShapeTab[0];
@@ -2582,13 +2606,6 @@ private:
     last = u;
     return y;
   }
-
-  static double MeasuredShape(double x)
-  {
-    const double phase = 66.4 * kPi / 180.0;
-    return -0.5138 * (std::sin(5.236 * x + phase) - std::sin(phase));
-  }
-
   void Ramp(double& value, double target)
   {
     int i = 0;
@@ -2655,7 +2672,7 @@ private:
     Ramp(mOsc3Lvl, Clamp01(p.osc3Level));
     Ramp(mRect1, Clamp01(p.osc1Rectify)); Ramp(mRect2, Clamp01(p.osc2Rectify)); Ramp(mRect3, Clamp01(p.osc3Rectify));
     Ramp(mSine, Clamp01(p.shape)); Ramp(mSinePhase, Clamp01(p.shapePhase));
-    mShapeCurve = p.shapeCurve; SetShapeCurve(p.shapeDraw);
+    mShapeCurve = p.shapeCurve; mShapeMs = p.shapeMs; SetShapeCurve(p.shapeDraw);
     Ramp(mOscPan[0], ClampPan(p.osc1Pan)); Ramp(mOscPan[1], ClampPan(p.osc2Pan)); Ramp(mOscPan[2], ClampPan(p.osc3Pan));
     Ramp(mApMix, Clamp01(p.apMix)); Ramp(mApHz, ApHzOf(p.apHz)); Ramp(mApFb, ApFbOf(p.apFb)); Ramp(mApTrack, Clamp01(p.apTrack));
     Ramp(mOscLp[0], Clamp01(p.osc1Lp)); Ramp(mOscLp[1], Clamp01(p.osc2Lp)); Ramp(mOscLp[2], Clamp01(p.osc3Lp));
@@ -2815,12 +2832,15 @@ private:
   double mMoogVol = 5.0;
   double mRampAmp1 = 1.0, mRampAmp2 = 1.0, mRampAmp3 = 1.0;
   double mRect1 = 0.0, mRect2 = 0.0, mRect3 = 0.0;   // rectify amount per oscillator, 0 = clean
+  SineShaper mSineOsL, mSineOsR;
+  Oversampler4 mOwnOsL, mOwnOsR;
   double mSine = 0.0, mSinePhase = 0.0, mSineLastL = 0.0, mSineLastR = 0.0, mSineDcL = 0.0, mSineDcR = 0.0;   // sine shaper
   double mApMix = 0.0, mApHz = 100.0, mApFb = 0.5, mApTrack = 0.0, mApCoef = 0.0, mApCoefHz = -1.0;   // allpass
   double mDbl[3] = {}, mDblRatio[3] = { 1.0, 1.0, 1.0 }, mDblPos[3] = {}, mPhDbl[3] = {};   // the Double of each oscillator
   int mShapeCurve = 0;
-  float mShapeTab[kLfoTabN + 1] = {};   // the drawn shaper curve and its antiderivative
+  bool mShapeMs = false;
   double mShapeInt[kLfoTabN + 1] = {};
+  float mShapeTab[kLfoTabN + 1] = {};   // the drawn shaper curve and its antiderivative
   double mOscPan[3] = {};
   ApState mApL, mApR;
   double mOscLp[3] = { 1.0, 1.0, 1.0 }, mLpSeen[3] = { -1.0, -1.0, -1.0 }, mLpSr = 0.0, mLpB[3][2] = {}, mLpA1[3][2] = {}, mLpA2[3][2] = {};
