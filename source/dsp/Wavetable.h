@@ -13,8 +13,11 @@
 // so both give bit-identical tables.
 
 #include "SynthParams.h"
+#include "WtTables.h"
 
+#include <atomic>
 #include <cmath>
+#include <mutex>
 #include <vector>
 
 namespace bss {
@@ -152,8 +155,9 @@ private:
 };
 
 // ───────────── Wavetable oscillator sets ─────────────
-// Twelve sets (5 frames for the first six, 17 for the next five, 4 for the last), each frame a harmonic spectrum (built additively, band-limited): tables exist at 18 harmonic limits,
-// two per octave, so a voice picks the largest limit that stays below Nyquist for its note. Built once, with a sine LUT.
+// kWtSets sets of morphing frames, each frame a harmonic spectrum (built additively, band-limited): tables exist at 18
+// harmonic limits, two per octave, so a voice picks the largest limit that stays below Nyquist for its note.
+// A set is built when it is first needed (Prepare), with a sine LUT. Sets 0..11 are defined here, the rest in WtTables.h.
 inline constexpr int kWtLevels = 18;
 inline constexpr int kWtLimits[kWtLevels] = { 1, 2, 3, 4, 6, 8, 12, 16, 24, 32, 48, 64, 96, 128, 192, 256, 384, kWtMaxHarmonics };
 
@@ -168,13 +172,28 @@ public:
     for (int i = 0; i < kWtLevels; ++i) if (kWtLimits[i] <= k) best = i;
     return best;
   }
-  static int FramesOf(int set) { return set < 6 ? 5 : (set == 11 ? 4 : 17); }
+  static int FramesOf(int set) { return set < 6 ? 5 : (set < 11 ? 17 : (set == 11 ? 4 : 9)); }
   const float* Frame(int set, int frame, int level) const
   {
     set = set < 0 ? 0 : (set >= kWtSets ? kWtSets - 1 : set);
     frame = frame < 0 ? 0 : (frame >= FramesOf(set) ? FramesOf(set) - 1 : frame);
     level = level < 0 ? 0 : (level >= kWtLevels ? kWtLevels - 1 : level);
-    return mData.data() + (static_cast<size_t>(FirstFrame(set) + frame) * kWtLevels + level) * kTabN;
+    const float* data = mReady[set].load(std::memory_order_acquire);
+    if (!data) data = Prepare(set);
+    return data + (static_cast<size_t>(frame) * kWtLevels + level) * kTabN;
+  }
+  // True once a set is built. Reading a set that is not ready builds it on the calling thread.
+  bool Ready(int set) const { return set >= 0 && set < kWtSets && mReady[set].load(std::memory_order_acquire) != nullptr; }
+  // Builds a set if necessary (blocks and allocates; not for the audio thread while it plays in real time).
+  const float* Prepare(int set) const
+  {
+    set = set < 0 ? 0 : (set >= kWtSets ? kWtSets - 1 : set);
+    std::lock_guard<std::mutex> lock(mBuildMutex);
+    const float* done = mReady[set].load(std::memory_order_relaxed);
+    if (done) return done;
+    Build(set);
+    mReady[set].store(mData[set].data(), std::memory_order_release);
+    return mData[set].data();
   }
   // Morphing read: pos 0..1 over the frames, linear blend of the two neighbouring frames.
   double Read(int set, int level, double pos, double phase) const
@@ -195,7 +214,6 @@ public:
   }
 
 private:
-  static int FirstFrame(int set) { return set < 6 ? set * 5 : (set <= 11 ? 30 + (set - 6) * 17 : 119); }
   static double Bessel(int k, double x)   // J_k(x) by numeric integration (only used at build time)
   {
     double s = 0.0; const int N = 96;
@@ -311,41 +329,51 @@ private:
 
   WtBank()
   {
-    mData.assign(static_cast<size_t>(FirstFrame(kWtSets)) * kWtLevels * kTabN, 0.0f);
-    std::vector<double> sinT(kTabN);
-    for (int n = 0; n < kTabN; ++n) sinT[n] = std::sin(2.0 * kPi * n / kTabN);
-    for (int s = 0; s < kWtSets; ++s)
-      for (int f = 0; f < FramesOf(s); ++f)
-      {
-        std::vector<double> acc(kTabN, 0.0);
-        int lvl = 0;
-        for (int k = 1; k <= kWtMaxHarmonics; ++k)
-        {
-          const double a = Amp(s, f, k);
-          if (a != 0.0) for (int n = 0; n < kTabN; ++n) acc[n] += a * sinT[(k * n) & (kTabN - 1)];
-          const double b = AmpCos(s, f, k);
-          if (b != 0.0) for (int n = 0; n < kTabN; ++n) acc[n] += b * sinT[(k * n + kTabN / 4) & (kTabN - 1)];
-          if (lvl < kWtLevels && k == kWtLimits[lvl])
-          {
-            double peak = 0.0; for (int n = 0; n < kTabN; ++n) peak = std::max(peak, std::fabs(acc[n]));
-            // the Gelee frames are measured waves: every level keeps the scale of the full wave (peak of the amplitudes as given)
-            if (s == 11) peak = f == 1 ? 0.9977206 : f == 2 ? 1.0 : GeleePeak(f);   // fixed for the two long waves, so that the preset levels stay as measured
-            float* dst = mData.data() + (static_cast<size_t>(FirstFrame(s) + f) * kWtLevels + lvl) * kTabN;
-            const double dc = (s == 11 && f == 3) ? kGeleeBDc : 0.0;   // channel B of Gelee has a mean, the others none
-            if (peak > 1e-9) for (int n = 0; n < kTabN; ++n) dst[n] = static_cast<float>((acc[n] + dc) / peak);
-            ++lvl;
-          }
-        }
-        // the second wave of A and wave C of Gelee alias in Absynth: every note reads the full table
-        if (s == 11 && (f == 1 || f == 2))
-        {
-          float* all = mData.data() + static_cast<size_t>(FirstFrame(s) + f) * kWtLevels * kTabN;
-          for (int l = 0; l + 1 < kWtLevels; ++l) std::copy(all + (kWtLevels - 1) * kTabN, all + kWtLevels * kTabN, all + l * kTabN);
-        }
-      }
+    for (int n = 0; n < kTabN; ++n) mSin[n] = std::sin(2.0 * kPi * n / kTabN);
+    for (auto& r : mReady) r.store(nullptr, std::memory_order_relaxed);
   }
 
-  std::vector<float> mData;   // float keeps the 110 frames at half the memory
+  void Build(int s) const
+  {
+    std::vector<float>& data = mData[s];
+    data.assign(static_cast<size_t>(FramesOf(s)) * kWtLevels * kTabN, 0.0f);
+    wt::Spectrum spectrum;
+    for (int f = 0; f < FramesOf(s); ++f)
+    {
+      const bool formula = s >= kWtFirstFormulaSet;
+      if (formula) wt::FormulaSpectrum(s, f / static_cast<double>(FramesOf(s) - 1), spectrum);
+      std::vector<double> acc(kTabN, 0.0);
+      int lvl = 0;
+      for (int k = 1; k <= kWtMaxHarmonics; ++k)
+      {
+        const double a = formula ? spectrum.s[k] : Amp(s, f, k);
+        if (a != 0.0) for (int n = 0; n < kTabN; ++n) acc[n] += a * mSin[(k * n) & (kTabN - 1)];
+        const double b = formula ? spectrum.c[k] : AmpCos(s, f, k);
+        if (b != 0.0) for (int n = 0; n < kTabN; ++n) acc[n] += b * mSin[(k * n + kTabN / 4) & (kTabN - 1)];
+        if (lvl < kWtLevels && k == kWtLimits[lvl])
+        {
+          double peak = 0.0; for (int n = 0; n < kTabN; ++n) peak = std::max(peak, std::fabs(acc[n]));
+          // the Gelee frames are measured waves: every level keeps the scale of the full wave (peak of the amplitudes as given)
+          if (s == 11) peak = f == 1 ? 0.9977206 : f == 2 ? 1.0 : GeleePeak(f);   // fixed for the two long waves, so that the preset levels stay as measured
+          float* dst = data.data() + (static_cast<size_t>(f) * kWtLevels + lvl) * kTabN;
+          const double dc = (s == 11 && f == 3) ? kGeleeBDc : 0.0;   // channel B of Gelee has a mean, the others none
+          if (peak > 1e-9) for (int n = 0; n < kTabN; ++n) dst[n] = static_cast<float>((acc[n] + dc) / peak);
+          ++lvl;
+        }
+      }
+      // the second wave of A and wave C of Gelee alias in Absynth: every note reads the full table
+      if (s == 11 && (f == 1 || f == 2))
+      {
+        float* all = data.data() + static_cast<size_t>(f) * kWtLevels * kTabN;
+        for (int l = 0; l + 1 < kWtLevels; ++l) std::copy(all + (kWtLevels - 1) * kTabN, all + kWtLevels * kTabN, all + l * kTabN);
+      }
+    }
+  }
+
+  double mSin[kTabN];
+  mutable std::mutex mBuildMutex;
+  mutable std::vector<float> mData[kWtSets];          // float keeps the frames at half the memory
+  mutable std::atomic<const float*> mReady[kWtSets];   // set once a set is complete
 };
 
 } // namespace bss

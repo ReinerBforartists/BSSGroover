@@ -54,13 +54,19 @@
   function buildPopupColumns(list, items, cols, colW) {
     list.textContent = '';   // the entry nodes stay alive with their click handlers
     const per = Math.ceil(items.length / cols);
-    for (let c = 0; c < cols; c++) {
+    const columns = [];
+    for (let c = 0; c < cols; c++) columns.push(items.slice(c * per, (c + 1) * per));
+    appendPopupColumns(list, columns, colW);
+  }
+
+  function appendPopupColumns(list, columns, colW) {
+    columns.forEach((entries) => {
       const col = document.createElement('div');
       col.className = 'custom-select-col';
       col.style.minWidth = colW + 'px';   // every column is as wide as the widest entry of the whole list
-      items.slice(c * per, (c + 1) * per).forEach((it) => col.appendChild(it));
+      entries.forEach((it) => col.appendChild(it));
       list.appendChild(col);
-    }
+    });
   }
 
   function openPopupFor(selectEl) {
@@ -78,8 +84,20 @@
     list.style.transformOrigin = 'top left';
 
     const items = [];
+    const groups = [];   // a list with categories: heading and entries of each one
+    let group = null;
     Array.from(selectEl.options).forEach((opt) => {
       if (opt.hidden) return;   // entries the interface hides are not offered in the list
+      const parent = opt.parentElement;
+      if (parent && parent.tagName === 'OPTGROUP' && parent !== group) {   // category heading, not clickable
+        group = parent;
+        const head = document.createElement('div');
+        head.className = 'custom-select-group';
+        head.textContent = parent.label;
+        items.push(head);
+        groups.push([head]);
+        list.appendChild(head);
+      }
       const item = document.createElement('div');
       item.className = 'custom-select-item' + (opt.disabled ? ' disabled' : '') + (opt.value === selectEl.value ? ' selected' : '');
       item.textContent = opt.text;
@@ -94,6 +112,7 @@
         });
       }
       items.push(item);
+      if (groups.length) groups[groups.length - 1].push(item);
       list.appendChild(item);
     });
 
@@ -110,12 +129,13 @@
     const chrome = Math.max(0, list.offsetHeight - n * itemH);   // padding + border of the list
     const roomDown = (window.innerHeight - rect.bottom) / scale;
     const roomUp = rect.top / scale;
-    const heightOf = (c) => Math.ceil(n / c) * itemH + chrome;
+    const rows = groups.length ? Math.max.apply(null, groups.map((g) => g.length)) : 0;
+    const heightOf = (c) => (rows || Math.ceil(n / c)) * itemH + chrome;
 
     const room = Math.max(roomDown, roomUp);
     // Columns may help only when the maximum number of them fits into that room. A list of hundreds of entries (the
     // sound library) stays one narrow column and scrolls: four columns of it would be wide and still not fit.
-    const canSplit = heightOf(POPUP_MAX_COLS) <= room;
+    const canSplit = !groups.length && heightOf(POPUP_MAX_COLS) <= room;
 
     let cols = 1;
     while (canSplit && cols < POPUP_MAX_COLS && heightOf(cols) > room) cols++;
@@ -129,7 +149,8 @@
     }
 
     list.style.minWidth = (rect.width / scale) + 'px';
-    if (cols > 1) { list.classList.add('multi'); buildPopupColumns(list, items, cols, colW); }
+    if (groups.length) { list.classList.add('multi', 'grouped'); list.textContent = ''; appendPopupColumns(list, groups, colW); }
+    else if (cols > 1) { list.classList.add('multi'); buildPopupColumns(list, items, cols, colW); }
     list.style.maxHeight = Math.max(80, (flip ? roomUp : roomDown)) + 'px';
 
     // safety net for font metrics and rounding: a column that still overflows costs one more column

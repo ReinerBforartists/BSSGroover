@@ -6,7 +6,8 @@
 
 namespace bss {
 
-inline constexpr int kWtSets = 12;   // wavetable sets (Wavetable.h)
+inline constexpr int kWtSets = 100;   // wavetable sets (Wavetable.h)
+inline constexpr int kWtFirstFormulaSet = 12;   // sets from here on are defined in WtTables.h
 
 // Free targets of the LFO slots (LFO 1..4). Full amount: resonance +/-0.8, main cutoff +/-4 octaves, filter 2 cutoff +/-4 octaves, drive +/-2 octaves,
 // levels, filter 2 resonance and ring mix +/-1 of their range, oscillator pitch +/-12 semitones, ring carrier +/-4 octaves.
@@ -204,7 +205,7 @@ struct SynthParams
   // --- Pulse width, noise, unison, sync, mono, glide, filter mode (defaults: off) ---
   // --- Table and pulse per oscillator: every oscillator picks its own wavetable table (0..5) and runs on its own pulse
   // width, PWM depth and rate (its own PWM clock). The PWM depths of the LFOs are shared and move all three oscillators. ---
-  int    osc1WtSet = 0;             // wavetable selection of osc 1: 0 Monster, 1 Drift, 2 Vocal, 3 Bells, 4 Organ, 5 FM, 6 PWM, 7 Choir, 8 Strings, 9 Glass, 10 Haze, 11 Gelee
+  int    osc1WtSet = 0;             // wavetable selection of osc 1: 0 Monster, 1 Drift, 2 Vocal, 3 Bells, 4 Organ, 5 FM, 6 PWM, 7 Choir, 8 Strings, 9 Glass, 10 Haze, 11 Gelee, 12.. see WtTables.h
   int    osc2WtSet = 0;
   int    osc3WtSet = 0;
   double osc1PulseWidth = 0.5;      // centre width 0.05..0.95, clamped at the point of use

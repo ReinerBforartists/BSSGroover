@@ -204,6 +204,10 @@ private:
   bss::MidiQueue<IMidiMsg> mMidiQueue;   // messages of the coming block, played at their sample positions
   void HandleMidi(const IMidiMsg& msg);
   void ApplyControllers();
+  // A wavetable chosen by automation or a controller is built in OnIdle; until then the oscillator keeps its table.
+  std::array<std::atomic<int>, 3> mWtWanted{ -1, -1, -1 };
+  std::atomic<bool> mWtBuilt{false};
+  int mWtInUse[3] = { 0, 0, 0 };                // last built table of each oscillator (mSynthMutex)
   std::atomic<bool> mCtlDirty{false};           // a controller has moved or the assignments have changed
   bss::CtlInput mCtlIn;                         // audio thread writes; read with mSynthMutex held
   bss::SynthParams mCtlSynth;                   // the set values with the assignments applied, mSynthMutex held
@@ -242,6 +246,8 @@ private:
   void ApplyAllHostParams();              // all parameter values -> sound (state load)
   bool ApplyOneHostParam(int idx);        // one value into mSynthParams / mFxParams; mSynthMutex and mFxMutex held
   void SetVoiceParams();                  // mSynthParams -> voices; mSynthMutex held
+  static void PrepareWavetables(const bss::SynthParams& p);   // builds the tables a sound reads; not for the audio thread
+  void HoldUnbuiltWavetables();           // keeps the voices off tables that are not built yet; mSynthMutex held
   // Another sound was chosen: until the old one has faded out and been cleared, new values are only stored.
   void HandleSoundChange(const nlohmann::json& payload);
   void CutSound(int nFrames);             // audio thread: fade out, then clear and take the new sound

@@ -172,6 +172,7 @@ Bss::Bss(const InstanceInfo& info)
 : Plugin(info, MakeConfig(bss::kNumHostParams, 1))
 {
   InitHostParams();
+  bss::WtBank::Get().Prepare(0);   // the table every oscillator starts with
 #if IPLUG_DSP
   const double sr = GetSampleRate();
   for (auto& v : mVoices) v.SetSampleRate(sr);
@@ -920,6 +921,16 @@ void Bss::OnIdle()
 {
   Plugin::OnIdle();
 
+#if IPLUG_DSP
+  for (auto& wanted : mWtWanted)
+  {
+    const int set = wanted.exchange(-1, std::memory_order_acq_rel);
+    if (set < 0) continue;
+    bss::WtBank::Get().Prepare(set);
+    mWtBuilt.store(true, std::memory_order_release);
+  }
+#endif
+
   // State was restored after the editor opened (host recall while running): refresh the UI now.
   if (mPendingStateRefresh.exchange(false, std::memory_order_relaxed))
   {
@@ -1179,6 +1190,7 @@ void Bss::HandleSoundChange(const nlohmann::json& payload)
   if (!payload.contains("synth") || !payload.contains("fx")) return;
   if (!bss::SynthParamsFromJson(payload["synth"], synth) || !bss::FxParamsFromJson(payload["fx"], fx)) return;
 
+  PrepareWavetables(synth);
   std::lock_guard<std::mutex> lock(mSynthMutex);
   std::lock_guard<std::mutex> fxLock(mFxMutex);
   mSynthParams = synth;
@@ -1194,6 +1206,7 @@ void Bss::HandleSynthParams(const nlohmann::json& payload)
   bss::SynthParams p = bss::DefaultSynthParams();
   if (!bss::SynthParamsFromJson(payload, p)) return;
 
+  PrepareWavetables(p);
   std::lock_guard<std::mutex> lock(mSynthMutex);
   mSynthParams = p;
   SetVoiceParams();
@@ -1230,6 +1243,7 @@ void Bss::SetVoiceParams()
   mCtlSynth = mSynthParams;
   bss::FxParams unused;
   bss::CtlApply(mSynthParams, mCtlIn, mCtlSynth, unused);
+  HoldUnbuiltWavetables();
   for (auto& v : mVoices) v.SetParams(mCtlSynth);
   mMono.store(mCtlSynth.mono, std::memory_order_relaxed);
   mLegato.store(mCtlSynth.legato, std::memory_order_relaxed);
@@ -1238,6 +1252,33 @@ void Bss::SetVoiceParams()
   mReleaseMs.store(mCtlSynth.aReleaseMs, std::memory_order_relaxed);
   // Moog mode (D7 Ausklang): the DC blocker may bleed its stored charge during exact silence; classic sounds keep ringing.
   mDcSilenceBleed.store(mCtlSynth.envCurve > 0.0 || mCtlSynth.filterMode == 5 || mCtlSynth.filterMode == 6, std::memory_order_relaxed);
+}
+
+void Bss::PrepareWavetables(const bss::SynthParams& p)
+{
+  const bss::WtBank& bank = bss::WtBank::Get();
+  if (p.osc1Wave == bss::kWavetable) bank.Prepare(p.osc1WtSet);
+  if (p.osc2Wave == bss::kWavetable) bank.Prepare(p.osc2WtSet);
+  if (p.osc3Wave == bss::kWavetable) bank.Prepare(p.osc3WtSet);
+}
+
+void Bss::HoldUnbuiltWavetables()
+{
+  const bss::WtBank& bank = bss::WtBank::Get();
+  const bool wavetable[3] = { mCtlSynth.osc1Wave == bss::kWavetable, mCtlSynth.osc2Wave == bss::kWavetable, mCtlSynth.osc3Wave == bss::kWavetable };
+  int* set[3] = { &mCtlSynth.osc1WtSet, &mCtlSynth.osc2WtSet, &mCtlSynth.osc3WtSet };
+  for (int i = 0; i < 3; ++i)
+  {
+    if (!wavetable[i]) continue;   // not read, nothing to build
+    const int want = std::max(0, std::min(bss::kWtSets - 1, *set[i]));
+    if (!bank.Ready(want) && GetRenderingOffline()) bank.Prepare(want);   // a render may wait, and must be exact
+    if (bank.Ready(want)) mWtInUse[i] = want;
+    else
+    {
+      mWtWanted[i].store(want, std::memory_order_release);
+      *set[i] = mWtInUse[i];
+    }
+  }
 }
 
 void Bss::InitHostParams()
@@ -1290,6 +1331,7 @@ void Bss::ApplyAllHostParams()
     std::lock_guard<std::mutex> fxLock(mFxMutex);
     for (int i = 0; i < bss::kNumHostParams; ++i) ApplyOneHostParam(i);
   }
+  PrepareWavetables(mSynthParams);
   SetVoiceParams();
   mFxDirty.store(true, std::memory_order_release);
 }
@@ -1308,6 +1350,12 @@ void Bss::OnParamChange(int paramIdx, EParamSource source, int sampleOffset)
 
 void Bss::ApplyHostChanges()
 {
+  if (mWtBuilt.load(std::memory_order_acquire) && mSynthMutex.try_lock())
+  {
+    mWtBuilt.store(false, std::memory_order_relaxed);
+    SetVoiceParams();
+    mSynthMutex.unlock();
+  }
   if (!mAnyHostDirty.exchange(false, std::memory_order_acquire)) return;
   // Never wait for the UI thread: what cannot be applied now follows with the next block.
   if (!mSynthMutex.try_lock()) { mAnyHostDirty.store(true, std::memory_order_release); return; }
