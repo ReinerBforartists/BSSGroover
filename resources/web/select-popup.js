@@ -12,6 +12,7 @@
   const VALUE = /^(\d|[A-G]#?$)/;
   const byName = new Intl.Collator("en", { numeric: true }).compare;
   window.sortSelect = function (sel) {
+    if (sel.hasAttribute && sel.hasAttribute("data-keeporder")) return;   // a list in its own order (chords by pitch)
     const selected = sel.options[sel.selectedIndex];
     [sel].concat(Array.from(sel.querySelectorAll("optgroup"))).forEach((box) => {
       const names = Array.from(box.children).filter((o) => o.tagName === "OPTION" && o.value !== "" && !PINNED.test(o.text));

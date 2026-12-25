@@ -170,6 +170,8 @@ function restoredBlock(b) {
     // Groove feel ('straight' | 'swing' | 'halftime'). Missing or invalid = field dropped (no feel applied).
     ...(isValidBlockFeel(b.feel) ? { feel: b.feel } : {}),
     ...(normalizeRamp(b.ramp) ? { ramp: normalizeRamp(b.ramp) } : {}),
+    ...(normalizeChord(b.chord) ? { chord: b.chord } : {}),
+    ...(normalizeChordType(b.chordType) ? { chordType: b.chordType } : {}),
     // Derived block link { parentId, recipe }. Missing or invalid = normal block.
     ...(normalizeDerive(b.derive) ? { derive: normalizeDerive(b.derive) } : {}),
     // Origin (evolution chain); null = normal block.

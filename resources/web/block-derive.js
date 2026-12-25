@@ -137,6 +137,8 @@ function newDerivedBlock(parentId, recipe, opts) {
     name,
     bars: (Number.isFinite(parent.bars) && parent.bars >= 1) ? parent.bars : undefined,
     feel: isValidBlockFeel(parent.feel) ? parent.feel : undefined,
+    chord: parent.chord,
+    chordType: parent.chordType,
     derive: { parentId, recipe: rc, role: opts.role }
   });
 }
@@ -149,6 +151,8 @@ function rederiveBlock(child) {
   child.steps = deriveSteps(parent.steps, child.derive.recipe);
   if (Number.isFinite(parent.bars) && parent.bars >= 1) child.bars = parent.bars; else delete child.bars;
   if (isValidBlockFeel(parent.feel)) child.feel = parent.feel; else delete child.feel;
+  if (normalizeChord(parent.chord)) child.chord = parent.chord; else delete child.chord;
+  if (normalizeChordType(parent.chordType)) child.chordType = parent.chordType; else delete child.chordType;
   if (child.id === openBlockId) sequence = child.steps;   // the editor aliases the open block's steps
   return true;
 }

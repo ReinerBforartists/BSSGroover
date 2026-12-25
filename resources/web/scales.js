@@ -18,6 +18,14 @@ const SCALES = {
   halfWhole:  [0,1,3,4,6,7,9,10],
   chromatic:  [0,1,2,3,4,5,6,7,8,9,10,11],
 };
+/** The seven-note scale chords are built from, or null (chromatic, whole tone, half-whole). The pentatonic scales use
+ *  the scale they are part of. */
+function keyScale(scaleKey) {
+  if (scaleKey === 'minorPent') return SCALES.aeolian;
+  if (scaleKey === 'majorPent') return [0, 2, 4, 5, 7, 9, 11];
+  const s = SCALES[scaleKey];
+  return (s && s.length === 7) ? s : null;
+}
 const NOTE_NAMES = ["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
 
 // Note names count octaves from 0, so MIDI 60 = C5.

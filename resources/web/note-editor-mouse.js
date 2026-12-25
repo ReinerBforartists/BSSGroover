@@ -319,6 +319,7 @@ function neInit() {
   [typeof neInitBarsInput === 'function' ? neInitBarsInput : null,
    typeof neInitFeelSelect === 'function' ? neInitFeelSelect : null,
    typeof neInitTypeSelect === 'function' ? neInitTypeSelect : null,
+   typeof neInitChordSelect === 'function' ? neInitChordSelect : null,
    typeof neInitDeriveControls === 'function' ? neInitDeriveControls : null,
    typeof neInitNumeratorSelect === 'function' ? neInitNumeratorSelect : null,
    typeof neInitGenreSelect === 'function' ? neInitGenreSelect : null,

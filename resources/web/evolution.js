@@ -306,7 +306,7 @@ function evolveCore(startSequence, musical, evo) {
 
   const arpParams = {
     root: root % 12,
-    chord: musical.arpChord,
+    chord: arpChordType(musical.arpChord, musical.scaleKey, 0),
     pattern: musical.arpPattern,
     octaves: musical.arpOctaves
   };

@@ -1162,8 +1162,13 @@ input:disabled, select:disabled, textarea:disabled { opacity:1; color:#D4D4D4; }
 .group-lock-icon { cursor:pointer; font-size:14px; background:transparent; border:0; padding:0 6px; align-self:center; transition:transform .08s; }
 .group-lock-icon:hover { filter:brightness(1.4); transform:scale(1.1); }
 .ctl-panels { position:relative; }
-.ctl-panels.ne-ctl-locked .controls > .ctl-panel { opacity:.45; }
-.ctl-panels.ne-ctl-locked .controls > .ctl-panel * { cursor:not-allowed; }/* Out of the flex flow: the lock must not take width from the toolbar panels. Centred horizontally and vertically over them. */
+/* Everything is dimmed except the chord box, which moves hand-written notes too: its panel is dimmed part by part. */
+.ctl-panels.ne-ctl-locked .controls > .ctl-panel:not(:has(#chordCtrl)),
+.ctl-panels.ne-ctl-locked .controls > .ctl-panel:has(#chordCtrl) > h3,
+.ctl-panels.ne-ctl-locked .controls > .ctl-panel:has(#chordCtrl) .ctrl:not(#chordCtrl) { opacity:.45; }
+.ctl-panels.ne-ctl-locked .controls > .ctl-panel * { cursor:not-allowed; }
+.ctl-panels.ne-ctl-locked #chordCtrl * { cursor:default; }
+/* Out of the flex flow: the lock must not take width from the toolbar panels. Centred horizontally and vertically over them. */
 #blockLockIcon { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); z-index:2; font-size:44px; line-height:1; margin:0; padding:30px 100px; background:radial-gradient(ellipse closest-side, color-mix(in srgb, var(--bg) 92%, transparent) 45%, transparent 100%); }
 #blockLockIcon:hover { transform:translate(-50%,-50%) scale(1.1); }
 #blockLockIcon[hidden] { display:none; }
@@ -1567,7 +1572,7 @@ input:disabled, select:disabled, textarea:disabled { opacity:1; color:#D4D4D4; }
 #ctlPanels .ctl-panel > h3 { color:color-mix(in srgb, var(--acc) 35%, #fff); font-size:13px; letter-spacing:.09em; height:15px; line-height:15px; }
 #ctlPanels .ctl-body { gap:10px; align-items:flex-start; min-height:62px; }
 #ctlPanels .ctrl .ev-sel { width:100%; height:22px; margin-top:5px; padding:0 4px; font-size:12px; background:var(--well); border:1px solid var(--border); border-radius:3px; appearance:auto; -webkit-appearance:menulist; }
-#ctlPanels #scaleCtrl { width:150px; }
+#ctlPanels #scaleCtrl { width:130px; }
 #ctlPanels #rootCtrl { width:72px; }
 #ctlPanels .ctrl-label.live { color:color-mix(in srgb, var(--green) 35%, #fff); }
 
@@ -1596,6 +1601,13 @@ input:disabled, select:disabled, textarea:disabled { opacity:1; color:#D4D4D4; }
 #seqSection #neSidebarCol .btn-refresh { color:#D1D4DA !important; border-color:var(--border) !important; padding:0 8px; font-size:11px; }
 #seqSection #neSidebarCol .btn-refresh:hover:not(:disabled) { color:#fff !important; border-color:var(--acc) !important; background:rgba(255,255,255,.05) !important; }
 #ctlPanels .ctrl:not(#scaleCtrl):not(#rootCtrl) { width:54px; }   /* "Steps/Beat" needs more than the engine's 48 px */
+/* Scale panel with four boxes: narrower ones and a smaller gap, holding "G#m" and two-digit octaves. */
+#ctlPanels .ctl-panel:has(#chordCtrl) { flex:none; }   /* the other panels give way, not this one */
+#ctlPanels .ctl-body:has(#chordCtrl) { gap:6px; }
+#ctlPanels .ctl-body #rootCtrl { width:60px; }
+#ctlPanels #chordCtrl.ctrl:not(#scaleCtrl):not(#rootCtrl) { width:96px; }   /* root over chord type */
+#ctlPanels #blockChordType { margin-top:3px; }
+#ctlPanels #octaveCtrl.ctrl:not(#scaleCtrl):not(#rootCtrl) { width:48px; }
 #ctlPanels #courseCtrl.ctrl:not(#scaleCtrl) { width:104px; }
 #ctlPanels .ctl-panel:has(#course option[value="hold"]:checked) #courseAmtCtrl { opacity:.35; }
 #ctlPanels .ctl-panel:has(#course option[value="hold"]:checked) #courseAmtCtrl * { pointer-events:none !important; }
@@ -1766,3 +1778,8 @@ input[type="checkbox"] { accent-color:var(--green); }   /* native menu checkboxe
 .ev-gr b { min-width:7ch; text-align:right; font-family:Consolas, monospace; font-weight:600; color:#E6E9F0; }
 .ev-limpk { font-size:11px; color:#8A919E; }
 .ev-limpk b { display:inline-block; min-width:8ch; font-family:Consolas, monospace; font-weight:600; color:#E6E9F0; }
+
+/* A parameter panel whose controls are all hidden for this block type is not shown at all. */
+#ctlPanels .ctl-panel:not(:has(.ctrl:not(.hidden))) { display:none; }
+
+#ctlPanels #blockChordType.hidden { display:none; }

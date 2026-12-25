@@ -330,6 +330,18 @@ const CHORD_TYPES = {
   dom13:   [0,4,7,10,14,17,21],
 };
 
+/** The arpeggiator's chord: the chosen one, or on 'auto' the triad the key has `offset` semitones above the root note
+ *  (outside the key: the triad of the root note itself). */
+function arpChordType(arpChord, scaleKey, offset) {
+  if (arpChord !== 'auto') return arpChord;
+  const scale = keyScale(scaleKey);
+  if (!scale) return 'maj';
+  const deg = Math.max(0, scale.indexOf((((offset || 0) % 12) + 12) % 12));
+  const pitch = (d) => scale[d % 7] + 12 * Math.floor(d / 7);
+  const third = pitch(deg + 2) - pitch(deg), fifth = pitch(deg + 4) - pitch(deg);
+  return third === 4 ? (fifth === 8 ? 'aug' : 'maj') : (fifth === 6 ? 'dim' : 'min');
+}
+
 function buildArpPhrase(rng, {phraseLen, density, maxNoteLen, chaosAmount = 0}, arpRoot, arpChord, arpPattern, arpOctaves) {
   const intervals = CHORD_TYPES[arpChord] || [0,4,7];
   const octaves = parseInt(arpOctaves);
@@ -597,7 +609,7 @@ function buildSteps(params, mode, seed) {
   const anchorOnbeat = params.anchorOnbeat;
   const arpParams = {
     root: root % 12,
-    chord: params.arpChord,
+    chord: arpChordType(params.arpChord, params.scaleKey, params.chordOffset),
     pattern: params.arpPattern,
     octaves: params.arpOctaves
   };
@@ -731,6 +743,8 @@ function generateSequence() {
   }
 
   sequence = b.steps;
+  // Scale, root and type decide which chords are on offer.
+  if (typeof neUpdateChordSelect === 'function') { try { neUpdateChordSelect(); } catch (e) { console.error(e); } }
   // Cosmetic refreshes are isolated: a pills/preview failure must not wipe the generated block.
   try { renderSequence(); } catch (e) { console.error(e); }
   // Clip preview follows the regeneration — for edited blocks this changes nothing

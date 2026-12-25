@@ -261,7 +261,7 @@
         <select id="scale" class="ev-sel">
           <option value="dorian">Dorian</option>
           <option value="phrygian">Phrygian</option>
-          <option value="aeolian">Aeolian (Nat. Minor)</option>
+          <option value="aeolian">Aeolian (Minor)</option>
           <option value="mixolydian">Mixolydian</option>
           <option value="minorPent">Minor Pentatonic</option>
           <option value="majorPent">Major Pentatonic</option>
@@ -299,6 +299,40 @@
           <option value="8">8</option>
           <option value="9">9</option>
           <option value="10">10</option>
+        </select>
+      </div>
+      <!-- Chord of the open block (blocks.js): root note (options filled per block, highest on top) and chord type. -->
+      <div class="ctrl" id="chordCtrl">
+        <div class="ctrl-label"><span class="lbl">Chord</span></div>
+        <select id="blockChord" class="ev-sel" data-keeporder data-tooltip="Chord&#10;The chord of this block, in semitones up to one octave each way. The entry without an arrow is the block as it is. Mouse wheel: the next chord."></select>
+        <select id="blockChordType" class="ev-sel" data-keeporder data-tooltip="Chord Type&#10;Auto takes the chord of the key, outside the key the shape moves unchanged. A fixed type puts the pitches on its tones, lowest first; with fewer pitches than tones some types sound alike.">
+          <optgroup label="Triads">
+            <option value="">Auto</option>
+            <option value="maj">Major</option>
+            <option value="min">Minor</option>
+            <option value="sus2">Sus2</option>
+            <option value="sus4">Sus4</option>
+            <option value="dim">Dim</option>
+            <option value="aug">Aug</option>
+          </optgroup>
+          <optgroup label="Sevenths">
+            <option value="dom7">7</option>
+            <option value="maj7">maj7</option>
+            <option value="min7">m7</option>
+            <option value="minmaj7">m(maj7)</option>
+            <option value="hdim7">m7b5</option>
+            <option value="dim7">dim7</option>
+          </optgroup>
+          <optgroup label="Extensions">
+            <option value="maj6">6</option>
+            <option value="min6">m6</option>
+            <option value="add9">add9</option>
+            <option value="dom9">9</option>
+            <option value="maj9">maj9</option>
+            <option value="min9">m9</option>
+            <option value="dom11">11</option>
+            <option value="dom13">13</option>
+          </optgroup>
         </select>
       </div>
       </div>
@@ -406,30 +440,31 @@
     <div class="anchor-label">▸ Arp</div>
     <div class="anchor-controls">
       <label class="field-label">CHORD</label>
-      <select id="arpChord">
+      <select id="arpChord" data-keeporder data-tooltip="Arp Chord&#10;Auto takes the chord the key has on the root (Scale, Root Note and the Chord box); any other entry is used on every root.">
         <optgroup label="Triads">
-          <option value="maj">Major</option>
+          <option value="auto">Auto</option>
+          <option value="maj" selected>Major</option>
           <option value="min">Minor</option>
-          <option value="dim">Diminished</option>
-          <option value="aug">Augmented</option>
           <option value="sus2">Sus2</option>
           <option value="sus4">Sus4</option>
+          <option value="dim">Dim</option>
+          <option value="aug">Aug</option>
         </optgroup>
-        <optgroup label="Seventh Chords">
-          <option value="maj7">Maj7</option>
-          <option value="dom7">Dom7</option>
-          <option value="min7">Minor7</option>
-          <option value="minmaj7">Minor Maj7</option>
-          <option value="hdim7">Half-Dim7</option>
-          <option value="dim7">Dim7</option>
+        <optgroup label="Sevenths">
+          <option value="dom7">7</option>
+          <option value="maj7">maj7</option>
+          <option value="min7">m7</option>
+          <option value="minmaj7">m(maj7)</option>
+          <option value="hdim7">m7b5</option>
+          <option value="dim7">dim7</option>
         </optgroup>
         <optgroup label="Extensions">
-          <option value="add9">Add9</option>
-          <option value="maj9">Maj9</option>
-          <option value="dom9">Dom9</option>
-          <option value="min9">Minor9</option>
           <option value="maj6">6</option>
-          <option value="min6">Minor6</option>
+          <option value="min6">m6</option>
+          <option value="add9">add9</option>
+          <option value="dom9">9</option>
+          <option value="maj9">maj9</option>
+          <option value="min9">m9</option>
           <option value="dom11">11</option>
           <option value="dom13">13</option>
         </optgroup>

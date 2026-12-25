@@ -467,9 +467,6 @@ function applyModeUI() {
   document.getElementById('minNoteLenCtrl').classList.toggle('hidden', isSchulze || isArp);
   document.getElementById('maxNoteLenCtrl').classList.toggle('hidden', isSchulze || isArp);
 
-  // Scale is irrelevant in Arp mode (chord intervals define all pitches)
-  // Root stays visible — it sets the chord root
-  document.getElementById('scaleCtrl').classList.toggle('hidden', isArp);
   // Interval is irrelevant in Arp mode (buildArpPhrase ignores maxInterval)
   document.getElementById('intervalCtrl').classList.toggle('hidden', isArp);
 

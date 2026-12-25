@@ -102,6 +102,7 @@ function neeApply(steps, edits, adds) {
       const m = { midi: n.midi, holdSteps: neeLen(n) };
       if (n.vel !== undefined) m.vel = n.vel;
       if (n.slide) m.slide = true;
+      if (n.org !== undefined) { m.org = n.org; m.put = n.put; }   // painted pitch of a chord-moved note (blocks.js)
       return m;
     });
     return first;

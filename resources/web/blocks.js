@@ -140,6 +140,8 @@ function newBlock(type, params, seed, opts) {
     // Groove feel; only for a valid value.
     ...(isValidBlockFeel(opts.feel) ? { feel: opts.feel } : {}),
     ...(normalizeRamp(opts.ramp) ? { ramp: normalizeRamp(opts.ramp) } : {}),
+    ...(normalizeChord(opts.chord) ? { chord: opts.chord } : {}),
+    ...(normalizeChordType(opts.chordType) ? { chordType: opts.chordType } : {}),
     // Derived block (follows its parent): { parentId, recipe }; only for a valid value.
     ...(normalizeDerive(opts.derive) ? { derive: normalizeDerive(opts.derive) } : {}),
     origin: (opts.origin && typeof opts.origin === 'object') ? JSON.parse(JSON.stringify(opts.origin)) : null
@@ -241,11 +243,104 @@ function clipHoldsAt(step, i, end) {
   for (const x of [step, ...(step.more || [])]) if (i + Math.max(1, x.holdSteps || 1) > end) x.holdSteps = end - i;
 }
 
-/** Regenerates a block's steps from type, params and seed, with its stored length and feel. */
+/** Regenerates a block's steps from type, params and seed, with its stored length, feel and chord. */
 function regenerateBlockSteps(block) {
   block.steps = buildBlockSteps(block);
   applyBlockBars(block);
   applyBlockFeel(block);
+  applyBlockChord(block);
+}
+
+// =========================================
+// CHORD: block.chord moves the root of a block's notes by semitones (-12..12, missing = 0), block.chordType (a key of
+// CHORD_TYPES) puts its pitches on the tones of that chord. Without a type ("Auto") a root inside the key moves the
+// notes by scale steps, which gives the chord of the key there; any other root moves the shape unchanged. A moved note remembers the pitch it
+// was painted with (org) and the pitch the chord gave it (put), so every setting is computed from the painted notes.
+// =========================================
+const CHORD_REACH = 12;   // one octave each way
+
+/** The scale a block's notes are moved in by steps. The arpeggiator has none: its chord is chosen while generating
+ *  (arpChordType), the finished notes only move by semitones. */
+function chordScale(block) {
+  return (block && block.type !== 'arp' && block.params) ? keyScale(block.params.scaleKey) : null;
+}
+
+/** Valid root offset: an integer in -12..12, anything else is 0. */
+function normalizeChord(v) {
+  return (Number.isInteger(v) && v >= -CHORD_REACH && v <= CHORD_REACH) ? v : 0;
+}
+
+/** Valid chord type, or '' for Auto. */
+function normalizeChordType(v) {
+  return (typeof v === 'string' && Object.prototype.hasOwnProperty.call(CHORD_TYPES, v)) ? v : '';
+}
+
+/** The chords on offer, highest first: [{ value, name }]. On Auto the name carries the quality the notes get there. */
+function chordOptions(block) {
+  if (!block || !block.params) return [];
+  const out = [];
+  const scale = keyScale(block.params.scaleKey);
+  const auto = block.type === 'arp' ? block.params.arpChord === 'auto' : !normalizeChordType(block.chordType);
+  const pitch = (d) => scale[((d % 7) + 7) % 7] + 12 * Math.floor(d / 7);
+  for (let v = CHORD_REACH; v >= -CHORD_REACH; v--) {
+    let quality = '';
+    if (auto && scale) {
+      // outside the key the shape of the root chord moves along
+      const deg = Math.max(0, scale.indexOf(((v % 12) + 12) % 12));
+      const third = pitch(deg + 2) - pitch(deg), fifth = pitch(deg + 4) - pitch(deg);
+      quality = third === 4 ? (fifth === 8 ? '+' : '') : (fifth === 6 ? '°' : 'm');
+    }
+    out.push({ value: v, name: NOTE_NAMES[(block.params.root + v + 120) % 12] + quality + (v > 0 ? '↑' : v < 0 ? '↓' : '') });
+  }
+  return out;
+}
+
+/** A copy of `steps` at the chord setting. The painted pitches, ordered upwards from the root note, take the tones of
+ *  the chord in that order and keep their octave; further pitches go on an octave higher. */
+function chordSteps(steps, rootPc, offset, type, scale) {
+  const out = JSON.parse(JSON.stringify(steps));
+  const notes = [];
+  for (const s of out) {
+    if (!s || s.tie || s.midi == null) continue;
+    notes.push(s, ...(s.more || []));
+  }
+  // A note moved by hand since then takes its painted pitch along.
+  const painted = notes.map((n) => (n.org !== undefined ? n.org + (n.midi - n.put) : n.midi));
+  const degree = (m) => (((m - rootPc) % 12) + 12) % 12;
+  const degrees = Array.from(new Set(painted.map(degree))).sort((a, b) => a - b);
+  const tones = CHORD_TYPES[normalizeChordType(type)];
+  const span = tones ? 12 * (Math.floor(Math.max(...tones) / 12) + 1) : 12;
+  // Auto on a root inside the key: the number of scale steps to it.
+  const at = (!tones && scale) ? scale.indexOf(((offset % 12) + 12) % 12) : -1;
+  const steps7 = at < 0 ? null : at + 7 * Math.floor(offset / 12);
+  notes.forEach((n, i) => {
+    const src = painted[i];
+    let midi = src;
+    if (tones) {
+      const k = degrees.indexOf(degree(src));
+      midi = src - degree(src) + tones[k % tones.length] + span * Math.floor(k / tones.length);
+    }
+    if (steps7 === null) midi += offset;
+    else {
+      let k = 6;
+      while (scale[k] > degree(src)) k--;
+      const to = k + steps7;   // a note outside the scale keeps its distance to the scale note below it
+      midi += scale[((to % 7) + 7) % 7] + 12 * Math.floor(to / 7) - scale[k];
+    }
+    while (midi > 127) midi -= 12;
+    while (midi < 0) midi += 12;
+    n.midi = midi;
+    if (!tones && !offset) { delete n.org; delete n.put; }
+    else { n.org = src; n.put = midi; }
+  });
+  normalizeBlockTies(out);
+  return out;
+}
+
+/** Brings freshly generated steps to the block's stored chord. */
+function applyBlockChord(block) {
+  const offset = normalizeChord(block.chord), type = block.type === 'arp' ? '' : normalizeChordType(block.chordType);
+  if (offset || type) block.steps = chordSteps(block.steps, block.params.root % 12, offset, type, chordScale(block));
 }
 
 /** Longest block, in bars. */
@@ -262,6 +357,7 @@ function buildBlockSteps(block) {
     params = Object.assign({}, params, { phraseLen: phrase, repeats: Math.max(1, Math.ceil(target / phrase)),
       minNoteLen: Math.min(params.minNoteLen, phrase), maxNoteLen: Math.min(params.maxNoteLen, phrase) });
   }
+  if (block.type === 'arp') params = Object.assign({}, params, { chordOffset: normalizeChord(block.chord) });
   return buildSteps(params, block.type, block.seed);
 }
 
@@ -550,5 +646,5 @@ function duplicateBlock(id) {
   // The copy takes over edited (and thus the hand-edited steps) — it is itself locked
   // immediately and shows the discard button. bars are taken over when present;
   // feel is taken over only for a valid value.
-  return newBlock(b.type, b.params, b.seed, { steps: b.steps, origin: null, name, edited: b.edited === true, bars: (Number.isFinite(b.bars) && b.bars >= 1) ? b.bars : undefined, feel: isValidBlockFeel(b.feel) ? b.feel : undefined, ramp: b.ramp });
+  return newBlock(b.type, b.params, b.seed, { steps: b.steps, origin: null, name, edited: b.edited === true, bars: (Number.isFinite(b.bars) && b.bars >= 1) ? b.bars : undefined, feel: isValidBlockFeel(b.feel) ? b.feel : undefined, ramp: b.ramp, chord: b.chord, chordType: b.chordType });
 }

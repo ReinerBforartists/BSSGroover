@@ -33,6 +33,53 @@ function neUpdateFeelSelect() {
   el.value = (b.feel === 'swing' || b.feel === 'halftime') ? b.feel : 'straight';
 }
 
+/** Keep the chord selects (#blockChord root, #blockChordType) in sync with the OPEN block. The type box is
+ *  hidden for the arpeggiator (its ARP bar has the chord list); both are disabled for a follower. */
+function neUpdateChordSelect() {
+  const el = document.getElementById('blockChord');
+  if (!el) return;
+  const type = document.getElementById('blockChordType');
+  const b = (typeof findOpenBlock === 'function') ? findOpenBlock() : null;
+  if (type && type.classList) type.classList.toggle('hidden', !!b && b.type === 'arp');
+  const list = b ? chordOptions(b) : [];
+  el.innerHTML = list.length ? list.map((o) => '<option value="' + o.value + '">' + o.name + '</option>').join('') : '<option value="0">–</option>';
+  el.value = String(list.length ? normalizeChord(b.chord) : 0);
+  const off = !list.length || ((typeof isFollowingBlock === 'function') && isFollowingBlock(b));
+  el.disabled = off;
+  if (type) { type.value = b ? normalizeChordType(b.chordType) : ''; type.disabled = off; }
+}
+
+/** Set the chord of the OPEN block: root offset in semitones and chord type ('' = Auto). A generated block is
+ *  rebuilt with them; a hand-edited one has its notes recomputed. No-op (false) without a change. */
+function neSetBlockChord(offset, type) {
+  const b = (typeof findOpenBlock === 'function') ? findOpenBlock() : null;
+  if (!b || !b.params || (typeof isFollowingBlock === 'function' && isFollowingBlock(b))) return false;
+  const next = normalizeChord(offset), nextType = normalizeChordType(type);
+  if (next === normalizeChord(b.chord) && nextType === normalizeChordType(b.chordType)) return false;
+  if (next) b.chord = next; else delete b.chord;
+  if (nextType) b.chordType = nextType; else delete b.chordType;
+  if (b.edited === true) b.steps = chordSteps(b.steps, b.params.root % 12, next, nextType, chordScale(b));
+  else regenerateBlockSteps(b);
+  if (typeof refreshDerivedBlocks === 'function') refreshDerivedBlocks(b.id);
+  sequence = b.steps;
+  if (typeof neSelection !== 'undefined') neSelection = new Set();
+  if (typeof renderSequence === 'function') { try { renderSequence(); } catch (e) { console.error(e); } }
+  neAfterBlockChange(true);
+  neUpdateDiscardBtn();
+  return true;
+}
+
+function neInitChordSelect() {
+  const sel = document.getElementById('blockChord'), type = document.getElementById('blockChordType');
+  if (!sel || sel._neAttached) return;
+  sel._neAttached = true;
+  const apply = () => {
+    try { neSetBlockChord(parseInt(sel.value, 10), type ? type.value : ''); neUpdateChordSelect(); } catch (e) { console.error(e); }
+  };
+  sel.addEventListener('change', apply);
+  if (type) type.addEventListener('change', apply);
+}
+
 /** Keep the #blockType select in sync with the OPEN block. A follower takes its notes from the parent, so it has no
  *  type of its own to change. */
 function neUpdateTypeSelect() {
@@ -182,6 +229,7 @@ function neUpdateDiscardBtn() {
   if (typeof neUpdateBarsInput === 'function') { try { neUpdateBarsInput(); } catch (e) {} }
   if (typeof neUpdateFeelSelect === 'function') { try { neUpdateFeelSelect(); } catch (e) {} }
   if (typeof neUpdateTypeSelect === 'function') { try { neUpdateTypeSelect(); } catch (e) {} }
+  if (typeof neUpdateChordSelect === 'function') { try { neUpdateChordSelect(); } catch (e) { console.error(e); } }
   if (typeof neUpdateDeriveBox === 'function') { try { neUpdateDeriveBox(); } catch (e) {} }
 }
 
