@@ -324,7 +324,9 @@ public:
     mOscPan[0] = ClampPan(p.osc1Pan); mOscPan[1] = ClampPan(p.osc2Pan); mOscPan[2] = ClampPan(p.osc3Pan);
     mApMix = Clamp01(p.apMix); mApHz = ApHzOf(p.apHz); mApFb = ApFbOf(p.apFb); mApTrack = Clamp01(p.apTrack);
     mOscLp[0] = Clamp01(p.osc1Lp); mOscLp[1] = Clamp01(p.osc2Lp); mOscLp[2] = Clamp01(p.osc3Lp);
-    mDbl = Clamp01(p.osc1Dbl); mDblRatio = DblRatioOf(p.osc1DblSemi); mDblPos = Clamp01(p.osc1DblPos);
+    mDbl[0] = Clamp01(p.osc1Dbl); mDblRatio[0] = DblRatioOf(p.osc1DblSemi); mDblPos[0] = Clamp01(p.osc1DblPos);
+    mDbl[1] = Clamp01(p.osc2Dbl); mDblRatio[1] = DblRatioOf(p.osc2DblSemi); mDblPos[1] = Clamp01(p.osc2DblPos);
+    mDbl[2] = Clamp01(p.osc3Dbl); mDblRatio[2] = DblRatioOf(p.osc3DblSemi); mDblPos[2] = Clamp01(p.osc3DblPos);
     mSat1 = Clamp01(p.osc1Sat);   // D5: saturation per oscillator, 0 = linear
     mSat2 = Clamp01(p.osc2Sat);
     mSat3 = Clamp01(p.osc3Sat);
@@ -390,12 +392,13 @@ public:
 
     mFilterR.SetSampleRate(sr);
     mFilter.SetSampleRate(sr);
-    if (!keepFilter) { mSineLastL = mSineLastR = mSineDcL = mSineDcR = 0.0; mApL = ApState(); mApR = ApState(); mApCoefHz = -1.0; for (auto& a : mLpState) for (auto& b : a) b = LpState(); mPhDbl = 0.0; mFilter.Reset(); mFilterR.Reset(); mDiodeL.Reset(); mDiodeR.Reset(); }
-    // own start phases of the two waves of oscillator 1
-    if (!sounding && (p.osc1Phase > 0.0 || p.osc1DblPhase > 0.0))
+    if (!keepFilter) { mSineLastL = mSineLastR = mSineDcL = mSineDcR = 0.0; mApL = ApState(); mApR = ApState(); mApCoefHz = -1.0; for (auto& a : mLpState) for (auto& b : a) b = LpState(); mPhDbl[0] = mPhDbl[1] = mPhDbl[2] = 0.0; mFilter.Reset(); mFilterR.Reset(); mDiodeL.Reset(); mDiodeR.Reset(); }
+    // own start phases of an oscillator and its Double; they replace the common ones for that oscillator
+    if (!sounding)
     {
-      mOsc1Phase = Frac(Clamp01(p.osc1Phase)); mPhDbl = Frac(Clamp01(p.osc1DblPhase));
-      for (int u = 0; u < kMaxUnison; ++u) mPh1[u] = mOsc1Phase;
+      StartAt(p.osc1Phase, p.osc1DblPhase, mOsc1Phase, mPhDbl[0], mPh1);
+      StartAt(p.osc2Phase, p.osc2DblPhase, mOsc2Phase, mPhDbl[1], mPh2);
+      StartAt(p.osc3Phase, p.osc3DblPhase, mOsc3Phase, mPhDbl[2], mPh3);
     }
     mFilter.SetCutoffHz(mCutoff);
     mFilter.SetResonance(mResonance);
@@ -847,6 +850,14 @@ private:
       c.par = mTexPar[i]; c.mod = &mMod[kDestTexDensity]; c.seed = &mTexSeed[i]; c.sr = mSampleRate; c.osc = static_cast<unsigned>(i);
       c.Reset(midi);
     }
+  }
+
+  // Start phases of one oscillator and its Double. Both values 0: the phases stay as they are.
+  void StartAt(double osc, double dbl, double& phase, double& phaseDbl, double* copies)
+  {
+    if (osc <= 0.0 && dbl <= 0.0) return;
+    phase = Frac(Clamp01(osc)); phaseDbl = Frac(Clamp01(dbl));
+    for (int u = 0; u < kMaxUnison; ++u) copies[u] = phase;
   }
 
   // Start phases of a note that begins from silence. Both values 0: nothing happens, the oscillators run free.
@@ -1378,14 +1389,10 @@ private:
         if (lvNoise > 0.0) { xL += NoiseSample(0) * lvNoise; xR += NoiseSample(1) * lvNoise; }
       }
 
-      // --- Double: the second wave of oscillator 1, at its own pitch, with the level and pitch modulation of osc 1 ---
-      if (mDbl > 0.0 && mOsc1On && mW1Wt)
-      {
-        const int level = WtBank::LevelFor(i1 * mDblRatio * mPitch1Mul * mSampleRate, mSampleRate);
-        const double d = OscLp(3, 0, WtBank::Get().Read(mWtSet1, level, mDblPos, mPhDbl) * mDbl * lv1);   // filtered like osc 1
-        xL += d * panL[0]; xR += d * panR[0];
-        mPhDbl = Frac(mPhDbl + i1 * f1 * mPitch1Mul * mDriftMul1 * mDblRatio);
-      }
+      // --- Double: the second wave of an oscillator, at its own pitch, with the level and pitch modulation of that oscillator ---
+      if (mDbl[0] > 0.0 && mOsc1On && mW1Wt) AddDouble(0, mWtSet1, i1 * mPitch1Mul, i1 * f1 * mPitch1Mul * mDriftMul1, lv1, panL[0], panR[0], xL, xR);
+      if (mDbl[1] > 0.0 && mOsc2On && mW2Wt) AddDouble(1, mWtSet2, i2 * mPitch2Mul, i2 * f2 * mPitch2Mul * mDriftMul2, lv2, panL[1], panR[1], xL, xR);
+      if (mDbl[2] > 0.0 && mOsc3On && mW3Wt && mTabOsc3 != nullptr) AddDouble(2, mWtSet3, i3 * mPitch3Mul, i3 * f3 * mPitch3Mul * mDriftMul3, lvOsc3, panL[2], panR[2], xL, xR);
 
       // --- Ring modulator (before the filters). Follow: mRingHz is the carrier at middle C and tracks the note, glide included -
       // and octave + fine of osc 1 only: its pitch and detune do not move the carrier (arch. 5.1). ---
@@ -2470,7 +2477,7 @@ private:
   static double ApFbOf(double fb) { return fb < -0.9 ? -0.9 : (fb > 0.9 ? 0.9 : fb); }
 
   // Low pass per oscillator: two biquads (Q 0.707) in series, 24 dB per octave, fixed in Hz. Knob 0..1 is 20 Hz..22 kHz
-  // on a log scale, 1 = off. Slot 3 is the Double of osc 1 (same coefficients, own state - the filter is linear).
+  // on a log scale, 1 = off. Slots 3..5 are the Doubles of osc 1..3 (same coefficients, own state - the filter is linear).
   struct LpState { double s[4] = {}; };
   void UpdateOscLp()
   {
@@ -2498,7 +2505,7 @@ private:
   }
   double OscLp(int slot, int ch, double x)
   {
-    const int k = slot == 3 ? 0 : slot;
+    const int k = slot >= 3 ? slot - 3 : slot;
     if (mOscLp[k] >= 0.999) return x;
     double* s = mLpState[slot][ch].s;
     for (int i = 0; i < 4; i += 2)
@@ -2510,6 +2517,14 @@ private:
       x = y;
     }
     return x;
+  }
+  // adds the Double of oscillator k: read at its own pitch, filtered like the oscillator, then its phase moves on
+  void AddDouble(int k, int set, double inc, double step, double lv, double panL, double panR, double& xL, double& xR)
+  {
+    const int level = WtBank::LevelFor(inc * mDblRatio[k] * mSampleRate, mSampleRate);
+    const double d = OscLp(3 + k, 0, WtBank::Get().Read(set, level, mDblPos[k], mPhDbl[k]) * mDbl[k] * lv);
+    xL += d * panL; xR += d * panR;
+    mPhDbl[k] = Frac(mPhDbl[k] + step * mDblRatio[k]);
   }
   struct ApState { double in[4] = {}, out[4] = {}, loop = 0.0; };
   // y = A(x + fb * y[n-1]) with four first order sections H = (c + z^-1) / (1 + c z^-1); returns x and y mixed
@@ -2648,7 +2663,9 @@ private:
     Ramp(mOscPan[0], ClampPan(p.osc1Pan)); Ramp(mOscPan[1], ClampPan(p.osc2Pan)); Ramp(mOscPan[2], ClampPan(p.osc3Pan));
     Ramp(mApMix, Clamp01(p.apMix)); Ramp(mApHz, ApHzOf(p.apHz)); Ramp(mApFb, ApFbOf(p.apFb)); Ramp(mApTrack, Clamp01(p.apTrack));
     Ramp(mOscLp[0], Clamp01(p.osc1Lp)); Ramp(mOscLp[1], Clamp01(p.osc2Lp)); Ramp(mOscLp[2], Clamp01(p.osc3Lp));
-    Ramp(mDbl, Clamp01(p.osc1Dbl)); mDblRatio = DblRatioOf(p.osc1DblSemi); Ramp(mDblPos, Clamp01(p.osc1DblPos));
+    Ramp(mDbl[0], Clamp01(p.osc1Dbl)); mDblRatio[0] = DblRatioOf(p.osc1DblSemi); Ramp(mDblPos[0], Clamp01(p.osc1DblPos));
+    Ramp(mDbl[1], Clamp01(p.osc2Dbl)); mDblRatio[1] = DblRatioOf(p.osc2DblSemi); Ramp(mDblPos[1], Clamp01(p.osc2DblPos));
+    Ramp(mDbl[2], Clamp01(p.osc3Dbl)); mDblRatio[2] = DblRatioOf(p.osc3DblSemi); Ramp(mDblPos[2], Clamp01(p.osc3DblPos));
     Ramp(mSat1, Clamp01(p.osc1Sat)); Ramp(mSat2, Clamp01(p.osc2Sat)); Ramp(mSat3, Clamp01(p.osc3Sat));   // D5
     Ramp(mOsc3ModCents, Clamp01(p.osc3ModFilter) * kOsc3ModMaxCents);   // D4: ramps like the LFO depths
     Ramp(mPm1, PitchModCents(p.osc1ModPitch)); Ramp(mPm2, PitchModCents(p.osc2ModPitch)); Ramp(mPm3, PitchModCents(p.osc3ModPitch));
@@ -2804,7 +2821,7 @@ private:
   double mRect1 = 0.0, mRect2 = 0.0, mRect3 = 0.0;   // rectify amount per oscillator (D2), 0 = clean
   double mSine = 0.0, mSinePhase = 0.0, mSineLastL = 0.0, mSineLastR = 0.0, mSineDcL = 0.0, mSineDcR = 0.0;   // sine shaper
   double mApMix = 0.0, mApHz = 100.0, mApFb = 0.5, mApTrack = 0.0, mApCoef = 0.0, mApCoefHz = -1.0;   // allpass
-  double mDbl = 0.0, mDblRatio = 1.0, mDblPos = 0.0, mPhDbl = 0.0;   // Double of oscillator 1
+  double mDbl[3] = {}, mDblRatio[3] = { 1.0, 1.0, 1.0 }, mDblPos[3] = {}, mPhDbl[3] = {};   // the Double of each oscillator
   int mShapeCurve = 0;
   float mShapeTab[kLfoTabN + 1] = {};   // the drawn shaper curve and its antiderivative
   double mShapeInt[kLfoTabN + 1] = {};
@@ -2812,7 +2829,7 @@ private:
   ApState mApL, mApR;
   double mOscLp[3] = { 1.0, 1.0, 1.0 }, mLpSeen[3] = { -1.0, -1.0, -1.0 }, mLpSr = 0.0, mLpB[3][2] = {}, mLpA1[3][2] = {}, mLpA2[3][2] = {};
   bool mLpAny = false;
-  LpState mLpState[4][2];
+  LpState mLpState[6][2];
   double mSat1 = 0.0, mSat2 = 0.0, mSat3 = 0.0;      // saturation per oscillator (D5), 0 = linear
   // Osc 3 as modulation source (D4): low mode gates the audio mix only - the modulator keeps running. The modulator is
   // a dedicated voice read at control rate: tracking on clones the single-voice osc 3 (note, glide, pitch factors,
@@ -2877,7 +2894,7 @@ private:
   double mCutNow = 950.0, mResNow = 0.6, mDriveNow = 1.8;   // the live values, approached smoothly
   // Must hold every ramp target of ApplyLive at once (50), so that changing all parameters together on a
   // sounding note never drops a target; tools/cpp/new_dsp_test.cpp checks this.
-  static constexpr int kMaxRamps = 64;
+  static constexpr int kMaxRamps = 68;
   struct Ramp1 { double* value = nullptr; double target = 0.0; };
   Ramp1 mRamps[kMaxRamps];
   int mRampCount = 0;

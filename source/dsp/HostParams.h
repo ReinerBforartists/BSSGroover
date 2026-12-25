@@ -423,15 +423,25 @@ inline constexpr HostParam kHostParams[] = {
   { "synOsc3Lp", "Osc 3 Low Pass", HostKind::Knob, 0, 100, 0.01, 100, false },
   { "synShapeCurve", "Shaper Curve", HostKind::Choice, 0, 2, 1, 0, false },
   { "synOsc1Phase", "Osc 1 Start Phase", HostKind::Knob, 0, 100, 0.1, 0, false },
-  { "synOsc1DblPhase", "Double Start Phase", HostKind::Knob, 0, 100, 0.1, 0, false },
+  { "synOsc1DblPhase", "Osc 1 Double Start Phase", HostKind::Knob, 0, 100, 0.1, 0, false },
   { "synO1EnvCurve", "Osc 1 Env Curve", HostKind::Knob, 0.1, 4, 0.01, 1, false },
   { "synO2EnvCurve", "Osc 2 Env Curve", HostKind::Knob, 0.1, 4, 0.01, 1, false },
   { "synO3EnvCurve", "Osc 3 Env Curve", HostKind::Knob, 0.1, 4, 0.01, 1, false },
   { "synOsc1Pan", "Osc 1 Pan", HostKind::Knob, -100, 100, 0.1, 0, false },
   { "synOsc2Pan", "Osc 2 Pan", HostKind::Knob, -100, 100, 0.1, 0, false },
   { "synOsc3Pan", "Osc 3 Pan", HostKind::Knob, -100, 100, 0.1, 0, false },
+  { "synOsc2Dbl", "Osc 2 Double", HostKind::Knob, 0, 100, 1, 0, false },
+  { "synOsc2DblSemi", "Osc 2 Double Pitch", HostKind::Knob, -48, 48, 0.0001, 0, false },
+  { "synOsc2DblPos", "Osc 2 Double Morph", HostKind::Knob, 0, 100, 0.001, 0, false },
+  { "synOsc2Phase", "Osc 2 Start Phase", HostKind::Knob, 0, 100, 0.1, 0, false },
+  { "synOsc2DblPhase", "Osc 2 Double Start Phase", HostKind::Knob, 0, 100, 0.1, 0, false },
+  { "synOsc3Dbl", "Osc 3 Double", HostKind::Knob, 0, 100, 1, 0, false },
+  { "synOsc3DblSemi", "Osc 3 Double Pitch", HostKind::Knob, -48, 48, 0.0001, 0, false },
+  { "synOsc3DblPos", "Osc 3 Double Morph", HostKind::Knob, 0, 100, 0.001, 0, false },
+  { "synOsc3Phase", "Osc 3 Start Phase", HostKind::Knob, 0, 100, 0.1, 0, false },
+  { "synOsc3DblPhase", "Osc 3 Double Start Phase", HostKind::Knob, 0, 100, 0.1, 0, false },
 };
-inline constexpr int kNumHostParams = 406;
+inline constexpr int kNumHostParams = 416;
 inline constexpr int kHostGate = 35;
 
 inline constexpr HostChoice kHostChoices[] = {
@@ -439,40 +449,40 @@ inline constexpr HostChoice kHostChoices[] = {
   { 0, 1, "Saw" },
   { 0, 2, "Square" },
   { 0, 3, "Triangle" },
-  { 0, 4, "Pulse (PWM)" },
+  { 0, 4, "PWM Pulse" },
   { 0, 5, "Wavetable" },
   { 0, 6, "Pulse 35 %" },
   { 0, 10, "Pulse 25 %" },
   { 0, 7, "Pulse 15 %" },
-  { 0, 8, "Noise (white)" },
-  { 0, 9, "Noise (pink)" },
-  { 0, 11, "Noise (pitched)" },
+  { 0, 8, "White Noise" },
+  { 0, 9, "Pink Noise" },
+  { 0, 11, "Pitch Noise" },
   { 0, 12, "Texture" },
   { 1, 0, "Sine" },
   { 1, 1, "Saw" },
   { 1, 2, "Square" },
   { 1, 3, "Triangle" },
-  { 1, 4, "Pulse (PWM)" },
+  { 1, 4, "PWM Pulse" },
   { 1, 5, "Wavetable" },
   { 1, 6, "Pulse 35 %" },
   { 1, 10, "Pulse 25 %" },
   { 1, 7, "Pulse 15 %" },
-  { 1, 8, "Noise (white)" },
-  { 1, 9, "Noise (pink)" },
-  { 1, 11, "Noise (pitched)" },
+  { 1, 8, "White Noise" },
+  { 1, 9, "Pink Noise" },
+  { 1, 11, "Pitch Noise" },
   { 1, 12, "Texture" },
   { 10, 0, "Sine" },
   { 10, 1, "Saw" },
   { 10, 2, "Square" },
   { 10, 3, "Triangle" },
-  { 10, 4, "Pulse (PWM)" },
+  { 10, 4, "PWM Pulse" },
   { 10, 5, "Wavetable" },
   { 10, 6, "Pulse 35 %" },
   { 10, 10, "Pulse 25 %" },
   { 10, 7, "Pulse 15 %" },
-  { 10, 8, "Noise (white)" },
-  { 10, 9, "Noise (pink)" },
-  { 10, 11, "Noise (pitched)" },
+  { 10, 8, "White Noise" },
+  { 10, 9, "Pink Noise" },
+  { 10, 11, "Pitch Noise" },
   { 10, 12, "Texture" },
   { 14, 0, "White" },
   { 14, 1, "Pink" },
@@ -700,8 +710,8 @@ inline constexpr HostChoice kHostChoices[] = {
   { 153, 11, "Gelee" },
   { 153, 12, "Shapes" },
   { 153, 13, "Saw Open" },
-  { 153, 14, "Square Open" },
-  { 153, 15, "Reso Sweep" },
+  { 153, 14, "Sqr Open" },
+  { 153, 15, "Res Sweep" },
   { 153, 16, "Fold" },
   { 153, 17, "Drive" },
   { 153, 18, "Odd Stack" },
@@ -712,10 +722,10 @@ inline constexpr HostChoice kHostChoices[] = {
   { 153, 23, "Comb" },
   { 153, 24, "Buzz" },
   { 153, 25, "Sine Gap" },
-  { 153, 26, "Double Pulse" },
+  { 153, 26, "Dbl Pulse" },
   { 153, 27, "Stairs" },
   { 153, 28, "Sync Saw" },
-  { 153, 29, "Sync Square" },
+  { 153, 29, "Sync Sqr" },
   { 153, 30, "Pulse Train" },
   { 153, 31, "Tonewheel" },
   { 153, 32, "Pipe" },
@@ -740,7 +750,7 @@ inline constexpr HostChoice kHostChoices[] = {
   { 153, 51, "FM 1:7" },
   { 153, 52, "FM Stack" },
   { 153, 53, "FM Ratio" },
-  { 153, 54, "Reso Window" },
+  { 153, 54, "Reso Win" },
   { 153, 55, "Phaser" },
   { 153, 56, "Twin Peaks" },
   { 153, 57, "Band" },
@@ -757,10 +767,10 @@ inline constexpr HostChoice kHostChoices[] = {
   { 153, 68, "Rising" },
   { 153, 69, "Bipolar" },
   { 153, 70, "Ramp Pulse" },
-  { 153, 71, "Warped Square" },
+  { 153, 71, "Warp Sqr" },
   { 153, 72, "Gospel" },
   { 153, 73, "Flute Stop" },
-  { 153, 74, "Trumpet Stop" },
+  { 153, 74, "Trumpet" },
   { 153, 75, "Diapason" },
   { 153, 76, "Full Organ" },
   { 153, 77, "Yoi" },
@@ -800,8 +810,8 @@ inline constexpr HostChoice kHostChoices[] = {
   { 154, 11, "Gelee" },
   { 154, 12, "Shapes" },
   { 154, 13, "Saw Open" },
-  { 154, 14, "Square Open" },
-  { 154, 15, "Reso Sweep" },
+  { 154, 14, "Sqr Open" },
+  { 154, 15, "Res Sweep" },
   { 154, 16, "Fold" },
   { 154, 17, "Drive" },
   { 154, 18, "Odd Stack" },
@@ -812,10 +822,10 @@ inline constexpr HostChoice kHostChoices[] = {
   { 154, 23, "Comb" },
   { 154, 24, "Buzz" },
   { 154, 25, "Sine Gap" },
-  { 154, 26, "Double Pulse" },
+  { 154, 26, "Dbl Pulse" },
   { 154, 27, "Stairs" },
   { 154, 28, "Sync Saw" },
-  { 154, 29, "Sync Square" },
+  { 154, 29, "Sync Sqr" },
   { 154, 30, "Pulse Train" },
   { 154, 31, "Tonewheel" },
   { 154, 32, "Pipe" },
@@ -840,7 +850,7 @@ inline constexpr HostChoice kHostChoices[] = {
   { 154, 51, "FM 1:7" },
   { 154, 52, "FM Stack" },
   { 154, 53, "FM Ratio" },
-  { 154, 54, "Reso Window" },
+  { 154, 54, "Reso Win" },
   { 154, 55, "Phaser" },
   { 154, 56, "Twin Peaks" },
   { 154, 57, "Band" },
@@ -857,10 +867,10 @@ inline constexpr HostChoice kHostChoices[] = {
   { 154, 68, "Rising" },
   { 154, 69, "Bipolar" },
   { 154, 70, "Ramp Pulse" },
-  { 154, 71, "Warped Square" },
+  { 154, 71, "Warp Sqr" },
   { 154, 72, "Gospel" },
   { 154, 73, "Flute Stop" },
-  { 154, 74, "Trumpet Stop" },
+  { 154, 74, "Trumpet" },
   { 154, 75, "Diapason" },
   { 154, 76, "Full Organ" },
   { 154, 77, "Yoi" },
@@ -900,8 +910,8 @@ inline constexpr HostChoice kHostChoices[] = {
   { 155, 11, "Gelee" },
   { 155, 12, "Shapes" },
   { 155, 13, "Saw Open" },
-  { 155, 14, "Square Open" },
-  { 155, 15, "Reso Sweep" },
+  { 155, 14, "Sqr Open" },
+  { 155, 15, "Res Sweep" },
   { 155, 16, "Fold" },
   { 155, 17, "Drive" },
   { 155, 18, "Odd Stack" },
@@ -912,10 +922,10 @@ inline constexpr HostChoice kHostChoices[] = {
   { 155, 23, "Comb" },
   { 155, 24, "Buzz" },
   { 155, 25, "Sine Gap" },
-  { 155, 26, "Double Pulse" },
+  { 155, 26, "Dbl Pulse" },
   { 155, 27, "Stairs" },
   { 155, 28, "Sync Saw" },
-  { 155, 29, "Sync Square" },
+  { 155, 29, "Sync Sqr" },
   { 155, 30, "Pulse Train" },
   { 155, 31, "Tonewheel" },
   { 155, 32, "Pipe" },
@@ -940,7 +950,7 @@ inline constexpr HostChoice kHostChoices[] = {
   { 155, 51, "FM 1:7" },
   { 155, 52, "FM Stack" },
   { 155, 53, "FM Ratio" },
-  { 155, 54, "Reso Window" },
+  { 155, 54, "Reso Win" },
   { 155, 55, "Phaser" },
   { 155, 56, "Twin Peaks" },
   { 155, 57, "Band" },
@@ -957,10 +967,10 @@ inline constexpr HostChoice kHostChoices[] = {
   { 155, 68, "Rising" },
   { 155, 69, "Bipolar" },
   { 155, 70, "Ramp Pulse" },
-  { 155, 71, "Warped Square" },
+  { 155, 71, "Warp Sqr" },
   { 155, 72, "Gospel" },
   { 155, 73, "Flute Stop" },
-  { 155, 74, "Trumpet Stop" },
+  { 155, 74, "Trumpet" },
   { 155, 75, "Diapason" },
   { 155, 76, "Full Organ" },
   { 155, 77, "Yoi" },
@@ -1752,6 +1762,16 @@ inline void ApplyHostParam(int i, double v, SynthParams& s, FxParams& f)
     case 397: s.shapeCurve = static_cast<int>(v + 0.5); break;
     case 398: s.osc1Phase = v / 100.0; break;
     case 399: s.osc1DblPhase = v / 100.0; break;
+    case 406: s.osc2Dbl = v / 100.0; break;
+    case 407: s.osc2DblSemi = v; break;
+    case 408: s.osc2DblPos = v / 100.0; break;
+    case 409: s.osc2Phase = v / 100.0; break;
+    case 410: s.osc2DblPhase = v / 100.0; break;
+    case 411: s.osc3Dbl = v / 100.0; break;
+    case 412: s.osc3DblSemi = v; break;
+    case 413: s.osc3DblPos = v / 100.0; break;
+    case 414: s.osc3Phase = v / 100.0; break;
+    case 415: s.osc3DblPhase = v / 100.0; break;
     case 400: s.osc1EnvCurve = v; break;
     case 401: s.osc2EnvCurve = v; break;
     case 402: s.osc3EnvCurve = v; break;
@@ -2164,6 +2184,16 @@ inline double HostParamFrom(int i, const SynthParams& s, const FxParams& f)
     case 397: return s.shapeCurve;
     case 398: return s.osc1Phase * 100.0;
     case 399: return s.osc1DblPhase * 100.0;
+    case 406: return s.osc2Dbl * 100.0;
+    case 407: return s.osc2DblSemi;
+    case 408: return s.osc2DblPos * 100.0;
+    case 409: return s.osc2Phase * 100.0;
+    case 410: return s.osc2DblPhase * 100.0;
+    case 411: return s.osc3Dbl * 100.0;
+    case 412: return s.osc3DblSemi;
+    case 413: return s.osc3DblPos * 100.0;
+    case 414: return s.osc3Phase * 100.0;
+    case 415: return s.osc3DblPhase * 100.0;
     case 400: return s.osc1EnvCurve;
     case 401: return s.osc2EnvCurve;
     case 402: return s.osc3EnvCurve;

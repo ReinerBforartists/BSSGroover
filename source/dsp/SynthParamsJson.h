@@ -159,6 +159,12 @@ inline bool SynthParamsFromJson(const nlohmann::json& j, SynthParams& p)
   p.osc1Dbl         = num("osc1Dbl", p.osc1Dbl);
   p.osc1DblSemi     = num("osc1DblSemi", p.osc1DblSemi);
   p.osc1DblPos      = num("osc1DblPos", p.osc1DblPos);
+  p.osc2Dbl         = num("osc2Dbl", p.osc2Dbl);
+  p.osc2DblSemi     = num("osc2DblSemi", p.osc2DblSemi);
+  p.osc2DblPos      = num("osc2DblPos", p.osc2DblPos);
+  p.osc3Dbl         = num("osc3Dbl", p.osc3Dbl);
+  p.osc3DblSemi     = num("osc3DblSemi", p.osc3DblSemi);
+  p.osc3DblPos      = num("osc3DblPos", p.osc3DblPos);
   p.osc1Lp          = num("osc1Lp", p.osc1Lp);
   p.osc2Lp          = num("osc2Lp", p.osc2Lp);
   p.osc3Lp          = num("osc3Lp", p.osc3Lp);
@@ -168,6 +174,10 @@ inline bool SynthParamsFromJson(const nlohmann::json& j, SynthParams& p)
   p.osc3Pan         = num("osc3Pan", p.osc3Pan);
   p.osc1Phase       = num("osc1Phase", p.osc1Phase);
   p.osc1DblPhase    = num("osc1DblPhase", p.osc1DblPhase);
+  p.osc2Phase       = num("osc2Phase", p.osc2Phase);
+  p.osc2DblPhase    = num("osc2DblPhase", p.osc2DblPhase);
+  p.osc3Phase       = num("osc3Phase", p.osc3Phase);
+  p.osc3DblPhase    = num("osc3DblPhase", p.osc3DblPhase);
   p.osc1Sat         = num("osc1Sat", p.osc1Sat);   // D5 saturation, Clamp01 at the point of use
   p.osc2Sat         = num("osc2Sat", p.osc2Sat);
   p.osc3Sat         = num("osc3Sat", p.osc3Sat);

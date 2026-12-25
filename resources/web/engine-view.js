@@ -604,18 +604,20 @@
 
   // Step 6 v9: per-oscillator tabs. Tuning is always available; Pulse only for pulse / wavetable waves,
   // Wavetable only for the wavetable wave, Cloud and Grain only for the texture wave. The active tab is pure UI state (not saved); if the wave change
-  // makes it unavailable, the row falls back to Tuning. Level stays visible on every tab.
+  // makes it unavailable, the row falls back to Tuning. Level belongs to the Tuning tab; the Table list sits in the row header.
   const OSC_WAVE_IDS = ['synOsc1', 'synOsc2', 'synOsc3Wave'];
   function applyOscTab(row) {
     const tab = row.dataset.tab || 'tuning';
     if (!document.querySelectorAll) return;
     row.querySelectorAll('.ev-osctabs button').forEach((b) => b.classList.toggle('on', b.dataset.oscTab === tab));
     row.querySelectorAll('[data-panel]').forEach((p) => { p.hidden = p.dataset.panel !== tab; });
+    row.querySelectorAll('.ev-lvlend').forEach((l) => { l.hidden = tab !== 'tuning'; });
   }
   function syncOscTabs() {
     if (!document.querySelectorAll) return;
     document.querySelectorAll('.ev-oscrow').forEach((row, idx) => {
       const wave = num(OSC_WAVE_IDS[idx]);
+      row.querySelectorAll('.ev-table').forEach((s) => { s.hidden = wave !== 5; });
       row.querySelectorAll('.ev-osctabs button').forEach((b) => {
         b.hidden = b.dataset.oscTab === 'pulse' ? !(wave === 4 || wave === 5)
                  : b.dataset.oscTab === 'wavetable' ? wave !== 5
@@ -693,7 +695,7 @@
     if (prBox) prBox.hidden = !hasPitchDest;
     // a synced echo takes its time from the tempo; the LFO rate unit shows its own mode instead of dimming
     // user 2026-12-22, refined the same day: a control without effect in the current state is not shown at all - the
-    // LFO PWM knobs appear only while an oscillator runs "Pulse (PWM)" (wave 4) or Wavetable (wave 5), the two waves
+    // LFO PWM knobs appear only while an oscillator runs "PWM Pulse" (wave 4) or Wavetable (wave 5), the two waves
     // the DSP modulates pulse width on (BssVoice.h; the fixed pulse variants carry a fixed width and ignore it).
     // Hiding keeps the row closed up instead of leaving a greyed-out knob behind ("we do not grey out, we hide").
     const hasPulse = [num('synOsc1'), num('synOsc2'), num('synOsc3Wave')].some((w) => w === 4 || w === 5);

@@ -137,11 +137,17 @@ struct SynthParams
   double apHz = 100.0;
   double apFb = 0.5;
   double apTrack = 0.0;
-  // Double (wavetable only): a second wave of oscillator 1 running beside the first at its own pitch. osc1Dbl 0..1 is
-  // its level relative to osc 1, osc1DblSemi its distance in semitones, osc1DblPos its morph position in the same set.
+  // Double (wavetable only): a second wave of an oscillator running beside the first at its own pitch. oscNDbl 0..1 is
+  // its level relative to that oscillator, oscNDblSemi its distance in semitones, oscNDblPos its morph position in the same set.
   double osc1Dbl = 0.0;
   double osc1DblSemi = 0.0;
   double osc1DblPos = 0.0;
+  double osc2Dbl = 0.0;
+  double osc2DblSemi = 0.0;
+  double osc2DblPos = 0.0;
+  double osc3Dbl = 0.0;
+  double osc3DblSemi = 0.0;
+  double osc3DblPos = 0.0;
   // low pass per oscillator, before the mix: 0..1 = 20 Hz..22 kHz (log), 1 = off
   double osc1Lp = 1.0;
   double osc2Lp = 1.0;
@@ -153,9 +159,13 @@ struct SynthParams
   double osc1Pan = 0.0;
   double osc2Pan = 0.0;
   double osc3Pan = 0.0;
-  // start phase of oscillator 1 and of its Double at note on, part of a cycle; both 0 = as before
+  // start phase of each oscillator and of its Double at note on, part of a cycle; both 0 = as before
   double osc1Phase = 0.0;
   double osc1DblPhase = 0.0;
+  double osc2Phase = 0.0;
+  double osc2DblPhase = 0.0;
+  double osc3Phase = 0.0;
+  double osc3DblPhase = 0.0;
 
   // --- Osc 3 as a modulation source (D4): low mode takes osc 3 out of the audio path (it keeps running as a
   // modulation source); filter mod injects its raw signal into the cutoff at audio rate, independent of its level.

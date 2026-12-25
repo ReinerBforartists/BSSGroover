@@ -1350,6 +1350,10 @@ input:disabled, select:disabled, textarea:disabled { opacity:1; color:#D4D4D4; }
    An off oscillator dims its whole row except the On pill; dimmed stays operable (Filter Mod / Pitch Mod keep
    using its signal). */
 .ev-oschead .ev-onsw { margin-left:auto; }
+.ev-oschead .ev-table[hidden], .ev-oscbody .ev-lvlend[hidden] { display:none; }
+/* wave and table list share the head line: the column keeps its width */
+.ev-oscrow .ev-oschead { gap:4px; }
+.ev-oscrow .ev-oschead select.ev-sel { width:96px; min-width:0; }
 .ev-oscrow .ev-osctabs, .ev-oscrow .ev-oscbody { margin-left:16px; }
 .ev-oscrow.ev-off .ev-oschead > :not(.ev-onsw), .ev-oscrow.ev-off .ev-tabs, .ev-oscrow.ev-off .ev-oscbody { opacity:.4; }
 .ev-oscpanel { display:flex; align-items:stretch; min-width:0; }

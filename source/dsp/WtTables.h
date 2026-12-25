@@ -103,10 +103,10 @@ inline void FormulaSpectrum(int set, double x, Spectrum& out)
     case 13:   // Saw Open: a saw behind a steep low pass that opens
       Harmonics([x](int k) { const double r = k / std::pow(2.0, 9.0 * x); return 1.0 / (k * (1.0 + r * r * r * r)); }, out);
       break;
-    case 14:   // Square Open
+    case 14:   // Sqr Open
       Harmonics([x](int k) { const double r = k / std::pow(2.0, 9.0 * x); return (k & 1) ? 1.0 / (k * (1.0 + r * r * r * r)) : 0.0; }, out);
       break;
-    case 15:   // Reso Sweep: a saw through a resonant low pass
+    case 15:   // Res Sweep: a saw through a resonant low pass
       Harmonics([x](int k) {
         const double r = k / std::pow(2.0, 0.5 + 6.5 * x), re = 1.0 - r * r, im = r / 8.0;
         return 1.0 / (k * std::sqrt(re * re + im * im));
@@ -154,7 +154,7 @@ inline void FormulaSpectrum(int set, double x, Spectrum& out)
     case 25:   // Sine Gap: one sine cycle squeezed into the start of the period
       Analyse([x](double t) { const double w = 1.0 - 0.9 * x; return t < w ? SineAt(t / w) : 0.0; }, out);
       break;
-    case 26:   // Double Pulse: the second pulse moves away from the first
+    case 26:   // Dbl Pulse: the second pulse moves away from the first
       Analyse([x](double t) { const double p = 0.14 + 0.62 * x; return (t < 0.08 || (t >= p && t < p + 0.08)) ? 1.0 : 0.0; }, out);
       break;
     case 27:   // Stairs: a stepped saw gaining steps
@@ -163,7 +163,7 @@ inline void FormulaSpectrum(int set, double x, Spectrum& out)
     case 28:   // Sync Saw
       Analyse([x](double t) { return SawAt(t * (1.0 + 4.7 * x)); }, out);
       break;
-    case 29:   // Sync Square
+    case 29:   // Sync Sqr
       Analyse([x](double t) { return SquareAt(t * (1.1 + 4.6 * x)); }, out);
       break;
     case 30:   // Pulse Train: a burst of pulses in the first half
@@ -290,7 +290,7 @@ inline void FormulaSpectrum(int set, double x, Spectrum& out)
         return std::sin(kTau * t + 2.4 * SineAt(i * t)) * (1.0 - m) + std::sin(kTau * t + 2.4 * SineAt((i + 1) * t)) * m;
       }, out);
       break;
-    case 54:   // Reso Window: a windowed cosine whose pitch climbs, as in phase distortion synths
+    case 54:   // Reso Win: a windowed cosine whose pitch climbs, as in phase distortion synths
       Analyse([x](double t) { return (1.0 - t) * (1.0 - std::cos(kTau * t * (1.0 + 15.0 * x))); }, out);
       break;
     // ----- Motion
@@ -366,7 +366,7 @@ inline void FormulaSpectrum(int set, double x, Spectrum& out)
     case 70:   // Ramp Pulse: a ramp that runs into a flat top
       Analyse([x](double t) { const double w = 0.1 + 0.8 * x; return t < w ? -1.0 + t / w : 1.0; }, out);
       break;
-    case 71:   // Warped Square: a square with a swinging phase
+    case 71:   // Warp Sqr: a square with a swinging phase
       Analyse([x](double t) { return SquareAt(t + 0.23 * x * SineAt(3.0 * t)); }, out);
       break;
     // ----- Organ
@@ -379,7 +379,7 @@ inline void FormulaSpectrum(int set, double x, Spectrum& out)
     case 73:   // Flute Stop: almost a sine, with a soft octave and fifth
       Harmonics([x](int k) { return k == 1 ? 1.0 : k == 2 ? 0.05 + 0.4 * x : k == 3 ? 0.12 * (1.0 - x) : k == 4 ? 0.18 * x * x : 0.0; }, out);
       break;
-    case 74:   // Trumpet Stop
+    case 74:   // Trumpet
       Harmonics([x](int k) { return std::pow(static_cast<double>(k), -0.25) * std::exp(-k / (3.0 + 18.0 * x)) * (k == 1 ? 0.5 : 1.0); }, out);
       break;
     case 75:   // Diapason: principal with its octave ranks

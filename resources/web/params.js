@@ -6,7 +6,7 @@
 // =========================================
 // VOICE PARAMETERS: the Engine tab controls of the synth voice (audible in the plugin only).
 
-const SYNTH_KNOBS = ['synO1EnvCurve','synO2EnvCurve','synO3EnvCurve','synOsc1Phase','synOsc1DblPhase','synGateOn','synGate1','synGate2','synGate3','synGate4','synGate5','synGate6','synGate7','synGate8','synGate9','synGate10','synGate11','synGate12','synGate13','synGate14','synGate15','synGate16','synGate17','synGate18','synGate19','synGate20','synGate21','synGate22','synGate23','synGate24','synGate25','synGate26','synGate27','synGate28','synGate29','synGate30','synGate31','synGate32','synGateLen','synClipGain','synClipHigh','synClipLow','synClipDist','synEnvCurve','synGlideCurve','synVelAmpCurve','synVelCutAnchor','synCutoff','synReso','synDrive','synResTrim','synFAmt','synFAtt','synFDec','synFSus','synAAtt','synACurve','synDrift','synADec','synASus','synRel','synLfoRate','synLfoDepth','synOsc3Level','synDetune','synPitch',
+const SYNTH_KNOBS = ['synO1EnvCurve','synO2EnvCurve','synO3EnvCurve','synOsc1Phase','synOsc1DblPhase','synOsc2Phase','synOsc2DblPhase','synOsc3Phase','synOsc3DblPhase','synGateOn','synGate1','synGate2','synGate3','synGate4','synGate5','synGate6','synGate7','synGate8','synGate9','synGate10','synGate11','synGate12','synGate13','synGate14','synGate15','synGate16','synGate17','synGate18','synGate19','synGate20','synGate21','synGate22','synGate23','synGate24','synGate25','synGate26','synGate27','synGate28','synGate29','synGate30','synGate31','synGate32','synGateLen','synClipGain','synClipHigh','synClipLow','synClipDist','synEnvCurve','synGlideCurve','synVelAmpCurve','synVelCutAnchor','synCutoff','synReso','synDrive','synResTrim','synFAmt','synFAtt','synFDec','synFSus','synAAtt','synACurve','synDrift','synADec','synASus','synRel','synLfoRate','synLfoDepth','synOsc3Level','synDetune','synPitch',
   'synUniVoices','synUniDetune','synUniSpread','synUniPhase','synUniInt','synPoly','synOsc1Super','synOsc2Super','synOsc3Super','synC1Src','synC1Cc','synC1Par','synC1Dest','synC1Amt','synC2Src','synC2Cc','synC2Par','synC2Dest','synC2Amt','synGlideAuto','synPan','synPhase','synFm','synFm2','synFm3','synRingOsc','synNoise','synOsc1Lvl','synOsc2Lvl','synFiltMode','synKeyTrack','synVelCut','synGlide','synSlide','synSync','synOsc3Sync','synOsc1ModPitch','synOsc2ModPitch','synOsc3ModPitch','synWheelDepth','synOsc1ModFilter','synOsc1ModTrack','synOsc1LowMode','synOsc2ModFilter','synOsc2ModTrack','synOsc2LowMode','synOsc1Kbd','synOsc2Kbd','synOsc3Kbd','synOsc1Uni','synOsc2Uni',
   'synL1Shape','synL1Sync','synL1BeatsExt','synL1Fade','synL1Pitch','synL1Amp','synL1Pwm','synL2On','synL2Rate','synL2Shape','synL2Sync','synL2BeatsExt','synL2Fade','synL2Cut','synL2Pitch','synL2Amp','synL2Pwm','synFRel','synNoiseType','synOsc3Oct','synOsc1Wt','synOsc2Wt','synF2Mode','synF2Hz','synF2Reso','synF2Follow','synF2Par','synF2MorphOn','synF2Morph','synL1On','synMono','synLegato','synGate',
   'synL1Trig','synL1Delay','synL1Smooth','synL1Phase','synL1Curve','synL2Trig','synL2Delay','synL2Smooth','synL2Phase','synL2Curve',
@@ -24,7 +24,7 @@ const SYNTH_KNOBS = ['synO1EnvCurve','synO2EnvCurve','synO3EnvCurve','synOsc1Pha
   'synOsc3Detune',             // osc 3 detune in cents, like the detune of osc 2 (D3.3)
   'synOsc1Fine','synOsc1Oct','synOsc2Fine','synOsc2Oct',   // osc 1/2 fine tuning and octave range (D1)
   'synOsc1Rect','synOsc2Rect','synOsc3Rectify','synOsc1Inv','synOsc2Inv','synOsc3Inv',            // rectify per oscillator (D2)
-  'synShape','synShapePhase','synApMix','synApHz','synApFb','synApTrack','synOsc1Dbl','synOsc1DblSemi','synOsc1DblPos','synOsc1Sat','synOsc2Sat','synOsc3Sat','synOsc1Lp','synOsc2Lp','synOsc3Lp',                  // saturation per oscillator (D5)
+  'synShape','synShapePhase','synApMix','synApHz','synApFb','synApTrack','synOsc1Dbl','synOsc1DblSemi','synOsc1DblPos','synOsc2Dbl','synOsc2DblSemi','synOsc2DblPos','synOsc3Dbl','synOsc3DblSemi','synOsc3DblPos','synOsc1Sat','synOsc2Sat','synOsc3Sat','synOsc1Lp','synOsc2Lp','synOsc3Lp',                  // saturation per oscillator (D5)
   'synOsc3ModFilter',                                      // osc 3 audio-rate filter modulation amount (D4)
   'synOsc1Pitch','synOsc2Pitch','synOsc3Pitch',            // tuning step 1: pitch in whole semitones per oscillator, live like the octave
   'synOsc1Detune',                                         // tuning step 1: detuning of osc 1 in cents, like the one of osc 2
@@ -111,6 +111,12 @@ const SYNTH_FMT = {
   synOsc1Dbl: v => v + '%',
   synOsc1DblSemi: v => (v > 0 ? '+' : '') + Number(v).toFixed(2) + ' st',
   synOsc1DblPos: v => v + '%',
+  synOsc2Dbl: v => v + '%',
+  synOsc2DblSemi: v => (v > 0 ? '+' : '') + Number(v).toFixed(2) + ' st',
+  synOsc2DblPos: v => v + '%',
+  synOsc3Dbl: v => v + '%',
+  synOsc3DblSemi: v => (v > 0 ? '+' : '') + Number(v).toFixed(2) + ' st',
+  synOsc3DblPos: v => v + '%',
   synOsc1Sat: v => v + '%',
   synOsc1Lp: v => v >= 100 ? 'Off' : Math.round(20 * Math.pow(1100, v / 100)) + ' Hz',
   synOsc2Lp: v => v >= 100 ? 'Off' : Math.round(20 * Math.pow(1100, v / 100)) + ' Hz',
@@ -341,6 +347,12 @@ function synthPayloadFromUI() {
     osc1Dbl: g('synOsc1Dbl') / 100,
     osc1DblSemi: g('synOsc1DblSemi'),
     osc1DblPos: g('synOsc1DblPos') / 100,
+    osc2Dbl: g('synOsc2Dbl') / 100,
+    osc2DblSemi: g('synOsc2DblSemi'),
+    osc2DblPos: g('synOsc2DblPos') / 100,
+    osc3Dbl: g('synOsc3Dbl') / 100,
+    osc3DblSemi: g('synOsc3DblSemi'),
+    osc3DblPos: g('synOsc3DblPos') / 100,
     osc1Lp: g('synOsc1Lp') / 100,
     osc2Lp: g('synOsc2Lp') / 100,
     osc3Lp: g('synOsc3Lp') / 100,
@@ -351,6 +363,10 @@ function synthPayloadFromUI() {
     osc3Pan: g('synOsc3Pan') / 100,
     osc1Phase: g('synOsc1Phase') / 100,
     osc1DblPhase: g('synOsc1DblPhase') / 100,
+    osc2Phase: g('synOsc2Phase') / 100,
+    osc2DblPhase: g('synOsc2DblPhase') / 100,
+    osc3Phase: g('synOsc3Phase') / 100,
+    osc3DblPhase: g('synOsc3DblPhase') / 100,
     osc1Sat: g('synOsc1Sat') / 100,
     osc2Sat: g('synOsc2Sat') / 100,
     osc3Sat: g('synOsc3Sat') / 100,
