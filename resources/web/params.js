@@ -28,7 +28,7 @@ const SYNTH_KNOBS = ['synO1EnvCurve','synO2EnvCurve','synO3EnvCurve','synOsc1Pha
   'synOsc3ModFilter',                                      // osc 3 audio-rate filter modulation amount (D4)
   'synOsc1Pitch','synOsc2Pitch','synOsc3Pitch',            // tuning step 1: pitch in whole semitones per oscillator, live like the octave
   'synOsc1Detune',                                         // tuning step 1: detuning of osc 1 in cents, like the one of osc 2
-  'synShapeCurve','synOsc1WtSet','synOsc2WtSet','synOsc3WtSet',            // step 2 (ARCHITEKTUR_OSZILLATOREN 5.2): table selection per oscillator
+  'synShapeCurve','synOsc1Pan','synOsc2Pan','synOsc3Pan','synOsc1WtSet','synOsc2WtSet','synOsc3WtSet',            // step 2 (ARCHITEKTUR_OSZILLATOREN 5.2): table selection per oscillator
   'synOsc1Width','synOsc1PwmDepth','synOsc1PwmRate',       // step 2: own width/PWM/rate, only while Own PW is on
   'synOsc2Width','synOsc2PwmDepth','synOsc2PwmRate',
   'synOsc3Width','synOsc3PwmDepth','synOsc3PwmRate',
@@ -105,6 +105,9 @@ const SYNTH_FMT = {
   synApHz: v => (v < 100 ? Math.round(v * 10) / 10 + ' Hz' : hzText(v)),
   synApFb: v => v + '%',
   synApTrack: v => v + '%',
+  synOsc1Pan: v => +v === 0 ? 'C' : Math.abs(Math.round(v)) + (v < 0 ? ' L' : ' R'),
+  synOsc2Pan: v => +v === 0 ? 'C' : Math.abs(Math.round(v)) + (v < 0 ? ' L' : ' R'),
+  synOsc3Pan: v => +v === 0 ? 'C' : Math.abs(Math.round(v)) + (v < 0 ? ' L' : ' R'),
   synOsc1Dbl: v => v + '%',
   synOsc1DblSemi: v => (v > 0 ? '+' : '') + Number(v).toFixed(2) + ' st',
   synOsc1DblPos: v => v + '%',
@@ -342,6 +345,9 @@ function synthPayloadFromUI() {
     osc2Lp: g('synOsc2Lp') / 100,
     osc3Lp: g('synOsc3Lp') / 100,
     shapeCurve: sel('synShapeCurve'),
+    osc1Pan: g('synOsc1Pan') / 100,
+    osc2Pan: g('synOsc2Pan') / 100,
+    osc3Pan: g('synOsc3Pan') / 100,
     osc1Phase: g('synOsc1Phase') / 100,
     osc1DblPhase: g('synOsc1DblPhase') / 100,
     osc1Sat: g('synOsc1Sat') / 100,

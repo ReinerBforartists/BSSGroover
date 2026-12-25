@@ -207,6 +207,8 @@ private:
   // Gelee: frames 0..2 are the measured waves of GeleeWaves.h (Additive Formants, Vocal B, Analog 2), 3: channel B (the sample) as measured.
   static double GeleeAmp(int f, int k)
   {
+    if (f == 2) return k <= kGeleeCHarmonics ? kGeleeCSin[k - 1] : 0.0;
+    if (f == 1 && k >= kGeleeAHiFirst) return k <= kGeleeAHiLast ? kGeleeAHiSin[k - kGeleeAHiFirst] : 0.0;
     if (f < 3) return k <= kGeleeHarmonics ? kGeleeSin[f][k - 1] : 0.0;
     return k <= kGeleeBHarmonics ? kGeleeBSin[k - 1] : 0.0;
   }
@@ -216,7 +218,7 @@ private:
     for (int n = 0; n < kTabN; ++n)
     {
       double v = 0.0;
-      for (int k = 1; k <= (f < 3 ? kGeleeHarmonics : kGeleeBHarmonics); ++k)
+      for (int k = 1; k <= (f == 1 ? kGeleeAHiLast : f == 2 ? kGeleeCHarmonics : (f < 3 ? kGeleeHarmonics : kGeleeBHarmonics)); ++k)
       {
         const double p = 2.0 * 3.14159265358979323846 * k * n / kTabN;
         v += GeleeAmp(f, k) * std::sin(p) + AmpCos(11, f, k) * std::cos(p);
@@ -228,6 +230,8 @@ private:
   static double AmpCos(int set, int f, int k)
   {
     if (set != 11) return 0.0;
+    if (f == 2) return k <= kGeleeCHarmonics ? kGeleeCCos[k - 1] : 0.0;
+    if (f == 1 && k >= kGeleeAHiFirst) return k <= kGeleeAHiLast ? kGeleeAHiCos[k - kGeleeAHiFirst] : 0.0;
     if (f < 3) return k <= kGeleeHarmonics ? kGeleeCos[f][k - 1] : 0.0;
     return k <= kGeleeBHarmonics ? kGeleeBCos[k - 1] : 0.0;
   }
@@ -325,11 +329,18 @@ private:
           {
             double peak = 0.0; for (int n = 0; n < kTabN; ++n) peak = std::max(peak, std::fabs(acc[n]));
             // the Gelee frames are measured waves: every level keeps the scale of the full wave (peak of the amplitudes as given)
-            if (s == 11) peak = GeleePeak(f);
+            if (s == 11) peak = f == 1 ? 0.9977206 : f == 2 ? 1.0 : GeleePeak(f);   // fixed for the two long waves, so that the preset levels stay as measured
             float* dst = mData.data() + (static_cast<size_t>(FirstFrame(s) + f) * kWtLevels + lvl) * kTabN;
-            if (peak > 1e-9) for (int n = 0; n < kTabN; ++n) dst[n] = static_cast<float>(acc[n] / peak);
+            const double dc = (s == 11 && f == 3) ? kGeleeBDc : 0.0;   // channel B of Gelee has a mean, the others none
+            if (peak > 1e-9) for (int n = 0; n < kTabN; ++n) dst[n] = static_cast<float>((acc[n] + dc) / peak);
             ++lvl;
           }
+        }
+        // the second wave of A and wave C of Gelee alias in Absynth: every note reads the full table
+        if (s == 11 && (f == 1 || f == 2))
+        {
+          float* all = mData.data() + static_cast<size_t>(FirstFrame(s) + f) * kWtLevels * kTabN;
+          for (int l = 0; l + 1 < kWtLevels; ++l) std::copy(all + (kWtLevels - 1) * kTabN, all + kWtLevels * kTabN, all + l * kTabN);
         }
       }
   }

@@ -163,6 +163,9 @@ inline bool SynthParamsFromJson(const nlohmann::json& j, SynthParams& p)
   p.osc2Lp          = num("osc2Lp", p.osc2Lp);
   p.osc3Lp          = num("osc3Lp", p.osc3Lp);
   p.shapeCurve      = static_cast<int>(num("shapeCurve", p.shapeCurve));
+  p.osc1Pan         = num("osc1Pan", p.osc1Pan);
+  p.osc2Pan         = num("osc2Pan", p.osc2Pan);
+  p.osc3Pan         = num("osc3Pan", p.osc3Pan);
   p.osc1Phase       = num("osc1Phase", p.osc1Phase);
   p.osc1DblPhase    = num("osc1DblPhase", p.osc1DblPhase);
   p.osc1Sat         = num("osc1Sat", p.osc1Sat);   // D5 saturation, Clamp01 at the point of use

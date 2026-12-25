@@ -28,7 +28,7 @@ inline constexpr int kWtSets = 12;   // wavetable sets (Wavetable.h)
 // WtPos: shared wavetable position target - added to the morph position of every oscillator reading a wavetable,
 // beside the PWM side effect that moves the position too; amount 1.0 = +/-1.0 of the position range (clamped to
 // 0..1 in the read), oscillators with another wave ignore it, zero is an exact no-op.
-enum LfoDest { kDestOff = 0, kDestReso, kDestF2Cut, kDestF2Reso, kDestDrive, kDestOsc1, kDestOsc2, kDestNoise, kDestOsc3, kDestPitch2, kDestRingMix, kDestRingHz, kDestPitch1, kDestPitch3, kDestAmpDecay, kDestFltDecay, kDestCutoff, kDestAmp, kDestVibrato, kDestPw, kDestWtPos, kDestPan, kDestPitchMod, kDestFm, kDestFm2 = 27, kDestFm3, kDestTexDensity, kDestTexRange, kDestTexSpeed, kDestShape, kDestShapePhase, kDestApFreq, kDestCount };
+enum LfoDest { kDestOff = 0, kDestReso, kDestF2Cut, kDestF2Reso, kDestDrive, kDestOsc1, kDestOsc2, kDestNoise, kDestOsc3, kDestPitch2, kDestRingMix, kDestRingHz, kDestPitch1, kDestPitch3, kDestAmpDecay, kDestFltDecay, kDestCutoff, kDestAmp, kDestVibrato, kDestPw, kDestWtPos, kDestPan, kDestPitchMod, kDestFm, kDestFm2 = 27, kDestFm3, kDestTexDensity, kDestTexRange, kDestTexSpeed, kDestShape, kDestShapePhase, kDestApFreq, kDestFilters, kDestCount };
 // Targets only a controller can take. Their numbers are part of saved sounds, so the targets added later start behind them.
 inline constexpr int kCtlLfo1Depth = 24, kCtlLfo1Rate = 25, kCtlParameter = 26;
 
@@ -147,6 +147,11 @@ struct SynthParams
   double osc3Lp = 1.0;
   // shaper curve: 0 = sine (shape, shapePhase), 1 = the measured Gelee curve (shape = input gain, phase unused)
   int shapeCurve = 0;
+  // Panorama of the single oscillator, -1 left .. 1 right (balance law: the far side is turned down, the centre is
+  // untouched). Acts before the shaper; unison copies keep their own spread on top (not with the ring modulator).
+  double osc1Pan = 0.0;
+  double osc2Pan = 0.0;
+  double osc3Pan = 0.0;
   // start phase of oscillator 1 and of its Double at note on, part of a cycle; both 0 = as before
   double osc1Phase = 0.0;
   double osc1DblPhase = 0.0;

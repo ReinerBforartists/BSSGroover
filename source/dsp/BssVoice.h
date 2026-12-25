@@ -14,7 +14,6 @@
 #include "Texture.h"
 #include "SynthParams.h"
 #include "Wavetable.h"
-#include "GeleeCurve.h"
 
 namespace bss {
 
@@ -322,6 +321,7 @@ public:
     mRampAmp1 = RampAmp(p.osc1Wave); mRampAmp2 = RampAmp(p.osc2Wave); mRampAmp3 = RampAmp(p.osc3Wave);
     mSine = Clamp01(p.shape); mSinePhase = Clamp01(p.shapePhase);
     mShapeCurve = p.shapeCurve;
+    mOscPan[0] = ClampPan(p.osc1Pan); mOscPan[1] = ClampPan(p.osc2Pan); mOscPan[2] = ClampPan(p.osc3Pan);
     mApMix = Clamp01(p.apMix); mApHz = ApHzOf(p.apHz); mApFb = ApFbOf(p.apFb); mApTrack = Clamp01(p.apTrack);
     mOscLp[0] = Clamp01(p.osc1Lp); mOscLp[1] = Clamp01(p.osc2Lp); mOscLp[2] = Clamp01(p.osc3Lp);
     mDbl = Clamp01(p.osc1Dbl); mDblRatio = DblRatioOf(p.osc1DblSemi); mDblPos = Clamp01(p.osc1DblPos);
@@ -1000,7 +1000,8 @@ private:
     ApplyPendingRetune();   // live pitch: the audio thread applies any pending retune (no race with UI writes)
     if (mVersion.load(std::memory_order_acquire) != mSeenVersion) TakeLive();
     UpdateDecayScales();   // A3: once per block - covers tempo changes and parameter edits of a sounding note
-    const bool stereo = mUni > 1;
+    // a panned oscillator makes the voice stereo, like unison does
+    const bool stereo = mUni > 1 || mOscPan[0] != 0.0 || mOscPan[1] != 0.0 || mOscPan[2] != 0.0;
     while (nFrames > 0 && mSamplesSinceTrigger < mTotalSamples)
     {
       --nFrames;
@@ -1243,16 +1244,24 @@ private:
       AdvanceStack(1, mOsc2Inc * mPitch2Mul);
       AdvanceStack(2, mOsc3Inc * mPitch3Mul);
       UpdateOscLp();
-      if (!stereo)
+      double panL[3], panR[3];
+      for (int k = 0; k < 3; ++k) { const double p = mOscPan[k]; panL[k] = p > 0.0 ? 1.0 - p : 1.0; panR[k] = p < 0.0 ? 1.0 + p : 1.0; }
+      if (mUni <= 1)
       {
         // --- Oscillators (without unison) ---
         // D3.3: an oscillator that is switched off leaves the mix; its phase keeps running so that osc sync still
         // restarts osc 2 at every wrap of osc 1. With both on the expression is the one from before (bit-identical).
-        double x = (mOsc1On && !mOsc1LowMode ? OscLp(0, 0, SatShape(Osc1Stack(mOsc1Phase, pw1) * lv1, mSat1)) : 0.0)
-                 + (mOsc2On && !mOsc2LowMode ? OscLp(1, 0, SatShape(Osc2Stack(mOsc2Phase, pw2) * lv2, mSat2)) : 0.0);
-        if (oscRing > 0.0) x = (1.0 - oscRing) * x + oscRing * Osc1(mOsc1Phase, pw1) * Osc2(mOsc2Phase, pw2) * lv1;
+        const double v1 = mOsc1On && !mOsc1LowMode ? OscLp(0, 0, SatShape(Osc1Stack(mOsc1Phase, pw1) * lv1, mSat1)) : 0.0;
+        const double v2 = mOsc2On && !mOsc2LowMode ? OscLp(1, 0, SatShape(Osc2Stack(mOsc2Phase, pw2) * lv2, mSat2)) : 0.0;
+        const double prod = oscRing > 0.0 ? oscRing * Osc1(mOsc1Phase, pw1) * Osc2(mOsc2Phase, pw2) * lv1 : 0.0;
+        double x = v1 + v2;
+        if (oscRing > 0.0) x = (1.0 - oscRing) * x + prod;
+        double v3 = 0.0;
         if (mOsc3On && mTabOsc3 != nullptr && !mOsc3LowMode)   // low mode: osc 3 leaves the audio path, it keeps running as modulation source
-          x += OscLp(2, 0, SatShape(Osc3Stack(mOsc3Phase, pw3) * lvOsc3, mSat3));
+        {
+          v3 = OscLp(2, 0, SatShape(Osc3Stack(mOsc3Phase, pw3) * lvOsc3, mSat3));
+          x += v3;
+        }
         if (lvNoise > 0.0) x += NoiseSample(0) * lvNoise;
 
         const double src1 = fm3 > 0.0 ? Osc1(mOsc1Phase, pw1) : 0.0;   // read before osc 1 moves on
@@ -1267,6 +1276,12 @@ private:
           if (fm3 > 0.0) mOsc3Phase = Wrap(mOsc3Phase);
         }
         xL = xR = x;
+        if (stereo)   // panned oscillators: take the far side down (the noise stays in the middle)
+        {
+          const double w1 = (1.0 - oscRing) * v1 + prod, w2 = (1.0 - oscRing) * v2;
+          xL += (panL[0] - 1.0) * w1 + (panL[1] - 1.0) * w2 + (panL[2] - 1.0) * v3;
+          xR += (panR[0] - 1.0) * w1 + (panR[1] - 1.0) * w2 + (panR[2] - 1.0) * v3;
+        }
       }
       else
       {
@@ -1281,7 +1296,8 @@ private:
         const double s2 = (mOsc2On && !mOsc2Uni && !mOsc2LowMode) ? OscLp(1, 0, SatShape(Osc2Stack(mOsc2Phase, pw2) * lv2, mSat2)) : 0.0;
         const double s3 = (o3one && mOsc3On && !mOsc3LowMode) ? OscLp(2, 0, SatShape(Osc3Stack(mOsc3Phase, pw3) * lvOsc3, mSat3)) : 0.0;
         // unison copies of a filtered oscillator are summed per oscillator and filtered once per side (not with ring)
-        const bool lpCopies = mLpAny && !(oscRing > 0.0);
+        const bool panned = mOscPan[0] != 0.0 || mOscPan[1] != 0.0 || mOscPan[2] != 0.0;
+        const bool lpCopies = (mLpAny || panned) && !(oscRing > 0.0);   // panned copies need the sum per oscillator too
         double bL[3] = {}, bR[3] = {};
         bool wrap = false;   // the single voice of osc 1 has just started a new cycle
         if (SingleMasterRuns())
@@ -1330,9 +1346,9 @@ private:
         }
         if (lpCopies)
         {
-          if (mOsc1Uni) { sumL += OscLp(0, 0, bL[0]); sumR += OscLp(0, 1, bR[0]); }
-          if (mOsc2Uni) { sumL += OscLp(1, 0, bL[1]); sumR += OscLp(1, 1, bR[1]); }
-          if (mOsc3Uni) { sumL += OscLp(2, 0, bL[2]); sumR += OscLp(2, 1, bR[2]); }
+          if (mOsc1Uni) { sumL += OscLp(0, 0, bL[0]) * panL[0]; sumR += OscLp(0, 1, bR[0]) * panR[0]; }
+          if (mOsc2Uni) { sumL += OscLp(1, 0, bL[1]) * panL[1]; sumR += OscLp(1, 1, bR[1]) * panR[1]; }
+          if (mOsc3Uni) { sumL += OscLp(2, 0, bL[2]) * panL[2]; sumR += OscLp(2, 1, bR[2]) * panR[2]; }
         }
         xL = sumL * mUniNorm; xR = sumR * mUniNorm;
         double ringS1 = s1, ringS2 = s2;
@@ -1340,19 +1356,19 @@ private:
         {
           // the single voices leave the dry mix by the same share; without any copies the product is formed here
           ringS1 *= 1.0 - oscRing; ringS2 *= 1.0 - oscRing;
-          if (!mOsc1Uni && !mOsc2Uni) { const double prod = oscRing * Osc1(mOsc1Phase, pw1) * Osc2(mOsc2Phase, pw2) * lv1; xL += prod; xR += prod; }
+          if (!mOsc1Uni && !mOsc2Uni) { const double prod = oscRing * Osc1(mOsc1Phase, pw1) * Osc2(mOsc2Phase, pw2) * lv1; xL += prod * panL[0]; xR += prod * panR[0]; }
         }
-        if (!mOsc1Uni) { xL += ringS1; xR += ringS1; }
+        if (!mOsc1Uni) { xL += ringS1 * panL[0]; xR += ringS1 * panR[0]; }
         if (!mOsc2Uni)
         {
-          xL += ringS2; xR += ringS2;
+          xL += ringS2 * panL[1]; xR += ringS2 * panR[1];
           if (one2) mOsc2Phase = 0.0;
           mOsc2Phase += i2 * f2 * mPitch2Mul * mDriftMul2 * (fm2 > 0.0 ? 1.0 + fm2 * FmSource(fm3 > 0.0, 1, kMaxUnison, Osc3(mOsc3Uni ? mPh3[mUni / 2] : mOsc3Phase, pw3)) : 1.0); mOsc2Phase = Wrap(mOsc2Phase);
           if (fm2 > 0.0) mOsc2Phase = Wrap(mOsc2Phase);
         }
         if (o3one)
         {
-          xL += s3; xR += s3;
+          xL += s3 * panL[2]; xR += s3 * panR[2];
           if (one3) mOsc3Phase = 0.0;
           mOsc3Phase += i3 * f3 * mPitch3Mul * mDriftMul3 * (fm3 > 0.0 ? 1.0 + fm3 * FmSource(fmI > 0.0, 2, kMaxUnison, single1) : 1.0); mOsc3Phase = Wrap(mOsc3Phase);
           if (fm3 > 0.0) mOsc3Phase = Wrap(mOsc3Phase);
@@ -1367,7 +1383,7 @@ private:
       {
         const int level = WtBank::LevelFor(i1 * mDblRatio * mPitch1Mul * mSampleRate, mSampleRate);
         const double d = OscLp(3, 0, WtBank::Get().Read(mWtSet1, level, mDblPos, mPhDbl) * mDbl * lv1);   // filtered like osc 1
-        xL += d; xR += d;
+        xL += d * panL[0]; xR += d * panR[0];
         mPhDbl = Frac(mPhDbl + i1 * f1 * mPitch1Mul * mDriftMul1 * mDblRatio);
       }
 
@@ -1396,10 +1412,16 @@ private:
           const double g = a < 2.0 ? 1.0 / a : 0.5;
           if (mShapeCurve == 1)
           {
-            // measured curve (GeleeCurve.h); the amount is the input gain, 47 % = as measured
-            const double drive = a / kGeleeCurveA;
-            xL = GeleeShape(xL * drive);
-            xR = stereo ? GeleeShape(xR * drive) : xL;
+            // Measured law (MeasuredShape); the amount is the input gain, 47 % = as measured. The original shapes not left
+            // and right but mid and side: R = S(mid) + S(side), L = S(mid) - S(side). Equal channels give S of the channel.
+            const double drive = a / kShaperRefGain;
+            if (stereo)
+            {
+              const double mid = MeasuredShape(0.5 * (xL + xR) * drive), side = MeasuredShape(0.5 * (xR - xL) * drive);
+              xL = mid - side;
+              xR = mid + side;
+            }
+            else xL = xR = MeasuredShape(xL * drive);
           }
           else
           {
@@ -1417,7 +1439,7 @@ private:
       if (mApMix > 0.0)
       {
         double oct = mApTrack > 0.0 ? mApTrack * std::log2(mFreq / 261.6255653) : 0.0;
-        if (mHasDest && mMod[kDestApFreq] != 0.0) oct += 4.0 * mMod[kDestApFreq];
+        if (mHasDest) oct += 4.0 * (mMod[kDestApFreq] + mMod[kDestFilters]);
         const double hz = oct != 0.0 ? mApHz * std::exp2(oct) : mApHz;
         if (hz != mApCoefHz)
         {
@@ -2439,15 +2461,18 @@ private:
   void UpdateOscLp()
   {
     mLpAny = false;
+    // the "Filters" modulation target moves every low-pass that is on, by the same octaves as the allpass
+    const double sweep = mHasDest ? 4.0 * mMod[kDestFilters] / std::log2(1100.0) : 0.0;
     for (int k = 0; k < 3; ++k)
     {
       const bool on = mOscLp[k] < 0.999;
       mLpAny = mLpAny || on;
-      if (!on || (mOscLp[k] == mLpSeen[k] && mSampleRate == mLpSr)) continue;
-      mLpSeen[k] = mOscLp[k];
+      const double v = mOscLp[k] + sweep;
+      if (!on || (v == mLpSeen[k] && mSampleRate == mLpSr)) continue;
+      mLpSeen[k] = v;
       // shape as measured on Absynth 5's "LPF -24 dB" (partial by partial, within 0.7 dB up to 11 kHz): two biquads,
       // Q 0.855 at the knob frequency and Q 0.221 at 3.276 times that
-      const double base = 20.0 * std::pow(1100.0, mOscLp[k]);
+      const double base = 20.0 * std::pow(1100.0, v);
       for (int n = 0; n < 2; ++n)
       {
         const double hz = std::min(base * (n ? 3.276 : 1.0), 0.45 * mSampleRate);
@@ -2495,13 +2520,13 @@ private:
     return std::sin(mid) * (std::fabs(half) < 1e-4 ? 1.0 : std::sin(half) / half);
   }
 
-  static constexpr double kGeleeCurveA = 5.5225;   // sine-shaper gain at 47 %
-  static double GeleeShape(double x)
+  static constexpr double kShaperRefGain = 5.5225;   // sine-shaper gain at 47 %
+  // Sine shaper as measured in Absynth 5: -amp * (sin(gain x + phase) - sin(phase)), x = 1 at the full level of one
+  // oscillator. The offset term keeps S(0) = 0.
+  static double MeasuredShape(double x)
   {
-    const double u = (x - kGeleeCurveMin) / (kGeleeCurveMax - kGeleeCurveMin) * kGeleeCurveN;
-    const int i = u <= 0.0 ? 0 : u >= kGeleeCurveN - 1 ? kGeleeCurveN - 1 : static_cast<int>(u);
-    const double f = std::max(0.0, std::min(1.0, u - i));
-    return kGeleeCurve[i] + (kGeleeCurve[i + 1] - kGeleeCurve[i]) * f;
+    const double phase = 66.4 * kPi / 180.0;
+    return -0.5138 * (std::sin(5.236 * x + phase) - std::sin(phase));
   }
 
   void Ramp(double& value, double target)
@@ -2571,6 +2596,7 @@ private:
     Ramp(mRect1, Clamp01(p.osc1Rectify)); Ramp(mRect2, Clamp01(p.osc2Rectify)); Ramp(mRect3, Clamp01(p.osc3Rectify));
     Ramp(mSine, Clamp01(p.shape)); Ramp(mSinePhase, Clamp01(p.shapePhase));
     mShapeCurve = p.shapeCurve;
+    Ramp(mOscPan[0], ClampPan(p.osc1Pan)); Ramp(mOscPan[1], ClampPan(p.osc2Pan)); Ramp(mOscPan[2], ClampPan(p.osc3Pan));
     Ramp(mApMix, Clamp01(p.apMix)); Ramp(mApHz, ApHzOf(p.apHz)); Ramp(mApFb, ApFbOf(p.apFb)); Ramp(mApTrack, Clamp01(p.apTrack));
     Ramp(mOscLp[0], Clamp01(p.osc1Lp)); Ramp(mOscLp[1], Clamp01(p.osc2Lp)); Ramp(mOscLp[2], Clamp01(p.osc3Lp));
     Ramp(mDbl, Clamp01(p.osc1Dbl)); mDblRatio = DblRatioOf(p.osc1DblSemi); Ramp(mDblPos, Clamp01(p.osc1DblPos));
@@ -2731,6 +2757,7 @@ private:
   double mApMix = 0.0, mApHz = 100.0, mApFb = 0.5, mApTrack = 0.0, mApCoef = 0.0, mApCoefHz = -1.0;   // allpass
   double mDbl = 0.0, mDblRatio = 1.0, mDblPos = 0.0, mPhDbl = 0.0;   // Double of oscillator 1
   int mShapeCurve = 0;
+  double mOscPan[3] = {};
   ApState mApL, mApR;
   double mOscLp[3] = { 1.0, 1.0, 1.0 }, mLpSeen[3] = { -1.0, -1.0, -1.0 }, mLpSr = 0.0, mLpB[3][2] = {}, mLpA1[3][2] = {}, mLpA2[3][2] = {};
   bool mLpAny = false;
