@@ -9,7 +9,7 @@
   const $ = (id) => document.getElementById(id);
   const num = (id) => { const e = $(id); return e ? (+e.value || 0) : 0; };
   const on = (id) => { const e = $(id); return e ? !!e.checked : false; };
-  const CANVASES = ['engVcf', 'engEnv', 'engLfo', 'engEq'];
+  const CANVASES = ['engVcf', 'engAp', 'engShaper', 'engEnv', 'engLfo', 'engEq'];
   let scheduled = false;
 
   // ---- canvas helpers (geometry in canvas pixels of the scaled UI: uiRect / uiX / uiY) ----
@@ -154,6 +154,33 @@
     }
   }
 
+  // Allpass stage as the engine computes it (four first-order sections, feedback over one sample, then the mix), at middle
+  // C: complex response at f. The sample rate is taken as 44.1 kHz.
+  function apDbAt(f, hz, fb, mix) {
+    const sr = 44100, t = Math.tan(Math.PI * Math.min(0.45 * sr, Math.max(2, hz)) / sr), c = (t - 1) / (t + 1), w = 2 * Math.PI * f / sr;
+    const z = [Math.cos(w), -Math.sin(w)];   // one sample of delay
+    const mul = (a, b) => [a[0] * b[0] - a[1] * b[1], a[0] * b[1] + a[1] * b[0]];
+    const div = (a, b) => { const d = b[0] * b[0] + b[1] * b[1]; return [(a[0] * b[0] + a[1] * b[1]) / d, (a[1] * b[0] - a[0] * b[1]) / d]; };
+    const one = div([c + z[0], z[1]], [1 + c * z[0], c * z[1]]), four = mul(mul(one, one), mul(one, one));
+    const loop = mul(z, four), v = div(four, [1 - fb * loop[0], -fb * loop[1]]);
+    return cdb([1 - mix + mix * v[0], mix * v[1]]);
+  }
+  function drawAp() {
+    const s = setup('engAp'); if (!s) return;
+    const { g, w, h, acc } = s;
+    const hz = num('synApHz'), fb = Math.max(-0.9, Math.min(0.9, num('synApFb') / 100)), mix = num('synApMix') / 100;
+    curve(g, w, h, (f) => apDbAt(f, hz, fb, mix)); g.strokeStyle = acc; g.lineWidth = 2.4; g.globalAlpha = mix > 0 ? 1 : 0.45; g.stroke();
+    g.lineTo(w, h); g.lineTo(0, h); g.closePath(); g.fillStyle = fillGrad(g, h, acc, 0.5); g.fill(); g.globalAlpha = 1;
+    const cx = fToX(Math.max(F_MIN, Math.min(F_MAX, hz))) * w, cy = dbToY(apDbAt(Math.max(F_MIN, hz), hz, fb, mix), h);
+    dashed(g, cx, cy, cx, h); dot(g, cx, cy, acc);
+  }
+  function initApDrag() {
+    dragGraph('engAp', () => true, (p) => {
+      setSlider('synApHz', xToF(p.x / p.w));
+      setSlider('synApFb', Math.round(Math.max(-90, Math.min(90, (0.5 - p.y / p.h) * 220))));
+    }, () => commit(['synApHz', 'synApFb']));
+  }
+
   // One graph for both filters (user decision 2026-12-20): the drag follows the active tab - on VCF it moves cutoff and
   // reso of the ladder, on Filter 2 its own cutoff and reso while that filter is on.
   function initFilterDrag() {
@@ -187,7 +214,10 @@
       const b = e.target.closest && e.target.closest('button[data-filt]'); if (!b) return;
       card.dataset.filt = b.dataset.filt;
       [...tabs.children].forEach((x) => x.classList.toggle('on', x === b));
-      const bodies = { vcf: $('evFiltVcf'), f2: $('evFiltF2') };
+      const bodies = { shape: $('evFiltShape'), ap: $('evFiltAp'), vcf: $('evFiltVcf'), f2: $('evFiltF2') };
+      const graph = $('engVcf'), own = { shape: $('evShapeDisp'), ap: $('evApDisp') };   // Shaper and Allpass have their own graph
+      if (graph && graph.parentNode) graph.parentNode.hidden = b.dataset.filt in own;
+      Object.keys(own).forEach((key) => { if (own[key]) own[key].hidden = key !== b.dataset.filt; });
       Object.keys(bodies).forEach((key) => { if (bodies[key]) bodies[key].hidden = key !== b.dataset.filt; });
       schedule();
     });
@@ -970,7 +1000,7 @@
     const sec = $('synthSection');
     if (!sec || sec.hidden) return;
     syncOscTabs(); syncPulseUse(); syncOscOff(); syncIdle(); syncUnisonVisibility(); syncLfoUi(); syncGateOff(); syncFxSwitches(); syncFxOrder(); syncFxUse(); syncCompMode(); syncF2Pill(); syncCtlUi(); syncDistUi();
-    drawVcf(); drawEnv(); drawEq(); if (window.lfoEditorDraw) window.lfoEditorDraw();
+    drawVcf(); drawAp(); drawEnv(); drawEq(); if (window.lfoEditorDraw) window.lfoEditorDraw(); if (window.shaperEditorDraw) window.shaperEditorDraw();
   }
   function schedule() { if (scheduled) return; scheduled = true; requestAnimationFrame(drawAll); }
 
@@ -991,8 +1021,9 @@
         window.knobRefresh[id] = function () { f(); schedule(); };
       });
     }
-    initEqDrag(); initFilterDrag(); initFiltTabs(); initRingMode(); initPlayMode(); initCompMode(); initEnvDrag(); initEnvTabs(); initOscTabs(); initLfoUi(); initFxGroups(); initEngineLayout();
+    initEqDrag(); initFilterDrag(); initFiltTabs(); initApDrag(); initRingMode(); initPlayMode(); initCompMode(); initEnvDrag(); initEnvTabs(); initOscTabs(); initLfoUi(); initFxGroups(); initEngineLayout();
     if (window.lfoEditorInit) window.lfoEditorInit();
+    if (window.shaperEditorInit) window.shaperEditorInit();
     schedule();
   };
   window.engineViewRedraw = schedule;

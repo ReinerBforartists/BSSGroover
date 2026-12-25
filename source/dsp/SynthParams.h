@@ -447,6 +447,7 @@ struct SynthParams
   // translator sets it for MiniMogue presets; sounds saved before C2 carry no key and keep the default.
   double pitchModRange = 1.0;       // range of the three pitch targets in octaves at amount 1.0 (0..8); the original at knob 10 is 5
   LfoCurve lfo1Curve, lfo2Curve, lfo3Curve, lfo4Curve;      // drawn shape; ignored for sample & hold
+  LfoCurve shapeDraw;   // shaper curve 2: transfer curve, table position 0..1 = input -1..1; off = straight line
   // --- Ring modulator: the oscillator mix times a sine carrier, before the filters. ringMix 0 = off. ---
   double ringMix = 0.0;             // 0..1 dry -> ring
   double ringHz = 220.0;            // carrier 1..5000 Hz (with ringFollow: the frequency at middle C)

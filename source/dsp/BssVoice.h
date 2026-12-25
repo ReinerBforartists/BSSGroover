@@ -320,7 +320,7 @@ public:
     mRect3 = Clamp01(p.osc3Rectify);
     mRampAmp1 = RampAmp(p.osc1Wave); mRampAmp2 = RampAmp(p.osc2Wave); mRampAmp3 = RampAmp(p.osc3Wave);
     mSine = Clamp01(p.shape); mSinePhase = Clamp01(p.shapePhase);
-    mShapeCurve = p.shapeCurve;
+    mShapeCurve = p.shapeCurve; SetShapeCurve(p.shapeDraw);
     mOscPan[0] = ClampPan(p.osc1Pan); mOscPan[1] = ClampPan(p.osc2Pan); mOscPan[2] = ClampPan(p.osc3Pan);
     mApMix = Clamp01(p.apMix); mApHz = ApHzOf(p.apHz); mApFb = ApFbOf(p.apFb); mApTrack = Clamp01(p.apTrack);
     mOscLp[0] = Clamp01(p.osc1Lp); mOscLp[1] = Clamp01(p.osc2Lp); mOscLp[2] = Clamp01(p.osc3Lp);
@@ -1407,7 +1407,7 @@ private:
         if (mHasDest) { if (mMod[kDestShape] != 0.0) amt = Clamp01(amt + mMod[kDestShape]); ph += mMod[kDestShapePhase]; }
         if (amt > 0.0)
         {
-          const double a = 25.0 * amt * amt, phi = 2.0 * kPi * ph, off = std::sin(phi);
+          const double a = 25.0 * amt * amt, phi = 2.0 * kPi * ph, off = std::sin(phi), off0 = off;
           // unity gain for small signals while a is small, never more than half of full scale above that
           const double g = a < 2.0 ? 1.0 / a : 0.5;
           if (mShapeCurve == 1)
@@ -1422,6 +1422,20 @@ private:
               xR = mid + side;
             }
             else xL = xR = MeasuredShape(xL * drive);
+          }
+          else if (mShapeCurve == 2)
+          {
+            // Own curve: the amount is the input gain (1/8 .. 8, unity at 50 %), the phase moves the working point. The whole
+            // curve is half of full scale (one oscillator), as loud as the sine shaper at most. Below unity the output is
+            // scaled back up, so a straight line is neutral there. Mid and side as with the measured law.
+            const double d = std::exp2(6.0 * amt - 3.0), o = 0.5 * off0, back = 0.5 / std::min(d, 1.0), rest = OwnShape(o), in = 2.0 * d;
+            if (stereo)
+            {
+              const double mid = back * (ShapeOwn(0.5 * (xL + xR) * in + o, mSineLastL) - rest), side = back * (ShapeOwn(0.5 * (xR - xL) * in + o, mSineLastR) - rest);
+              xL = mid - side;
+              xR = mid + side;
+            }
+            else xL = xR = back * (ShapeOwn(xL * in + o, mSineLastL) - rest);
           }
           else
           {
@@ -2523,6 +2537,41 @@ private:
   static constexpr double kShaperRefGain = 5.5225;   // sine-shaper gain at 47 %
   // Sine shaper as measured in Absynth 5: -amp * (sin(gain x + phase) - sin(phase)), x = 1 at the full level of one
   // oscillator. The offset term keeps S(0) = 0.
+  // The drawn transfer curve: the table of the editor points, input -1..1 along it (outside it holds its end values),
+  // without points a straight line. Read through its antiderivative (mean of the curve between two samples), which keeps
+  // the aliasing of hard edges down.
+  void SetShapeCurve(const LfoCurve& c)
+  {
+    constexpr double h = 2.0 / kLfoTabN;
+    for (int i = 0; i <= kLfoTabN; ++i) mShapeTab[i] = c.on ? c.tab[i] : static_cast<float>(-1.0 + i * h);
+    mShapeInt[0] = 0.0;
+    for (int i = 0; i < kLfoTabN; ++i) mShapeInt[i + 1] = mShapeInt[i] + 0.5 * h * (mShapeTab[i] + mShapeTab[i + 1]);
+  }
+  double OwnShape(double u) const
+  {
+    const double f = (Clamp01(0.5 * (u + 1.0))) * kLfoTabN;
+    const int i = std::min(static_cast<int>(f), kLfoTabN - 1);
+    return mShapeTab[i] + (mShapeTab[i + 1] - mShapeTab[i]) * (f - i);
+  }
+  double OwnIntegral(double u) const
+  {
+    if (u <= -1.0) return (u + 1.0) * mShapeTab[0];
+    if (u >= 1.0) return mShapeInt[kLfoTabN] + (u - 1.0) * mShapeTab[kLfoTabN];
+    constexpr double h = 2.0 / kLfoTabN;
+    const double f = 0.5 * (u + 1.0) * kLfoTabN;
+    const int i = std::min(static_cast<int>(f), kLfoTabN - 1);
+    const double t = f - i;
+    return mShapeInt[i] + h * t * (mShapeTab[i] + 0.5 * t * (mShapeTab[i + 1] - mShapeTab[i]));
+  }
+  double ShapeOwn(double u, double& last) const
+  {
+    const double du = u - last;
+    // only what differs from a straight line is averaged: the line itself passes unchanged, without a high cut
+    const double y = std::fabs(du) < 1e-5 ? OwnShape(0.5 * (u + last)) : (OwnIntegral(u) - OwnIntegral(last)) / du + 0.5 * du;
+    last = u;
+    return y;
+  }
+
   static double MeasuredShape(double x)
   {
     const double phase = 66.4 * kPi / 180.0;
@@ -2595,7 +2644,7 @@ private:
     Ramp(mOsc3Lvl, Clamp01(p.osc3Level));
     Ramp(mRect1, Clamp01(p.osc1Rectify)); Ramp(mRect2, Clamp01(p.osc2Rectify)); Ramp(mRect3, Clamp01(p.osc3Rectify));
     Ramp(mSine, Clamp01(p.shape)); Ramp(mSinePhase, Clamp01(p.shapePhase));
-    mShapeCurve = p.shapeCurve;
+    mShapeCurve = p.shapeCurve; SetShapeCurve(p.shapeDraw);
     Ramp(mOscPan[0], ClampPan(p.osc1Pan)); Ramp(mOscPan[1], ClampPan(p.osc2Pan)); Ramp(mOscPan[2], ClampPan(p.osc3Pan));
     Ramp(mApMix, Clamp01(p.apMix)); Ramp(mApHz, ApHzOf(p.apHz)); Ramp(mApFb, ApFbOf(p.apFb)); Ramp(mApTrack, Clamp01(p.apTrack));
     Ramp(mOscLp[0], Clamp01(p.osc1Lp)); Ramp(mOscLp[1], Clamp01(p.osc2Lp)); Ramp(mOscLp[2], Clamp01(p.osc3Lp));
@@ -2757,6 +2806,8 @@ private:
   double mApMix = 0.0, mApHz = 100.0, mApFb = 0.5, mApTrack = 0.0, mApCoef = 0.0, mApCoefHz = -1.0;   // allpass
   double mDbl = 0.0, mDblRatio = 1.0, mDblPos = 0.0, mPhDbl = 0.0;   // Double of oscillator 1
   int mShapeCurve = 0;
+  float mShapeTab[kLfoTabN + 1] = {};   // the drawn shaper curve and its antiderivative
+  double mShapeInt[kLfoTabN + 1] = {};
   double mOscPan[3] = {};
   ApState mApL, mApR;
   double mOscLp[3] = { 1.0, 1.0, 1.0 }, mLpSeen[3] = { -1.0, -1.0, -1.0 }, mLpSr = 0.0, mLpB[3][2] = {}, mLpA1[3][2] = {}, mLpA2[3][2] = {};

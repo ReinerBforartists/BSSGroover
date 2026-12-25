@@ -885,26 +885,38 @@
            operating element (its points are draggable) and must not be squeezed at the bottom; the column width follows
            the Envelope/LFO cards. -->
       <section class="ev-card ev-filters" id="engFiltCard" data-filt="vcf" style="--acc:#72B01D"><h3>Filters<label class="ev-switch ev-f2sw" data-tooltip="Filter 2 on/off&#10;Off bypasses the second filter and its curve leaves the graph; the mode selected in its tab stays armed for when it is switched back on."><input type="checkbox" id="synF2Sw"><span class="ev-switch-ui"></span></label></h3>
-        <div class="ev-tabs" id="engFiltTabs"><button type="button" class="on" data-filt="vcf">VCF</button><button type="button" data-filt="f2">Filter 2</button></div>
+        <div class="ev-tabs" id="engFiltTabs"><button type="button" data-filt="shape">Shaper</button><button type="button" data-filt="ap">Allpass</button><button type="button" class="on" data-filt="vcf">VCF</button><button type="button" data-filt="f2">Filter 2</button></div>
         <div class="ev-disp"><canvas id="engVcf"></canvas></div>
-        <div class="ev-filtpanel" id="evFiltVcf">
-          <div class="ev-moderow"><select id="vcfPreset" class="ev-sel ev-preset" data-tooltip="VCF Preset&#10;Sets mode, cutoff, resonance, drive and key tracking of the main filter."></select><select id="synFiltMode" class="ev-sel ev-filtmode" data-tooltip="Filter Mode&#10;LP24 = classic Moog ladder, LP12 softer slope, BP band-pass, HP high-pass, Wide = stretched transition band. The two measured types are the filter of the original with its own slope, resonance law and key tracking."><option value="0" selected>Lowpass 24 dB</option><option value="1">Lowpass 12 dB</option><option value="2">Bandpass</option><option value="3">Highpass</option><option value="4">Wide</option><option value="5">Lowpass 24 dB measured</option><option value="6">Lowpass 12 dB measured</option><option value="7">Lowpass soft</option><option value="8">Off</option></select><select id="synShapeCurve" class="ev-sel" data-tooltip="Shaper Curve&#10;Sine = the adjustable sine shaper. Gelee = the measured law, working on mid and side of the mix; Shaper sets how hard it is driven (47 % as measured), Phase has no effect."><option value="0" selected>Shaper: Sine</option><option value="1">Shaper: Gelee</option></select></div>
-          <div class="ev-vsec"><div class="ev-grpt">Filter</div>
+        <div class="ev-disp" id="evApDisp" hidden><canvas id="engAp" data-tooltip="Allpass Response&#10;Level over frequency, at middle C. Drag left and right for Freq, up and down for Feedback."></canvas></div>
+        <div class="ev-disp" id="evShapeDisp" hidden><canvas id="engShaper" data-tooltip="Shaper Curve&#10;Input left to right, output bottom to top. Own curve: drag the points, drag the small rings to bend, double-click adds or removes a point, right-click removes. Ctrl snaps to the grid."></canvas></div>
+        <div class="ev-filtpanel" id="evFiltShape" hidden>
+          <div class="ev-moderow ev-shaperow"><select id="synShapeCurve" class="ev-sel" data-tooltip="Shaper Curve&#10;Sine = the adjustable sine shaper. Gelee = a measured law, heavily folding. Own = the curve drawn above. Gelee and Own work on mid and side of the mix."><option value="0" selected>Shaper: Sine</option><option value="1">Shaper: Gelee</option><option value="2">Shaper: Own</option></select><select id="shapeTemplate" class="ev-sel ev-preset" data-tooltip="Shaper Template&#10;Loads a curve as the own curve; change it as you like."></select><button type="button" id="shapeUndo" class="ev-mini" data-tooltip="Undo&#10;Takes back the last change of the curve.">&#8630;</button><button type="button" id="shapeRedo" class="ev-mini" data-tooltip="Redo&#10;Brings the change back.">&#8631;</button></div>
+          <div class="ev-vsec"><div class="ev-grpt">Shaper</div>
             <div class="ev-knobs">
-              <div class="ctrl t1"><div class="ctrl-label"><span class="lbl">Cutoff</span><span class="val" id="synCutoffVal">950 Hz</span></div><input type="range" id="synCutoff" min="10" max="20000" step="0.1" value="950"></div>
-              <div class="ctrl t1"><div class="ctrl-label"><span class="lbl">Reso</span><span class="val" id="synResoVal">0.60</span></div><input type="range" id="synReso" min="0" max="160" step="0.1" value="60"></div>
-              <div class="ctrl"><div class="ctrl-label"><span class="lbl">Drive</span><span class="val" id="synDriveVal">1.80</span></div><input type="range" id="synDrive" min="50" max="400" step="0.1" value="180"></div>
-              <div class="ctrl" data-tooltip="Shaper&#10;Sine shaper on the oscillator mix of every note, before Drive and filter. 0 = off. Higher values fold the wave into more and more overtones; several oscillators also beat into new tones."><div class="ctrl-label"><span class="lbl">Shaper</span><span class="val" id="synShapeVal">0%</span></div><input type="range" id="synShape" min="0" max="100" step="0.1" value="0"></div>
-              <div class="ctrl" data-tooltip="Shaper Phase&#10;Shifts the sine of the shaper: 0° = odd overtones only, 90° = even ones, in between a mix."><div class="ctrl-label"><span class="lbl">Phase</span><span class="val" id="synShapePhaseVal">0°</span></div><input type="range" id="synShapePhase" min="0" max="360" step="1" value="0"></div>
-              <div class="ctrl"><div class="ctrl-label"><span class="lbl">Key Track</span><span class="val" id="synKeyTrackVal">0%</span></div><input type="range" id="synKeyTrack" min="0" max="200" step="0.1" value="0"></div>
+              <div class="ctrl" data-tooltip="Shaper&#10;Bends the oscillator mix of every note before Drive and filter. 0 = off. Higher values drive the signal further into the curve and add overtones; several oscillators also beat into new tones. Own curve: 50 % = unity."><div class="ctrl-label"><span class="lbl">Shaper</span><span class="val" id="synShapeVal">0%</span></div><input type="range" id="synShape" min="0" max="100" step="0.1" value="0"></div>
+              <div class="ctrl" data-tooltip="Shaper Phase&#10;Sine: shifts the sine (0° = odd overtones only, 90° = even ones). Own: moves the working point on the curve, up at 90°, down at 270°. No effect on Gelee."><div class="ctrl-label"><span class="lbl">Phase</span><span class="val" id="synShapePhaseVal">0°</span></div><input type="range" id="synShapePhase" min="0" max="360" step="1" value="0"></div>
             </div>
           </div>
+          <input type="hidden" id="synShapeDraw" value="">
+        </div>
+        <div class="ev-filtpanel" id="evFiltAp" hidden>
           <div class="ev-vsec"><div class="ev-grpt">Allpass</div>
             <div class="ev-knobs">
               <div class="ctrl" data-tooltip="Allpass Mix&#10;Four allpass stages with feedback, on every note after the shaper. 0 = off, 50% = half direct and half through the loop: deep moving notches."><div class="ctrl-label"><span class="lbl">Mix</span><span class="val" id="synApMixVal">0%</span></div><input type="range" id="synApMix" min="0" max="100" step="0.1" value="0"></div>
               <div class="ctrl" data-tooltip="Allpass Freq&#10;Corner frequency of the four stages. Low values smear the attack and the overtones, a modulation target moves it."><div class="ctrl-label"><span class="lbl">Freq</span><span class="val" id="synApHzVal">100 Hz</span></div><input type="range" id="synApHz" min="5" max="12000" step="0.1" value="100"></div>
               <div class="ctrl" data-tooltip="Allpass Feedback&#10;How much of the output goes back into the stages. Higher values sharpen the resonances, negative values move them."><div class="ctrl-label"><span class="lbl">Feedback</span><span class="val" id="synApFbVal">50%</span></div><input type="range" id="synApFb" min="-90" max="90" step="1" value="50"></div>
               <div class="ctrl" data-tooltip="Allpass Track&#10;How far the frequency follows the note: 100% = one octave per octave, Freq then applies at middle C."><div class="ctrl-label"><span class="lbl">Track</span><span class="val" id="synApTrackVal">0%</span></div><input type="range" id="synApTrack" min="0" max="100" step="1" value="0"></div>
+            </div>
+          </div>
+        </div>
+        <div class="ev-filtpanel" id="evFiltVcf">
+          <div class="ev-moderow"><select id="vcfPreset" class="ev-sel ev-preset" data-tooltip="VCF Preset&#10;Sets mode, cutoff, resonance, drive and key tracking of the main filter."></select><select id="synFiltMode" class="ev-sel ev-filtmode" data-tooltip="Filter Mode&#10;LP24 = classic Moog ladder, LP12 softer slope, BP band-pass, HP high-pass, Wide = stretched transition band. The two measured types are the filter of the original with its own slope, resonance law and key tracking."><option value="0" selected>Lowpass 24 dB</option><option value="1">Lowpass 12 dB</option><option value="2">Bandpass</option><option value="3">Highpass</option><option value="4">Wide</option><option value="5">Lowpass 24 dB measured</option><option value="6">Lowpass 12 dB measured</option><option value="7">Lowpass soft</option><option value="8">Off</option></select></div>
+          <div class="ev-vsec"><div class="ev-grpt">Filter</div>
+            <div class="ev-knobs">
+              <div class="ctrl t1"><div class="ctrl-label"><span class="lbl">Cutoff</span><span class="val" id="synCutoffVal">950 Hz</span></div><input type="range" id="synCutoff" min="10" max="20000" step="0.1" value="950"></div>
+              <div class="ctrl t1"><div class="ctrl-label"><span class="lbl">Reso</span><span class="val" id="synResoVal">0.60</span></div><input type="range" id="synReso" min="0" max="160" step="0.1" value="60"></div>
+              <div class="ctrl"><div class="ctrl-label"><span class="lbl">Drive</span><span class="val" id="synDriveVal">1.80</span></div><input type="range" id="synDrive" min="50" max="400" step="0.1" value="180"></div>
+              <div class="ctrl"><div class="ctrl-label"><span class="lbl">Key Track</span><span class="val" id="synKeyTrackVal">0%</span></div><input type="range" id="synKeyTrack" min="0" max="200" step="0.1" value="0"></div>
             </div>
           </div>
           <div class="ev-vsec"><div class="ev-grpt">Character</div>
@@ -1531,6 +1543,7 @@
 <script src="mute.js"></script>
 <script src="engine-keyboard.js"></script>
 <script src="lfo-editor.js"></script>
+<script src="shaper-editor.js"></script>
 <script src="engine-view.js"></script>
 <script src="engine-presets.js"></script>
 <script src="synth-presets.js"></script>

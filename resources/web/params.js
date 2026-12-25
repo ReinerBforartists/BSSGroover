@@ -28,7 +28,7 @@ const SYNTH_KNOBS = ['synO1EnvCurve','synO2EnvCurve','synO3EnvCurve','synOsc1Pha
   'synOsc3ModFilter',                                      // osc 3 audio-rate filter modulation amount (D4)
   'synOsc1Pitch','synOsc2Pitch','synOsc3Pitch',            // tuning step 1: pitch in whole semitones per oscillator, live like the octave
   'synOsc1Detune',                                         // tuning step 1: detuning of osc 1 in cents, like the one of osc 2
-  'synShapeCurve','synOsc1Pan','synOsc2Pan','synOsc3Pan','synOsc1WtSet','synOsc2WtSet','synOsc3WtSet',            // step 2 (ARCHITEKTUR_OSZILLATOREN 5.2): table selection per oscillator
+  'synShapeCurve','synShapeDraw','synOsc1Pan','synOsc2Pan','synOsc3Pan','synOsc1WtSet','synOsc2WtSet','synOsc3WtSet',            // step 2 (ARCHITEKTUR_OSZILLATOREN 5.2): table selection per oscillator
   'synOsc1Width','synOsc1PwmDepth','synOsc1PwmRate',       // step 2: own width/PWM/rate, only while Own PW is on
   'synOsc2Width','synOsc2PwmDepth','synOsc2PwmRate',
   'synOsc3Width','synOsc3PwmDepth','synOsc3PwmRate',
@@ -345,6 +345,7 @@ function synthPayloadFromUI() {
     osc2Lp: g('synOsc2Lp') / 100,
     osc3Lp: g('synOsc3Lp') / 100,
     shapeCurve: sel('synShapeCurve'),
+    shapeDraw: _lfoCurve('synShapeDraw'),
     osc1Pan: g('synOsc1Pan') / 100,
     osc2Pan: g('synOsc2Pan') / 100,
     osc3Pan: g('synOsc3Pan') / 100,
@@ -674,7 +675,7 @@ const _hostEdited = {};    // id -> time of the last change made here
 
 function hostParamIds() {
   return SYNTH_KNOBS.concat(FX_KNOBS, ['synOsc1', 'synOsc2', 'synOsc1On', 'synOsc2On', 'synOsc3On', 'synOsc3Wave', 'synOsc3LowMode', 'synOsc3ModTrack', 'synGateRate'])
-    .filter((id) => id !== 'synC1Par' && id !== 'synC2Par' && id !== 'synL1Curve' && id !== 'synL2Curve' && id !== 'synL3Curve' && id !== 'synL4Curve');   // the drawn LFO shapes are no single value
+    .filter((id) => id !== 'synC1Par' && id !== 'synC2Par' && id !== 'synL1Curve' && id !== 'synL2Curve' && id !== 'synL3Curve' && id !== 'synL4Curve' && id !== 'synShapeDraw');   // the drawn curves are no single value
 }
 function _hostValue(el) { return el.type === 'checkbox' ? (el.checked ? 1 : 0) : +el.value; }
 

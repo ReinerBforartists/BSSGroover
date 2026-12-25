@@ -445,6 +445,7 @@ inline bool SynthParamsFromJson(const nlohmann::json& j, SynthParams& p)
   if (j.contains("lfo2Curve")) LfoCurveFromJson(j["lfo2Curve"], p.lfo2Curve);
   if (j.contains("lfo3Curve")) LfoCurveFromJson(j["lfo3Curve"], p.lfo3Curve);
   if (j.contains("lfo4Curve")) LfoCurveFromJson(j["lfo4Curve"], p.lfo4Curve);
+  if (j.contains("shapeDraw")) LfoCurveFromJson(j["shapeDraw"], p.shapeDraw);
 
   // Pitch transpose: integer semitones, -12..+12; out-of-range or non-integer keeps the current value.
   if (j.contains("pitchSemi") && j["pitchSemi"].is_number_integer())

@@ -421,7 +421,7 @@ inline constexpr HostParam kHostParams[] = {
   { "synOsc1Lp", "Osc 1 Low Pass", HostKind::Knob, 0, 100, 0.01, 100, false },
   { "synOsc2Lp", "Osc 2 Low Pass", HostKind::Knob, 0, 100, 0.01, 100, false },
   { "synOsc3Lp", "Osc 3 Low Pass", HostKind::Knob, 0, 100, 0.01, 100, false },
-  { "synShapeCurve", "Shaper Curve", HostKind::Choice, 0, 1, 1, 0, false },
+  { "synShapeCurve", "Shaper Curve", HostKind::Choice, 0, 2, 1, 0, false },
   { "synOsc1Phase", "Osc 1 Start Phase", HostKind::Knob, 0, 100, 0.1, 0, false },
   { "synOsc1DblPhase", "Double Start Phase", HostKind::Knob, 0, 100, 0.1, 0, false },
   { "synO1EnvCurve", "Osc 1 Env Curve", HostKind::Knob, 0.1, 4, 0.01, 1, false },
@@ -1081,6 +1081,7 @@ inline constexpr HostChoice kHostChoices[] = {
   { 332, 64, "16 bars" },
   { 397, 0, "Shaper: Sine" },
   { 397, 1, "Shaper: Gelee" },
+  { 397, 2, "Shaper: Own" },
 };
 
 inline bool IsFxHostParam(int i) { return kHostParams[i].id[0] == 'f'; }
