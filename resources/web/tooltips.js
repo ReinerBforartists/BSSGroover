@@ -12,6 +12,7 @@
   let showTimer = null;
   let currentTarget = null;
   let buttonDown = false; // no tooltip while a mouse button is held (a drag in progress)
+  let mouseX = 0, mouseY = 0;
 
   function ensureEl() {
     if (!el) {
@@ -23,21 +24,21 @@
   }
 
   // x/y are viewport (client) pixels — independent of --ui-scale. The tooltip's own
-  // getBoundingClientRect() is the TRANSFORMED size, so edge tests already account for scale.
+  // getBoundingClientRect() is the TRANSFORMED size. It is scaled from its top left corner (style.css), so left/top are
+  // the visible corner on every side of the cursor.
   function position(x, y) {
     const tip = ensureEl();
     const vw = window.innerWidth, vh = window.innerHeight;
+    // measure at the window corner: further right the box would be squeezed and wrap differently
+    tip.style.left = '0px';
+    tip.style.top = '0px';
+    const rect = tip.getBoundingClientRect();
     let left = x + OFFSET_X;
     let top = y + OFFSET_Y;
-    const rect = tip.getBoundingClientRect();
-    let originX = 'left', originY = 'top';
-    if (left + rect.width + EDGE_PAD > vw) { left = x - rect.width - OFFSET_X; originX = 'right'; }
-    if (top + rect.height + EDGE_PAD > vh) { top = y - rect.height - OFFSET_Y; originY = 'bottom'; }
-    left = Math.max(EDGE_PAD, left);
-    top = Math.max(EDGE_PAD, top);
-    tip.style.left = left + 'px';
-    tip.style.top = top + 'px';
-    tip.style.transformOrigin = originY + ' ' + originX;
+    if (left + rect.width + EDGE_PAD > vw) left = x - rect.width - OFFSET_X;
+    if (top + rect.height + EDGE_PAD > vh) top = y - rect.height - OFFSET_Y;
+    tip.style.left = Math.max(EDGE_PAD, left) + 'px';
+    tip.style.top = Math.max(EDGE_PAD, top) + 'px';
   }
 
   function show(target, x, y) {
@@ -61,11 +62,15 @@
     if (!target || target === currentTarget) return;
     hide();
     currentTarget = target;
-    const x = e.clientX, y = e.clientY;
+    mouseX = e.clientX;
+    mouseY = e.clientY;
     showTimer = setTimeout(() => {
-      if (currentTarget === target && !buttonDown) show(target, x, y);
+      if (currentTarget === target && !buttonDown) show(target, mouseX, mouseY);
     }, SHOW_DELAY_MS);
   });
+
+  // The tooltip appears where the cursor is after the delay, not where it entered the control.
+  document.addEventListener('mousemove', (e) => { mouseX = e.clientX; mouseY = e.clientY; }, { passive: true });
 
   document.addEventListener('mouseout', (e) => {
     const target = e.target.closest('[data-tooltip]');
