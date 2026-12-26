@@ -469,7 +469,7 @@ public:
     for (int i = 0; i < 8; ++i) for (Comb* c : { &mCombL[i], &mCombR[i] }) { for (double& v : c->b) v = 0.0; c->store = 0.0; c->ap = 0.0; c->i = 0; }
     for (int i = 0; i < 4; ++i) for (Allpass* a : { &mAllL[i], &mAllR[i] }) { for (double& v : a->b) v = 0.0; a->i = 0; }
     mPreLine.Clear();
-    mCutLp = 0.0; mModPhase = 0.0; mModCount = 0; mSwaying = false;
+    mCutLp = 0.0; mHiLp = 0.0; mModPhase = 0.0; mModCount = 0; mSwaying = false;
     for (int i = 0; i < 16; ++i) mOff[i] = mOffStep[i] = 0.0;
   }
   // The read point of every comb sways by up to kSwaySamples, each comb at its own phase, so the resonances of the
@@ -480,6 +480,8 @@ public:
     mModInc = (hz < 0.05 ? 0.05 : (hz > 5.0 ? 5.0 : hz)) / mSr;
   }
   void SetLowCut(double hz) { mCutK = hz <= 20.0 ? 0.0 : 1.0 - std::exp(-2.0 * 3.14159265358979323846 * (hz > 2000.0 ? 2000.0 : hz) / mSr); }
+  // One-pole low-pass in front of the hall, 20000 Hz = off.
+  void SetHighCut(double hz) { mHiK = hz >= 20000.0 ? 0.0 : 1.0 - std::exp(-2.0 * 3.14159265358979323846 * (hz < 500.0 ? 500.0 : hz) / mSr); }
   // Lossless loop with the input shut: the tail stands.
   void SetFreeze(bool on)
   {
@@ -497,6 +499,7 @@ public:
   void Process(double x, double& wetL, double& wetR)
   {
     if (mCutK > 0.0) { mCutLp += mCutK * (x - mCutLp); x -= mCutLp; }
+    if (mHiK > 0.0) { mHiLp += mHiK * (x - mHiLp); x = mHiLp; }
     mPreLine.Write(x);
     const double in = mFreeze ? 0.0 : (mPre >= 1.0 ? mPreLine.Read(mPre) : x) * 0.015;
     const double fb = mFreeze ? 1.0 : 0.75 + 0.245 * mSize;         // comb feedback: 0.75 .. 0.995 (size 1 = very long ambient tail)
@@ -611,6 +614,7 @@ private:
   static constexpr int kSwayStep = 16;
   static constexpr double kSwaySamples = 24.0;   // peak sway at full depth, at 44.1 kHz
   double mSr = 44100.0, mSize = 0.6, mDamp = 0.5, mWidth = 1.0, mPre = 0.0;
+  double mHiK = 0.0, mHiLp = 0.0;
   double mCutK = 0.0, mCutLp = 0.0, mModDepth = 0.0, mModInc = 0.5 / 44100.0, mModPhase = 0.0, mOff[16] = {}, mOffStep[16] = {};
   int mModCount = 0;
   bool mSwaying = false, mFreeze = false;
@@ -1181,7 +1185,7 @@ private:
     mEcho.SetTap(0, mP.delayTap2Time, mP.delayTap2Level, mP.delayTap2Pan); mEcho.SetTap(1, mP.delayTap3Time, mP.delayTap3Level, mP.delayTap3Pan);
     mDelayMix = Clamped01(mP.delayMix);
     mHall.SetSize(mP.revSize); mHall.SetDamping(mP.revDamp); mHall.SetWidth(mP.revWidth); mHall.SetPreDelayMs(mP.revPreDelayMs);
-    mHall.SetModulation(mP.revModDepth, mP.revModRateHz); mHall.SetLowCut(mP.revLowCutHz); mHall.SetFreeze(mP.revFreeze);
+    mHall.SetModulation(mP.revModDepth, mP.revModRateHz); mHall.SetLowCut(mP.revLowCutHz); mHall.SetHighCut(mP.revHighCutHz); mHall.SetFreeze(mP.revFreeze);
     mRevMix = Clamped01(mP.revMix);
     mRing.Set(mP.ringMix, mP.ringHz, !mRunning);
     mComp.Set(mP.compAmount, mP.compAttackMs, mP.compReleaseMs, mP.compMix, mP.compLevelDb, !mRunning);

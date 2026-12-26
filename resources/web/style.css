@@ -1525,6 +1525,14 @@ input:disabled, select:disabled, textarea:disabled { opacity:1; color:#D4D4D4; }
 .ev-echotop > .ev-typeline { align-self:center; }
 .ev-echotop .ev-typeline .ev-sel { width:96px; }
 .ev-echobody { min-height:84px; }
+.ev-fxgrp[data-fx="reverb"] { --rgb:255,193,7; }
+.ev-revcurve { display:block; width:100%; height:64px; flex:none; background:var(--well); border:1px solid var(--border); border-radius:4px; }
+.ev-revcurve text { font-size:10px; fill:#9AA1AE; }
+.ev-revarea { fill:rgba(255,193,7,.28); stroke:#FFC107; stroke-width:1; }
+.ev-revhigh { fill:none; stroke:#FFE08A; stroke-width:1.5; }
+.ev-revdry { stroke:#E6E6E6; stroke-width:2; }
+.ev-revmain { display:flex; align-items:flex-start; justify-content:space-between; gap:8px; }
+.ev-revmain > .ev-switch { align-self:center; }
 .ev-echotab { display:flex; flex-direction:column; gap:8px; }
 .ev-echotab[hidden] { display:none; }
 .ev-echotab[data-echotab="2"], .ev-echotab[data-echotab="3"] { padding-top:27px; }   /* the knobs of all tabs stand in one line */

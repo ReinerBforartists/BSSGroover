@@ -441,8 +441,9 @@ inline constexpr HostParam kHostParams[] = {
   { "synOsc3Phase", "Osc 3 Start Phase", HostKind::Knob, 0, 100, 0.1, 0, false },
   { "synOsc3DblPhase", "Osc 3 Double Start Phase", HostKind::Knob, 0, 100, 0.1, 0, false },
   { "synShapeMs", "Shaper Mid/Side", HostKind::Switch, 0, 1, 1, 0, false },
+  { "fxRevHighCut", "Reverb High Cut", HostKind::Knob, 500, 20000, 100, 4000, true },
 };
-inline constexpr int kNumHostParams = 417;
+inline constexpr int kNumHostParams = 418;
 inline constexpr int kHostGate = 35;
 
 inline constexpr HostChoice kHostChoices[] = {
@@ -1802,6 +1803,7 @@ inline void ApplyHostParam(int i, double v, SynthParams& s, FxParams& f)
     case 414: s.osc3Phase = v / 100.0; break;
     case 415: s.osc3DblPhase = v / 100.0; break;
     case 416: s.shapeMs = v > 0.5; break;
+    case 417: f.revHighCutHz = v; break;
     default: break;
   }
 }
@@ -2225,6 +2227,7 @@ inline double HostParamFrom(int i, const SynthParams& s, const FxParams& f)
     case 414: return s.osc3Phase * 100.0;
     case 415: return s.osc3DblPhase * 100.0;
     case 416: return s.shapeMs ? 1.0 : 0.0;
+    case 417: return f.revHighCutHz;
     default: return kHostParams[i].def;
   }
 }

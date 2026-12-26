@@ -761,6 +761,45 @@
     ghost('fxDelayFeed', order.indexOf('echo') < order.indexOf('chorus'));
     ghost('fxDelayTime', num('fxDelaySync') > 0);
     syncEchoLamps();
+    ghost('fxRevModRate', num('fxRevMod') === 0);
+    drawReverbCurve();
+  }
+
+  // Reverb tail: area = all of it, line = around 6 kHz. Times are T60 measured on StereoHall (impulse, 44.1 kHz):
+  // rows = Size, columns = Damp 0 / 0.5 / 1; Size 100 is extrapolated.
+  const REV_SIZES = [0, 0.3, 0.6, 0.85, 0.95, 1];
+  const REV_ALL = [[0.79, 0.65, 0.62], [1.17, 0.97, 0.93], [2.08, 1.74, 1.74], [5.30, 4.49, 4.47], [13.0, 11.1, 11.0], [44, 38, 37]];
+  const REV_HIGH = [[0.80, 0.60, 0.43], [1.17, 0.81, 0.55], [2.09, 1.22, 0.81], [5.29, 2.31, 1.70], [13.0, 4.66, 3.43], [44, 9, 6]];
+  function reverbT60(tab, size, damp) {
+    let i = 0; while (i < REV_SIZES.length - 2 && size > REV_SIZES[i + 1]) i++;
+    const f = (size - REV_SIZES[i]) / (REV_SIZES[i + 1] - REV_SIZES[i]);
+    const at = (row) => damp <= 0.5 ? row[0] + (row[1] - row[0]) * damp * 2 : row[1] + (row[2] - row[1]) * (damp - 0.5) * 2;
+    return Math.exp(Math.log(at(tab[i])) * (1 - f) + Math.log(at(tab[i + 1])) * f);
+  }
+  function drawReverbCurve() {
+    const svg = $('revCurve');
+    if (!svg) return;
+    const mix = num('fxRevMix') / 100, size = num('fxRevSize') / 100, damp = num('fxRevDamp') / 100, pre = num('fxRevPre') / 1000;
+    const hc = num('fxRevHighCut'), frozen = !!($('fxRevFreeze') && $('fxRevFreeze').checked);
+    if (!(mix > 0)) { svg.innerHTML = '<text x="145" y="36" text-anchor="middle">Mix 0: no reverb</text>'; return; }
+    const x = (s) => 4 + 282 * Math.sqrt(Math.min(s, 12) / 12), y = (db) => 4 + 56 * Math.min(1, -db / 60);
+    const line = (level, rt) => {
+      const pts = [];
+      for (let i = 0; i <= 120; i++) {
+        const s = pre + (12 - pre) * (i / 120) * (i / 120), db = frozen ? level : level - 60 * (s - pre) / rt;
+        pts.push(x(s).toFixed(1) + ' ' + y(Math.max(db, -60)).toFixed(1));
+        if (db <= -60) break;
+      }
+      return pts;
+    };
+    const level = Math.max(-30, 20 * Math.log10(mix));
+    const cut = hc > 0 && hc < 20000 ? 10 * Math.log10(1 + Math.pow(6000 / hc, 2)) : 0;
+    const rt = reverbT60(REV_ALL, size, damp);
+    const all = line(level, rt), high = line(level - cut, reverbT60(REV_HIGH, size, damp));
+    svg.innerHTML = '<path class="ev-revarea" d="M' + x(pre).toFixed(1) + ' 60 L' + all.join(' L') + ' L' + all[all.length - 1].split(' ')[0] + ' 60 Z"/>'
+      + '<polyline class="ev-revhigh" points="' + high.join(' ') + '"/>'
+      + '<line class="ev-revdry" x1="4" y1="4" x2="4" y2="60"/>'
+      + '<text x="284" y="14" text-anchor="end">' + (frozen ? 'frozen' : (rt >= 10 ? rt.toFixed(0) : rt.toFixed(1)) + ' s') + '</text>';
   }
 
   // Echo tabs: 1 = the echo with its repeats, 2 and 3 = the single echoes. The dot of a tab is lit while that echo is audible.

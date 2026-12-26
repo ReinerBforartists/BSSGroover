@@ -703,7 +703,7 @@ const FX_KNOBS = ['fxDelayTap2','fxDelayTap2Lvl','fxDelayTap2Pan','fxDelayTap3',
   'fxDelayWowDepth','fxDelayWowRate','fxDelayFlutterDepth','fxDelayFlutterRate','fxDelaySat',
   'fxDistType','fxPhStages','fxPhCenter','fxPhSpread','fxPhMix','fxPhRate','fxPhDepth','fxPhFb','fxFlMix','fxFlRate','fxFlDepth','fxFlFb',
   'fxDistOn','fxChorusOn','fxChorusFb','fxDelayFeed','fxDelayRight','fxDelayTone','fxPhOn','fxPhTri','fxFlOn','fxDelayOn','fxRevOn','fxLevel',
-  'fxDistBoost','fxDistPeak','fxDistLowCut','fxEqOn','fxEqLevel','fxEqFreq','fxEqQ','fxEqTone','fxWidthOn','fxWidth','fxLimOn','fxLimCeiling','fxLimAttack','fxLimRelease','fxCompOn','fxComp','fxCompAtt','fxCompLevel','fxDelaySpread','fxDelayCross','fxDelayStereo','fxDelayLowCut','fxDistTone','fxDistLevel','fxDistMix','fxDistBits','fxDistHold','fxRingOn','fxRing','fxRingHz','fxChorusTime','fxChorusVoices','fxOrder','fxCompRel','fxCompMix','fxRevMod','fxRevModRate','fxRevLowCut','fxRevFreeze','fxChorusSync','fxPhSync','fxFlSync','fxCompMulti','fxCompLow','fxCompMid','fxCompHigh','fxCompUp'];
+  'fxDistBoost','fxDistPeak','fxDistLowCut','fxEqOn','fxEqLevel','fxEqFreq','fxEqQ','fxEqTone','fxWidthOn','fxWidth','fxLimOn','fxLimCeiling','fxLimAttack','fxLimRelease','fxCompOn','fxComp','fxCompAtt','fxCompLevel','fxDelaySpread','fxDelayCross','fxDelayStereo','fxDelayLowCut','fxDistTone','fxDistLevel','fxDistMix','fxDistBits','fxDistHold','fxRingOn','fxRing','fxRingHz','fxChorusTime','fxChorusVoices','fxOrder','fxCompRel','fxCompMix','fxRevMod','fxRevModRate','fxRevLowCut','fxRevHighCut','fxRevFreeze','fxChorusSync','fxPhSync','fxFlSync','fxCompMulti','fxCompLow','fxCompMid','fxCompHigh','fxCompUp'];
 
 const FX_FMT = {
   fxDist:      v => v + '%',
@@ -766,6 +766,7 @@ const FX_FMT = {
   fxRevMod:    v => +v === 0 ? 'off' : v + '%',
   fxRevModRate: v => (v / 100).toFixed(2) + ' Hz',
   fxRevLowCut: v => +v <= 20 ? 'off' : v + ' Hz',
+  fxRevHighCut: v => +v >= 20000 ? 'off' : (v / 1000).toFixed(1) + ' kHz',
   fxCompLevel: v => (v > 0 ? '+' : '') + (+v).toFixed(1) + ' dB',
   synFm:       v => v + '%',
   synFm2:      v => v + '%',
@@ -872,14 +873,14 @@ const FLANGER_PRESETS = {
   'Metallic':  { fxFlRate: 4, fxFlDepth: 5, fxFlFb: 90 },
   'Vibe':      { fxFlRate: 180, fxFlDepth: 10, fxFlFb: 15 }
 };
-const REVERB_PRESET_BASE = { fxRevSize: 60, fxRevDamp: 50, fxRevPre: 0, fxRevWidth: 100, fxRevMod: 0, fxRevModRate: 50, fxRevLowCut: 20, fxRevFreeze: 0 };
+const REVERB_PRESET_BASE = { fxRevSize: 60, fxRevDamp: 50, fxRevPre: 0, fxRevWidth: 100, fxRevMod: 0, fxRevModRate: 50, fxRevLowCut: 20, fxRevHighCut: 4000, fxRevFreeze: 0 };
 const REVERB_PRESETS = {
   'Room':          { fxRevSize: 20, fxRevDamp: 60, fxRevWidth: 70 },
   'Plate':         { fxRevSize: 50, fxRevDamp: 15, fxRevPre: 10 },
   'Hall':          { fxRevSize: 70, fxRevDamp: 45, fxRevPre: 25 },
   'Cathedral':     { fxRevSize: 85, fxRevPre: 45 },
   'Swaying Space': { fxRevSize: 90, fxRevDamp: 25, fxRevPre: 30, fxRevMod: 70, fxRevModRate: 80, fxRevLowCut: 250 },
-  'Bright Air':    { fxRevSize: 75, fxRevDamp: 5, fxRevPre: 20 },
+  'Bright Air':    { fxRevSize: 75, fxRevDamp: 5, fxRevPre: 20, fxRevHighCut: 20000 },
   'Ambient Wash':  { fxRevSize: 92, fxRevDamp: 35, fxRevPre: 30, fxRevMod: 40, fxRevModRate: 40, fxRevLowCut: 150 },
   'Dark Cave':     { fxRevSize: 88, fxRevDamp: 90, fxRevPre: 60 },
   'Endless Space': { fxRevSize: 100, fxRevDamp: 30 }
@@ -1061,6 +1062,7 @@ function fxPayloadFromUI() {
     revModDepth:   g('fxRevMod') / 100,
     revModRateHz:  g('fxRevModRate') / 100,
     revLowCutHz:   g('fxRevLowCut'),
+    revHighCutHz:  g('fxRevHighCut'),
     revFreeze:     on('fxRevFreeze'),
     chorusSync:    g('fxChorusSync'),
     phaserSync:    g('fxPhSync'),

@@ -106,6 +106,7 @@ struct FxParams
   double revModDepth = 0.0;      // 0..1: the comb lengths of the hall sway; 0 = off (exact identity)
   double revModRateHz = 0.5;     // 0.05..5
   double revLowCutHz = 20.0;     // high-pass in front of the hall, 20 = off
+  double revHighCutHz = 4000.0;  // low-pass in front of the hall, 20000 = off
   bool   revFreeze = false;      // the hall holds what is in it, nothing new enters
   int    chorusSync = 0;         // LFO period in beats, 0 = free rate (chorusRateHz)
   int    phaserSync = 0;         // like chorusSync

@@ -114,6 +114,7 @@ inline bool FxParamsFromJson(const nlohmann::json& j, FxParams& p)
   p.revModDepth   = num("revModDepth", p.revModDepth);
   p.revModRateHz  = num("revModRateHz", p.revModRateHz);
   p.revLowCutHz   = num("revLowCutHz", p.revLowCutHz);
+  p.revHighCutHz  = num("revHighCutHz", p.revHighCutHz);
   p.revFreeze     = flag("revFreeze", p.revFreeze);
   p.chorusSync    = static_cast<int>(num("chorusSync", p.chorusSync));
   p.phaserSync    = static_cast<int>(num("phaserSync", p.phaserSync));
