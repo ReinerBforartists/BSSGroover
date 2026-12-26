@@ -702,7 +702,7 @@ const FX_KNOBS = ['fxDelayTap2','fxDelayTap2Lvl','fxDelayTap2Pan','fxDelayTap3',
   'fxChorusMix','fxChorusRate','fxChorusDepth','fxDelaySync','fxDelayPP','fxDelayDamp','fxRevPre','fxRevWidth',
   'fxDelayWowDepth','fxDelayWowRate','fxDelayFlutterDepth','fxDelayFlutterRate','fxDelaySat',
   'fxDistType','fxPhStages','fxPhCenter','fxPhSpread','fxPhMix','fxPhRate','fxPhDepth','fxPhFb','fxFlMix','fxFlRate','fxFlDepth','fxFlFb',
-  'fxDistOn','fxChorusOn','fxChorusFb','fxDelayFeed','fxDelayDouble','fxDelayTone','fxPhOn','fxPhTri','fxFlOn','fxDelayOn','fxRevOn','fxLevel',
+  'fxDistOn','fxChorusOn','fxChorusFb','fxDelayFeed','fxDelayRight','fxDelayTone','fxPhOn','fxPhTri','fxFlOn','fxDelayOn','fxRevOn','fxLevel',
   'fxDistBoost','fxDistPeak','fxDistLowCut','fxEqOn','fxEqLevel','fxEqFreq','fxEqQ','fxEqTone','fxWidthOn','fxWidth','fxLimOn','fxLimCeiling','fxLimAttack','fxLimRelease','fxCompOn','fxComp','fxCompAtt','fxCompLevel','fxDelaySpread','fxDelayCross','fxDelayStereo','fxDelayLowCut','fxDistTone','fxDistLevel','fxDistMix','fxDistBits','fxDistHold','fxRingOn','fxRing','fxRingHz','fxChorusTime','fxChorusVoices','fxOrder','fxCompRel','fxCompMix','fxRevMod','fxRevModRate','fxRevLowCut','fxRevFreeze','fxChorusSync','fxPhSync','fxFlSync','fxCompMulti','fxCompLow','fxCompMid','fxCompHigh','fxCompUp'];
 
 const FX_FMT = {
@@ -819,7 +819,7 @@ function fxOrderCode(names) {
 // Control units. Every preset sets all controls of its group; Mix is left to the player.
 // Echo: saturation raises the loop gain of a quiet repeat by k/tanh(k), k = 1 + 2*Sat/100: with Sat on, Feedback stays low.
 const ECHO_PRESET_BASE = {
-  fxDelaySync: 2, fxDelayTime: 350, fxDelayFb: 45, fxDelayPP: 0, fxDelayDouble: 0, fxDelayCross: 0, fxDelayStereo: 0,
+  fxDelaySync: 2, fxDelayTime: 350, fxDelayFb: 45, fxDelayPP: 0, fxDelayRight: 0, fxDelayCross: 0, fxDelayStereo: 0,
   fxWidth: 100, fxDelayTap2: 50, fxDelayTap2Lvl: 0, fxDelayTap2Pan: 0, fxDelayTap3: 75, fxDelayTap3Lvl: 0, fxDelayTap3Pan: 0,
   fxDelaySpread: 0, fxDelayLowCut: 20, fxDelayFeed: 0, fxDelayTone: 20000, fxDelayDamp: 30, fxDelaySat: 0,
   fxDelayWowDepth: 0, fxDelayWowRate: 50, fxDelayFlutterDepth: 0, fxDelayFlutterRate: 700
@@ -829,7 +829,7 @@ const ECHO_PRESETS = {
   'Dotted Eighth': { fxDelaySync: 3, fxDelayFb: 50 },
   'Ping-Pong':     { fxDelaySync: 4, fxDelayFb: 55, fxDelayPP: 100 },
   'Cross Dotted':  { fxDelaySync: 3, fxDelayFb: 55, fxDelayCross: 1, fxDelayStereo: 1, fxDelaySpread: 20 },
-  'Double Time':   { fxDelaySync: 4, fxDelayFb: 45, fxDelayDouble: 1 },
+  'Double Time':   { fxDelaySync: 4, fxDelayFb: 45, fxDelayRight: 1 },
   'Wide':          { fxDelayFb: 40, fxDelaySpread: 30, fxDelayDamp: 25 },
   'Tape Warm':     { fxDelaySync: 3, fxDelayFb: 32, fxDelaySat: 20, fxDelayDamp: 45, fxDelayTone: 6000,
                      fxDelayWowDepth: 40 },
@@ -1006,7 +1006,7 @@ function fxPayloadFromUI() {
     chorusOn:      on('fxChorusOn'),
     chorusFeedback: g('fxChorusFb') / 100,
     delayFeed:     g('fxDelayFeed') / 100,
-    delayDouble:   on('fxDelayDouble'),
+    delayRight:    g('fxDelayRight'),
     delayToneHz:   g('fxDelayTone'),
     phaserOn:      on('fxPhOn'),
     flangerOn:     on('fxFlOn'),

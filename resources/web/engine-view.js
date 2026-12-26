@@ -759,6 +759,25 @@
     ghost('fxFlRate', num('fxFlSync') > 0);
     const order = fxOrderNames(num('fxOrder'));
     ghost('fxDelayFeed', order.indexOf('echo') < order.indexOf('chorus'));
+    ghost('fxDelayTime', num('fxDelaySync') > 0);
+    syncEchoLamps();
+  }
+
+  // Echo tabs: 1 = the echo with its repeats, 2 and 3 = the single echoes. The dot of a tab is lit while that echo is audible.
+  function syncEchoLamps() {
+    if (!document.querySelectorAll) return;
+    document.querySelectorAll('#engEchoTabs button').forEach((b) => {
+      const i = b.dataset.echo, lamp = b.querySelector('.ev-lamp');
+      if (lamp) lamp.classList.toggle('lit', i === '1' ? num('fxDelayMix') > 0 : num('fxDelayTap' + i + 'Lvl') > 0);
+    });
+  }
+  function initEchoTabs() {
+    if (!document.querySelectorAll) return;
+    const tabs = document.querySelectorAll('#engEchoTabs button');
+    tabs.forEach((b) => b.addEventListener('click', () => {
+      tabs.forEach((x) => x.classList.toggle('on', x === b));
+      document.querySelectorAll('.ev-echotab').forEach((t) => { t.hidden = t.dataset.echotab !== b.dataset.echo; });
+    }));
   }
 
   // ---- Effect order: the panels stand in the order of the chain (width and limiter stay last). Dragging the grip in a head line
@@ -1024,7 +1043,7 @@
         window.knobRefresh[id] = function () { f(); schedule(); };
       });
     }
-    initEqDrag(); initFilterDrag(); initFiltTabs(); initApDrag(); initRingMode(); initPlayMode(); initCompMode(); initEnvDrag(); initEnvTabs(); initOscTabs(); initLfoUi(); initFxGroups(); initEngineLayout();
+    initEqDrag(); initFilterDrag(); initFiltTabs(); initApDrag(); initRingMode(); initPlayMode(); initCompMode(); initEnvDrag(); initEnvTabs(); initOscTabs(); initLfoUi(); initEchoTabs(); initFxGroups(); initEngineLayout();
     if (window.lfoEditorInit) window.lfoEditorInit();
     if (window.shaperEditorInit) window.shaperEditorInit();
     schedule();

@@ -63,7 +63,7 @@ inline bool FxParamsFromJson(const nlohmann::json& j, FxParams& p)
   };
   p.distOn    = flag("distOn", p.distOn);
   p.delayFeed   = num("delayFeed", p.delayFeed);
-  p.delayDouble = flag("delayDouble", p.delayDouble);
+  p.delayRight  = std::min(22, std::max(0, static_cast<int>(num("delayRight", p.delayRight))));
   p.delayToneHz = num("delayToneHz", p.delayToneHz);
   p.chorusFeedback = num("chorusFeedback", p.chorusFeedback);
   p.chorusOn  = flag("chorusOn", p.chorusOn);

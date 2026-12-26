@@ -1519,6 +1519,20 @@ input:disabled, select:disabled, textarea:disabled { opacity:1; color:#D4D4D4; }
 /* the echo controls in named sections */
 .ev-fxsec { display:flex; flex-direction:column; gap:6px; min-width:0; }
 .ev-fxsec + .ev-fxsec { border-top:1px solid #3A3E47; padding-top:7px; }
+/* echo: Sync, Mix and Feedback stay; the three echoes share one tabbed area of fixed height, so nothing below moves */
+.ev-fxgrp[data-fx="echo"] { --rgb:255,193,7; }
+.ev-echotop { display:flex; align-items:flex-start; justify-content:space-between; gap:8px; }
+.ev-echotop > .ev-typeline { align-self:center; }
+.ev-echotop .ev-typeline .ev-sel { width:96px; }
+.ev-echobody { min-height:84px; }
+.ev-echotab { display:flex; flex-direction:column; gap:8px; }
+.ev-echotab[hidden] { display:none; }
+.ev-echotab[data-echotab="2"], .ev-echotab[data-echotab="3"] { padding-top:27px; }   /* the knobs of all tabs stand in one line */
+.ev-echotab .ev-fxrow { gap:6px; height:19px; }
+.ev-echoright .ev-sel.ev-sel { width:92px; }
+.ev-lamp { width:5px; height:5px; border-radius:50%; background:#565B66; }
+.ev-lamp.lit { background:rgb(var(--rgb)); }
+.ev-fxgrp .ev-knobs:has(#fxDelayLowCut) { max-width:216px; }   /* four a row: Wow and Flutter stay together */
 .ev-fxgrp.collapsed > :not(.ev-fxhead) { display:none; }
 .ev-fxgrp.collapsed { padding-bottom:4px; }
 .ev-fxgrp.off > :not(.ev-fxhead), .ev-fxgrp.off .ev-grpt { opacity:.5; }

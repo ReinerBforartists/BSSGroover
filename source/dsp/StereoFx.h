@@ -363,6 +363,7 @@ class PingPongEcho
 {
 public:
   static constexpr double kMaxSec = 12.0;   // per side; the right side may run at twice the time (24 s of line)
+  enum { kRightSame = 0, kRightDouble, kRightOwn };
 
   void SetSampleRate(double sr)
   {
@@ -370,13 +371,15 @@ public:
     mL.Resize(static_cast<size_t>((kMaxSec + 0.11) * mSr));
     mR.Resize(static_cast<size_t>((2.0 * kMaxSec + 0.11) * mSr));
     mCur = mTarget = Clamp(mTimeSec * mSr);
+    mCurR = mTargetR = Clamp(mRightSec * mSr);
     SetSpread(mSpreadMs); mSpread = mSpreadT;
     mLpL = mLpR = 0.0;
     mWob.SetSampleRate(mSr);
   }
   void SetTimeSec(double sec) { mTimeSec = sec; mTarget = Clamp(sec * mSr); }
   void SetFeedback(double g) { mFb = g < 0.0 ? 0.0 : (g > 1.0 ? 1.0 : g); }
-  void SetDouble(bool on) { mDouble = on; }   // right side at twice the time
+  // Time of the right side: that of the left, twice that, or its own (ownSec, only used then).
+  void SetRight(int mode, double ownSec) { mRight = mode; if (mode == kRightOwn) { mRightSec = ownSec; mTargetR = Clamp(ownSec * mSr); } }
   // ms > 0: the right echo comes that much later, below 0 the left one.
   void SetSpread(double ms) { mSpreadT = (ms < -100.0 ? -100.0 : (ms > 100.0 ? 100.0 : ms)) * mSr / 1000.0; mSpreadMs = ms; }
   void SetCross(bool on) { mCross = on; }   // both sides take the input, the repeats change sides
@@ -408,7 +411,9 @@ public:
   void Process(double inL, double inR, double& wetL, double& wetR)
   {
     mCur += (mTarget - mCur) * 0.0008;   // tape-style glide when the time changes
-    double dl = mCur, dr = mDouble ? 2.0 * mCur : mCur;
+    double dl = mCur, dr = mRight == kRightDouble ? 2.0 * mCur : mCur;
+    if (mRight == kRightOwn) { mCurR += (mTargetR - mCurR) * 0.0008; dr = mCurR; }
+    else mCurR = dr;   // an own time glides on from here
     if (mSpread != mSpreadT) { mSpread += (mSpreadT - mSpread) * 0.0008; if (std::fabs(mSpreadT - mSpread) < 1e-6) mSpread = mSpreadT; }
     if (mSpread > 0.0) dr += mSpread; else if (mSpread < 0.0) dl -= mSpread;
     if (mWob.Active()) { const double w = mWob.Step(); dl += w; dr += w; }   // wow & flutter on the read position; depth 0 keeps the plain mCur (exact identity)
@@ -441,7 +446,8 @@ private:
   double mSr = 44100.0, mTimeSec = 0.35, mCur = 15000.0, mTarget = 15000.0;
   double mFb = 0.45, mPP = 0.0, mDamp = 0.3, mLpL = 0.0, mLpR = 0.0, mToneK = 0.0, mTnL = 0.0, mTnR = 0.0;
   double mTapTime[2] = { 0.5, 0.75 }, mTapLvl[2] = {}, mTapPan[2] = {};
-  bool mDouble = false;
+  int mRight = kRightSame;
+  double mRightSec = 0.35, mCurR = 15000.0, mTargetR = 15000.0;
   double mSpread = 0.0, mSpreadT = 0.0, mSpreadMs = 0.0;
   bool mCross = false;
   double mCutK = 0.0, mHpL = 0.0, mHpR = 0.0;
@@ -1166,7 +1172,9 @@ private:
     mChorus.SetDelayMs(mP.chorusDelayMs); mChorus.SetVoices(mP.chorusVoices);
     const double beats = DelaySyncBeats(mP.delaySyncDiv);
     mEcho.SetTimeSec(beats > 0.0 ? beats * 60.0 / mBpm : mP.delayTimeMs / 1000.0);
-    mEcho.SetDouble(mP.delayDouble); mEcho.SetSpread(mP.delaySpreadMs); mEcho.SetCross(mP.delayCross); mEcho.SetLowCut(mP.delayLowCutHz); mEcho.SetTone(mP.delayToneHz); mDelayFeed = Clamped01(mP.delayFeed);
+    const double rightBeats = DelaySyncBeats(mP.delayRight - 1);   // delayRight 2.. = note value 1..
+    mEcho.SetRight(mP.delayRight == 1 ? PingPongEcho::kRightDouble : (rightBeats > 0.0 ? PingPongEcho::kRightOwn : PingPongEcho::kRightSame), rightBeats * 60.0 / mBpm);
+    mEcho.SetSpread(mP.delaySpreadMs); mEcho.SetCross(mP.delayCross); mEcho.SetLowCut(mP.delayLowCutHz); mEcho.SetTone(mP.delayToneHz); mDelayFeed = Clamped01(mP.delayFeed);
     mEcho.SetFeedback(mP.delayFeedback); mEcho.SetPingPong(mP.delayPingPong); mEcho.SetDamp(mP.delayDamp);
     mEcho.SetWobble(mP.delayWowDepthMs, mP.delayWowRateHz, mP.delayFlutterDepthMs, mP.delayFlutterRateHz);
     mEcho.SetSaturation(mP.delaySaturate);

@@ -22,7 +22,7 @@ struct FxParams
   double chorusRateHz = 0.6;    // 0.01..8
   double chorusDepthMs = 3.0;   // 0..30
   double delayFeed = 0.0;       // 0..1: the echo is fed from after the chorus/phaser/flanger (0) or from before the chorus (1)
-  bool   delayDouble = false;   // right side at twice the time
+  int    delayRight = 0;        // time of the right side: 0 as the left, 1 twice that, 2.. note value 1.. of delaySyncDiv
   double delayToneHz = 20000.0; // low-pass of the echoes behind the feedback loop; 20000 = off
   double chorusFeedback = 0.0;  // 0..0.8: the chorus wet fed back into its lines; 0 = none
   int    delaySyncDiv = 0;      // 0 = free time (delayTimeMs); 1=1/2 2=1/4 3=dotted 1/8 4=1/8 5=1/8T 6=1/16 7=dotted 1/4, up to 21 (see DelaySyncBeats)

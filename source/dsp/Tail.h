@@ -24,7 +24,9 @@ inline double TailSeconds(double releaseMs, const FxParams& f, double bpm)
     const double beats = DelaySyncBeats(f.delaySyncDiv);
     const double one = beats > 0.0 ? beats * 60.0 / std::max(1.0, bpm) : f.delayTimeMs * 0.001;
     // the echo goes to 12 s per side, the right one twice that
-    const double time = std::min(12.0, one) * (f.delayDouble ? 2.0 : 1.0);
+    const double rightBeats = DelaySyncBeats(f.delayRight - 1);
+    const double right = f.delayRight == 1 ? 2.0 * std::min(12.0, one) : std::min(12.0, rightBeats * 60.0 / std::max(1.0, bpm));
+    const double time = std::max(std::min(12.0, one), right);
     const double fb = std::min(1.0, std::max(0.0, f.delayFeedback));
     if (fb >= 0.999) t = kMaxTailSec;   // feedback ~1: the echoes never decay -> fixed maximum instead of a division by zero
     else t += time * (1.0 + (fb > 0.001 ? floorLog / std::log(fb) : 0.0));
