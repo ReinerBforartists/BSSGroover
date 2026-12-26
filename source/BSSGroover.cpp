@@ -1477,8 +1477,8 @@ void BSSGroover::HandleSaveProject(const nlohmann::json& payload)
   SendBridgeMessage("projectSaved", {});
 }
 
-// User sounds: one JSON file per sound in the application data folder.
-static std::filesystem::path UserPresetDir()
+// User sounds: one JSON file per sound in the application data folder. The own effect presets lie beside them.
+static std::filesystem::path UserDataDir()
 {
   std::filesystem::path base;
 #ifdef OS_WIN
@@ -1488,17 +1488,79 @@ static std::filesystem::path UserPresetDir()
 #else
   if (const char* home = std::getenv("HOME")) base = std::filesystem::path(home) / "Library" / "Application Support";
 #endif
-  return base.empty() ? base : base / "BSSGroover" / "Presets";
+  return base.empty() ? base : base / "BSSGroover";
+}
+
+static std::filesystem::path UserPresetDir()
+{
+  const std::filesystem::path base = UserDataDir();
+  return base.empty() ? base : base / "Presets";
 }
 
 // The name becomes the file name: no path characters, nothing Windows rejects.
-static std::filesystem::path UserPresetFile(const std::string& name)
+static std::filesystem::path PresetFileIn(const std::filesystem::path& dir, const std::string& name)
 {
-  const std::filesystem::path dir = UserPresetDir();
   if (dir.empty() || name.empty() || name.size() > 200 || name.front() == '.' || name.back() == '.' || name.back() == ' ') return {};
   for (unsigned char c : name)
     if (c < 32 || std::strchr("\\/:*?\"<>|", c)) return {};
   return dir / std::filesystem::u8path(name + ".json");
+}
+
+static std::filesystem::path UserPresetFile(const std::string& name) { return PresetFileIn(UserPresetDir(), name); }
+
+// The Preset boxes with own presets (effects, VCF, envelopes, LFO curve); the group is a folder name, so nothing else is
+// accepted. The folder is still called FxPresets: presets saved there stay.
+static constexpr const char* kFxPresetGroups[] = { "dist", "comp", "chorus", "phaser", "flanger", "echo", "reverb",
+                                                   "vcf", "envAmp", "envMod", "lfoCurve" };
+
+static std::filesystem::path FxPresetDir(const std::string& group)
+{
+  const std::filesystem::path base = UserDataDir();
+  for (const char* g : kFxPresetGroups)
+    if (!base.empty() && group == g) return base / "FxPresets" / g;
+  return {};
+}
+
+void BSSGroover::SendFxPresets(const std::string& error)
+{
+  nlohmann::json list = nlohmann::json::array();
+  for (const char* group : kFxPresetGroups)
+  {
+    std::error_code ec;
+    const std::filesystem::path dir = FxPresetDir(group);
+    if (dir.empty()) continue;
+    for (std::filesystem::directory_iterator it(dir, ec), end; !ec && it != end; it.increment(ec))
+    {
+      if (it->path().extension() != ".json") continue;
+      std::ifstream in(it->path(), std::ios::binary);
+      auto p = nlohmann::json::parse(in, nullptr, false);
+      if (p.is_discarded() || !p.is_object() || !p.contains("values") || !p["values"].is_object()) continue;
+      p["group"] = group;                          // folder and file name count, like for the sounds
+      p["name"] = it->path().stem().u8string();
+      list.push_back(p);
+    }
+  }
+  nlohmann::json payload = { {"presets", list} };
+  if (!error.empty()) payload["error"] = error;
+  SendBridgeMessage("fxPresets", payload);
+}
+
+void BSSGroover::HandleFxPresetSave(const nlohmann::json& payload)
+{
+  const std::filesystem::path file = PresetFileIn(FxPresetDir(payload.value("group", "")), payload.value("name", ""));
+  if (file.empty() || !payload.contains("values")) { SendFxPresets("Invalid preset name."); return; }
+  std::error_code ec;
+  std::filesystem::create_directories(file.parent_path(), ec);
+  const bool written = WriteFileBytes(file, payload.dump(2)) == EFileWrite::Ok;
+  SendFxPresets(written ? "" : "The preset file could not be written.");
+}
+
+void BSSGroover::HandleFxPresetDelete(const nlohmann::json& payload)
+{
+  const std::filesystem::path file = PresetFileIn(FxPresetDir(payload.value("group", "")), payload.value("name", ""));
+  std::error_code ec;
+  const bool removed = !file.empty() && std::filesystem::remove(file, ec);
+  SendFxPresets(removed ? "" : "The preset file could not be deleted.");
 }
 
 void BSSGroover::SendUserPresets(const std::string& error)
@@ -1772,6 +1834,9 @@ bool BSSGroover::OnMessage(int msgTag, int ctrlTag, int dataSize, const void* pD
     else if (type == "userPresetList") SendUserPresets();
     else if (type == "userPresetSave") HandleUserPresetSave(payload);
     else if (type == "userPresetDelete") HandleUserPresetDelete(payload);
+    else if (type == "fxPresetList") SendFxPresets();
+    else if (type == "fxPresetSave") HandleFxPresetSave(payload);
+    else if (type == "fxPresetDelete") HandleFxPresetDelete(payload);
     else if (type == "cacheState") HandleCacheState(payload);
     else if (type == "soundChange") HandleSoundChange(payload);
     else if (type == "synthParams") HandleSynthParams(payload);

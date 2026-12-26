@@ -895,8 +895,12 @@ const COMP_PRESETS = {
   'Dense':  { fxComp: 45, fxCompAtt: 100, fxCompLevel: 3, fxCompMulti: 1, fxCompUp: 50 }
 };
 
+// No factory presets: the box holds the user's own.
+const DIST_PRESET_BASE = { fxDistType: 0, fxDist: 0, fxDistBoost: 0, fxDistTone: 20000, fxDistLevel: 0, fxDistPeak: 0, fxDistLowCut: 20, fxDistBits: 0, fxDistHold: 0 };
+
 // sel: the box; on: the switch of the group; mix: raised to mixDefault when it is 0
 const FX_PRESET_GROUPS = {
+  dist:    { sel: 'distPreset',    on: 'fxDistOn',   base: DIST_PRESET_BASE,    presets: {},             mix: 'fxDistMix',   mixDefault: 100 },
   comp:    { sel: 'compPreset',    on: 'fxCompOn',   base: COMP_PRESET_BASE,    presets: COMP_PRESETS },
   chorus:  { sel: 'chorusPreset',  on: 'fxChorusOn', base: CHORUS_PRESET_BASE,  presets: CHORUS_PRESETS,  mix: 'fxChorusMix', mixDefault: 50 },
   phaser:  { sel: 'phaserPreset',  on: 'fxPhOn',     base: PHASER_PRESET_BASE,  presets: PHASER_PRESETS,  mix: 'fxPhMix',     mixDefault: 50 },
@@ -905,27 +909,37 @@ const FX_PRESET_GROUPS = {
   reverb:  { sel: 'revPreset',     on: 'fxRevOn',    base: REVERB_PRESET_BASE,  presets: REVERB_PRESETS,  mix: 'fxRevMix',    mixDefault: 25 }
 };
 
-function fxPresetValues(group, name) { const g = FX_PRESET_GROUPS[group]; return Object.assign({}, g.base, g.presets[name]); }
+// The user's own presets per group, filled by user-presets.js: FX_USER_PRESETS[group][name] = values.
+const FX_USER_PRESETS = {};
+/** The values of a preset, factory or own, or null. Mix is never part of one. */
+function fxPresetFind(group, name) { return FX_PRESET_GROUPS[group].presets[name] || (FX_USER_PRESETS[group] || {})[name] || null; }
+function fxPresetValues(group, name) { return Object.assign({}, FX_PRESET_GROUPS[group].base, fxPresetFind(group, name)); }
 
 /** Name of the preset the controls of the group stand on, '' when none. With Echo Sync on, the Time knob has no effect. */
 function fxPresetMatch(group) {
   const read = id => { const el = document.getElementById(id); return !el ? NaN : el.type === 'checkbox' ? (el.checked ? 1 : 0) : +el.value; };
-  return Object.keys(FX_PRESET_GROUPS[group].presets).find(name => {
+  const stands = name => {
     const v = fxPresetValues(group, name);
     return Object.keys(v).every(id => (id === 'fxDelayTime' && v.fxDelaySync > 0) || read(id) === v[id]);
-  }) || '';
+  };
+  // the shown one first: an own preset with the values of another one stays selected
+  const sel = document.getElementById(FX_PRESET_GROUPS[group].sel);
+  if (sel && sel.value && fxPresetFind(group, sel.value) && stands(sel.value)) return sel.value;
+  return Object.keys(FX_PRESET_GROUPS[group].presets).concat(Object.keys(FX_USER_PRESETS[group] || {})).find(stands) || '';
 }
 
 function syncFxPreset(group) {
   const sel = document.getElementById(FX_PRESET_GROUPS[group].sel);
-  if (sel) sel.value = fxPresetMatch(group);
+  if (!sel) return;
+  sel.value = fxPresetMatch(group);
+  if (typeof fxUserPresetActions === 'function') fxUserPresetActions(group);
 }
 function syncFxPresets() { Object.keys(FX_PRESET_GROUPS).forEach(syncFxPreset); }
 
 /** Sets the controls of a group to a preset and switches the effect on. A Mix of 0 is raised so that it can be heard. */
 function applyFxPreset(group, name) {
   const g = FX_PRESET_GROUPS[group];
-  if (!g || !g.presets[name]) return;
+  if (!g || !fxPresetFind(group, name)) return;
   const vals = Object.assign({ [g.on]: 1 }, fxPresetValues(group, name));
   if (g.mix && +document.getElementById(g.mix).value === 0) vals[g.mix] = g.mixDefault;
   for (const id of Object.keys(vals)) {
@@ -935,6 +949,8 @@ function applyFxPreset(group, name) {
     if (window.knobRefresh && window.knobRefresh[id]) window.knobRefresh[id]();
     _updateFxVal(id);
   }
+  const sel = document.getElementById(g.sel);
+  if (sel) sel.value = name;   // the applied one, also when another preset has the same values
   syncFxPreset(group);
   pushFxParams();
   if (typeof scheduleCacheState === 'function') scheduleCacheState();
@@ -945,7 +961,10 @@ function initFxPresets() {
   Object.keys(FX_PRESET_GROUPS).forEach(group => {
     const g = FX_PRESET_GROUPS[group], sel = document.getElementById(g.sel);
     if (!sel || !sel.addEventListener) return;
-    sel.addEventListener('change', () => applyFxPreset(group, sel.value));
+    sel.addEventListener('change', () => {
+      if (typeof fxUserPresetCommand === 'function' && fxUserPresetCommand(group, sel.value)) return;
+      applyFxPreset(group, sel.value);
+    });
     Object.keys(g.base).forEach(id => {
       const el = document.getElementById(id);
       if (!el) return;

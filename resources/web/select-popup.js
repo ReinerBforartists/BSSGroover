@@ -111,16 +111,20 @@
       const parent = opt.parentElement;
       if (parent && parent.tagName === 'OPTGROUP' && parent !== group) {   // category heading, not clickable
         group = parent;
-        const head = document.createElement('div');
-        head.className = 'custom-select-group';
-        head.textContent = parent.label;
-        items.push(head);
-        groups.push([head]);
-        list.appendChild(head);
+        if (parent.label) {   // a group without a name has no heading
+          const head = document.createElement('div');
+          head.className = 'custom-select-group';
+          head.textContent = parent.label;
+          items.push(head);
+          groups.push([head]);
+          list.appendChild(head);
+        }
       }
       const item = document.createElement('div');
       item.className = 'custom-select-item' + (opt.disabled ? ' disabled' : '') + (opt.value === selectEl.value ? ' selected' : '');
       item.textContent = opt.text;
+      if (opt.dataset && opt.dataset.user) item.classList.add('own');   // the user's own preset or sound
+      if (opt.disabled && opt.dataset && opt.dataset.fxSave) item.classList.add('idle');   // nothing to save
       if (!opt.disabled) {
         item.addEventListener('click', () => {
           if (selectEl.value !== opt.value) {
@@ -136,6 +140,10 @@
       list.appendChild(item);
     });
 
+    // Grouped lists stand side by side, one column per group. data-onecolumn keeps one column with headings - needed when
+    // entries stand outside of any group (the factory presets of an effect): the columns would leave them out.
+    const asColumns = groups.length > 0 && !(selectEl.dataset && selectEl.dataset.onecolumn);
+
     document.body.appendChild(list);
     if (!items.length) { list.remove(); return; }   // an empty select opens nothing instead of an empty box
 
@@ -149,13 +157,13 @@
     const chrome = Math.max(0, list.offsetHeight - n * itemH);   // padding + border of the list
     const roomDown = (window.innerHeight - rect.bottom) / scale;
     const roomUp = rect.top / scale;
-    const rows = groups.length ? Math.max.apply(null, groups.map((g) => g.length)) : 0;
+    const rows = asColumns ? Math.max.apply(null, groups.map((g) => g.length)) : 0;
     const heightOf = (c) => (rows || Math.ceil(n / c)) * itemH + chrome;
 
     const room = Math.max(roomDown, roomUp);
     // Columns may help only when the maximum number of them fits into that room. A list of hundreds of entries (the
     // sound library) stays one narrow column and scrolls: four columns of it would be wide and still not fit.
-    const canSplit = !groups.length && heightOf(POPUP_MAX_COLS) <= room;
+    const canSplit = !asColumns && heightOf(POPUP_MAX_COLS) <= room;
 
     let cols = 1;
     while (canSplit && cols < POPUP_MAX_COLS && heightOf(cols) > room) cols++;
@@ -169,7 +177,7 @@
     }
 
     list.style.minWidth = (rect.width / scale) + 'px';
-    if (groups.length) { list.classList.add('multi', 'grouped'); list.textContent = ''; appendPopupColumns(list, groups, colW); }
+    if (asColumns) { list.classList.add('multi', 'grouped'); list.textContent = ''; appendPopupColumns(list, groups, colW); }
     else if (cols > 1) { list.classList.add('multi'); buildPopupColumns(list, items, cols, colW); }
     list.style.maxHeight = Math.max(80, (flip ? roomUp : roomDown)) + 'px';
 

@@ -94,12 +94,47 @@ const VCF_PRESETS = {
     el.dispatchEvent(new Event('change', { bubbles: true }));
     if (window.knobRefresh && window.knobRefresh[id]) window.knobRefresh[id]();
   }
-  function fill(sel, names, title) {
-    if (sel.dataset.filled === names.join('|')) return;
-    sel.dataset.filled = names.join('|');
+  function fill(key, sel, group, names, title) {
+    const stamp = group + '|' + names.join('|');
+    if (sel.dataset.filled === stamp) return;
+    sel.dataset.filled = stamp;
     sel.innerHTML = '';
     [title, ...names].forEach((n, i) => { const o = document.createElement('option'); o.value = i ? n : ''; o.textContent = n; sel.appendChild(o); });
+    if (typeof fxUserPresetsBuild === 'function') fxUserPresetsBuild(key);   // own presets, Save… and Delete…
   }
+  const owns = (group) => (typeof FX_USER_PRESETS !== 'undefined' && FX_USER_PRESETS[group]) || {};
+  // The preset the controls stand on: the shown one first, so an own preset with the values of another one stays selected.
+  function show(key, sel, factory, group, matches) {
+    const own = owns(group), find = (n) => factory[n] || own[n];
+    sel.value = (sel.value && find(sel.value) && matches(find(sel.value)) && sel.value)
+      || Object.keys(factory).concat(Object.keys(own)).find((n) => matches(find(n))) || '';
+    if (typeof fxUserPresetActions === 'function') fxUserPresetActions(key);
+  }
+  const envGroup = () => (ampLike(envTab()) ? 'envAmp' : 'envMod');
+  const envList = () => (ampLike(envTab()) ? ADSR_AMP_PRESETS : ADSR_MOD_PRESETS);
+  const listOf = (p) => (Array.isArray(p) ? p : p.v);              // factory: an array, own: { v: [...] }
+  const curveOf = (p) => (Array.isArray(p) ? p : p.points);        // factory: the points, own: { points, env }
+  const readAll = (ids) => ids.map((id) => +($(id) || {}).value);
+  const storedCurve = () => ($('synL' + lfo() + 'Curve') || {}).value || '';
+
+  const factories = { vcf: VCF_PRESETS, envAmp: ADSR_AMP_PRESETS, envMod: ADSR_MOD_PRESETS, lfoCurve: LFO_CURVE_PRESETS };
+  window.enginePresetFactory = (group) => factories[group] || {};
+  /** For the own presets (user-presets.js): the box of a key and what saving it would keep. */
+  window.enginePresetBox = (key) => {
+    if (key === 'vcf') return { sel: $('vcfPreset'), group: 'vcf', values: () => ({ v: readAll(VCF_IDS) }) };
+    if (key === 'env') return { sel: $('envPreset'), group: envGroup(), values: () => ({ v: readAll(ADSR_IDS[envTab()]) }) };
+    if (key !== 'lfoCurve') return null;
+    return { sel: $('lfoCurvePreset'), group: 'lfoCurve', values: () => {
+      const s = storedCurve(), trig = $('synL' + lfo() + 'Trig');
+      let points = null;
+      try { points = s ? JSON.parse(s) : null; } catch (_) {}
+      return points && points.length ? { points, env: !!trig && +trig.value === 2 } : null;   // no drawn curve: nothing to save
+    } };
+  };
+  window.enginePresetsRebuild = () => {
+    ['vcfPreset', 'envPreset', 'lfoCurvePreset'].forEach((id) => { const s = $(id); if (s) s.dataset.filled = ''; });
+    sync();
+  };
   const same = (ids, values) => ids.every((id, i) => { const el = $(id); return el && +el.value === values[i]; });
   const curveText = (pts) => JSON.stringify(pts.map((p) => p.map((v) => Math.round(v * 10000) / 10000)));
 
@@ -107,46 +142,51 @@ const VCF_PRESETS = {
   function sync() {
     const env = $('envPreset'), vcf = $('vcfPreset'), cur = $('lfoCurvePreset');
     if (env) {
-      const list = ampLike(envTab()) ? ADSR_AMP_PRESETS : ADSR_MOD_PRESETS;
-      fill(env, Object.keys(list), 'Preset');
-      env.value = Object.keys(list).find((n) => same(ADSR_IDS[envTab()], list[n])) || '';
+      const list = envList();
+      fill('env', env, envGroup(), Object.keys(list), 'Preset');
+      show('env', env, list, envGroup(), (p) => same(ADSR_IDS[envTab()], listOf(p)));
     }
     if (vcf) {
-      fill(vcf, Object.keys(VCF_PRESETS), 'Preset');
-      vcf.value = Object.keys(VCF_PRESETS).find((n) => same(VCF_IDS, VCF_PRESETS[n])) || '';
+      fill('vcf', vcf, 'vcf', Object.keys(VCF_PRESETS), 'Preset');
+      show('vcf', vcf, VCF_PRESETS, 'vcf', (p) => same(VCF_IDS, listOf(p)));
     }
     if (cur) {
-      fill(cur, Object.keys(LFO_CURVE_PRESETS), 'Curve');
-      const stored = ($('synL' + lfo() + 'Curve') || {}).value || '';
-      cur.value = Object.keys(LFO_CURVE_PRESETS).find((n) => curveText(LFO_CURVE_PRESETS[n]) === stored) || '';
+      fill('lfoCurve', cur, 'lfoCurve', Object.keys(LFO_CURVE_PRESETS), 'Curve');
+      const stored = storedCurve();
+      show('lfoCurve', cur, LFO_CURVE_PRESETS, 'lfoCurve', (p) => curveText(curveOf(p)) === stored);
     }
   }
   window.syncEnginePresets = sync;
 
   function init() {
     const env = $('envPreset'), vcf = $('vcfPreset'), cur = $('lfoCurvePreset');
+    const command = (key, sel) => typeof fxUserPresetCommand === 'function' && fxUserPresetCommand(key, sel.value);
     if (env) env.addEventListener('change', () => {
-      const tab = envTab(), v = (ampLike(tab) ? ADSR_AMP_PRESETS : ADSR_MOD_PRESETS)[env.value];
-      if (v) ADSR_IDS[tab].forEach((id, i) => set(id, v[i]));
+      if (command('env', env)) return;
+      const tab = envTab(), p = envList()[env.value] || owns(envGroup())[env.value];
+      if (p) ADSR_IDS[tab].forEach((id, i) => set(id, listOf(p)[i]));
       sync();
     });
     if (vcf) vcf.addEventListener('change', () => {
-      const v = VCF_PRESETS[vcf.value];
-      if (v) VCF_IDS.forEach((id, i) => set(id, v[i]));
+      if (command('vcf', vcf)) return;
+      const p = VCF_PRESETS[vcf.value] || owns('vcf')[vcf.value];
+      if (p) VCF_IDS.forEach((id, i) => set(id, listOf(p)[i]));
       sync();
     });
     if (cur) cur.addEventListener('change', () => {
-      const name = cur.value, pts = LFO_CURVE_PRESETS[name], n = lfo();
-      if (!pts || !window.lfoLoadCurve) return;
+      if (command('lfoCurve', cur)) return;
+      const name = cur.value, p = LFO_CURVE_PRESETS[name] || owns('lfoCurve')[name], n = lfo();
+      if (!p || !window.lfoLoadCurve) return;
+      const once = Array.isArray(p) ? name.startsWith('Env:') : !!p.env;   // runs once per note
       // the random shapes ignore curves: back to Sine first
       const shape = +$('synL' + n + 'Shape').value;
       if (shape === 4 || shape === 6) set('synL' + n + 'Shape', 0);
       const trig = $('synL' + n + 'Trig');
-      if (name.startsWith('Env:')) set('synL' + n + 'Trig', 2);
+      if (once) set('synL' + n + 'Trig', 2);
       else if (trig && +trig.value === 2) set('synL' + n + 'Trig', 1);
       const on = $('synL' + n + 'On');
       if (on && !on.checked) { on.checked = true; on.dispatchEvent(new Event('change', { bubbles: true })); }
-      window.lfoLoadCurve(n, curveText(pts));
+      window.lfoLoadCurve(n, curveText(curveOf(p)));
       sync();
     });
     // Knob moves, tab clicks and loaded sounds: look again afterwards.

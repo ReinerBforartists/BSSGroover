@@ -1127,6 +1127,8 @@ input:disabled, select:disabled, textarea:disabled { opacity:1; color:#D4D4D4; }
 .menu-hotkey { color:#D4D4D4; }
 .add-block-menu-item:disabled { opacity:1; color:#D4D4D4; }
 .custom-select-item.disabled { opacity:1; color:#D4D4D4; }
+.custom-select-item.own { color:#6FD3FF; }   /* own presets and sounds, apart from the factory ones */
+.custom-select-item.disabled.idle { color:#949AA5; }   /* clearly grey, still 4.5:1 */
 
 /* ═══════════════════════════════════════════════════════════════════════════
    Shared controls

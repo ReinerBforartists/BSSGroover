@@ -98,8 +98,8 @@ function userSoundRemove(name) {
   else userSoundStore(userSoundStored().filter((p) => p.name !== name));
 }
 
-/** Dialog for name and category. Resolves {name, cat} or null. */
-function userSoundDialog(title, name, cat) {
+/** Dialog for name and category. Resolves {name, cat} or null. With nameError (an effect preset) there is no category. */
+function userSoundDialog(title, name, cat, nameError) {
   return new Promise((resolve) => {
     const make = (tag, cls, text) => { const e = document.createElement(tag); e.className = cls; if (text) e.textContent = text; return e; };
     const overlay = make('div', 'usnd-overlay'), box = make('div', 'usnd-box');
@@ -110,14 +110,16 @@ function userSoundDialog(title, name, cat) {
     const cancel = make('button', 'btn', 'Cancel'), ok = make('button', 'btn primary', 'Save');
     cancel.type = ok.type = 'button';
     row.append(cancel, ok);
-    box.append(make('div', 'usnd-title', title), make('label', '', 'Name'), input, make('label', '', 'Category'), sel, err, row);
+    box.append(make('div', 'usnd-title', title), make('label', '', 'Name'), input);
+    if (!nameError) box.append(make('label', '', 'Category'), sel);
+    box.append(err, row);
     overlay.appendChild(box);
     document.body.appendChild(overlay);
     let unguard = null;
     const finish = (v) => { overlay.remove(); if (unguard) unguard(); resolve(v); };
     if (typeof _bssgrooverModalKeys === 'function') unguard = _bssgrooverModalKeys(overlay, () => finish(null));
     const submit = () => {
-      const n = input.value.trim(), problem = userSoundNameError(n);
+      const n = input.value.trim(), problem = (nameError || userSoundNameError)(n);
       if (problem) { err.textContent = problem; return; }
       finish({ name: n, cat: sel.value });
     };
@@ -181,6 +183,147 @@ function userSoundMenu(name, x, y) {
   menu.style.left = (x / scale) + 'px'; menu.style.top = (y / scale) + 'px';
   document.addEventListener('pointerdown', outside, true);
 }
+
+// ---- Own presets of the Preset boxes: the effects, VCF, envelope and LFO curve. "Save…" at the end of a box keeps what a
+// factory preset of that box sets (effects: not Mix), "Delete…" is there while an own one is shown. They are kept like the
+// sounds, outside of the project. A box is named by its key; its presets belong to a group (the envelope box has two). ----
+const FX_SAVE = '\u0001save', FX_DELETE = '\u0001delete';   // control characters: no preset can be named like this
+const ENGINE_PRESET_GROUPS = ['vcf', 'envAmp', 'envMod', 'lfoCurve'];
+const fxUserShown = {};   // the preset a box showed last, so that it is not lost while a command is chosen
+
+/** The box of a key: { sel, group, values() } - values is null while there is nothing to save. */
+function userBox(key) {
+  if (typeof FX_PRESET_GROUPS !== 'undefined' && FX_PRESET_GROUPS[key])
+    return { sel: userSoundEl(FX_PRESET_GROUPS[key].sel), group: key, values: () => fxUserValues(key) };
+  return window.enginePresetBox ? window.enginePresetBox(key) : null;
+}
+function userFactory(group) {
+  if (typeof FX_PRESET_GROUPS !== 'undefined' && FX_PRESET_GROUPS[group]) return FX_PRESET_GROUPS[group].presets;
+  return window.enginePresetFactory ? window.enginePresetFactory(group) : {};
+}
+function fxUserNameError(group, name) {
+  if (!name) return 'Please enter a name.';
+  if (name.length > 60 || /[\\/:*?"<>|\x00-\x1f]/.test(name) || name.startsWith('.') || name.endsWith('.'))
+    return 'Up to 60 characters, none of \\ / : * ? " < > | and no dot at the start or end.';
+  const low = name.toLowerCase();
+  return Object.keys(userFactory(group)).some((n) => n.toLowerCase() === low) ? 'A factory preset has this name.' : '';
+}
+function fxUserFind(group, name) {
+  const low = name.toLowerCase();
+  return Object.keys(FX_USER_PRESETS[group] || {}).find((n) => n.toLowerCase() === low) || '';
+}
+/** The controls of an effect group as they stand, in the ids and units of the factory presets. */
+function fxUserValues(group) {
+  const v = {};
+  Object.keys(FX_PRESET_GROUPS[group].base).forEach((id) => {
+    const el = userSoundEl(id);
+    if (el) v[id] = el.type === 'checkbox' ? (el.checked ? 1 : 0) : Number(el.value);
+  });
+  return v;
+}
+/** The entries "Save…" and "Delete…" behind the presets of a box. Save is grey while the controls stand on a preset. */
+function fxUserPresetActions(key) {
+  const box = userBox(key);
+  if (!box || !box.sel || !box.sel.querySelector) return;
+  const sel = box.sel, own = !!(FX_USER_PRESETS[box.group] || {})[sel.value];
+  fxUserShown[key] = sel.value;
+  const save = sel.querySelector('option[data-fx-save]');
+  if (save) save.disabled = !!sel.value || !box.values();
+  const del = sel.querySelector('option[data-fx-delete]');
+  if (del) { del.hidden = !own; del.disabled = !own; if (own) del.textContent = 'Delete "' + sel.value + '"…'; }
+}
+/** Puts the own presets and the two commands behind the factory presets of a box. */
+function fxUserPresetsBuild(key) {
+  const box = userBox(key), sel = box && box.sel;
+  if (!sel || !sel.appendChild || !sel.querySelectorAll) return;
+  const shown = sel.value;
+  sel.dataset.onecolumn = '1';   // factory presets stand outside of the groups below
+  Array.from(sel.querySelectorAll('[data-user]')).forEach((o) => o.remove());
+  const groupEl = (label) => { const g = document.createElement('optgroup'); g.label = label; g.dataset.user = '1'; sel.appendChild(g); return g; };
+  const option = (parent, value, text) => { const o = document.createElement('option'); o.value = value; o.textContent = text; parent.appendChild(o); return o; };
+  const names = Object.keys(FX_USER_PRESETS[box.group] || {});
+  if (names.length) { const g = groupEl(''); names.forEach((n) => { option(g, n, n).dataset.user = '1'; }); }
+  const cmds = groupEl('──────');
+  option(cmds, FX_SAVE, 'Save…').dataset.fxSave = '1';
+  option(cmds, FX_DELETE, 'Delete…').dataset.fxDelete = '1';
+  sel.value = shown;
+}
+/** After the own presets changed: every box is built again and shows what the controls stand on. */
+function userBoxesRefresh() {
+  if (typeof FX_PRESET_GROUPS !== 'undefined')
+    Object.keys(FX_PRESET_GROUPS).forEach((group) => { fxUserPresetsBuild(group); syncFxPreset(group); });
+  if (window.enginePresetsRebuild) window.enginePresetsRebuild();
+}
+/** Replaces all own presets by the given list of {group, name, values}. */
+function fxUserPresetsLoad(list) {
+  const fx = typeof FX_PRESET_GROUPS !== 'undefined' ? Object.keys(FX_PRESET_GROUPS) : [];
+  fx.concat(ENGINE_PRESET_GROUPS).forEach((group) => {
+    FX_USER_PRESETS[group] = {};
+    (list || []).filter((p) => p && p.group === group && p.name && p.values && !fxUserNameError(group, p.name))
+      .sort((a, b) => String(a.name).localeCompare(String(b.name)))
+      .forEach((p) => { FX_USER_PRESETS[group][p.name] = p.values; });
+  });
+  userBoxesRefresh();
+}
+function fxUserStored() {
+  try { return JSON.parse(localStorage.getItem('bssgrooverFxPresets') || '[]'); } catch (_) { return []; }
+}
+function fxUserStore(list) {
+  try { localStorage.setItem('bssgrooverFxPresets', JSON.stringify(list)); } catch (e) { console.error(e); }
+  fxUserPresetsLoad(list);
+}
+function fxUserWrite(group, name, values) {
+  if (userSoundEmbedded()) hostBridge.send('fxPresetSave', { group, name, values });
+  else fxUserStore(fxUserStored().filter((p) => p.group !== group || p.name.toLowerCase() !== name.toLowerCase()).concat({ group, name, values }));
+}
+function fxUserRemove(group, name) {
+  if (userSoundEmbedded()) hostBridge.send('fxPresetDelete', { group, name });
+  else fxUserStore(fxUserStored().filter((p) => p.group !== group || p.name !== name));
+}
+async function fxUserSave(key, shown) {
+  const box = userBox(key), group = box.group, values = box.values();   // taken now: the dialog does not change them
+  if (!values) return;
+  const own = !!(FX_USER_PRESETS[group] || {})[shown];
+  const r = await userSoundDialog('Save Preset', own ? shown : '', '', (n) => fxUserNameError(group, n));
+  if (!r) return;
+  const hit = fxUserFind(group, r.name);
+  if (hit && !(await _bssgrooverConfirm('Save Preset', 'Replace your preset "' + hit + '"?', 'Replace', 'saveOverFxPreset'))) return;
+  if (hit && hit !== r.name) fxUserRemove(group, hit);   // same file, new spelling
+  // known at once, so the box shows the new name before the plugin has answered
+  (FX_USER_PRESETS[group] = FX_USER_PRESETS[group] || {})[r.name] = values;
+  userBoxesRefresh();
+  const now = userBox(key);
+  if (now.group === group) { now.sel.value = r.name; fxUserPresetActions(key); }
+  fxUserWrite(group, r.name, values);
+}
+async function fxUserDelete(key, name) {
+  const group = userBox(key).group;
+  if (!(FX_USER_PRESETS[group] || {})[name]) return;
+  if (!(await _bssgrooverConfirm('Delete Preset', 'Delete your preset "' + name + '"? This cannot be undone.', 'Delete', 'deleteFxPreset'))) return;
+  delete FX_USER_PRESETS[group][name];
+  userBoxesRefresh();
+  fxUserRemove(group, name);
+}
+/** A command chosen in a Preset box. True: it was one, the box is back on the preset it showed. */
+function fxUserPresetCommand(key, value) {
+  if (value !== FX_SAVE && value !== FX_DELETE) return false;
+  const shown = fxUserShown[key] || '';
+  userBox(key).sel.value = shown;
+  if (value === FX_SAVE) fxUserSave(key, shown); else fxUserDelete(key, shown);
+  return true;
+}
+
+(function initFxUserPresets() {
+  if (typeof document === 'undefined' || !document.getElementById || typeof FX_PRESET_GROUPS === 'undefined') return;
+  if (userSoundEmbedded()) {
+    userBoxesRefresh();
+    hostBridge.on('fxPresets', (p) => {
+      fxUserPresetsLoad(p && p.presets);
+      if (p && p.error) _bssgrooverConfirm('Presets', p.error, 'OK');
+    });
+    hostBridge.send('fxPresetList', {});
+  } else if (typeof localStorage !== 'undefined') fxUserPresetsLoad(fxUserStored());
+})();
 
 (function initUserSounds() {
   if (typeof document === 'undefined' || !document.getElementById) return;

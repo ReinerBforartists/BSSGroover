@@ -424,7 +424,8 @@ function initWheelControls() {
       } else {
         newIdx = sel.selectedIndex;
         for (let i = sel.selectedIndex + dir; i >= 0 && i < n; i += dir) {
-          if (!sel.options[i].hidden) { newIdx = i; break; }
+          const o = sel.options[i];
+          if (!o.hidden && !o.disabled && o.value.charCodeAt(0) !== 1) { newIdx = i; break; }   // not onto "Save…" / "Delete…"
         }
       }
       if (newIdx !== sel.selectedIndex) {

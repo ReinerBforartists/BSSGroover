@@ -120,6 +120,11 @@ private:
   void HandleUserPresetSave(const nlohmann::json& payload);
   void HandleUserPresetDelete(const nlohmann::json& payload);
   void SendUserPresets(const std::string& error = std::string());
+  // Own effect presets, one file per preset in a folder per effect. Every call replies with
+  // 'fxPresets' {presets:[{group,name,values}], error?}.
+  void HandleFxPresetSave(const nlohmann::json& payload);
+  void HandleFxPresetDelete(const nlohmann::json& payload);
+  void SendFxPresets(const std::string& error = std::string());
   void HandleRequestLoadProject();
 
   // Exports all blocks: one save dialog, the chosen name is the prefix of one MIDI file per block. Replies exportResult.
