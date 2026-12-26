@@ -233,7 +233,8 @@ section('Sound library', `
 section('Export, drag to DAW &amp; projects', `
 <p><b>File ▾</b> exports MIDI: <b>Export Block</b> (the open block), <b>Export Song</b> (the arrangement), <b>Export All Blocks</b> (one file each, your name as prefix), <b>Export Evolution</b> (the chain). Slides are not part of MIDI; velocity ramps are.</p>
 <p><b>Drag and drop.</b> Drag a block from the block line, or clips from the timeline, out of the plugin window into your DAW. Keep the button held until you are over the target.</p>
-<p><b>Projects.</b> <b>Save</b> and <b>Load</b> store blocks, arrangement and settings in a .json file; <b>New</b> starts fresh. A <b>*</b> in the menu bar means unsaved changes. Your DAW project also keeps the plugin state.</p>`);
+<p><b>Projects.</b> <b>Save Project</b> and <b>Load Project</b> store blocks, arrangement and settings in a .json file; <b>New Project</b> starts fresh.</p>
+<p><b>Synth1 banks.</b> <b>Sounds ▸ Import Bank…</b> reads a zip (one bank) or .sy1 files. They appear under <b>User</b>, one chip per bank, next to the sounds you saved yourself. They come close to the originals, not exactly; arpeggios are missing. <b>Save…</b> keeps one as your own sound. A <b>*</b> in the menu bar means unsaved changes. Your DAW project also keeps the plugin state.</p>`);
 
 section('Options', `
 <p><b>UI Scale</b> 75–200 %; you can also drag the window, it keeps 16:9.</p>

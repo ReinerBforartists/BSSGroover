@@ -35,11 +35,11 @@ inline constexpr HostParam kHostParams[] = {
   { "synOsc2Wt", "Osc 2 Morph", HostKind::Knob, 0, 100, 1, 0, false },
   { "synOsc3On", "Osc 3 On", HostKind::Switch, 0, 1, 1, 0, false },
   { "synOsc3Wave", "Osc 3 Wave", HostKind::Choice, 0, 12, 1, 1, false },
-  { "synOsc3Oct", "Osc 3 Octave", HostKind::Knob, -2, 2, 1, 0, false },
+  { "synOsc3Oct", "Osc 3 Octave", HostKind::Knob, -4, 4, 1, 0, false },
   { "synOsc3Level", "Osc 3 Level", HostKind::Knob, 0, 100, 0.1, 0, false },
   { "synNoise", "Noise Level", HostKind::Knob, 0, 100, 1, 0, false },
   { "synNoiseType", "Noise Type", HostKind::Choice, 0, 3, 1, 0, false },
-  { "synFiltMode", "VCF Mode", HostKind::Choice, 0, 8, 1, 0, false },
+  { "synFiltMode", "VCF Mode", HostKind::Choice, 0, 11, 1, 0, false },
   { "synCutoff", "VCF Cutoff", HostKind::Knob, 10, 20000, 0.1, 950, true },
   { "synReso", "VCF Resonance", HostKind::Knob, 0, 160, 0.1, 60, false },
   { "synDrive", "VCF Drive", HostKind::Knob, 50, 400, 0.1, 180, false },
@@ -109,7 +109,7 @@ inline constexpr HostParam kHostParams[] = {
   { "synLegato", "Legato", HostKind::Switch, 0, 1, 1, 0, false },
   { "fxLevel", "Level", HostKind::Knob, -30, 30, 0.01, 0, false },
   { "fxDistOn", "Distortion On", HostKind::Switch, 0, 1, 1, 1, false },
-  { "fxDistType", "Distortion Type", HostKind::Choice, 0, 3, 1, 0, false },
+  { "fxDistType", "Distortion Type", HostKind::Choice, 0, 6, 1, 0, false },
   { "fxDist", "Distortion", HostKind::Knob, 0, 100, 1, 0, false },
   { "fxChorusOn", "Chorus On", HostKind::Switch, 0, 1, 1, 1, false },
   { "fxChorusMix", "Chorus Mix", HostKind::Knob, 0, 100, 0.1, 0, false },
@@ -118,8 +118,8 @@ inline constexpr HostParam kHostParams[] = {
   { "fxPhOn", "Phaser On", HostKind::Switch, 0, 1, 1, 1, false },
   { "fxPhMix", "Phaser Mix", HostKind::Knob, 0, 100, 1, 0, false },
   { "fxPhRate", "Phaser Rate", HostKind::Knob, 2, 2000, 1, 30, true },
-  { "fxPhDepth", "Phaser Depth", HostKind::Knob, 0, 100, 1, 60, false },
-  { "fxPhFb", "Phaser Feedback", HostKind::Knob, 0, 97, 1, 40, false },
+  { "fxPhDepth", "Phaser Depth", HostKind::Knob, 0, 110, 1, 60, false },
+  { "fxPhFb", "Phaser Feedback", HostKind::Knob, -97, 97, 1, 40, false },
   { "fxFlOn", "Flanger On", HostKind::Switch, 0, 1, 1, 1, false },
   { "fxFlMix", "Flanger Mix", HostKind::Knob, 0, 100, 1, 0, false },
   { "fxFlRate", "Flanger Rate", HostKind::Knob, 2, 500, 1, 20, false },
@@ -141,9 +141,9 @@ inline constexpr HostParam kHostParams[] = {
   { "synOsc3Fine", "Osc 3 Fine", HostKind::Knob, -50, 50, 0.1, 0, false },
   { "synOsc3Wt", "Osc 3 Morph", HostKind::Knob, 0, 100, 1, 0, false },
   { "synOsc1Fine", "Osc 1 Fine", HostKind::Knob, -50, 50, 0.1, 0, false },
-  { "synOsc1Oct", "Osc 1 Octave", HostKind::Knob, -2, 2, 1, 0, false },
+  { "synOsc1Oct", "Osc 1 Octave", HostKind::Knob, -4, 4, 1, 0, false },
   { "synOsc2Fine", "Osc 2 Fine", HostKind::Knob, -50, 50, 0.1, 0, false },
-  { "synOsc2Oct", "Osc 2 Octave", HostKind::Knob, -2, 2, 1, 0, false },
+  { "synOsc2Oct", "Osc 2 Octave", HostKind::Knob, -4, 4, 1, 0, false },
   { "synOsc1Rect", "Osc 1 Rectify", HostKind::Knob, 0, 100, 0.1, 0, false },
   { "synOsc2Rect", "Osc 2 Rectify", HostKind::Knob, 0, 100, 0.1, 0, false },
   { "synOsc3Rectify", "Osc 3 Rectify", HostKind::Knob, 0, 100, 0.1, 0, false },
@@ -162,7 +162,7 @@ inline constexpr HostParam kHostParams[] = {
   { "synOsc1Inv", "Osc 1 Invert", HostKind::Switch, 0, 1, 1, 0, false },
   { "synOsc2Inv", "Osc 2 Invert", HostKind::Switch, 0, 1, 1, 0, false },
   { "synOsc3Inv", "Osc 3 Invert", HostKind::Switch, 0, 1, 1, 0, false },
-  { "fxChorusFb", "Chorus Feedback", HostKind::Knob, -97, 97, 1, 0, false },
+  { "fxChorusFb", "Chorus Feedback", HostKind::Knob, -99, 99, 1, 0, false },
   { "fxDelayFeed", "Delay Feed", HostKind::Knob, 0, 100, 1, 0, false },
   { "fxDelayRight", "Delay Right", HostKind::Choice, 0, 22, 1, 0, false },
   { "fxDelayTone", "Delay Tone", HostKind::Knob, 200, 20000, 1, 20000, true },
@@ -298,12 +298,12 @@ inline constexpr HostParam kHostParams[] = {
   { "fxEqQ", "EQ Q", HostKind::Knob, 3, 80, 1, 10, false },
   { "fxEqTone", "EQ Tone", HostKind::Knob, -100, 100, 1, 0, false },
   { "synPan", "Pan", HostKind::Knob, -100, 100, 1, 0, false },
-  { "synFm", "FM", HostKind::Knob, 0, 100, 1, 0, false },
+  { "synFm", "FM", HostKind::Knob, 0, 125, 1, 0, false },
   { "synRingOsc", "Ring Osc x Osc", HostKind::Switch, 0, 1, 1, 0, false },
   { "fxCompOn", "Comp On", HostKind::Switch, 0, 1, 1, 1, false },
-  { "fxComp", "Comp Amount", HostKind::Knob, 0, 100, 1, 0, false },
+  { "fxComp", "Comp Amount", HostKind::Knob, 0, 200, 1, 0, false },
   { "fxCompAtt", "Comp Attack", HostKind::Knob, 1, 2000, 1, 100, true },
-  { "fxCompLevel", "Comp Level", HostKind::Knob, 0, 24, 1, 0, false },
+  { "fxCompLevel", "Comp Level", HostKind::Knob, -48, 40, 1, 0, false },
   { "synPhase", "Start Phase", HostKind::Knob, 0, 100, 1, 0, false },
   { "synUniPhase", "Unison Phase", HostKind::Knob, 0, 100, 1, 0, false },
   { "synUniInt", "Unison Interval", HostKind::Knob, -24, 24, 1, 0, false },
@@ -442,8 +442,18 @@ inline constexpr HostParam kHostParams[] = {
   { "synOsc3DblPhase", "Osc 3 Double Start Phase", HostKind::Knob, 0, 100, 0.1, 0, false },
   { "synShapeMs", "Shaper Mid/Side", HostKind::Switch, 0, 1, 1, 0, false },
   { "fxRevHighCut", "Reverb High Cut", HostKind::Knob, 500, 20000, 100, 4000, true },
+  { "synFmTrack", "FM Track", HostKind::Knob, 0, 100, 1, 100, false },
+  { "synEnvExp", "Env Exponential", HostKind::Switch, 0, 1, 1, 0, false },
+  { "synSat", "Saturation", HostKind::Knob, 0, 100, 0.1, 0, false },
+  { "fxDistRef", "Distortion Reference", HostKind::Knob, -36, 36, 0.1, 13, false },
+  { "synSatPost", "Saturation behind Filter", HostKind::Switch, 0, 1, 1, 0, false },
+  { "synVelFEnv", "Vel to Filter Env", HostKind::Knob, 0, 100, 0.1, 0, false },
+  { "synVelAmpDb", "Vel Amp dB", HostKind::Knob, 0, 30, 0.1, 0, false },
+  { "synWheelVib", "Wheel Vibrato", HostKind::Switch, 0, 1, 1, 1, false },
+  { "synCtlWideRate", "Controller Wide Rate", HostKind::Switch, 0, 1, 1, 0, false },
+  { "synE3Lin", "Env 3 Linear", HostKind::Knob, 0, 100, 1, 0, false },
 };
-inline constexpr int kNumHostParams = 418;
+inline constexpr int kNumHostParams = 428;
 inline constexpr int kHostGate = 35;
 
 inline constexpr HostChoice kHostChoices[] = {
@@ -1804,6 +1814,16 @@ inline void ApplyHostParam(int i, double v, SynthParams& s, FxParams& f)
     case 415: s.osc3DblPhase = v / 100.0; break;
     case 416: s.shapeMs = v > 0.5; break;
     case 417: f.revHighCutHz = v; break;
+    case 418: s.fmTrack = v / 100.0; break;
+    case 419: s.envExp = v >= 0.5; break;
+    case 422: s.satPost = v >= 0.5; break;
+    case 426: s.ctlWideRate = v >= 0.5; break;
+    case 427: s.env3Linear = v / 100.0; break;
+    case 425: s.wheelVib = v >= 0.5; break;
+    case 423: s.velToFEnv = v / 100.0; break;
+    case 424: s.velAmpDb = v; break;
+    case 420: s.sat = v / 100.0; break;
+    case 421: f.distRefDb = v; break;
     default: break;
   }
 }
@@ -2228,6 +2248,16 @@ inline double HostParamFrom(int i, const SynthParams& s, const FxParams& f)
     case 415: return s.osc3DblPhase * 100.0;
     case 416: return s.shapeMs ? 1.0 : 0.0;
     case 417: return f.revHighCutHz;
+    case 418: return s.fmTrack * 100.0;
+    case 419: return s.envExp ? 1.0 : 0.0;
+    case 422: return s.satPost ? 1.0 : 0.0;
+    case 426: return s.ctlWideRate ? 1.0 : 0.0;
+    case 427: return s.env3Linear * 100.0;
+    case 425: return s.wheelVib ? 1.0 : 0.0;
+    case 423: return s.velToFEnv * 100.0;
+    case 424: return s.velAmpDb;
+    case 420: return s.sat * 100.0;
+    case 421: return f.distRefDb;
     default: return kHostParams[i].def;
   }
 }

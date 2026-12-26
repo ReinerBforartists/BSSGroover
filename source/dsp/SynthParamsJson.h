@@ -92,14 +92,21 @@ inline bool SynthParamsFromJson(const nlohmann::json& j, SynthParams& p)
   p.cutoffHz        = num("cutoffHz", p.cutoffHz);
   p.resonance       = num("resonance", p.resonance);
   p.drive           = num("drive", p.drive);
+  p.sat             = num("sat", p.sat);
+  if (j.contains("satPost") && j["satPost"].is_boolean()) p.satPost = j["satPost"].get<bool>();
+  if (j.contains("ctlWideRate") && j["ctlWideRate"].is_boolean()) p.ctlWideRate = j["ctlWideRate"].get<bool>();
+  if (j.contains("wheelVib") && j["wheelVib"].is_boolean()) p.wheelVib = j["wheelVib"].get<bool>();
   if (j.contains("clipDist") && j["clipDist"].is_boolean()) p.clipDist = j["clipDist"].get<bool>();
   if (j.contains("velAmpCurve") && j["velAmpCurve"].is_number()) p.velAmpCurve = j["velAmpCurve"].get<double>();
+  if (j.contains("velAmpDb") && j["velAmpDb"].is_number()) p.velAmpDb = j["velAmpDb"].get<double>();
+  if (j.contains("velToFEnv") && j["velToFEnv"].is_number()) p.velToFEnv = j["velToFEnv"].get<double>();
   if (j.contains("velCutAnchor") && j["velCutAnchor"].is_number()) p.velCutAnchor = j["velCutAnchor"].get<double>();
   if (j.contains("glideCurve") && j["glideCurve"].is_number()) p.glideCurve = j["glideCurve"].get<double>();
   if (j.contains("osc1Invert") && j["osc1Invert"].is_boolean()) p.osc1Invert = j["osc1Invert"].get<bool>();
   if (j.contains("osc2Invert") && j["osc2Invert"].is_boolean()) p.osc2Invert = j["osc2Invert"].get<bool>();
   if (j.contains("osc3Invert") && j["osc3Invert"].is_boolean()) p.osc3Invert = j["osc3Invert"].get<bool>();
   if (j.contains("envCurve") && j["envCurve"].is_number()) p.envCurve = j["envCurve"].get<double>();
+  if (j.contains("envExp") && j["envExp"].is_boolean()) p.envExp = j["envExp"].get<bool>();
   p.clipGain        = num("clipGain", p.clipGain);
   p.clipHigh        = num("clipHigh", p.clipHigh);
   p.clipLow         = num("clipLow", p.clipLow);
@@ -119,16 +126,16 @@ inline bool SynthParamsFromJson(const nlohmann::json& j, SynthParams& p)
   p.osc3Level       = num("osc3Level", p.osc3Level);   // Clamp01 at the point of use
   // Osc 1/2 octave and fine: integer / cents with a range check; out-of-range keeps current, like pitchSemi.
   if (j.contains("osc1Octave") && j["osc1Octave"].is_number_integer())
-  { int o = j["osc1Octave"].get<int>(); if (o >= -2 && o <= 2) p.osc1Octave = o; }
+  { int o = j["osc1Octave"].get<int>(); if (o >= -4 && o <= 4) p.osc1Octave = o; }
   if (j.contains("osc1FineCents") && j["osc1FineCents"].is_number())
   { double f = j["osc1FineCents"].get<double>(); if (f >= -50.0 && f <= 50.0) p.osc1FineCents = f; }
   if (j.contains("osc2Octave") && j["osc2Octave"].is_number_integer())
-  { int o = j["osc2Octave"].get<int>(); if (o >= -2 && o <= 2) p.osc2Octave = o; }
+  { int o = j["osc2Octave"].get<int>(); if (o >= -4 && o <= 4) p.osc2Octave = o; }
   if (j.contains("osc2FineCents") && j["osc2FineCents"].is_number())
   { double f = j["osc2FineCents"].get<double>(); if (f >= -50.0 && f <= 50.0) p.osc2FineCents = f; }
   // Osc 3 octave and fine: integer / cents with a range check; out-of-range keeps current, like pitchSemi.
   if (j.contains("osc3Octave") && j["osc3Octave"].is_number_integer())
-  { int o = j["osc3Octave"].get<int>(); if (o >= -2 && o <= 2) p.osc3Octave = o; }
+  { int o = j["osc3Octave"].get<int>(); if (o >= -4 && o <= 4) p.osc3Octave = o; }
   if (j.contains("osc3FineCents") && j["osc3FineCents"].is_number())
   { double f = j["osc3FineCents"].get<double>(); if (f >= -50.0 && f <= 50.0) p.osc3FineCents = f; }
   // wide detune of osc 3 (+/- two octaves, like the detune of osc 2); out-of-range keeps the current value.
@@ -252,6 +259,7 @@ inline bool SynthParamsFromJson(const nlohmann::json& j, SynthParams& p)
   p.fm                = num("fm", p.fm);
   p.fm2               = num("fm2", p.fm2);
   p.fm3               = num("fm3", p.fm3);
+  p.fmTrack           = num("fmTrack", p.fmTrack);
   if (j.contains("ringOsc") && j["ringOsc"].is_boolean()) p.ringOsc = j["ringOsc"].get<bool>();
   if (j.contains("oscSync") && j["oscSync"].is_boolean()) p.oscSync = j["oscSync"].get<bool>();
   if (j.contains("gateOn") && j["gateOn"].is_boolean()) p.gateOn = j["gateOn"].get<bool>();
@@ -419,6 +427,7 @@ inline bool SynthParamsFromJson(const nlohmann::json& j, SynthParams& p)
   p.env3AttackMs      = num("env3AttackMs", p.env3AttackMs);
   p.env3DecayMs       = num("env3DecayMs", p.env3DecayMs);
   p.env3Sustain       = num("env3Sustain", p.env3Sustain);
+  p.env3Linear        = num("env3Linear", p.env3Linear);
   p.env3ReleaseMs     = num("env3ReleaseMs", p.env3ReleaseMs);
   if (j.contains("env3DestA") && j["env3DestA"].is_number_integer()) { int d = j["env3DestA"].get<int>(); if (d >= kDestOff && d < kDestCount) p.env3DestA = d; }
   p.env3AmtA          = num("env3AmtA", p.env3AmtA);

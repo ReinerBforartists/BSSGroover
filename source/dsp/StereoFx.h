@@ -131,25 +131,33 @@ private:
 
 // --- Ensemble chorus: 3 voices per channel, LFO phases spread over 360 degrees; the right channel runs half a
 // cycle ahead of the left. Wet only (dry is mixed by the chain).
+// Every voice has its own delay line and feeds back into it alone, so its comb stays sharp while the voices move apart.
 class EnsembleChorus
 {
 public:
   void SetSampleRate(double sr)
   {
     mSr = sr > 0.0 ? sr : 44100.0;
-    mL.Resize(static_cast<size_t>(0.06 * mSr));
-    mR.Resize(static_cast<size_t>(0.06 * mSr));
+    for (auto& q : mL) q.Resize(static_cast<size_t>(0.06 * mSr));
+    for (auto& q : mR) q.Resize(static_cast<size_t>(0.06 * mSr));
   }
   void SetRate(double hz) { mInc = (hz < 0.01 ? 0.01 : (hz > 400.0 ? 400.0 : hz)) / mSr; }
   void SetDepthMs(double ms) { mDepth = (ms < 0.0 ? 0.0 : (ms > 30.0 ? 30.0 : ms)) * mSr / 1000.0; }
-  void SetFeedback(double g) { mFb = g < -0.97 ? -0.97 : (g > 0.97 ? 0.97 : g); }   // wet signal fed back into the lines, negative = inverted; 0 = none (exact identity)
+  void SetFeedback(double g) { mFb = g < -0.99 ? -0.99 : (g > 0.99 ? 0.99 : g); }   // every voice fed back into its line, negative = inverted; 0 = none (exact identity)
   void SetDelayMs(double ms) { mDelayMs = ms < 0.5 ? 0.5 : (ms > 30.0 ? 30.0 : ms); }
-  void SetVoices(int n) { mVoices = n < 1 ? 1 : (n > 4 ? 4 : n); }
-  void Clear() { mL.Clear(); mR.Clear(); mLastL = mLastR = 0.0; }
+  void SetVoices(int n)
+  {
+    n = n < 1 ? 1 : (n > kVoices ? kVoices : n);
+    for (int v = mVoices; v < n; ++v) { mL[v].Clear(); mR[v].Clear(); mLastL[v] = mLastR[v] = 0.0; }   // a voice joining starts silent
+    mVoices = n;
+  }
+  void Clear()
+  {
+    for (int v = 0; v < kVoices; ++v) { mL[v].Clear(); mR[v].Clear(); mLastL[v] = mLastR[v] = 0.0; }
+  }
 
   void Process(double x, double& wetL, double& wetR)
   {
-    mL.Write(x + mFb * mLastL); mR.Write(x + mFb * mLastR);
     const double base = mDelayMs / 1000.0 * mSr;
     double l = 0.0, r = 0.0;
     // Right runs half a cycle behind left. With an even number of voices that would land on the left voices again
@@ -160,20 +168,23 @@ public:
       const double ph = mPhase + v / static_cast<double>(mVoices);
       const double sl = std::sin(2.0 * 3.14159265358979 * ph);
       const double sr = std::sin(2.0 * 3.14159265358979 * (ph + side));
-      l += mL.Read(std::max(1.0, base + mDepth * sl));
-      r += mR.Read(std::max(1.0, base + mDepth * sr));
+      mL[v].Write(x + mFb * mLastL[v]); mR[v].Write(x + mFb * mLastR[v]);
+      mLastL[v] = mL[v].Read(std::max(1.0, base + mDepth * sl));
+      mLastR[v] = mR[v].Read(std::max(1.0, base + mDepth * sr));
+      l += mLastL[v];
+      r += mLastR[v];
     }
     mPhase += mInc; if (mPhase >= 1.0) mPhase -= 1.0;
     wetL = l * (1.0 / mVoices);
     wetR = r * (1.0 / mVoices);
-    mLastL = wetL; mLastR = wetR;
   }
 
 private:
-  double mSr = 44100.0, mInc = 0.6 / 44100.0, mDepth = 3.0 * 44.1, mPhase = 0.0, mFb = 0.0, mLastL = 0.0, mLastR = 0.0;
+  static constexpr int kVoices = 4;
+  double mSr = 44100.0, mInc = 0.6 / 44100.0, mDepth = 3.0 * 44.1, mPhase = 0.0, mFb = 0.0, mLastL[kVoices] = {}, mLastR[kVoices] = {};
   double mDelayMs = 14.0;
   int mVoices = 3;
-  FracLine mL, mR;
+  FracLine mL[kVoices], mR[kVoices];
 };
 
 // --- Waveshaper with four characters; amount 0 bypasses. Type 0: soft clip tanh(kx)/tanh(k), k = 1..3.
@@ -184,12 +195,15 @@ private:
 class Shaper
 {
 public:
-  void SetType(int t) { mType = (t < 0 || t > 3) ? 0 : t; Recalc(); }
+  void SetType(int t) { mType = (t < 0 || t > 6) ? 0 : t; Recalc(); }
+  // Types 4..6 only: how much louder the signal is in the original than here, in dB, and the sample rate.
+  void SetReference(double db, double sr) { mRef = std::pow(10.0, (db < -36.0 ? -36.0 : (db > 36.0 ? 36.0 : db)) / 20.0); mRefSr = sr > 0.0 ? sr : 44100.0; }
   void SetAmount(double a) { mAmt = Clamped01(a); Recalc(); }
   void Clear()
   {
     mOs.Reset(); for (double& v : mDry) v = 0.0;
     mDryPos = 0; mLp = mHp = mS1 = mS2 = mHeld = 0.0; mCnt = 0;
+    mPreS = mEdge1 = mEdge2 = mTone1 = mTone2 = 0.0;
   }
   // Behind the shaper: low-pass (20 kHz and above = off), output gain and the share of the shaped signal.
   void SetOutput(double toneHz, double levelDb, double mix, double sr)
@@ -197,6 +211,7 @@ public:
     mToneK = toneHz >= 20000.0 ? 0.0 : 1.0 - std::exp(-2.0 * 3.14159265358979323846 * (toneHz < 200.0 ? 200.0 : toneHz) / sr);
     mGain = std::pow(10.0, (levelDb < -24.0 ? -24.0 : (levelDb > 12.0 ? 12.0 : levelDb)) / 20.0);
     mMix = Clamped01(mix);
+    mToneHz = toneHz < 200.0 ? 200.0 : toneHz;
   }
   // Around the shaper: extra gain into it, a resonant two-pole in place of the one-pole tone filter (peak 0 = the one-pole)
   // and a high-pass behind it (20 Hz = off). The crusher keeps the one-pole and has no high-pass.
@@ -216,6 +231,7 @@ public:
   double Process(double x)
   {
     if (mAmt <= 0.0 || mMix <= 0.0) return x;
+    if (mType >= 4) return Original(x);
     const double in = mPre == 1.0 ? x : mPre * x;
     double y, dry = x;
     if (mType == 3) y = Shape(in);   // the crusher is meant to alias
@@ -238,6 +254,47 @@ public:
     return mMix >= 1.0 ? y : dry + mMix * (y - dry);
   }
 private:
+  // The three distortions of the original, measured against it: (a.d.1 only: a one-pole high-pass in front) > drive > soft
+  // clipper or triangle fold > resonant high-pass > resonant tone low-pass. They work at the level of the original.
+  static double Clip4(double v) { const double v2 = v * v; return v / std::sqrt(std::sqrt(1.0 + v2 * v2)); }
+  static void Svf(double x, double g, double k, double& s1, double& s2, double& low, double& high)
+  {
+    const double a1 = 1.0 / (1.0 + g * (g + k)), a2 = g * a1, a3 = g * a2;
+    const double v3 = x - s2, v1 = a1 * s1 + a2 * v3, v2 = s2 + a2 * s1 + a3 * v3;
+    s1 = 2.0 * v1 - s1; s2 = 2.0 * v2 - s2; low = v2; high = x - k * v1 - v2;
+  }
+  double Original(double x)
+  {
+    double u = x * mRef;
+    if (mType == 4)
+    {
+      const double g = std::tan(3.14159265358979323846 * 161.0 / mRefSr), v = (u - mPreS) * g / (1.0 + g), lp = v + mPreS;
+      mPreS = lp + v; u -= lp;
+    }
+    double y = mOs.Process(u, [this](double v) { return Curve(v); });
+    mDry[mDryPos & kDryMask] = x;
+    const double dry = mDry[(mDryPos - Oversampler4::kDelay) & kDryMask];
+    ++mDryPos;
+    const double hz = mType == 4 ? 113.0 : (mType == 5 ? 87.0 : 97.0), q = mType == 4 ? 0.6 : (mType == 5 ? 1.96 : 2.16);
+    double low, high;
+    Svf(y, std::tan(3.14159265358979323846 * hz / mRefSr), 1.0 / q, mEdge1, mEdge2, low, high);
+    y = high;
+    if (mToneHz < 0.45 * mRefSr)
+    {
+      Svf(y, std::tan(3.14159265358979323846 * mToneHz / mRefSr), 1.0 / 3.0, mTone1, mTone2, low, high);
+      y = low;
+    }
+    y *= mGain / mRef;
+    return mMix >= 1.0 ? y : dry + mMix * (y - dry);
+  }
+  double Curve(double v) const
+  {
+    if (mType == 4) return 0.4 * Clip4(mK * v);
+    if (mType == 5) return 0.82 * Clip4(mK * v);
+    double w = std::fmod(mK * v + 1.0, 4.0); if (w < 0.0) w += 4.0;
+    return 0.55 * (w < 2.0 ? w - 1.0 : 3.0 - w);
+  }
+  double mRef = 1.0, mRefSr = 44100.0, mToneHz = 20000.0, mPreS = 0.0, mEdge1 = 0.0, mEdge2 = 0.0, mTone1 = 0.0, mTone2 = 0.0;
   double Shape(double x)
   {
     switch (mType)
@@ -267,6 +324,15 @@ private:
     if (mType == 0) { mK = 1.0 + 2.0 * mAmt; mNorm = std::tanh(mK); }
     else if (mType == 1) { mK = 1.0 + 2.5 * mAmt; mBiasOut = std::tanh(kBias); mNorm = std::tanh(mK - kBias) + mBiasOut; }   // normalise by the larger (negative) peak
     else if (mType == 2) mK = 1.0 + 5.0 * mAmt;
+    else if (mType >= 4)   // drive of the original over its knob; the knob is amount 0.01..1
+    {
+      static const double kDb[7][2] = {{0, 1.25}, {16, 4}, {32, 11}, {48, 19.2}, {64, 27.5}, {96, 44}, {127, 58}};
+      const double knob = mAmt <= 0.01 ? 0.0 : 127.0 * (mAmt - 0.01) / 0.99;
+      int i = 1;
+      while (i < 6 && knob > kDb[i][0]) ++i;
+      const double db = kDb[i - 1][1] + (kDb[i][1] - kDb[i - 1][1]) * (knob - kDb[i - 1][0]) / (kDb[i][0] - kDb[i - 1][0]);
+      mK = std::pow(10.0, (db + (mType == 6 ? 3.1 : (mType == 4 ? 6.3 : 0.0))) / 20.0);
+    }
     else { mLevels = std::pow(2.0, mBits > 0 ? mBits - 1.0 : 12.0 - 9.0 * mAmt - 1.0); mHold = mOwnHold > 0 ? mOwnHold : 1 + static_cast<int>(mAmt * 7.0); }
   }
   int mType = 0, mHold = 1, mCnt = 0; double mAmt = 0.0, mK = 1.0, mNorm = 1.0, mBiasOut = 0.0, mLevels = 2048.0, mHeld = 0.0;
@@ -283,8 +349,9 @@ class Phaser
 public:
   void SetSampleRate(double sr) { mSr = sr > 0.0 ? sr : 44100.0; mInc = mRate / mSr; }
   void SetRate(double hz) { mRate = hz < 0.005 ? 0.005 : (hz > 20.0 ? 20.0 : hz); mInc = mRate / mSr; }
-  void SetDepth(double d) { mDepth = Clamped01(d); }
-  void SetFeedback(double f) { mFb = f < 0.0 ? 0.0 : (f > 0.97 ? 0.97 : f); }
+  // 1 = three octaves each way; up to 1.1 = 3.3 octaves
+  void SetDepth(double d) { mDepth = d < 0.0 ? 0.0 : (d > 1.1 ? 1.1 : d); }
+  void SetFeedback(double f) { mFb = f < -0.97 ? -0.97 : (f > 0.97 ? 0.97 : f); }
   // Sweep: centre frequency, sine or triangle, right channel offset (1 = a quarter turn, 0 = both sides alike).
   void SetCenter(double hz) { mCenter = hz < 20.0 ? 20.0 : (hz > 4000.0 ? 4000.0 : hz); }
   void SetTriangle(bool t) { mTri = t; }
@@ -705,8 +772,8 @@ public:
     const double rel = releaseMs < 10.0 ? 10.0 : (releaseMs > 2000.0 ? 2000.0 : releaseMs);
     mRelease = 1.0 - std::exp(-1.0 / (rel / 1000.0 * mSr));
     mMixT = Clamped01(mix);
-    mAmountT = amount < 0.0 ? 0.0 : (amount > 1.0 ? 1.0 : amount);
-    mLevelT = levelDb < 0.0 ? 0.0 : (levelDb > 24.0 ? 24.0 : levelDb);
+    mAmountT = amount < 0.0 ? 0.0 : (amount > 2.0 ? 2.0 : amount);   // above 1 the threshold keeps going down
+    mLevelT = levelDb < -48.0 ? -48.0 : (levelDb > 40.0 ? 40.0 : levelDb);
     const double a = attackMs < 0.1 ? 0.1 : (attackMs > 200.0 ? 200.0 : attackMs);
     mAttack = 1.0 - std::exp(-1.0 / (a * 0.001 * mSr));
     if (snap) { mAmount = mAmountT; mLevel = mLevelT; mMix = mMixT; }
@@ -729,6 +796,9 @@ public:
   }
 
 private:
+  // share of the overshoot that is taken away: 10:1 at full amount, towards a limiter above it
+  double Slope() const { return std::min(0.97, 0.9 * mAmount); }
+
   void Single(double& l, double& r)
   {
     const double peak = std::max(std::fabs(l), std::fabs(r));
@@ -738,8 +808,9 @@ private:
     double db = mLevel;
     if (over > 0.0)
     {
-      db -= 0.9 * mAmount * over;
-      if (0.9 * mAmount * over > mMostDb[0]) mMostDb[0] = 0.9 * mAmount * over;
+      const double cut = Slope() * over;
+      db -= cut;
+      if (cut > mMostDb[0]) mMostDb[0] = cut;
     }
     double g = std::pow(10.0, db / 20.0);
     if (mMix < 1.0) g = 1.0 + mMix * (g - 1.0);
@@ -770,7 +841,7 @@ private:
       if (env < 1e-12) env = 0.0;
       const double envDb = env > 0.0 ? 20.0 * std::log10(env) : -240.0;
       double change = 0.0;
-      if (envDb > threshold) change = -0.9 * mAmount * (envDb - threshold);
+      if (envDb > threshold) change = -Slope() * (envDb - threshold);
       // Up: below -30 dBFS the band is lifted, at most 18 dB, fading out again towards -80 dBFS so that silence stays.
       if (mUp > 0.0 && envDb < -30.0 && envDb > -80.0)
         change += mUp * std::min(18.0, 0.6 * (-30.0 - envDb)) * std::min(1.0, (envDb + 80.0) / 20.0);
@@ -1168,7 +1239,7 @@ private:
       else if (mGate[i] != mGateTarget[i]) mFading = true;
     }
     mShapeL.SetType(mP.distType); mShapeR.SetType(mP.distType); mShapeL.SetAmount(mP.distAmount); mShapeR.SetAmount(mP.distAmount);
-    for (Shaper* s : { &mShapeL, &mShapeR }) { s->SetOutput(mP.distToneHz, mP.distLevelDb, mP.distMix, mSr); s->SetCrush(mP.distBits, mP.distHold); s->SetEdge(mP.distBoostDb, mP.distPeak, mP.distLowCutHz, mP.distToneHz, mSr); }
+    for (Shaper* s : { &mShapeL, &mShapeR }) { s->SetReference(mP.distRefDb, mSr); s->SetOutput(mP.distToneHz, mP.distLevelDb, mP.distMix, mSr); s->SetCrush(mP.distBits, mP.distHold); s->SetEdge(mP.distBoostDb, mP.distPeak, mP.distLowCutHz, mP.distToneHz, mSr); }
     mPhaser.SetStages(mP.phaserStages); mPhaser.SetCenter(mP.phaserCenterHz); mPhaser.SetSpread(mP.phaserSpread); mPhaser.SetTriangle(mP.phaserTri); mPhaser.SetRate(SyncedHz(mP.phaserSync, mP.phaserRateHz)); mPhaser.SetDepth(mP.phaserDepth); mPhaser.SetFeedback(mP.phaserFeedback); mPhaser.SetMix(mP.phaserMix * mGate[kPhaser]);
     mFlanger.SetRate(SyncedHz(mP.flangerSync, mP.flangerRateHz)); mFlanger.SetDepthMs(mP.flangerDepthMs); mFlanger.SetFeedback(mP.flangerFeedback); mFlanger.SetMix(mP.flangerMix * mGate[kFlanger]);
     mChorusMix = Clamped01(mP.chorusMix);

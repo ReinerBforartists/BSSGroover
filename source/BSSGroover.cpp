@@ -1601,6 +1601,52 @@ void BSSGroover::HandleUserPresetDelete(const nlohmann::json& payload)
   SendUserPresets(removed ? "" : "The sound file could not be deleted.");
 }
 
+// Imported sound banks: one file per bank, {"patches":[text, ...]}; the page reads the patch texts.
+static std::filesystem::path SoundBankDir()
+{
+  const std::filesystem::path base = UserDataDir();
+  return base.empty() ? base : base / "Banks";
+}
+
+void BSSGroover::SendSoundBanks(const std::string& error)
+{
+  nlohmann::json list = nlohmann::json::array();
+  std::error_code ec;
+  const std::filesystem::path dir = SoundBankDir();
+  if (!dir.empty())
+    for (std::filesystem::directory_iterator it(dir, ec), end; !ec && it != end; it.increment(ec))
+    {
+      if (it->path().extension() != ".json") continue;
+      std::ifstream in(it->path(), std::ios::binary);
+      auto b = nlohmann::json::parse(in, nullptr, false);
+      if (b.is_discarded() || !b.is_object() || !b.contains("patches") || !b["patches"].is_array()) continue;
+      b["name"] = it->path().stem().u8string();   // the file name counts, like for the sounds
+      list.push_back(b);
+    }
+  nlohmann::json payload = { {"banks", list} };
+  if (!error.empty()) payload["error"] = error;
+  SendBridgeMessage("soundBanks", payload);
+}
+
+void BSSGroover::HandleSoundBankSave(const nlohmann::json& payload)
+{
+  const std::filesystem::path file = PresetFileIn(SoundBankDir(), payload.value("name", ""));
+  if (file.empty() || !payload.contains("patches")) { SendSoundBanks("Invalid bank name."); return; }
+  std::error_code ec;
+  std::filesystem::create_directories(file.parent_path(), ec);
+  // patch texts can carry any byte: replace what is not UTF-8 instead of throwing
+  const bool written = WriteFileBytes(file, payload.dump(1, ' ', false, nlohmann::json::error_handler_t::replace)) == EFileWrite::Ok;
+  SendSoundBanks(written ? "" : "The bank file could not be written.");
+}
+
+void BSSGroover::HandleSoundBankDelete(const nlohmann::json& payload)
+{
+  const std::filesystem::path file = PresetFileIn(SoundBankDir(), payload.value("name", ""));
+  std::error_code ec;
+  const bool removed = !file.empty() && std::filesystem::remove(file, ec);
+  SendSoundBanks(removed ? "" : "The bank file could not be deleted.");
+}
+
 // Reads the chosen project file and hands its text to the page, which checks and applies it.
 void BSSGroover::HandleRequestLoadProject()
 {
@@ -1834,6 +1880,9 @@ bool BSSGroover::OnMessage(int msgTag, int ctrlTag, int dataSize, const void* pD
     else if (type == "userPresetList") SendUserPresets();
     else if (type == "userPresetSave") HandleUserPresetSave(payload);
     else if (type == "userPresetDelete") HandleUserPresetDelete(payload);
+    else if (type == "soundBankList") SendSoundBanks();
+    else if (type == "soundBankSave") HandleSoundBankSave(payload);
+    else if (type == "soundBankDelete") HandleSoundBankDelete(payload);
     else if (type == "fxPresetList") SendFxPresets();
     else if (type == "fxPresetSave") HandleFxPresetSave(payload);
     else if (type == "fxPresetDelete") HandleFxPresetDelete(payload);

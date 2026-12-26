@@ -61,11 +61,11 @@ struct SynthParams
   bool   osc1On = true;             // an oscillator can be switched off - then it leaves the mix completely,
   bool   osc2On = true;             // but its phase keeps running so that osc sync still restarts osc 2 at every wrap
   double osc2DetuneCents = 7.0;     // beating between the two mains (analog width)
-  int    osc1Octave = 0;            // -2..+2 octaves relative to the note; like osc 2 and osc 3
+  int    osc1Octave = 0;            // -4..+4 octaves relative to the note; like osc 2 and osc 3
   int    osc1Semi = 0;              // pitch of osc 1 in whole semitones (-12..+12), a selector like its octave
   double osc1FineCents = 0.0;       // -50..+50 cents fine tuning of osc 1
   double osc1DetuneCents = 0.0;     // detuning of osc 1 in cents (-2400..+2400), like the one of osc 2
-  int    osc2Octave = 0;            // -2..+2 octaves relative to the note, on top of the detune above
+  int    osc2Octave = 0;            // -4..+4 octaves relative to the note, on top of the detune above
   int    osc2Semi = 0;              // pitch of osc 2 in whole semitones (-12..+12)
   double osc2FineCents = 0.0;       // -50..+50 cents fine tuning of osc 2
   int    pitchSemi = 0;             // global transpose in semitones (-12..+12); live — retunes running voices too (UI: Transpose)
@@ -75,7 +75,7 @@ struct SynthParams
   // so sounds without the keys keep their mix; sounds with sub-oscillator values are mapped onto it
   bool   osc3On = false;
   Wave   osc3Wave = kSaw;
-  int    osc3Octave = 0;            // -2..+2 octaves relative to the mains
+  int    osc3Octave = 0;            // -4..+4 octaves relative to the mains
   int    osc3Semi = 0;              // pitch of osc 3 in whole semitones (-12..+12); it moves the modulation source too
   double osc3FineCents = 0.0;       // -50..+50 cents fine tuning
   double osc3DetuneCents = 0.0;     // -2400..+2400 cents detuning, like the detune of osc 2; it moves osc 3
@@ -174,13 +174,20 @@ struct SynthParams
   double cutoffHz = 950.0;          // base cutoff (bright sequences: raise, pads: lower)
   double resonance = 0.6;           // ladder resonance; self-oscillates above about 1.0
   double drive = 1.8;               // input drive into the ladder's tanh stages (warmth); 1.0 = clean
+  double sat = 0.0;                 // 0..1: peak-preserving saturation, in front of the filter or behind it (satPost)
+  bool satPost = false;             // saturation behind the filter: what the filter has removed comes back as overtones
   // Mixer clipper before drive and filter: gain, then a hard clip with separate positive and negative limits, in
   // oscillator level units. A limit of 0 means no clip on that side; gain 1 with both limits 0 = bypassed.
   bool   clipDist = false;          // dist switch: clipGain and the two limits below take effect
   double velAmpCurve = 1.0;         // 0..1: loudness follows velocity^curve (1 = linear, 0 = fixed loudness)
+  bool wheelVib = true;              // an unassigned modulation wheel adds the built-in vibrato
+  bool ctlWideRate = false;          // a controller on the LFO 1 rate reaches 127/12.03 octaves instead of 4
+  double velAmpDb = 0.0;             // 0..30: loudness range of the velocity in dB, linear in dB; 0 = off
+  double velToFEnv = 0.0;            // 0..1: how far the velocity scales the depth of the filter envelope
   double velCutAnchor = 0.79;       // 0..1: the velocity at which velToCutoffSemi leaves the cutoff unchanged
   double glideCurve = 0.0;          // 0..1: glide shape, 0 = exponential approach, 1 = linear in pitch over glideMs
   double envCurve = 0.0;            // 0..1: envelope shapes, 0 = classic, 1 = exponential shapes with the VCA law, in between a mix (Amp, Filter and Env 3)
+  bool envExp = false;              // Amp, Filter and Env 3: straight attack, exponential decay and release (the set time reaches -60 dB); replaces envCurve
   double clipGain = 1.0;            // 0..5
   double clipHigh = 1.16;           // 0..2; used with clipDist
   double clipLow = 1.16;             // 0..2; used with clipDist
@@ -252,6 +259,7 @@ struct SynthParams
   double fm = 0.0;                  // linear FM 0..1: osc 2 modulates the frequency of osc 1
   double fm2 = 0.0;                 // the same from osc 3 to osc 2
   double fm3 = 0.0;                 // the same from osc 1 to osc 3
+  double fmTrack = 1.0;             // how the three FM amounts follow the note: 1 = same timbre on every key, 0 = same swing in Hz (half as strong per octave up)
   bool ringOsc = false;             // ring modulator: false = own sine carrier, true = osc 1 x osc 2
   // Two controller assignments: source 0 off, 1 mod wheel, 2 aftertouch, 3 pitch bend, 4 MIDI CC number ctlCc; target =
   // LfoDest, LFO 1 depth / rate, or any parameter (kCtlParameter, its index in ctlPar); amount -1..1.
@@ -440,6 +448,7 @@ struct SynthParams
   double env3AttackMs = 100.0;
   double env3DecayMs = 1000.0;
   double env3Sustain = 0.5;           // fraction of the peak held after the decay (0..1)
+  double env3Linear = 0.0;            // 0..1: share of a straight line in decay and release; 0 = the curved shape
   double env3ReleaseMs = 300.0;       // > 0: fall to zero over this time after the note (0 = it holds)
   int    env3DestA = 0;               // LfoDest
   double env3AmtA = 0.0;              // 0..1

@@ -24,7 +24,7 @@ struct FxParams
   double delayFeed = 0.0;       // 0..1: the echo is fed from after the chorus/phaser/flanger (0) or from before the chorus (1)
   int    delayRight = 0;        // time of the right side: 0 as the left, 1 twice that, 2.. note value 1.. of delaySyncDiv
   double delayToneHz = 20000.0; // low-pass of the echoes behind the feedback loop; 20000 = off
-  double chorusFeedback = 0.0;  // 0..0.8: the chorus wet fed back into its lines; 0 = none
+  double chorusFeedback = 0.0;  // -0.99..0.99: every chorus voice fed back into its line; 0 = none
   int    delaySyncDiv = 0;      // 0 = free time (delayTimeMs); 1=1/2 2=1/4 3=dotted 1/8 4=1/8 5=1/8T 6=1/16 7=dotted 1/4, up to 21 (see DelaySyncBeats)
   double delayPingPong = 0.0;   // 0 = parallel L/R, 1 = repeats alternate between the channels
   double delayDamp = 0.3;       // 0..1 — darkening of the repeats
@@ -40,15 +40,15 @@ struct FxParams
   double limAttackMs = 0.5;
   double limReleaseMs = 50.0;
   // --- Shaper type, phaser, flanger (defaults: off / soft clip) ---
-  int    distType = 0;          // 0 soft clip (tanh), 1 tube (asymmetric, even harmonics), 2 wavefolder, 3 bitcrusher
+  int    distType = 0;          // 0 soft clip (tanh), 1 tube (asymmetric, even harmonics), 2 wavefolder, 3 bitcrusher, 4..6 a.d.1/a.d.2/d.d of the original
   int    phaserStages = 6;      // 2..12 all-pass stages, even
   double phaserCenterHz = 600.0; // 100..4000 sweep centre
   double phaserSpread = 1.0;    // 0..1 phase offset of the right channel
   bool   phaserTri = false;     // triangle sweep instead of sine
   double phaserMix = 0.0;       // 0..1; 0 = bypass
   double phaserRateHz = 0.3;    // 0.02..20
-  double phaserDepth = 0.6;     // 0..1 sweep width
-  double phaserFeedback = 0.4;  // 0..0.97 resonance of the notches
+  double phaserDepth = 0.6;     // 0..1.1 sweep width (1 = three octaves each way)
+  double phaserFeedback = 0.4;  // -0.97..0.97 resonance; negative feeds the chain back inverted
   double flangerMix = 0.0;      // 0..1; 0 = bypass
   double flangerRateHz = 0.2;   // 0.02..5
   double flangerDepthMs = 2.0;  // 0..5 sweep width in ms
@@ -90,11 +90,12 @@ struct FxParams
   double chorusDelayMs = 14.0;  // 0.5..30, centre delay of the chorus voices
   int    chorusVoices = 3;      // 1..4
   double distBoostDb = 0.0;     // 0..36 dB into the shaper
+  double distRefDb = 13.0;      // types 4..6 (the original's): their level is this much above ours, -36..36 dB
   double distPeak = 0.0;        // 0..1: resonance of the tone filter; 0 = one-pole
   double distLowCutHz = 20.0;   // high-pass behind the shaper, 20 = off
-  double compAmount = 0.0;     // 0..1: lower threshold and higher ratio together, 0 = no compression
+  double compAmount = 0.0;     // 0..2: lower threshold and higher ratio together (above 1 towards a limiter), 0 = no compression
   double compAttackMs = 10.0;  // 0.1..200
-  double compLevelDb = 0.0;    // 0..24 dB gain behind the compressor
+  double compLevelDb = 0.0;    // -48..40 dB gain behind the compressor
   bool   eqOn = true;
   double eqLevelDb = 0.0;      // -24..+24 dB, boost or cut of the band
   double eqFreqHz = 1000.0;    // 20..20000, centre of the band

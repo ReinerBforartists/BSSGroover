@@ -119,6 +119,10 @@ private:
   // 'userPresets' {presets:[{name,cat,values}], error?}.
   void HandleUserPresetSave(const nlohmann::json& payload);
   void HandleUserPresetDelete(const nlohmann::json& payload);
+  // Imported sound banks: 'soundBanks' {banks:[{name,patches}], error?}.
+  void SendSoundBanks(const std::string& error = std::string());
+  void HandleSoundBankSave(const nlohmann::json& payload);
+  void HandleSoundBankDelete(const nlohmann::json& payload);
   void SendUserPresets(const std::string& error = std::string());
   // Own effect presets, one file per preset in a folder per effect. Every call replies with
   // 'fxPresets' {presets:[{group,name,values}], error?}.

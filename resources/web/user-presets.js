@@ -7,6 +7,7 @@ const USER_SOUND_CATS = ['Sequence', 'Bass', 'Lead', 'Pad', 'Strings', 'Drone', 
 let _userSoundAwaited = '', _userSoundSelect = '';
 
 const userSoundEl = (id) => document.getElementById(id);
+const isBankSound = (name) => typeof BANK_SOUNDS !== 'undefined' && BANK_SOUNDS.has(name);
 const userSoundEmbedded = () => typeof hostBridge !== 'undefined' && hostBridge.isEmbedded;
 
 /** Existing sound with this name, ignoring case (file names do), or ''. */
@@ -19,7 +20,8 @@ function userSoundNameError(name) {
   if (name.length > 60 || /[\\/:*?"<>|\x00-\x1f]/.test(name) || name.startsWith('.') || name.endsWith('.'))
     return 'Up to 60 characters, none of \\ / : * ? " < > | and no dot at the start or end.';
   const hit = userSoundFind(name);
-  return hit && !USER_SOUNDS.has(hit) ? 'A factory sound has this name.' : '';
+  if (!hit || USER_SOUNDS.has(hit)) return '';
+  return isBankSound(hit) ? 'An imported sound has this name.' : 'A factory sound has this name.';
 }
 
 /** Current Engine controls as preset values (same ids and units as SYNTH_BASE). */
@@ -45,7 +47,7 @@ function userSoundSnap(id, v) {
  *  the effective state of the preset, so a gate pattern completed while loading does not look modified. */
 function userSoundDirty() {
   const sel = userSoundEl('synthPresetSelect'), p = sel && sel.value ? SYNTH_PRESETS[sel.value] : null;
-  if (!p) return true;
+  if (!p || isBankSound(sel.value)) return true;   // an imported sound can always be kept as an own one
   const eff = typeof migrateGateSteps === 'function' ? Object.assign({}, SYNTH_BASE, migrateGateSteps(p)) : Object.assign({}, SYNTH_BASE, p);
   const now = userSoundValues();
   return Object.keys(now).some((id) => {

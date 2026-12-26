@@ -39,7 +39,7 @@ const SYNTH_BASE = {
   synOsc1Sat: 0, synOsc2Sat: 0, synOsc3Sat: 0, synOsc1Lp: 100, synOsc2Lp: 100, synOsc3Lp: 100, synShapeCurve: 0, synShapeMs: 0, synShapeDraw: '', synOsc1Pan: 0, synOsc2Pan: 0, synOsc3Pan: 0, synOsc1Phase: 0, synOsc1DblPhase: 0, synOsc2Phase: 0, synOsc2DblPhase: 0, synOsc3Phase: 0, synOsc3DblPhase: 0, synO1EnvCurve: 1, synO2EnvCurve: 1, synO3EnvCurve: 1,
   synShape: 0, synShapePhase: 0, synApMix: 0, synApHz: 100, synApFb: 50, synApTrack: 0, synOsc1Dbl: 0, synOsc1DblSemi: 0, synOsc1DblPos: 0, synOsc2Dbl: 0, synOsc2DblSemi: 0, synOsc2DblPos: 0, synOsc3Dbl: 0, synOsc3DblSemi: 0, synOsc3DblPos: 0,
   synFDec: 2500, synFSus: 30, synAAtt: 250, synACurve: 0, synDrift: 0, synADec: 2000, synASus: 70, synRel: 400, synLfoRate: 70, synLfoDepth: 300,
-  synDetune: 7, synPitch: 0, synOsc1Lvl: 100, synOsc2Lvl: 100, synUniVoices: 1, synUniDetune: 12, synUniSpread: 80, synPan: 0, synPhase: 0, synUniPhase: 0, synUniInt: 0, synPoly: 32, synOsc1Super: 0, synOsc2Super: 0, synOsc3Super: 0, synC1Src: 0, synC1Cc: 11, synC1Par: '', synC1Dest: 0, synC1Amt: 0, synC2Src: 0, synC2Cc: 11, synC2Par: '', synC2Dest: 0, synC2Amt: 0, synGlideAuto: 0, synFm: 0, synFm2: 0, synFm3: 0, synRingOsc: 0,
+  synDetune: 7, synPitch: 0, synOsc1Lvl: 100, synOsc2Lvl: 100, synUniVoices: 1, synUniDetune: 12, synUniSpread: 80, synPan: 0, synPhase: 0, synFmTrack: 100, synEnvExp: 0, synSatPost: 0, synVelFEnv: 0, synVelAmpDb: 0, synCtlWideRate: 0, synWheelVib: 1, synSat: 0, synUniPhase: 0, synUniInt: 0, synPoly: 32, synOsc1Super: 0, synOsc2Super: 0, synOsc3Super: 0, synC1Src: 0, synC1Cc: 11, synC1Par: '', synC1Dest: 0, synC1Amt: 0, synC2Src: 0, synC2Cc: 11, synC2Par: '', synC2Dest: 0, synC2Amt: 0, synGlideAuto: 0, synFm: 0, synFm2: 0, synFm3: 0, synRingOsc: 0,
   synNoise: 0, synFiltMode: 0, synKeyTrack: 0, synVelCut: 0, synAftertouch: 2, synBendRange: 2, synGlide: 0, synSlide: 70, synSync: 0, synOsc3Sync: 0, synOsc1Uni: 1, synOsc2Uni: 1, synL1Shape: 0, synL1Sync: 0, synL1Fade: 0,
   synL1Pitch: 0, synL1Amp: 0, synL1Pwm: 0, synL2On: 0, synL2Rate: 20, synL2Shape: 0, synL2Sync: 0, synL2Fade: 0, synL2Cut: 0,
   synL2Pitch: 0, synL2Amp: 0, synL2Pwm: 0, synFRel: 0, synL1On: 1, synNoiseType: 0, synOsc1TexDensity: 50, synOsc1TexRange: 30, synOsc1TexGlide: 30, synOsc1TexSpeed: 40, synOsc1TexShape: 0, synOsc1TexPulse: 0, synOsc1TexSeed: 0, synOsc2TexDensity: 50, synOsc2TexRange: 30, synOsc2TexGlide: 30, synOsc2TexSpeed: 40, synOsc2TexShape: 0, synOsc2TexPulse: 0, synOsc2TexSeed: 0, synOsc3TexDensity: 50, synOsc3TexRange: 30, synOsc3TexGlide: 30, synOsc3TexSpeed: 40, synOsc3TexShape: 0, synOsc3TexPulse: 0, synOsc3TexSeed: 0, synOsc1Wt: 0, synOsc2Wt: 0, synF2Mode: 0, synF2Hz: 1200, synF2Reso: 30, synF2Follow: 0, synF2Par: 0, synF2MorphOn: 0, synF2Morph: 50, synMono: 1, synLegato: 0, synGate: 90,
@@ -56,7 +56,7 @@ const SYNTH_BASE = {
   synO1EnvOn: 0, synO1EnvDly: 0, synO1EnvAtt: 100, synO1EnvDec: 1000, synO1EnvSus: 100, synO1EnvRel: 0,
   synO2EnvOn: 0, synO2EnvDly: 0, synO2EnvAtt: 100, synO2EnvDec: 1000, synO2EnvSus: 100, synO2EnvRel: 0,
   synO3EnvOn: 0, synO3EnvDly: 0, synO3EnvAtt: 100, synO3EnvDec: 1000, synO3EnvSus: 100, synO3EnvRel: 0,
-  synE3Att: 100, synE3Dec: 1000, synE3Sus: 50, synE3Rel: 300, synE3Inv: 0,
+  synE3Att: 100, synE3Dec: 1000, synE3Sus: 50, synE3Rel: 300, synE3Inv: 0, synE3Lin: 0,
   synE3DestA: 0, synE3AmtA: 0, synE3DestB: 0, synE3AmtB: 0,
   // Range of the pitch targets: off = amount 1.0 is +-1 octave, on = a fixed factor 5, amount 1.0 is +-5 octaves.
   synPitchRange: 1,
@@ -69,7 +69,7 @@ const SYNTH_BASE = {
   fxDelayWowDepth: 0, fxDelayWowRate: 50, fxDelayFlutterDepth: 0, fxDelayFlutterRate: 700,
   // Tape echo saturation: soft tanh on every pass through the echo loop; 0 = off.
   fxDelaySat: 0,
-  fxDistType: 0, fxDistBoost: 0, fxDistPeak: 0, fxDistLowCut: 20, fxPhStages: 6, fxPhCenter: 600, fxPhSpread: 100, fxPhTri: 0, fxPhMix: 0, fxPhRate: 30, fxPhDepth: 60, fxPhFb: 40, fxFlMix: 0, fxFlRate: 20, fxFlDepth: 20, fxFlFb: 50,
+  fxDistType: 0, fxDistBoost: 0, fxDistRef: 13, fxDistPeak: 0, fxDistLowCut: 20, fxPhStages: 6, fxPhCenter: 600, fxPhSpread: 100, fxPhTri: 0, fxPhMix: 0, fxPhRate: 30, fxPhDepth: 60, fxPhFb: 40, fxFlMix: 0, fxFlRate: 20, fxFlDepth: 20, fxFlFb: 50,
   fxDistOn: 1, fxChorusOn: 1, fxChorusFb: 0, fxDelayFeed: 0, fxDelayRight: 0, fxDelayTone: 20000, fxPhOn: 1, fxFlOn: 1, fxDelayOn: 1, fxRevOn: 1, fxDelaySpread: 0, fxDelayCross: 0, fxOrder: 0, fxCompRel: 150, fxCompMix: 100, fxRevMod: 0, fxRevModRate: 50, fxRevLowCut: 20, fxRevHighCut: 4000, fxRevFreeze: 0, fxChorusSync: 0, fxPhSync: 0, fxFlSync: 0, fxDelayStereo: 0, fxDelayLowCut: 20, fxWidthOn: 1, fxWidth: 100, fxDelayTap2: 50, fxDelayTap2Lvl: 0, fxDelayTap2Pan: 0, fxDelayTap3: 75, fxDelayTap3Lvl: 0, fxDelayTap3Pan: 0, fxChorusTime: 140, fxChorusVoices: 3, fxDistTone: 20000, fxDistLevel: 0, fxDistMix: 100, fxDistBits: 0, fxDistHold: 0, fxRingOn: 1, fxRing: 0, fxRingHz: 440, fxCompOn: 1, fxComp: 0, fxCompAtt: 100, fxCompLevel: 0, fxCompMulti: 0, fxCompLow: 0, fxCompMid: 0, fxCompHigh: 0, fxCompUp: 0, fxEqOn: 1, fxEqLevel: 0, fxEqFreq: 1000, fxEqQ: 10, fxEqTone: 0, fxLimOn: 1, fxLimCeiling: -0.3, fxLimAttack: 0.5, fxLimRelease: 50, fxLevel: 0
 };
 
@@ -430,7 +430,7 @@ function exploreSound(out, rnd) {
 
 /** Parents of a new sound: the sounds of the category; with fewer than 4 the sounds of its group (Simple / Moog / Complex). */
 function randomPool(category) {
-  const own = (n) => !(typeof USER_SOUNDS !== 'undefined' && USER_SOUNDS.has(n));
+  const own = (n) => !(typeof USER_SOUNDS !== 'undefined' && USER_SOUNDS.has(n)) && !(typeof BANK_SOUNDS !== 'undefined' && BANK_SOUNDS.has(n));
   let names = Object.keys(SYNTH_PRESETS).filter((n) => SYNTH_PRESET_CAT[n] === category && own(n));
   if (names.length < 4 && typeof presetGroupOf === 'function' && names.length) {
     const g = presetGroupOf(names[0]);

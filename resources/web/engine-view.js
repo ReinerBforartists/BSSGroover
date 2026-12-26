@@ -116,12 +116,20 @@
 
   function curve(g, w, h, dbAt) { g.beginPath(); for (let x = 0; x <= w; x++) { const y = dbToY(dbAt(xToF(x / w)), h); if (x) g.lineTo(x, y); else g.moveTo(x, y); } }
 
+  // The 12 dB filters of the original: the state variable filter of the engine.
+  function origC(f, fc, res, type) {
+    const knob = 127 * Math.max(0, Math.min(1, res)), t = Math.tan(Math.PI * Math.min(0.49 * 44100, 0.92 * fc) / 44100), x = Math.tan(Math.PI * Math.min(f, 22000) / 44100) / t;
+    const d = 1.1 * (1 - knob / 128), g = Math.pow(10, -10.3 * Math.pow(knob / 127, 1.3) / 20), dr = 1 - x * x, di = d * x, m = dr * dr + di * di;
+    const n = type === 9 ? [1, 0] : (type === 10 ? [-x * x, 0] : [0, x]);
+    return [g * (n[0] * dr + n[1] * di) / m, g * (n[1] * dr - n[0] * di) / m];
+  }
   function drawVcf() {
     const s = setup('engVcf'); if (!s) return;
     const { g, w, h, acc } = s;
-    const fc = Math.max(30, num('synCutoff')), k = num('synReso') / 100, vcfOff = num('synFiltMode') === 8, mode = num('synFiltMode') === 7 ? 0 : num('synFiltMode') % 5;
+    const fc = Math.max(30, num('synCutoff')), k = num('synReso') / 100, vcfOff = num('synFiltMode') === 8, mode = num('synFiltMode') === 7 || num('synFiltMode') >= 9 ? 0 : num('synFiltMode') % 5;
     const m2 = num('synF2Mode'), f2 = Math.max(30, num('synF2Hz')), r2 = num('synF2Reso') / 100, par = on('synF2Par');
-    const vcfC = (f) => (vcfOff ? [1, 0] : ladderC(f, fc, k, mode));
+    const fm = num('synFiltMode');
+    const vcfC = (f) => (vcfOff ? [1, 0] : (fm >= 9 ? origC(f, fc, k, fm) : ladderC(f, fc, k, mode)));
     const alone = (f) => cdb(vcfC(f));
     const dbAt = (f) => {
       if (!m2) return alone(f);
@@ -289,6 +297,22 @@
       schedule();
     });
   }
+  // ---- Saturation position: Pre | Post the filter, stored in the hidden switch synSatPost. ----
+  function syncSatMode() {
+    const seg = $('satModeSeg'); if (!seg || !seg.querySelectorAll) return;
+    const post = on('synSatPost');
+    seg.querySelectorAll('button').forEach((b) => b.classList.toggle('on', (b.dataset.post === '1') === post));
+  }
+  function initSatMode() {
+    const seg = $('satModeSeg'); if (!seg || !seg.addEventListener) return;
+    seg.addEventListener('click', (e) => {
+      const b = e.target.closest && e.target.closest('button[data-post]'); if (!b) return;
+      const sw = $('synSatPost'); if (!sw) return;
+      sw.checked = b.dataset.post === '1';
+      commit(['synSatPost']);
+      schedule();
+    });
+  }
   function initRingMode() {
     const seg = $('ringModeSeg'); if (!seg || !seg.addEventListener) return;
     seg.addEventListener('click', (e) => {
@@ -339,14 +363,17 @@
     const amp = k === 'amp', e = amp ? Math.pow(4, num('synACurve') / 100) : 1;
     const out = moog && amp ? vcaGain : (x) => x, sus = moog && amp ? vcaCv(v.S) : v.S;
     const up = moog ? envRise : (x) => x;
-    const down = moog ? envFall : (x) => Math.pow(1 - x, 1.25);
-    const tail = moog ? envFall : (x) => (amp ? Math.pow(1 - x, 1.25) : 1 - x);
+    const exp = on('synEnvExp'), expFall = (x) => (Math.exp(-6.907755 * x) - 0.001) / 0.999;
+    const down = moog ? envFall : (exp ? expFall : (x) => Math.pow(1 - x, 1.25));
+    const tail = moog ? envFall : (exp ? expFall : (x) => (amp ? Math.pow(1 - x, 1.25) : 1 - x));
     const steps = Array.from({ length: 24 }, (_, i) => i / 24);
     const rise = steps.map((x) => [v.A * x, out(up(Math.pow(x, e)))]);
     const span = moog ? v.D * (1 - sus) : v.D;
-    const decay = steps.map((x) => [v.A + span * x, out(sus + (1 - sus) * down(x))]);
+    // Env 3 only: "Linear" blends decay and release toward a straight line, like the engine
+    const lin = k === 'env3' ? num('synE3Lin') / 100 : 0;
+    const decay = steps.map((x) => [v.A + span * x, out(sus + (1 - sus) * ((1 - lin) * down(x) + lin * (1 - (moog ? x * (1 - sus) : x))))]);
     const fall = moog ? v.R * sus : v.R;
-    const release = hold ? [] : steps.map((x) => [ax.gate + fall * x, out(sus * tail(x))]);
+    const release = hold ? [] : steps.map((x) => [ax.gate + fall * x, out(sus * ((1 - lin) * tail(x) + lin * (1 - x)))]);
     const pts = [...rise, [v.A, 1], ...decay, [v.A + v.D, v.S], [ax.gate, v.S], ...release, end];
     const nodes = [[v.A, 1], [v.A + v.D, v.S], hold ? [ax.gate, v.S] : end];
     // "Invert" mirrors the whole curve of Env 3 (1 - v), the release included - the graph shows what comes out.
@@ -358,7 +385,7 @@
   }
   // Env Curve: the drawn curve is the mix of the two shapes, like the engine mixes the two levels.
   function envShape(k, ax) {
-    const m = Math.max(0, Math.min(1, num('synEnvCurve') / 100));
+    const m = on('synEnvExp') ? 0 : Math.max(0, Math.min(1, num('synEnvCurve') / 100));
     if (isOsc(k) || m <= 0) return envShapeOf(k, ax, false);
     if (m >= 1) return envShapeOf(k, ax, true);
     const a = envShapeOf(k, ax, false), b = envShapeOf(k, ax, true);
@@ -694,8 +721,17 @@
     // the sine carrier and its knobs have no part in the oscillator product
     ['synRingHz', 'synRingFine'].forEach((id) => { const el = $(id), box = el && el.closest ? el.closest('.ctrl') : null; if (box) box.hidden = on('synRingOsc'); });
     syncRingMode();
+    syncSatMode();
     const hide = (id, away) => { const el = $(id), box = el && el.closest ? el.closest('.ctrl') : null; if (box) box.hidden = away; };
     hide('synF2Morph', !on('synF2MorphOn'));   // the knob does nothing while the morph switch is off
+    // FM Track only while FM is in play: an FM knob up, a slot or a controller aiming at FM
+    const fmDest = (d) => d === 23 || d === 27 || d === 28;
+    const fmUsed = ['synFm', 'synFm2', 'synFm3'].some((id) => num(id) > 0) || dests.some(fmDest)
+      || [1, 2].some((n) => num('synC' + n + 'Src') > 0 && (fmDest(num('synC' + n + 'Dest')) || (num('synC' + n + 'Dest') === 26 && /^synFm[23]?$/.test(($('synC' + n + 'Par') || {}).value || ''))));
+    hide('synFmTrack', !fmUsed);
+    // Wide Rate only while a controller aims at the LFO 1 rate
+    const box = $('synCtlWideRateBox');
+    if (box) box.style.display = [1, 2].some((n) => num('synC' + n + 'Src') > 0 && num('synC' + n + 'Dest') === 25) ? '' : 'none';
     // A control without effect in the current state is not shown at all. Pitch Range scales the pitch targets only, so it
     // appears while any LFO or Env 3 slot targets Pitch 1/2/3 (dests 9/12/13); the global line hides with it whenever the
     // scale grid is hidden too (same S&H condition as lmMoreSync), so no empty row is left behind.
@@ -997,7 +1033,8 @@
 
   // The crusher has no tone resonance and no low cut.
   function syncDistUi() {
-    ['fxDistPeak', 'fxDistLowCut'].forEach((id) => { const e = $(id); if (e && e.closest) e.closest('.ctrl').hidden = num('fxDistType') === 3; });
+    ['fxDistPeak', 'fxDistLowCut'].forEach((id) => { const e = $(id); if (e && e.closest) e.closest('.ctrl').hidden = num('fxDistType') >= 3; });
+    { const e = $('fxDistRef'); if (e && e.closest) e.closest('.ctrl').hidden = num('fxDistType') < 4; }
     ['fxDistBits', 'fxDistHold'].forEach((id) => { const e = $(id); if (e && e.closest) e.closest('.ctrl').hidden = num('fxDistType') !== 3; });
   }
 
@@ -1082,7 +1119,7 @@
         window.knobRefresh[id] = function () { f(); schedule(); };
       });
     }
-    initEqDrag(); initFilterDrag(); initFiltTabs(); initApDrag(); initRingMode(); initPlayMode(); initCompMode(); initEnvDrag(); initEnvTabs(); initOscTabs(); initLfoUi(); initEchoTabs(); initFxGroups(); initEngineLayout();
+    initEqDrag(); initFilterDrag(); initFiltTabs(); initApDrag(); initRingMode(); initSatMode(); initPlayMode(); initCompMode(); initEnvDrag(); initEnvTabs(); initOscTabs(); initLfoUi(); initEchoTabs(); initFxGroups(); initEngineLayout();
     if (window.lfoEditorInit) window.lfoEditorInit();
     if (window.shaperEditorInit) window.shaperEditorInit();
     schedule();

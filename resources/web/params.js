@@ -7,7 +7,7 @@
 // VOICE PARAMETERS: the Engine tab controls of the synth voice (audible in the plugin only).
 
 const SYNTH_KNOBS = ['synO1EnvCurve','synO2EnvCurve','synO3EnvCurve','synOsc1Phase','synOsc1DblPhase','synOsc2Phase','synOsc2DblPhase','synOsc3Phase','synOsc3DblPhase','synGateOn','synGate1','synGate2','synGate3','synGate4','synGate5','synGate6','synGate7','synGate8','synGate9','synGate10','synGate11','synGate12','synGate13','synGate14','synGate15','synGate16','synGate17','synGate18','synGate19','synGate20','synGate21','synGate22','synGate23','synGate24','synGate25','synGate26','synGate27','synGate28','synGate29','synGate30','synGate31','synGate32','synGateLen','synClipGain','synClipHigh','synClipLow','synClipDist','synEnvCurve','synGlideCurve','synVelAmpCurve','synVelCutAnchor','synCutoff','synReso','synDrive','synResTrim','synFAmt','synFAtt','synFDec','synFSus','synAAtt','synACurve','synDrift','synADec','synASus','synRel','synLfoRate','synLfoDepth','synOsc3Level','synDetune','synPitch',
-  'synUniVoices','synUniDetune','synUniSpread','synUniPhase','synUniInt','synPoly','synOsc1Super','synOsc2Super','synOsc3Super','synC1Src','synC1Cc','synC1Par','synC1Dest','synC1Amt','synC2Src','synC2Cc','synC2Par','synC2Dest','synC2Amt','synGlideAuto','synPan','synPhase','synFm','synFm2','synFm3','synRingOsc','synNoise','synOsc1Lvl','synOsc2Lvl','synFiltMode','synKeyTrack','synVelCut','synGlide','synSlide','synSync','synOsc3Sync','synOsc1ModPitch','synOsc2ModPitch','synOsc3ModPitch','synWheelDepth','synOsc1ModFilter','synOsc1ModTrack','synOsc1LowMode','synOsc2ModFilter','synOsc2ModTrack','synOsc2LowMode','synOsc1Kbd','synOsc2Kbd','synOsc3Kbd','synOsc1Uni','synOsc2Uni',
+  'synSat','synSatPost','synVelFEnv','synVelAmpDb','synCtlWideRate','synWheelVib','synEnvExp','synFmTrack','synUniVoices','synUniDetune','synUniSpread','synUniPhase','synUniInt','synPoly','synOsc1Super','synOsc2Super','synOsc3Super','synC1Src','synC1Cc','synC1Par','synC1Dest','synC1Amt','synC2Src','synC2Cc','synC2Par','synC2Dest','synC2Amt','synGlideAuto','synPan','synPhase','synFm','synFm2','synFm3','synRingOsc','synNoise','synOsc1Lvl','synOsc2Lvl','synFiltMode','synKeyTrack','synVelCut','synGlide','synSlide','synSync','synOsc3Sync','synOsc1ModPitch','synOsc2ModPitch','synOsc3ModPitch','synWheelDepth','synOsc1ModFilter','synOsc1ModTrack','synOsc1LowMode','synOsc2ModFilter','synOsc2ModTrack','synOsc2LowMode','synOsc1Kbd','synOsc2Kbd','synOsc3Kbd','synOsc1Uni','synOsc2Uni',
   'synL1Shape','synL1Sync','synL1BeatsExt','synL1Fade','synL1Pitch','synL1Amp','synL1Pwm','synL2On','synL2Rate','synL2Shape','synL2Sync','synL2BeatsExt','synL2Fade','synL2Cut','synL2Pitch','synL2Amp','synL2Pwm','synFRel','synNoiseType','synOsc3Oct','synOsc1Wt','synOsc2Wt','synF2Mode','synF2Hz','synF2Reso','synF2Follow','synF2Par','synF2MorphOn','synF2Morph','synL1On','synMono','synLegato','synGate',
   'synL1Trig','synL1Delay','synL1Smooth','synL1Phase','synL1Curve','synL2Trig','synL2Delay','synL2Smooth','synL2Phase','synL2Curve',
   'synL1DestA','synL1AmtA','synL1DestB','synL1AmtB','synL2DestA','synL2AmtA','synL2DestB','synL2AmtB','synPitchRange',   // C2: range of the pitch targets
@@ -15,7 +15,7 @@ const SYNTH_KNOBS = ['synO1EnvCurve','synO2EnvCurve','synO3EnvCurve','synOsc1Pha
   'synL3DestA','synL3AmtA','synL3DestB','synL3AmtB',   // LFO 3: a third slot source next to LFO 1/2, no fixed depths
   'synL4On','synL4Rate','synL4Shape','synL4Sync','synL4BeatsExt','synL4Trig','synL4Delay','synL4Fade','synL4Smooth','synL4Phase','synL4Curve',
   'synL4DestA','synL4AmtA','synL4DestB','synL4AmtB',   // LFO 4: a fourth slot source with its own state, no fixed depths
-  'synO1EnvOn','synO1EnvDly','synO1EnvAtt','synO1EnvDec','synO1EnvSus','synO1EnvRel','synO2EnvOn','synO2EnvDly','synO2EnvAtt','synO2EnvDec','synO2EnvSus','synO2EnvRel','synO3EnvOn','synO3EnvDly','synO3EnvAtt','synO3EnvDec','synO3EnvSus','synO3EnvRel','synE3Att','synE3Dec','synE3Sus','synE3Rel','synE3Inv','synE3DestA','synE3AmtA','synE3DestB','synE3AmtB',   // Env 3: a free ADSR with two slots; no switch of its own, an amount above 0 is what turns it on
+  'synO1EnvOn','synO1EnvDly','synO1EnvAtt','synO1EnvDec','synO1EnvSus','synO1EnvRel','synO2EnvOn','synO2EnvDly','synO2EnvAtt','synO2EnvDec','synO2EnvSus','synO2EnvRel','synO3EnvOn','synO3EnvDly','synO3EnvAtt','synO3EnvDec','synO3EnvSus','synO3EnvRel','synE3Att','synE3Dec','synE3Sus','synE3Rel','synE3Inv','synE3Lin','synE3DestA','synE3AmtA','synE3DestB','synE3AmtB',   // Env 3: a free ADSR with two slots; no switch of its own, an amount above 0 is what turns it on
   'synL1Quant','synL2Quant','synScaleRoot','synScaleType',   // quantized S&H: the switch per LFO and the global scale grid
   'synAftertouch',                                            // channel pressure depth in octaves; 0 switches the effect off
   'synBendRange',                                             // pitch bend range in semitones; 0 switches the bend off
@@ -93,6 +93,8 @@ const SYNTH_FMT = {
   synOsc1Rect: v => v + '%',
   synEnvCurve: v => v + '%',
   synVelAmpCurve: v => v + '%',
+  synVelAmpDb: v => (+v).toFixed(1) + ' dB',
+  synVelFEnv: v => Math.round(v) + '%',
   synVelCutAnchor: v => v + '%',
   synGlideCurve: v => v + '%',
   synWheelDepth: v => v + '%',
@@ -200,7 +202,9 @@ const SYNTH_FMT = {
   synE3Dec:    _fmtMs,
   synE3Sus:    v => v + '%',
   synE3Rel:    v => (+v === 0 ? 'hold' : _fmtMs(v)),   // release 0 holds the level, like the filter envelope
+  synE3Lin:    v => v + '%',
   synE3AmtA:   v => v + '%',
+  synSat:      v => v + '%',
   synC1Amt:    v => v + '%',
   synOsc1Super: v => +v === 0 ? 'off' : v + ' ct',
   synOsc2Super: v => +v === 0 ? 'off' : v + ' ct',
@@ -302,10 +306,17 @@ function synthPayloadFromUI() {
     cutoffHz: g('synCutoff'),
     resonance: g('synReso') / 100,
     drive: g('synDrive') / 100,
+    sat: g('synSat') / 100,
+    satPost: document.getElementById('synSatPost').checked,
+    ctlWideRate: document.getElementById('synCtlWideRate').checked,
+    wheelVib: document.getElementById('synWheelVib').checked,
     clipDist: document.getElementById('synClipDist').checked,
     envCurve: g('synEnvCurve') / 100,
+    envExp: document.getElementById('synEnvExp').checked,
     glideCurve: g('synGlideCurve') / 100,
     velAmpCurve: g('synVelAmpCurve') / 100,
+    velAmpDb: g('synVelAmpDb'),
+    velToFEnv: g('synVelFEnv') / 100,
     velCutAnchor: g('synVelCutAnchor') / 100,
     clipGain: g('synClipGain') / 100,
     clipHigh: g('synClipHigh') / 100,
@@ -399,6 +410,7 @@ function synthPayloadFromUI() {
     fm: g('synFm') / 100,
     fm2: g('synFm2') / 100,
     fm3: g('synFm3') / 100,
+    fmTrack: g('synFmTrack') / 100,
     ringOsc: document.getElementById('synRingOsc').checked,
     osc1WtSet: sel('synOsc1WtSet'),   // table selection per oscillator
     osc2WtSet: sel('synOsc2WtSet'),
@@ -591,6 +603,7 @@ function synthPayloadFromUI() {
     env3DecayMs: g('synE3Dec'),
     env3Sustain: g('synE3Sus') / 100,
     env3ReleaseMs: g('synE3Rel'),
+    env3Linear: g('synE3Lin') / 100,
     env3DestA: sel('synE3DestA'),
     env3AmtA: g('synE3AmtA') / 100,
     env3DestB: sel('synE3DestB'),
@@ -703,7 +716,7 @@ const FX_KNOBS = ['fxDelayTap2','fxDelayTap2Lvl','fxDelayTap2Pan','fxDelayTap3',
   'fxDelayWowDepth','fxDelayWowRate','fxDelayFlutterDepth','fxDelayFlutterRate','fxDelaySat',
   'fxDistType','fxPhStages','fxPhCenter','fxPhSpread','fxPhMix','fxPhRate','fxPhDepth','fxPhFb','fxFlMix','fxFlRate','fxFlDepth','fxFlFb',
   'fxDistOn','fxChorusOn','fxChorusFb','fxDelayFeed','fxDelayRight','fxDelayTone','fxPhOn','fxPhTri','fxFlOn','fxDelayOn','fxRevOn','fxLevel',
-  'fxDistBoost','fxDistPeak','fxDistLowCut','fxEqOn','fxEqLevel','fxEqFreq','fxEqQ','fxEqTone','fxWidthOn','fxWidth','fxLimOn','fxLimCeiling','fxLimAttack','fxLimRelease','fxCompOn','fxComp','fxCompAtt','fxCompLevel','fxDelaySpread','fxDelayCross','fxDelayStereo','fxDelayLowCut','fxDistTone','fxDistLevel','fxDistMix','fxDistBits','fxDistHold','fxRingOn','fxRing','fxRingHz','fxChorusTime','fxChorusVoices','fxOrder','fxCompRel','fxCompMix','fxRevMod','fxRevModRate','fxRevLowCut','fxRevHighCut','fxRevFreeze','fxChorusSync','fxPhSync','fxFlSync','fxCompMulti','fxCompLow','fxCompMid','fxCompHigh','fxCompUp'];
+  'fxDistBoost','fxDistRef','fxDistPeak','fxDistLowCut','fxEqOn','fxEqLevel','fxEqFreq','fxEqQ','fxEqTone','fxWidthOn','fxWidth','fxLimOn','fxLimCeiling','fxLimAttack','fxLimRelease','fxCompOn','fxComp','fxCompAtt','fxCompLevel','fxDelaySpread','fxDelayCross','fxDelayStereo','fxDelayLowCut','fxDistTone','fxDistLevel','fxDistMix','fxDistBits','fxDistHold','fxRingOn','fxRing','fxRingHz','fxChorusTime','fxChorusVoices','fxOrder','fxCompRel','fxCompMix','fxRevMod','fxRevModRate','fxRevLowCut','fxRevHighCut','fxRevFreeze','fxChorusSync','fxPhSync','fxFlSync','fxCompMulti','fxCompLow','fxCompMid','fxCompHigh','fxCompUp'];
 
 const FX_FMT = {
   fxDist:      v => v + '%',
@@ -771,6 +784,7 @@ const FX_FMT = {
   synFm:       v => v + '%',
   synFm2:      v => v + '%',
   synFm3:      v => v + '%',
+  synFmTrack:  v => v + '%',
   synUniInt:   v => (v > 0 ? '+' : '') + v + ' ST',
   synPhase:    v => +v === 0 ? 'free' : Math.round(v * 3.6) + '°',
   synUniPhase: v => +v === 0 ? 'free' : v + '%',
@@ -896,7 +910,7 @@ const COMP_PRESETS = {
 };
 
 // No factory presets: the box holds the user's own.
-const DIST_PRESET_BASE = { fxDistType: 0, fxDist: 0, fxDistBoost: 0, fxDistTone: 20000, fxDistLevel: 0, fxDistPeak: 0, fxDistLowCut: 20, fxDistBits: 0, fxDistHold: 0 };
+const DIST_PRESET_BASE = { fxDistType: 0, fxDist: 0, fxDistBoost: 0, fxDistTone: 20000, fxDistLevel: 0, fxDistPeak: 0, fxDistLowCut: 20, fxDistBits: 0, fxDistHold: 0, fxDistRef: 13 };
 
 // sel: the box; on: the switch of the group; mix: raised to mixDefault when it is 0
 const FX_PRESET_GROUPS = {
@@ -1045,6 +1059,7 @@ function fxPayloadFromUI() {
     chorusDelayMs: g('fxChorusTime') / 10,
     chorusVoices:  g('fxChorusVoices'),
     distBoostDb:   g('fxDistBoost'),
+    distRefDb:     g('fxDistRef'),
     distPeak:      g('fxDistPeak') / 100,
     distLowCutHz:  g('fxDistLowCut'),
     distToneHz:    g('fxDistTone'),

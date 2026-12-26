@@ -94,6 +94,7 @@ inline bool FxParamsFromJson(const nlohmann::json& j, FxParams& p)
   p.chorusVoices  = static_cast<int>(num("chorusVoices", p.chorusVoices));
   p.distBoostDb  = num("distBoostDb", p.distBoostDb);
   p.distPeak     = num("distPeak", p.distPeak);
+  p.distRefDb    = num("distRefDb", p.distRefDb);
   p.distLowCutHz = num("distLowCutHz", p.distLowCutHz);
   p.compAmount   = num("compAmount", p.compAmount);
   p.compAttackMs = num("compAttackMs", p.compAttackMs);

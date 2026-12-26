@@ -1216,6 +1216,7 @@ input:disabled, select:disabled, textarea:disabled { opacity:1; color:#D4D4D4; }
 .snd-meta { display:flex; flex-direction:column; gap:1px; font-size:11px; }
 .snd-cat { color:color-mix(in srgb, var(--cc) 35%, #fff); text-transform:uppercase; letter-spacing:.08em; font-size:11px; }
 .snd-info { color:var(--muted); }
+.snd-mark { color:var(--amber); }
 
 /* ── Engine rows (signal flow): A sources · B filter + envelopes (takes the remaining height) · C modulation · D effects ── */
 
@@ -1345,12 +1346,13 @@ input:disabled, select:disabled, textarea:disabled { opacity:1; color:#D4D4D4; }
 #synthPanel .ev-osc .ctrl.own-off, #synthPanel .ev-oscrow .ctrl.own-off, #synthPanel .ev-oscrow .ev-switch.own-off { opacity:.4; }
 #synthPanel .idle { opacity:.4; }
 /* the head-control pattern (Transpose, Wheel Depth) is shared by the Oscillators and the Osc Modulation card */
-#synthPanel .ev-oscs > h3 > .tr-head, #synthPanel .ev-oscmod > h3 > .tr-head, #synthPanel #engEnvTabs > .tr-head { flex-direction:row; align-items:center; width:auto; height:15px; gap:5px; margin:0; }
-#synthPanel .ev-oscs > h3 > .tr-head > .lbl, #synthPanel .ev-oscmod > h3 > .tr-head > .lbl, #synthPanel #engEnvTabs > .tr-head > .lbl { font-size:11px; letter-spacing:.02em; text-transform:none; color:#D0D5DB; white-space:nowrap; }
-#synthPanel .ev-oscs > h3 > .tr-head > .val, #synthPanel .ev-oscmod > h3 > .tr-head > .val, #synthPanel #engEnvTabs > .tr-head > .val { width:auto; min-width:34px; height:13px; line-height:13px; font-size:11px; color:var(--text); text-align:left; }
-#synthPanel .ev-oscs > h3 > .tr-head .ev-knob, #synthPanel .ev-oscmod > h3 > .tr-head .ev-knob, #synthPanel #engEnvTabs > .tr-head .ev-knob { --ks:16px; }
-/* Env Curve sits at the right end of the envelope tab row, compact like Transpose, so it stays visible on every tab. */
-#synthPanel #engEnvTabs > .tr-head { margin-left:auto; align-self:center; }
+#synthPanel .ev-oscs > h3 > .tr-head, #synthPanel .ev-oscmod > h3 > .tr-head, #synthPanel #engEnvOpts > .tr-head { flex-direction:row; align-items:center; width:auto; height:15px; gap:5px; margin:0; }
+#synthPanel .ev-oscs > h3 > .tr-head > .lbl, #synthPanel .ev-oscmod > h3 > .tr-head > .lbl, #synthPanel #engEnvOpts > .tr-head > .lbl { font-size:11px; letter-spacing:.02em; text-transform:none; color:#D0D5DB; white-space:nowrap; }
+#synthPanel .ev-oscs > h3 > .tr-head > .val, #synthPanel .ev-oscmod > h3 > .tr-head > .val, #synthPanel #engEnvOpts > .tr-head > .val { width:auto; min-width:34px; height:13px; line-height:13px; font-size:11px; color:var(--text); text-align:left; }
+#synthPanel .ev-oscs > h3 > .tr-head .ev-knob, #synthPanel .ev-oscmod > h3 > .tr-head .ev-knob, #synthPanel #engEnvOpts > .tr-head .ev-knob { --ks:16px; }
+/* Env Curve, EXP and INV stand in their own row under the envelope display, visible on every tab. */
+.ev-envopts { display:flex; align-items:center; gap:8px; margin:6px 0 2px; min-height:20px; }
+#synthPanel #engEnvTabs > button { white-space:nowrap; padding:0 8px; }
 
 /* voice, noise */
 .ev-voicerow { display:flex; flex-direction:column; gap:6px; flex:1; }
@@ -1395,7 +1397,6 @@ input:disabled, select:disabled, textarea:disabled { opacity:1; color:#D4D4D4; }
 #env3SubRow[hidden] { display:none; }
 /* "Invert" belongs to Env 3 alone - like the On switches of the LFO card it shows only with its own tab. */
 .ev-env:not([data-env="env3"]) .ev-env3sw { display:none; }
-#synthPanel .ev-env > h3 .ev-env3sw { margin-left:auto; }
 .ev-lfo[data-lfo="1"] { --acc:#D9534F; --rgb:217,83,79; }
 .ev-lfo[data-lfo="2"] { --acc:#E573A8; --rgb:229,115,168; }
 .ev-lfo[data-lfo="3"] { --acc:#E8833A; --rgb:232,131,58; }
@@ -1572,7 +1573,6 @@ input:disabled, select:disabled, textarea:disabled { opacity:1; color:#D4D4D4; }
 #synthPanel #engUniBody > .ev-card { padding-top:8px; }
 #synthPanel #engUniBody > .ev-card > h3 { position:absolute; top:8px; right:9px; height:20px; gap:0; margin:0; font-size:0; z-index:2; }
 #synthPanel #engUniBody > .ev-lfo .lm-head { padding-right:34px; }
-#synthPanel #engUniBody > .ev-env[data-env="env3"] #engEnvTabs { padding-right:46px; }
 #synthPanel.ev-unimode .ev-c4, #synthPanel.ev-unimode .ev-c5 { display:none; }
 /* in tab mode 5 px come out of the panel's right padding (12 -> 7) so the Effects column still ends inside the canvas
    and no horizontal scroll bar appears. Side-by-side mode keeps the full 12 px - it scrolls anyway. */

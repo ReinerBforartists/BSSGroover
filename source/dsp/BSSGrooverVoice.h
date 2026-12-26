@@ -28,6 +28,43 @@ inline constexpr double kSatKMax = 3.0;   // full amount = the FX distortion sof
 // The filter envelope uses the value directly (linear in octaves); the amplifier sends it through an exponential
 // VCA law, Vca(v) = (e^(k v) - 1) / (e^k - 1).
 inline constexpr double kEnvShapeA = 3.30;
+// The 12 dB filters of the original (modes 9..11): a Chamberlin state variable filter run twice per sample, as low, high
+// or band pass. Measured against it: the frequency coefficient is linear in the cutoff (0.916 of it), the damping falls
+// from 1 to almost none with the resonance knob, and the level falls with it. res = 0..1 is the knob.
+struct OrigSvf
+{
+  double f = 0.0, k = 1.0, gain = 1.0, lo = 0.0, bp = 0.0;
+  void Reset() { lo = bp = 0.0; }
+  void Set(double hz, double res, double sr)
+  {
+    static const double kDb[10][2] = {{0, 0}, {16, -0.8}, {32, -1.7}, {48, -2.7}, {64, -3.8}, {80, -5.0}, {96, -6.5}, {110, -8.1}, {120, -9.2}, {127, -10.2}};
+    const double r = res < 0.0 ? 0.0 : (res > 1.0 ? 1.0 : res), knob = 127.0 * r;
+    int i = 1;
+    while (i < 9 && knob > kDb[i][0]) ++i;
+    gain = std::pow(10.0, (kDb[i - 1][1] + (kDb[i][1] - kDb[i - 1][1]) * (knob - kDb[i - 1][0]) / (kDb[i][0] - kDb[i - 1][0])) / 20.0);
+    f = std::min(1.15, 3.14159265358979323846 * 0.916 * hz / sr);   // above about 1.2 the structure turns unstable
+    k = std::max(0.0012, 1.0 - r);
+  }
+  // type 9 = low pass, 10 = high pass, 11 = band pass
+  double Process(double x, int type)
+  {
+    double hp = 0.0;
+    for (int i = 0; i < 2; ++i) { lo += f * bp; hp = x - lo - k * bp; bp += f * hp; }
+    return gain * (type == 9 ? lo : (type == 10 ? hp : bp));
+  }
+};
+
+// Saturation of the oscillator mix (in front of the filter) or of the filtered signal (behind it): x (1 + k) / (1 + k |x|), which keeps a full-scale peak where it
+// is. k over the knob (0..1), measured against the original.
+inline double SatK(double amount)
+{
+  static const double kK[17][2] = {{0, 0}, {4, 0.0113}, {8, 0.0273}, {16, 0.079}, {24, 0.172}, {32, 0.326}, {40, 0.595}, {48, 1.02}, {56, 1.72}, {64, 2.83}, {72, 4.57}, {80, 7.39}, {88, 11.7}, {96, 18.2}, {104, 28.8}, {112, 43.8}, {127, 97.5}};
+  const double knob = 127.0 * (amount < 0.0 ? 0.0 : (amount > 1.0 ? 1.0 : amount));
+  int i = 1;
+  while (i < 16 && knob > kK[i][0]) ++i;
+  return kK[i - 1][1] + (kK[i][1] - kK[i - 1][1]) * (knob - kK[i - 1][0]) / (kK[i][0] - kK[i - 1][0]);
+}
+
 // Moog filter types. Cutoff up to 14080 Hz in the 24 dB position. Both positions are linear; res = 0..1 is the knob
 // 0..10. 12 dB: state variable filter with damping 2 (1 - res). 24 dB: four poles with feedback 4 (10 res - 0.2) / 9.8.
 // Each position also changes the level as a whole with the resonance (dB against the open 12 dB filter).
@@ -109,6 +146,9 @@ inline double Moog24Gain(double res, double vol)
   return kMoog12Gain * MoogVolume(vol, MoogTable(x, c, 18, res));
 }
 inline double EnvFall(double x) { return kEnvFall(x); }
+// The exponential decay of the Exp envelopes: from 1 down 60 dB at x = 1.
+inline const EnvTable kExpFall([](double x) { return (std::exp(-6.907755 * x) - 0.001) / 0.999; });
+inline double ExpFall(double x) { return kExpFall(x); }
 inline double VcaGain(double v) { return kVca(v); }
 inline double VcaCv(double gain) { return kVcaInv(gain); }
 
@@ -126,10 +166,32 @@ struct OscNoise
   bool on = false, pink = false, held = false, tex = false; OscTexture cloud; unsigned st; double now = 0.0, at = 1.0, b[7] = {};
   static constexpr double kWhiteGain = 0.854, kPinkGain = 1.312, kHeldPerCycle = 8.0;
   explicit OscNoise(unsigned seed) : st(seed) {}
+  // Hard sync: the wave of a follower starts again with every cycle of osc 1 (and while FM runs osc 1 backwards), so white noise repeats at that pitch and
+  // becomes a tone. Its wave is then a fixed bit sequence (20-bit shift register, two neighbouring bits averaged) at the
+  // level measured against the original. Pink, pitched and texture noise run on.
+  static constexpr double kSyncGain = 0.65;
+  // The generator of the synced noise. A unison copy that restarts with its own copy of osc 1 has one of its own.
+  struct SyncReg
+  {
+    static constexpr unsigned kStart = 0x14u;
+    unsigned reg = kStart; int last = -1; double now = 0.0;
+    void Restart() { reg = kStart; last = -1; }
+    void Step()
+    {
+      const int bit = (reg >> 19) & 1u ? 1 : -1;
+      reg = ((reg << 1) | (((reg >> 19) ^ (reg >> 18) ^ (reg >> 17) ^ (reg >> 12)) & 1u)) & 0xFFFFFu;
+      now = kSyncGain * 0.5 * (bit + last);
+      last = bit;
+    }
+  };
+  bool synced = false; SyncReg sync;
+  bool Tone() const { return on && synced && !pink && !held && !tex; }   // sync turns this noise into a tone
+  void Restart() { sync.Restart(); }
   void Set(Wave w) { tex = (w == kTexture); on = (tex || w == kNoiseWhite || w == kNoisePink || w == kNoisePitched); pink = (w == kNoisePink); held = (w == kNoisePitched); }
   void Step(double inc)
   {
     if (tex) { now = cloud.Next(inc); return; }
+    if (synced && !pink && !held) { sync.Step(); now = sync.now; return; }
     if (held)   // a new value kHeldPerCycle times per oscillator cycle, held in between: the noise follows the pitch
     {
       at += kHeldPerCycle * inc;
@@ -268,13 +330,13 @@ public:
     mDesiredPitchSemi.store(p.pitchSemi, std::memory_order_relaxed);   // no redundant rebuild after this trigger
     mFreq = 440.0 * std::pow(2.0, (midi - 69 + p.pitchSemi) / 12.0);
     // octave and pitch are multiplicative ratio factors on the oscillator frequency; osc 2/3 work the same.
-    mOsc1Oct = p.osc1Octave < -2 ? -2 : (p.osc1Octave > 2 ? 2 : p.osc1Octave);
+    mOsc1Oct = p.osc1Octave < -4 ? -4 : (p.osc1Octave > 4 ? 4 : p.osc1Octave);
     mOsc1Semi = p.osc1Semi < -12 ? -12 : (p.osc1Semi > 12 ? 12 : p.osc1Semi);
     mOsc1FineCents = p.osc1FineCents < -50.0 ? -50.0 : (p.osc1FineCents > 50.0 ? 50.0 : p.osc1FineCents);
     mOsc1DetuneCents = p.osc1DetuneCents < -2400.0 ? -2400.0 : (p.osc1DetuneCents > 2400.0 ? 2400.0 : p.osc1DetuneCents);
     mOsc1RingRatio = std::pow(2.0, (double)mOsc1Oct + mOsc1FineCents / 1200.0);   // ring follow carrier: octave + fine only (arch. 5.1)
     mOsc1Ratio = std::pow(2.0, (double)mOsc1Oct + mOsc1Semi / 12.0 + mOsc1FineCents / 1200.0 + mOsc1DetuneCents / 1200.0);
-    mOsc2Oct = p.osc2Octave < -2 ? -2 : (p.osc2Octave > 2 ? 2 : p.osc2Octave);
+    mOsc2Oct = p.osc2Octave < -4 ? -4 : (p.osc2Octave > 4 ? 4 : p.osc2Octave);
     mOsc2Semi = p.osc2Semi < -12 ? -12 : (p.osc2Semi > 12 ? 12 : p.osc2Semi);
     mOsc2FineCents = p.osc2FineCents < -50.0 ? -50.0 : (p.osc2FineCents > 50.0 ? 50.0 : p.osc2FineCents);
     mOsc2Ratio = std::pow(2.0, (double)mOsc2Oct + mOsc2Semi / 12.0 + mOsc2FineCents / 1200.0 + p.osc2DetuneCents / 1200.0);
@@ -288,7 +350,7 @@ public:
     mOsc3On = p.osc3On;
     mOsc3Run = p.osc3On || p.osc3ModFilter > 0.0 || p.osc3ModPitch > 0.0 || UsesFm2(p);   // a modulator runs even with the oscillator switched off
     mFm2Src = UsesFm2(p);
-    mOsc3Oct = p.osc3Octave < -2 ? -2 : (p.osc3Octave > 2 ? 2 : p.osc3Octave);
+    mOsc3Oct = p.osc3Octave < -4 ? -4 : (p.osc3Octave > 4 ? 4 : p.osc3Octave);
     mOsc3Semi = p.osc3Semi < -12 ? -12 : (p.osc3Semi > 12 ? 12 : p.osc3Semi);
     mOsc3FineCents = p.osc3FineCents < -50.0 ? -50.0 : (p.osc3FineCents > 50.0 ? 50.0 : p.osc3FineCents);
     mOsc3DetuneCents = p.osc3DetuneCents < -2400.0 ? -2400.0 : (p.osc3DetuneCents > 2400.0 ? 2400.0 : p.osc3DetuneCents);
@@ -340,6 +402,7 @@ public:
     mModPhase = mModPhase1 = mModPhase2 = 0.0;
     mPm1 = PitchModCents(p.osc1ModPitch); mPm2 = PitchModCents(p.osc2ModPitch); mPm3 = PitchModCents(p.osc3ModPitch);
     mWheelDepth = p.wheelDepth < 0.0 ? 0.0 : (p.wheelDepth > 1.0 ? 1.0 : p.wheelDepth); mFm1 = mFm2 = mFm3 = 1.0;
+    mWheelVib = p.wheelVib; mCtlWideRate = p.ctlWideRate;
     mPwCur = mPulseW3; mPwCur1 = mPulseW1; mPwCur2 = mPulseW2;   // a modulator reads the width of its own oscillator
     UpdateModInc();
     mDrive   = p.drive > 0.5 ? p.drive : 0.5;
@@ -348,12 +411,12 @@ public:
     if (!keepFilter) mClipX1L = mClipX1R = 0.0;
     mResonance = p.resonance < 0.0 ? 0.0 : (p.resonance > 1.6 ? 1.6 : p.resonance);   // ~0..1 sings; >~1.2 self-osc
     mCutoff  = p.cutoffHz < kMinCutoffHz ? kMinCutoffHz : (p.cutoffHz > sr * 0.45 ? sr * 0.45 : p.cutoffHz);
-    mFEnvAmtSemi = p.fEnvAmtSemi;
+    mFEnvAmtSemi = p.fEnvAmtSemi * VelEnvMul(p.velToFEnv, velocity01);
     mLfoCents    = p.lfoOn ? p.lfoCents : 0.0;
 
     const double vel = velocity01 < 0.0 ? 0.0 : (velocity01 > 1.0 ? 1.0 : velocity01);
     const double vol = masterVol < 0.0 ? 0.0 : (masterVol > 1.0 ? 1.0 : masterVol);
-    mPeak = 0.25 * VelAmp(vel, p.velAmpCurve) * vol;   // headroom for the polyphonic mix
+    mPeak = 0.25 * VelAmp(vel, p.velAmpCurve) * VelDb(vel, p.velAmpDb) * vol;   // headroom for the polyphonic mix
     mClipRef = 0.208 * vol;     // one oscillator at full level and full envelope, the unit of the output limits
 
     // --- Envelope breakpoints (sample indices). The note EVENT lasts mDurSamples; the release
@@ -364,7 +427,7 @@ public:
     mAttN = MsToSamples(p.aAttackMs, sr);
     if (ampNow > 0.0) mAttN = std::max(mAttN, MsToSamples(1.0, sr));   // from a sounding level: never a step
     mAttExp = std::pow(4.0, p.aAttackCurve < -1.0 ? -1.0 : (p.aAttackCurve > 1.0 ? 1.0 : p.aAttackCurve));
-    mEnvCurve = Clamp01(p.envCurve);
+    mEnvCurve = Clamp01(p.envCurve); mEnvExp = p.envExp;
     mSign1 = p.osc1Invert ? -1.0 : 1.0; mSign2 = p.osc2Invert ? -1.0 : 1.0; mSign3 = p.osc3Invert ? -1.0 : 1.0;
     mCutLimit = MeasuredType(p.filterMode);
     mAttStart = ampNow;
@@ -386,12 +449,13 @@ public:
     mE3AttN = MsToSamples(p.env3AttackMs, sr);
     mE3DecN = MsToSamples(p.env3DecayMs, sr);
     mE3Sustain = Clamp01(p.env3Sustain);
+    mE3Lin = Clamp01(p.env3Linear);
     mE3RelN = p.env3ReleaseMs > 0.0 ? MsToSamples(p.env3ReleaseMs, sr) : 0;
     mEnv3Invert = p.env3Invert;
 
     mFilterR.SetSampleRate(sr);
     mFilter.SetSampleRate(sr);
-    if (!keepFilter) { mSineLastL = mSineLastR = mSineDcL = mSineDcR = 0.0; mSineOsL.Reset(); mSineOsR.Reset(); mOwnOsL.Reset(); mOwnOsR.Reset(); mApL = ApState(); mApR = ApState(); mApCoefHz = -1.0; for (auto& a : mLpState) for (auto& b : a) b = LpState(); mPhDbl[0] = mPhDbl[1] = mPhDbl[2] = 0.0; mFilter.Reset(); mFilterR.Reset(); mDiodeL.Reset(); mDiodeR.Reset(); }
+    if (!keepFilter) { mSineLastL = mSineLastR = mSineDcL = mSineDcR = 0.0; mSineOsL.Reset(); mSineOsR.Reset(); mOwnOsL.Reset(); mOwnOsR.Reset(); mApL = ApState(); mApR = ApState(); mApCoefHz = -1.0; for (auto& a : mLpState) for (auto& b : a) b = LpState(); mPhDbl[0] = mPhDbl[1] = mPhDbl[2] = 0.0; mFilter.Reset(); mFilterR.Reset(); mDiodeL.Reset(); mDiodeR.Reset(); mOrigL.Reset(); mOrigR.Reset(); }
     // own start phases of an oscillator and its Double; they replace the common ones for that oscillator
     if (!sounding)
     {
@@ -435,9 +499,11 @@ public:
     mKeyTrackNow = ClampTrack(p.keyTrack); mVelCutNow = p.velToCutoffSemi; mVelAnchor = Clamp01(p.velCutAnchor);
     mPressOct = p.aftertouchOct < 0.0 ? 0.0 : (p.aftertouchOct > 4.0 ? 4.0 : p.aftertouchOct);
     mBendRange = p.bendRangeSemi < 0 ? 0 : (p.bendRangeSemi > 24 ? 24 : p.bendRangeSemi);   // the bend range is taken over per note like the other selectors
+    mBendTarget = mBendWheel * mBendRange;   // a wheel that is already held counts with the range of this note
     mUniDetNow = p.unisonDetuneCents < 0.0 ? 0.0 : p.unisonDetuneCents; mUniSpreadNow = ClampPan(p.unisonSpread);
     mPan = ClampPan(p.pan);
-    mFmAmt = Clamp01(p.fm); mFm2Amt = Clamp01(p.fm2); mFm3Amt = Clamp01(p.fm3);
+    mFmAmt = ClampFm(p.fm); mFm2Amt = Clamp01(p.fm2); mFm3Amt = Clamp01(p.fm3); mFmTrack = Clamp01(p.fmTrack);
+    mSatK = SatK(p.sat); mSatPost = p.satPost;
     mFmDcK = 2.0 * kPi * 5.0 / mSampleRate;
     mShape = ShapeOf(p);
   }
@@ -493,7 +559,7 @@ public:
   // Performance controllers (audio thread): pitch bend wheel position -1..1 (the range parameter scales it into
   // semitones), modulation wheel and channel pressure 0..1. The wheel adds vibrato, pressure opens the filter.
   // They are approached smoothly.
-  void SetBend(double wheel) { mBendTarget = (wheel < -1.0 ? -1.0 : (wheel > 1.0 ? 1.0 : wheel)) * mBendRange; }
+  void SetBend(double wheel) { mBendWheel = wheel < -1.0 ? -1.0 : (wheel > 1.0 ? 1.0 : wheel); mBendTarget = mBendWheel * mBendRange; }
   void SetCtl(int c, double v) { mCtlExt[c & 1] = v < -1.0 ? -1.0 : (v > 1.0 ? 1.0 : v); }   // value of an assigned pitch bend or CC
   void SetModWheel(double v) { mWheelTarget = Clamp01(v); }
   void SetPressure(double v) { mPressTarget = Clamp01(v); }
@@ -628,6 +694,14 @@ private:
     const double v = Osc2Raw(ph, pw);
     return mRect2 > 0.0 ? Rectified(mSign2 * v, mRect2, mRampAmp2) : mSign2 * v;
   }
+  // Osc 2 as the FM modulator of osc 1. Under hard sync saw and pulse are read without band limiting: right after the
+  // reset the modulator already has its full value, which the ringing of the tables would take away.
+  double FmWave2(double ph, double pw) const
+  {
+    if (!mSync || mRect2 > 0.0 || !(mW2Saw || mW2Pulse)) return Osc2(ph, pw);
+    if (mW2Saw) return mSign2 * (1.0 - 2.0 * ph);
+    return mSign2 * (ph < 1.0 - pw ? 2.0 * pw : 2.0 * pw - 2.0) / std::max(2.0 * pw, 2.0 * (1.0 - pw));
+  }
   double Osc3Raw(double ph, double pw) const
   {
     if (mNz3.on) return mNz3.now;   // noise waves: the value of this sample, shared by the audio path and the modulator
@@ -691,6 +765,10 @@ private:
   // Peak frequency deviation of the linear FM in multiples of the carrier frequency.
   // Square law up to half way (index 2), above that four doublings up to 32: deep FM in the upper half of the knob.
   static double FmIndex(double amount) { return amount <= 0.5 ? 8.0 * amount * amount : 2.0 * std::exp2(8.0 * amount - 4.0); }
+  // the FM amount of osc 1 reaches a quarter further than the other two
+  static double ClampFm(double a) { return a < 0.0 ? 0.0 : (a > 1.25 ? 1.25 : a); }
+  // FM Track below 1: the index follows the carrier frequency, the given amount holds at middle C.
+  double FmKeyMul(double inc) const { return inc > 0.0 ? std::pow(261.625565 / (inc * mSampleRate), 1.0 - mFmTrack) : 1.0; }
   // Factor on an increment, held below half the sample rate.
   static double FmFactor(double cents, double inc)
   {
@@ -925,7 +1003,7 @@ private:
     // A unison copy starts at a random phase the first time it is used, then runs free: coherent starts add up to a click-like
     // onset peak (+6..10 dB) that then collapses within ~30 ms as the detuned voices drift apart.
     if (mUni > 1) for (; mUniSeeded < mUni; ++mUniSeeded) { mPh1[mUniSeeded] = 0.5 + 0.5 * NextNoise(); mPh2[mUniSeeded] = 0.5 + 0.5 * NextNoise(); if ((mOsc3On || UsesFm2(p)) && mOsc3Uni) mPh3[mUniSeeded] = 0.5 + 0.5 * NextNoise(); }
-    mW1Pulse = (p.osc1Wave == kPulse); mW2Pulse = (p.osc2Wave == kPulse); mW3Pulse = (p.osc3Wave == kPulse);
+    mW2Saw = (p.osc2Wave == kSaw); mW1Pulse = (p.osc1Wave == kPulse); mW2Pulse = (p.osc2Wave == kPulse); mW3Pulse = (p.osc3Wave == kPulse);
     mFix1 = FixedPulse(p.osc1Wave); mFix2 = FixedPulse(p.osc2Wave); mFix3 = FixedPulse(p.osc3Wave);
     mW1Wt = (p.osc1Wave == kWavetable); mW2Wt = (p.osc2Wave == kWavetable); mW3Wt = (p.osc3Wave == kWavetable);
     mNz1.Set(p.osc1Wave); mNz2.Set(p.osc2Wave); mNz3.Set(p.osc3Wave);
@@ -957,7 +1035,7 @@ private:
     // The noise sources (generator and colour filters) run on from note to note.
     if (mNoiseState == 0) mNoiseState = 0x9E3779B9u;
     mSync = p.oscSync; mSync3 = p.osc3Sync;
-    { const int fm = p.filterMode < 0 ? 0 : (p.filterMode > 8 ? 8 : p.filterMode); mFilterMode = BaseType(fm); mCutLimit = MeasuredType(fm); }
+    { const int fm = p.filterMode < 0 ? 0 : (p.filterMode > 11 ? 11 : p.filterMode); mFilterMode = BaseType(fm); mCutLimit = MeasuredType(fm); }
     mFilter.SetWideMode(mFilterMode == 4);
     mFilterR.SetWideMode(mFilterMode == 4);
     mKeyVelMul = 1.0;
@@ -1034,6 +1112,20 @@ private:
   // filter2Mode. Either way exactly one state step per sample - the morph never steps the filter twice.
   double F2Out(Svf& f, double x) { return mF2MorphOn ? f.ProcessMorph(x, mF2Morph) : f.Process(x, mF2Mode); }
 
+  // LFO 1 rate under a controller: full amount = 4 octaves. Wide: the whole way of the rate knob of Synth1 (127 steps of
+  // 1/12.03 octaves), ending where its knob ends - 0.083 Hz and 125 Hz, in tempo at the shortest division of 1/24 beat.
+  double CtlRate(double inc)
+  {
+    const double sum = CtlSum(kCtlLfo1Rate);
+    double v = inc * std::exp2((mCtlWideRate ? 127.0 / 12.03 : 4.0) * sum);
+    if (mCtlWideRate && sum != 0.0)
+    {
+      const double top = mLfo1Beats > 0.0 ? mLiveBpm.load(std::memory_order_relaxed) / 60.0 * 24.0 : 125.0;
+      v = std::max(std::min(inc, 0.083 / mSampleRate), std::min(v, std::max(inc, top / mSampleRate)));
+    }
+    return std::min(0.49, v);
+  }
+
   void Render(double* L, double* R, int nFrames)
   {
     if (!IsActive()) { RunIdle(nFrames); return; }
@@ -1050,7 +1142,7 @@ private:
       double lfoVal = 0.0, l2 = 0.0, l3 = 0.0, l4 = 0.0;
       {
         double inc1 = mLfo1Beats > 0.0 ? std::min(0.49, (bpmNow / 60.0) / (mLfo1Beats * mSampleRate)) : mLfoInc;
-        if (mCtlRate) inc1 = std::min(0.49, inc1 * std::exp2(4.0 * CtlSum(kCtlLfo1Rate)));   // full amount = 16 times
+        if (mCtlRate) inc1 = CtlRate(inc1);
         if (mLfoOn && inc1 > 0.0)
         {
           lfoVal = StepLfo(mMod1, mLfo1Shape, mLfo1FadeN, inc1, mLfoPhase, mLfo1Sh);
@@ -1136,6 +1228,7 @@ private:
         if (mCutLimit && mFilterMode == 1) { mMoog12L.SetDamping(Moog12Hz(cutoff), Moog12Damping(mResNow)); if (stereo) mMoog12R.SetDamping(Moog12Hz(cutoff), Moog12Damping(mResNow)); mMoog12Out = Moog12Gain(mResNow, cutoff, mMoogVol); }
         if (mCutLimit && mFilterMode == 0) { mMoog24L.Set(cutoff * kMoog24Tune, Moog24Feedback(mResNow)); if (stereo) mMoog24R.Set(cutoff * kMoog24Tune, Moog24Feedback(mResNow)); mMoog24Out = Moog24Gain(mResNow, mMoogVol); }
         if (mFilterMode == 7) { mDiodeL.Set(cutoff, mResNow); if (stereo) mDiodeR.Set(cutoff, mResNow); }
+        if (mFilterMode >= 9) { mOrigL.Set(cutoff, mResNow, mSampleRate); if (stereo) mOrigR.Set(cutoff, mResNow, mSampleRate); }
         mFilter.SetCutoffHz(cutoff);
         if (stereo) mFilterR.SetCutoffHz(cutoff);
         if (mF2Mode != 0)
@@ -1153,8 +1246,11 @@ private:
       // follow the keyboard. Otherwise tracking on (and Kbd on): a clone of the single-voice oscillator; tracking off: fixed
       // pitch.
       if (mNz1.on) mNz1.Step(Inc1());
-      if (mNz2.on) mNz2.Step(Inc2());
-      if (mNz3.on) mNz3.Step(Inc3());
+      if (mNz2.on) { mNz2.synced = mSync; mNz2.Step(Inc2()); }
+      if (mNz3.on) { mNz3.synced = mSync3; mNz3.Step(Inc3()); }
+      const bool nzCopies2 = mUni > 1 && mNz2.Tone() && mOsc1Uni && mOsc2Uni, nzCopies3 = mUni > 1 && mNz3.Tone() && mOsc1Uni && mOsc3Uni;
+      for (int u = 0; u < mUni && nzCopies2; ++u) mNzU2[u].Step();
+      for (int u = 0; u < mUni && nzCopies3; ++u) mNzU3[u].Step();
       const bool mod1 = mOsc1ModCents != 0.0 || mPm1 != 0.0, mod2 = mOsc2ModCents != 0.0 || mPm2 != 0.0;
       const bool mod3 = (mOsc3ModCents != 0.0 || mPm3 != 0.0) && mTabOsc3 != nullptr;
       double m1 = 0.0, m2 = 0.0, m3 = 0.0;   // the raw modulator signals of this sample
@@ -1203,6 +1299,7 @@ private:
         const double maxC = MaxCutoff();
         c = c < kMinCutoffHz ? kMinCutoffHz : (c > maxC ? maxC : c);
         if (mFilterMode == 7) { mDiodeL.Set(c, mResNow); if (stereo) mDiodeR.Set(c, mResNow); }
+        if (mFilterMode >= 9) { mOrigL.Set(c, mResNow, mSampleRate); if (stereo) mOrigR.Set(c, mResNow, mSampleRate); }
         mFilter.SetCutoffHz(c);
         if (stereo) mFilterR.SetCutoffHz(c);
         if (mCutLimit && mFilterMode == 1) { mMoog12L.SetDamping(Moog12Hz(c), Moog12Damping(mResNow)); if (stereo) mMoog12R.SetDamping(Moog12Hz(c), Moog12Damping(mResNow)); mMoog12Out = Moog12Gain(mResNow, c, mMoogVol); }
@@ -1268,7 +1365,7 @@ private:
       double fmI = mFmAmt, oscRing = mRingOsc ? mRingMix : 0.0;
       if (mHasDest)
       {
-        if (mMod[kDestFm] != 0.0) fmI = Clamp01(fmI + mMod[kDestFm]);
+        if (mMod[kDestFm] != 0.0) fmI = ClampFm(fmI + mMod[kDestFm]);
         if (mRingOsc) oscRing = Clamp01(oscRing + mMod[kDestRingMix]);
       }
       if (fmI > 0.0) fmI = FmIndex(fmI);
@@ -1286,6 +1383,9 @@ private:
       UpdateOscLp();
       // steps of the three oscillators before linear FM, for hard sync
       const double d1 = i1 * f1 * mPitch1Mul * mDriftMul1, d2 = i2 * f2 * mPitch2Mul * mDriftMul2, d3 = i3 * f3 * mPitch3Mul * mDriftMul3;
+      if (mFmTrack < 1.0) { fmI *= FmKeyMul(d1); fm2 *= FmKeyMul(d2); fm3 *= FmKeyMul(d3); }   // by the pitch of the carrier
+      // a unison copy transposed by the interval is a carrier of its own pitch: FM Track applies to it the same way
+      const double fmIv = mFmTrack < 1.0 && mUniIv != 0 ? std::exp2(-mUniIv / 12.0 * (1.0 - mFmTrack)) : 1.0;
       double panL[3], panR[3];
       for (int k = 0; k < 3; ++k) { const double p = mOscPan[k]; panL[k] = p > 0.0 ? 1.0 - p : 1.0; panR[k] = p < 0.0 ? 1.0 + p : 1.0; }
       if (mUni <= 1)
@@ -1307,15 +1407,16 @@ private:
         if (lvNoise > 0.0) x += NoiseSample(0) * lvNoise;
 
         const double src1 = fm3 > 0.0 ? Osc1(mOsc1Phase, pw1) : 0.0;   // read before osc 1 moves on
-        const double step1 = d1 * (fmI > 0.0 ? 1.0 + fmI * FmSource(fm2 > 0.0, 0, kMaxUnison, Osc2(mOsc2Phase, pw2)) : 1.0);
+        const double step1 = d1 * (fmI > 0.0 ? 1.0 + fmI * FmSource(fm2 > 0.0, 0, kMaxUnison, FmWave2(mOsc2Phase, pw2)) : 1.0);
         mOsc1Phase += step1;
         bool restart = false;
         if (mOsc1Phase >= 1.0) { mOsc1Phase = Frac(mOsc1Phase); restart = true; }
         else if (mOsc1Phase < 0.0) mOsc1Phase = Frac(mOsc1Phase);   // FM through zero runs backwards
         mOsc2Phase += i2 * f2 * mPitch2Mul * mDriftMul2 * (fm2 > 0.0 ? 1.0 + fm2 * FmSource(fm3 > 0.0, 1, kMaxUnison, Osc3(mOsc3Phase, pw3)) : 1.0); mOsc2Phase = Wrap(mOsc2Phase);
         if (fm2 > 0.0) mOsc2Phase = Wrap(mOsc2Phase);
-        if (restart && mSync) mOsc2Phase = SyncPhase(mOsc1Phase, step1, d2);
-        if (restart && mSync3) mOsc3Phase = SyncPhase(mOsc1Phase, step1, d3);
+        // osc 2 restarts with every new cycle of osc 1, and also while FM runs osc 1 backwards (then at phase 0)
+        if ((restart || step1 < 0.0) && mSync) { mOsc2Phase = SyncPhase(mOsc1Phase, step1, d2); mNz2.Restart(); }
+        if (restart && mSync3) { mOsc3Phase = SyncPhase(mOsc1Phase, step1, d3); mNz3.Restart(); }
         if ((mOsc3On || mSync3 || mFm2Src) && mTabOsc3 != nullptr && !(restart && mSync3))
         {
           mOsc3Phase += i3 * f3 * mPitch3Mul * mDriftMul3 * (fm3 > 0.0 ? 1.0 + fm3 * FmSource(fmI > 0.0, 2, kMaxUnison, src1) : 1.0); mOsc3Phase = Wrap(mOsc3Phase);
@@ -1350,17 +1451,20 @@ private:
         double step1 = d1;
         if (SingleMasterRuns())
         {
-          step1 = d1 * (fmI > 0.0 ? 1.0 + fmI * FmSource(fm2 > 0.0, 0, kMaxUnison, Osc2(mOsc2Uni ? mPh2[mUni / 2] : mOsc2Phase, pw2)) : 1.0);
+          step1 = d1 * (fmI > 0.0 ? 1.0 + fmI * FmSource(fm2 > 0.0, 0, kMaxUnison, FmWave2(mOsc2Uni ? mPh2[mUni / 2] : mOsc2Phase, pw2)) : 1.0);
           mOsc1Phase += step1;
           if (mOsc1Phase >= 1.0) { mOsc1Phase = Frac(mOsc1Phase); wrap = true; }
           else if (mOsc1Phase < 0.0) mOsc1Phase = Frac(mOsc1Phase);
         }
-        const bool one2 = wrap && mSync && !(mOsc1Uni && mOsc2Uni);
+        const bool one2 = (wrap || step1 < 0.0) && mSync && !(mOsc1Uni && mOsc2Uni);   // backwards counts for osc 2
         const bool one3 = wrap && mSync3 && !(mOsc1Uni && mOsc3Uni);
         for (int u = 0; u < mUni; ++u)
         {
           const bool transposed = mUniIv != 0 && u > 0;
           if (transposed) SwapIntervalTables();
+          const double kU = u > 0 ? fmIv : 1.0, fmIU = fmI * kU, fm2U = fm2 * kU, fm3U = fm3 * kU;
+          if (nzCopies2) mNz2.now = mNzU2[u].now;   // this copy's own noise tone, for the audio path, ring and FM
+          if (nzCopies3) mNz3.now = mNzU3[u].now;
           const double t1 = mOsc1On && mOsc1Uni && !mOsc1LowMode ? SatShape(Osc1Stack(mPh1[u], pw1) * lv1, mSat1) : 0.0;   // off leaves the mix
           const double t2 = mOsc2On && mOsc2Uni && !mOsc2LowMode ? SatShape(Synced2(mPh2[u], pw2, mOsc1Uni ? mPh1[u] : m0, mOsc1Uni ? d1 * mUniRatio[u] : d1, d2 * mUniRatio[u]) * lv2, mSat2) : 0.0;
           const double t3 = o3loop && mOsc3On && !mOsc3LowMode ? SatShape(Synced3(mPh3[u], pw3, mOsc1Uni ? mPh1[u] : m0, mOsc1Uni ? d1 * mUniRatio[u] : d1, d3 * mUniRatio[u]) * lvOsc3, mSat3) : 0.0;
@@ -1374,7 +1478,7 @@ private:
           if (lpCopies) { bL[0] += t1 * mUniGL[u]; bR[0] += t1 * mUniGR[u]; bL[1] += t2 * mUniGL[u]; bR[1] += t2 * mUniGR[u]; bL[2] += t3 * mUniGL[u]; bR[2] += t3 * mUniGR[u]; }
           else { sumL += o * mUniGL[u]; sumR += o * mUniGR[u]; }
           const double src1 = fm3 > 0.0 && mOsc3Uni ? Osc1(mOsc1Uni ? mPh1[u] : mOsc1Phase, pw1) : 0.0;   // read before the copy of osc 1 moves on
-          const double stepU = d1 * mUniRatio[u] * (fmI > 0.0 ? 1.0 + fmI * FmSource(fm2 > 0.0, 0, u, Osc2(mOsc2Uni ? mPh2[u] : mOsc2Phase, pw2)) : 1.0);
+          const double stepU = d1 * mUniRatio[u] * (fmI > 0.0 ? 1.0 + fmIU * FmSource(fm2 > 0.0, 0, u, FmWave2(mOsc2Uni ? mPh2[u] : mOsc2Phase, pw2)) : 1.0);
           mPh1[u] += stepU;
           bool restartU = false;
           if (mPh1[u] < 0.0) mPh1[u] = Frac(mPh1[u]);
@@ -1383,18 +1487,23 @@ private:
             mPh1[u] = Frac(mPh1[u]);
             restartU = true;
           }
-          mPh2[u] += i2 * mUniRatio[u] * f2 * mPitch2Mul * mDriftMul2 * (fm2 > 0.0 ? 1.0 + fm2 * FmSource(fm3 > 0.0, 1, u, Osc3(mOsc3Uni ? mPh3[u] : mOsc3Phase, pw3)) : 1.0); mPh2[u] = Wrap(mPh2[u]);
+          mPh2[u] += i2 * mUniRatio[u] * f2 * mPitch2Mul * mDriftMul2 * (fm2 > 0.0 ? 1.0 + fm2U * FmSource(fm3 > 0.0, 1, u, Osc3(mOsc3Uni ? mPh3[u] : mOsc3Phase, pw3)) : 1.0); mPh2[u] = Wrap(mPh2[u]);
           if (fm2 > 0.0) mPh2[u] = Wrap(mPh2[u]);
           // a copy restarts with the copy of osc 1 beside it, or with the single voice when osc 1 is not in unison
-          if (mOsc2Uni && mSync && mOsc1Uni && restartU) mPh2[u] = SyncPhase(mPh1[u], stepU, d2 * mUniRatio[u]);
+          if (mOsc2Uni && mSync && mOsc1Uni && (restartU || stepU < 0.0)) mPh2[u] = SyncPhase(mPh1[u], stepU, d2 * mUniRatio[u]);
           if (mOsc2Uni && one2 && !mOsc1Uni) mPh2[u] = SyncPhase(mOsc1Phase, step1, d2 * mUniRatio[u]);
+          // the shared noise restarts with the single osc 1 or with the middle copy; a synced noise tone has one per copy
+          if (nzCopies2 && mSync && (restartU || stepU < 0.0)) mNzU2[u].Restart();
+          if (mOsc2Uni && u == mUni / 2 && ((one2 && !mOsc1Uni) || (mSync && mOsc1Uni && (restartU || stepU < 0.0)))) mNz2.Restart();
           if (o3loop)
           {
-            mPh3[u] += i3 * mUniRatio[u] * f3 * mPitch3Mul * mDriftMul3 * (fm3 > 0.0 ? 1.0 + fm3 * FmSource(fmI > 0.0, 2, u, src1) : 1.0); mPh3[u] = Wrap(mPh3[u]);
+            mPh3[u] += i3 * mUniRatio[u] * f3 * mPitch3Mul * mDriftMul3 * (fm3 > 0.0 ? 1.0 + fm3U * FmSource(fmI > 0.0, 2, u, src1) : 1.0); mPh3[u] = Wrap(mPh3[u]);
             if (fm3 > 0.0) mPh3[u] = Wrap(mPh3[u]);
           }
           if (mOsc3Uni && mSync3 && mOsc1Uni && restartU) mPh3[u] = SyncPhase(mPh1[u], stepU, d3 * mUniRatio[u]);
           if (mOsc3Uni && one3 && !mOsc1Uni) mPh3[u] = SyncPhase(mOsc1Phase, step1, d3 * mUniRatio[u]);
+          if (nzCopies3 && restartU) mNzU3[u].Restart();
+          if (mOsc3Uni && u == mUni / 2 && ((one3 && !mOsc1Uni) || (mSync3 && mOsc1Uni && restartU))) mNz3.Restart();
           if (transposed) SwapIntervalTables();
         }
         if (lpCopies)
@@ -1417,14 +1526,14 @@ private:
           xL += ringS2 * panL[1]; xR += ringS2 * panR[1];
           mOsc2Phase += i2 * f2 * mPitch2Mul * mDriftMul2 * (fm2 > 0.0 ? 1.0 + fm2 * FmSource(fm3 > 0.0, 1, kMaxUnison, Osc3(mOsc3Uni ? mPh3[mUni / 2] : mOsc3Phase, pw3)) : 1.0); mOsc2Phase = Wrap(mOsc2Phase);
           if (fm2 > 0.0) mOsc2Phase = Wrap(mOsc2Phase);
-          if (one2) mOsc2Phase = SyncPhase(mOsc1Phase, step1, d2);
+          if (one2) { mOsc2Phase = SyncPhase(mOsc1Phase, step1, d2); mNz2.Restart(); }
         }
         if (o3one)
         {
           xL += s3 * panL[2]; xR += s3 * panR[2];
           mOsc3Phase += i3 * f3 * mPitch3Mul * mDriftMul3 * (fm3 > 0.0 ? 1.0 + fm3 * FmSource(fmI > 0.0, 2, kMaxUnison, single1) : 1.0); mOsc3Phase = Wrap(mOsc3Phase);
           if (fm3 > 0.0) mOsc3Phase = Wrap(mOsc3Phase);
-          if (one3) mOsc3Phase = SyncPhase(mOsc1Phase, step1, d3);
+          if (one3) { mOsc3Phase = SyncPhase(mOsc1Phase, step1, d3); mNz3.Restart(); }
         }
         // the modulator clone of a unison note restarts with the single voice of osc 1 as well
         if (wrap && Osc3CloneSynced()) mModPhase = Frac(i3 * f3 * mPitch3Mul * mDriftMul3);
@@ -1542,15 +1651,18 @@ private:
       const bool tap = mFilterMode == 1 || mFilterMode == 2 || mFilterMode == 3;
       // The ladder is by far the most expensive filter, so it only runs when its output is used. After a pause its state
       // is out of date and it starts from rest.
-      const bool ladder = !(moog24 || moog12 || diode || vcfOff);
+      const bool orig = mFilterMode >= 9;
+      const bool ladder = !(moog24 || moog12 || diode || vcfOff || orig);
       if (ladder && mLadderPaused) { mFilter.Reset(); mFilterR.Reset(); }
       mLadderPaused = !ladder;
+      if (mSatK > 0.0 && !mSatPost) { xL *= (1.0 + mSatK) / (1.0 + mSatK * std::fabs(xL)); xR *= (1.0 + mSatK) / (1.0 + mSatK * std::fabs(xR)); }
       double yL = 0.0;
       if (ladder) { yL = mFilter.ProcessSample(rTrim * drive * xL) * rInv; if (tap) yL = mFilter.Tap(mFilterMode, drive * xL) * rInv; }
       if (moog24) yL = mMoog24Out * mMoog24L.Process(Moog24Input(drive * xL));
       if (moog12) yL = mMoog12Out * mMoog12L.Process(drive * xL, 1);
       if (diode) yL = mDiodeL.Process(drive * xL);
       if (vcfOff) yL = drive * xL;
+      if (orig) yL = mOrigL.Process(drive * xL, mFilterMode);
       double yR = yL;
       if (stereo)
       {
@@ -1560,6 +1672,7 @@ private:
         if (moog12) yR = mMoog12Out * mMoog12R.Process(drive * xR, 1);
         if (diode) yR = mDiodeR.Process(drive * xR);
         if (vcfOff) yR = drive * xR;
+        if (orig) yR = mOrigR.Process(drive * xR, mFilterMode);
       }
       if (mF2Mode != 0)
       {
@@ -1578,6 +1691,13 @@ private:
           yR = stereo ? 0.5 * (yR + (decimOut ? mF2CompR[oldSlot] : f2R)) : yL;
         }
         else { yL = F2Out(mSvfL, yL); yR = stereo ? F2Out(mSvfR, yR) : yL; }
+      }
+
+      // saturation behind the filter; full scale is that of the oscillator mix, so the filter input gain is taken out
+      if (mSatK > 0.0 && mSatPost && drive > 0.0)
+      {
+        yL *= (1.0 + mSatK) / (1.0 + mSatK * std::fabs(yL / drive));
+        yR *= (1.0 + mSatK) / (1.0 + mSatK * std::fabs(yR / drive));
       }
 
       // --- Amp envelope ---
@@ -1976,7 +2096,7 @@ public:
   // Env Curve: 0 = the classic shapes, 1 = the exponential shapes through the VCA law, in between the mix of both results.
   template <class F> double EnvMix(F f) const
   {
-    if (mEnvCurve <= 0.0) return f(false);
+    if (mEnvExp || mEnvCurve <= 0.0) return f(false);
     if (mEnvCurve >= 1.0) return f(true);
     return (1.0 - mEnvCurve) * f(false) + mEnvCurve * f(true);
   }
@@ -1995,7 +2115,7 @@ public:
       const double t = (mDecN > 0) ? ((double)(n - mAttN) / ((double)mDecN * mDecS)) : 1.0;
       // Curved decay: level = sustain + (1 - sustain) * (1 - t)^1.25.
       const double r = t < 1.0 ? (1.0 - t) : 0.0;
-      return mPeak * (mAmpSustain + (1.0 - mAmpSustain) * CurvePow(r));
+      return mPeak * (mAmpSustain + (1.0 - mAmpSustain) * Fall(r));
     }
     if (mPeak <= 0.0) return 0.0;
     if (n < mAttN)
@@ -2023,7 +2143,7 @@ public:
       // Release tail beyond the note event: curved fade, level = start level * frac^1.25 (CurvePow).
       const double frac = ((double)(mTotalSamples - 1 - n) / (double)std::max(1, mRelTailN));
       const double fr = frac > 0.0 ? (frac > 1.0 ? 1.0 : frac) : 0.0;
-      return mRelStartLevel * CurvePow(fr);
+      return mRelStartLevel * Fall(fr);
     }
     // Moog envelopes: the tail falls from the level reached, through the VCA law.
     if (mPeak <= 0.0) return 0.0;
@@ -2041,7 +2161,7 @@ public:
     {
       const double frac = (double)(mRelTailN - 1 - k) / (double)std::max(1, mRelTailN);
       const double fr = frac > 0.0 ? (frac > 1.0 ? 1.0 : frac) : 0.0;
-      return relStart * CurvePow(fr);
+      return relStart * Fall(fr);
     }
     if (mPeak <= 0.0) return 0.0;
     const double from = VcaCv(relStart / mPeak);
@@ -2091,6 +2211,8 @@ public:
     return mGLevel;
   }
 
+  // Decay and release of the plain envelopes by the share still to go.
+  double Fall(double remain) const { return mEnvExp ? (remain > 0.0 ? ExpFall(1.0 - remain) : 0.0) : CurvePow(remain); }
   static double CurvePow(double x)
   {
     static const std::vector<double> tab = [] { std::vector<double> t(1025); for (int i = 0; i <= 1024; ++i) t[i] = std::pow(i / 1024.0, 1.25); return t; }();
@@ -2103,6 +2225,18 @@ public:
   static double VelMul(double semi, double vel01, double anchor)
   {
     return Pow2(semi * (vel01 - anchor) / 12.0);
+  }
+  // loudness in dB from velocity: rangeDb between the softest and the hardest key, full velocity unchanged
+  static double VelDb(double vel, double rangeDb)
+  {
+    return rangeDb > 0.0 ? std::pow(10.0, rangeDb * (Clamp01(vel) - 1.0) / 20.0) : 1.0;
+  }
+  // velocity on the depth of the filter envelope. The curve at 100 % is the measured one of Synth1: soft keys shallow,
+  // the hardest key 91 % of the depth.
+  static double VelEnvMul(double amount, double vel)
+  {
+    const double k = Clamp01(amount), v = Clamp01(vel);
+    return 1.0 - k + k * v * (1.34 - 0.433 * v);
   }
   // loudness from velocity: vel^curve (curve 1 = linear and exact, curve 0 = fixed loudness)
   static double VelAmp(double vel, double curve)
@@ -2160,7 +2294,7 @@ public:
     const double t = (mFDecN > 0) ? ((double)(n - mFAttN) / ((double)mFDecN * mFDecS)) : 1.0;
     const double r = t < 1.0 ? (1.0 - t) : 0.0;   // classic: curved decay, exponent 1.25 (CurvePow)
     const double span = mFDecN * (1.0 - mFSustain) * mFDecS;
-    double v = mFSustain + (1.0 - mFSustain) * (moog ? EnvFall(span > 0.0 ? (n - mFAttN) / span : 1.0) : CurvePow(r));
+    double v = mFSustain + (1.0 - mFSustain) * (moog ? EnvFall(span > 0.0 ? (n - mFAttN) / span : 1.0) : Fall(r));
     return v < 0.0 ? 0.0 : (v > 1.0 ? 1.0 : v);
   }
 
@@ -2177,6 +2311,7 @@ public:
       const double endLevel = FEnvHold(mDurSamples - 1);
       const double x = (double)(n - mDurSamples) / (double)mFRelN;
       const double lin = x < 1.0 ? endLevel * (1.0 - x) : 0.0, mg = endLevel > 0.0 ? endLevel * EnvFall(x / endLevel) : 0.0;
+      if (mEnvExp) return x < 1.0 ? endLevel * ExpFall(x) : 0.0;
       return mEnvCurve <= 0.0 ? lin : (mEnvCurve >= 1.0 ? mg : (1.0 - mEnvCurve) * lin + mEnvCurve * mg);
     }
     return FEnvHold(std::min(n, mDurSamples - 1));
@@ -2197,7 +2332,9 @@ public:
     const double t = (mE3DecN > 0) ? ((double)(n - mE3AttN) / (double)mE3DecN) : 1.0;
     const double r = t < 1.0 ? (1.0 - t) : 0.0;
     const double span = mE3DecN * (1.0 - mE3Sustain);
-    double v = mE3Sustain + (1.0 - mE3Sustain) * (moog ? EnvFall(span > 0.0 ? (double)(n - mE3AttN) / span : 1.0) : CurvePow(r));
+    const double curve = moog ? EnvFall(span > 0.0 ? (double)(n - mE3AttN) / span : 1.0) : Fall(r);
+    // env3Linear blends the decay toward a straight line over the decay time
+    double v = mE3Sustain + (1.0 - mE3Sustain) * ((1.0 - mE3Lin) * curve + mE3Lin * r);
     return v < 0.0 ? 0.0 : (v > 1.0 ? 1.0 : v);
   }
 
@@ -2239,7 +2376,9 @@ public:
       const double endLevel = E3Hold(mDurSamples - 1);
       const double x = (double)(n - mDurSamples) / (double)mE3RelN;
       const double lin = x < 1.0 ? endLevel * (1.0 - x) : 0.0, mg = endLevel > 0.0 ? endLevel * EnvFall(x / endLevel) : 0.0;
-      return mEnvCurve <= 0.0 ? lin : (mEnvCurve >= 1.0 ? mg : (1.0 - mEnvCurve) * lin + mEnvCurve * mg);
+      const double curve = mEnvExp ? (x < 1.0 ? endLevel * ExpFall(x) : 0.0)
+                                   : (mEnvCurve <= 0.0 ? lin : (mEnvCurve >= 1.0 ? mg : (1.0 - mEnvCurve) * lin + mEnvCurve * mg));
+      return mE3Lin > 0.0 ? (1.0 - mE3Lin) * curve + mE3Lin * lin : curve;
     }
     return E3Hold(std::min(n, mDurSamples - 1));
   }
@@ -2324,7 +2463,7 @@ private:
     Approach(mBend, mBendTarget, k);
     Approach(mWheel, mWheelTarget, k);
     double semi = mBend;
-    if (mWheel > 0.0 && !mWheelAssigned)
+    if (mWheel > 0.0 && !mWheelAssigned && mWheelVib)
     {
       mVibPhase += kVibratoHz / mSampleRate; if (mVibPhase >= 1.0) mVibPhase -= 1.0;
       semi += kVibratoSemi * mWheel * std::sin(2.0 * kPi * mVibPhase);
@@ -2394,16 +2533,16 @@ private:
   void ApplyShape(const SynthParams& p)
   {
     mShape = ShapeOf(p);
-    mOsc1Oct = p.osc1Octave < -2 ? -2 : (p.osc1Octave > 2 ? 2 : p.osc1Octave);
+    mOsc1Oct = p.osc1Octave < -4 ? -4 : (p.osc1Octave > 4 ? 4 : p.osc1Octave);
     mOsc1Semi = p.osc1Semi < -12 ? -12 : (p.osc1Semi > 12 ? 12 : p.osc1Semi);   // at the bottom of the dip like the octave
     mOsc1Ratio = std::pow(2.0, (double)mOsc1Oct + mOsc1Semi / 12.0 + mOsc1FineCents / 1200.0 + mOsc1DetuneCents / 1200.0);
-    mOsc2Oct = p.osc2Octave < -2 ? -2 : (p.osc2Octave > 2 ? 2 : p.osc2Octave);
+    mOsc2Oct = p.osc2Octave < -4 ? -4 : (p.osc2Octave > 4 ? 4 : p.osc2Octave);
     mOsc2Semi = p.osc2Semi < -12 ? -12 : (p.osc2Semi > 12 ? 12 : p.osc2Semi);
     mOsc2Ratio = std::pow(2.0, (double)mOsc2Oct + mOsc2Semi / 12.0 + mOsc2FineCents / 1200.0 + mDetuneCents / 1200.0);
     mOsc3On = p.osc3On;
     mOsc3Run = p.osc3On || p.osc3ModFilter > 0.0 || p.osc3ModPitch > 0.0 || UsesFm2(p);   // a modulator runs even with the oscillator switched off
     mFm2Src = UsesFm2(p);
-    mOsc3Oct = p.osc3Octave < -2 ? -2 : (p.osc3Octave > 2 ? 2 : p.osc3Octave);
+    mOsc3Oct = p.osc3Octave < -4 ? -4 : (p.osc3Octave > 4 ? 4 : p.osc3Octave);
     mOsc3Semi = p.osc3Semi < -12 ? -12 : (p.osc3Semi > 12 ? 12 : p.osc3Semi);
     mOsc3Ratio = std::pow(2.0, (double)mOsc3Oct + mOsc3Semi / 12.0 + mOsc3FineCents / 1200.0 + mOsc3DetuneCents / 1200.0);   // fine and detune are the ramped members, as for osc 2
     mOsc1On = p.osc1On; mOsc2On = p.osc2On;   // at the bottom of the swap dip like the other switches
@@ -2413,7 +2552,7 @@ private:
     mKbd1 = p.osc1Kbd; mKbd2 = p.osc2Kbd; mKbd3 = p.osc3Kbd;   // the tables follow in RebuildOscillators
     mWheelDepth = p.wheelDepth < 0.0 ? 0.0 : (p.wheelDepth > 1.0 ? 1.0 : p.wheelDepth);
     mRampAmp1 = RampAmp(p.osc1Wave); mRampAmp2 = RampAmp(p.osc2Wave); mRampAmp3 = RampAmp(p.osc3Wave);
-    mW1Pulse = (p.osc1Wave == kPulse); mW2Pulse = (p.osc2Wave == kPulse); mW3Pulse = (p.osc3Wave == kPulse);
+    mW2Saw = (p.osc2Wave == kSaw); mW1Pulse = (p.osc1Wave == kPulse); mW2Pulse = (p.osc2Wave == kPulse); mW3Pulse = (p.osc3Wave == kPulse);
     mFix1 = FixedPulse(p.osc1Wave); mFix2 = FixedPulse(p.osc2Wave); mFix3 = FixedPulse(p.osc3Wave);
     mW1Wt = (p.osc1Wave == kWavetable); mW2Wt = (p.osc2Wave == kWavetable); mW3Wt = (p.osc3Wave == kWavetable);
     mNz1.Set(p.osc1Wave); mNz2.Set(p.osc2Wave); mNz3.Set(p.osc3Wave);
@@ -2425,7 +2564,7 @@ private:
     mSync = p.oscSync;
     if (p.osc3Sync && !mSync3) AlignForSync3();
     mSync3 = p.osc3Sync;
-    { const int fm = p.filterMode < 0 ? 0 : (p.filterMode > 8 ? 8 : p.filterMode); mFilterMode = BaseType(fm); mCutLimit = MeasuredType(fm); }
+    { const int fm = p.filterMode < 0 ? 0 : (p.filterMode > 11 ? 11 : p.filterMode); mFilterMode = BaseType(fm); mCutLimit = MeasuredType(fm); }
     mFilter.SetWideMode(mFilterMode == 4);
     mFilterR.SetWideMode(mFilterMode == 4);
     const int f2 = (p.filter2Mode >= 1 && p.filter2Mode <= 4) ? p.filter2Mode : 0;
@@ -2704,13 +2843,16 @@ private:
     Ramp(mUniDetNow, p.unisonDetuneCents < 0.0 ? 0.0 : p.unisonDetuneCents);
     Ramp(mUniSpreadNow, ClampPan(p.unisonSpread));
     Ramp(mPan, ClampPan(p.pan));
-    Ramp(mFmAmt, Clamp01(p.fm)); Ramp(mFm2Amt, Clamp01(p.fm2)); Ramp(mFm3Amt, Clamp01(p.fm3));
+    Ramp(mFmAmt, ClampFm(p.fm)); Ramp(mFm2Amt, Clamp01(p.fm2)); Ramp(mFm3Amt, Clamp01(p.fm3)); Ramp(mFmTrack, Clamp01(p.fmTrack));
+    mSatK = SatK(p.sat); mSatPost = p.satPost;
+    mWheelVib = p.wheelVib; mCtlWideRate = p.ctlWideRate;
     // filters, ring modulator, drift
-    Ramp(mFEnvAmtSemi, p.fEnvAmtSemi);
+    Ramp(mFEnvAmtSemi, p.fEnvAmtSemi * VelEnvMul(p.velToFEnv, mVelocity));
     mVelAnchor = Clamp01(p.velCutAnchor);
     Ramp(mKeyTrackNow, ClampTrack(p.keyTrack)); Ramp(mVelCutNow, p.velToCutoffSemi);
     Ramp(mPressOct, p.aftertouchOct < 0.0 ? 0.0 : (p.aftertouchOct > 4.0 ? 4.0 : p.aftertouchOct));   // the aftertouch depth glides live like the other filter values
     mBendRange = p.bendRangeSemi < 0 ? 0 : (p.bendRangeSemi > 24 ? 24 : p.bendRangeSemi);   // whole semitones, taken over at once like the other selectors - no ramp slot
+    mBendTarget = mBendWheel * mBendRange;
     Ramp(mF2Hz, p.filter2Hz < 30.0 ? 30.0 : (p.filter2Hz > 20000.0 ? 20000.0 : p.filter2Hz));
     Ramp(mF2Reso, Clamp01(p.filter2Reso)); Ramp(mF2Follow, Clamp01(p.filter2Follow));
     Ramp(mF2Morph, Clamp01(p.filter2Morph));   // the morph knob glides live like the resonance
@@ -2770,13 +2912,13 @@ private:
     const int rel = std::max(1, MsToSamples(p.aReleaseMs, sr));
     const int frel = p.fEnvReleaseMs > 0.0 ? MsToSamples(p.fEnvReleaseMs, sr) : 0;
     const int e3rel = p.env3ReleaseMs > 0.0 ? MsToSamples(p.env3ReleaseMs, sr) : 0;
-    const double sus = Clamp01(p.aSustain), fsus = Clamp01(p.fEnvSustain), e3sus = Clamp01(p.env3Sustain);
+    const double sus = Clamp01(p.aSustain), fsus = Clamp01(p.fEnvSustain), e3sus = Clamp01(p.env3Sustain), e3lin = Clamp01(p.env3Linear);
     if (dec == mDecN && fdec == mFDecN && rel == mRelTailN && frel == mFRelN && sus == mAmpSustain && fsus == mFSustain
-        && e3dec == mE3DecN && e3rel == mE3RelN && e3sus == mE3Sustain) return;
+        && e3dec == mE3DecN && e3rel == mE3RelN && e3sus == mE3Sustain && e3lin == mE3Lin) return;
     const double left = mEnvFixLeft > 0 ? (double)mEnvFixLeft / mEnvFixLen : 0.0;
     const double amp = AmpAt(n) + mAmpFix * left, fenv = FEnvAt(n) + mFEnvFix * left, e3 = E3Raw(n) + mE3Fix * left;
     mDecN = dec; mFDecN = fdec; mAmpSustain = sus; mFSustain = fsus; mFRelN = frel;
-    mE3DecN = e3dec; mE3Sustain = e3sus; mE3RelN = e3rel;
+    mE3DecN = e3dec; mE3Sustain = e3sus; mE3RelN = e3rel; mE3Lin = e3lin;
     mRelTailN = rel;
     mTotalSamples = mDurSamples + mRelTailN;
     mRelStartLevel = AmpHold(mDurSamples);
@@ -2876,6 +3018,7 @@ private:
   std::atomic<double> mLiveDrive{1.8};
   double mTrimRes = -1.0, mTrimVal = 1.0;   // cache of the resonance input trim (see ProcessStereo / Process)
   bool mOsc3Run = false;
+  bool mEnvExp = false;
   double mEnvCurve = 0.0;   // 0 = classic envelope shapes, 1 = exponential shapes + VCA law
   bool mCutLimit = false;
   double mSign1 = 1.0, mSign2 = 1.0, mSign3 = 1.0;   // waveform polarity per oscillator
@@ -2901,7 +3044,7 @@ private:
   static constexpr double kSlotPwWidth = 0.45;                    // slot target PW: amount 1.0 = +/-0.45 width, like the maximum of the fixed PWM depth
   static constexpr double kSlotWtPos = 1.0;                       // slot target WtPos: amount 1.0 = +/-1.0 of the morph position range, clamped to 0..1 in the read
   static constexpr double kControlSmooth8 = 0.036;                // per control step (8 samples), about 5 ms
-  double mBend = 0.0, mBendTarget = 0.0, mWheel = 0.0, mWheelTarget = 0.0, mPress = 0.0, mPressTarget = 0.0, mVibPhase = 0.0;
+  double mBendWheel = 0.0, mBend = 0.0, mBendTarget = 0.0, mWheel = 0.0, mWheelTarget = 0.0, mPress = 0.0, mPressTarget = 0.0, mVibPhase = 0.0;
   double mPressOct = 2.0;   // aftertouch depth in octaves (parameter aftertouchOct); ramps live, 0 switches the effect off
   int mBendRange = 2;       // pitch bend range in semitones (parameter bendRangeSemi); taken over per note and on live changes, 0 switches the bend off
   static constexpr double kSwapMs = 5.0, kEnvFixMs = 15.0;
@@ -2921,9 +3064,13 @@ private:
   int mSwapLeft = 0, mSwapLen = 1, mEnvFixLeft = 0, mEnvFixLen = 1;
   bool mSwapDown = false;
   double mAmpFix = 0.0, mFEnvFix = 0.0, mE3Fix = 0.0;
+  double mE3Lin = 0.0;
   double mVelAnchor = 0.79;
   double mVelocity = 0.79, mDriftScatter = 1.0, mDetuneCents = 0.0, mKeyTrackNow = 0.0, mVelCutNow = 0.0, mUniDetNow = 0.0, mUniSpreadNow = 0.0;
   double mFmAmt = 0.0;   // linear FM amount of the knob
+  double mFmTrack = 1.0;
+  bool mSatPost = false;
+  double mSatK = 0.0;
   double mFm2Amt = 0.0, mFm3Amt = 0.0;   // linear FM of osc 2 (from osc 3) and of osc 3 (from osc 1)
   struct DcState { double mean = 0.0, k = 1.0; };
   DcState mFmDc[3][kMaxUnison + 1];
@@ -2960,6 +3107,7 @@ private:
   double mUniRatio[kMaxUnison] = {1,1,1,1,1,1,1,1}, mUniGL[kMaxUnison] = {1,1,1,1,1,1,1,1}, mUniGR[kMaxUnison] = {1,1,1,1,1,1,1,1};
   double mUniNorm = 1.0;
   double mFix1 = 0.0, mFix2 = 0.0, mFix3 = 0.0;
+  bool   mW2Saw = false;
   bool   mW1Pulse = false, mW2Pulse = false, mW3Pulse = false, mSync = false, mGliding = false;
   bool   mW1Wt = false, mW2Wt = false, mW3Wt = false, mF2Parallel = false, mF2MorphOn = false;
   int    mWtLvl1 = 0, mWtLvl2 = 0, mWtLvl3 = 0, mF2Mode = 0;
@@ -2970,6 +3118,7 @@ private:
   int    mF2CompPos = 0;
   LinearLadder mMoog24L, mMoog24R;
   DiodeLadder mDiodeL, mDiodeR;
+  OrigSvf mOrigL, mOrigR;
   double mMoog12Out = kMoog12Gain, mMoog24Out = kMoog12Gain;
   // Per-oscillator table selection (clamped to a valid set) and width, depth, rate and PWM clock.
   int    mWtSet1 = 0, mWtSet2 = 0, mWtSet3 = 0;
@@ -2979,6 +3128,7 @@ private:
   double mPwmPhase1 = 0.0, mPwmPhase2 = 0.0, mPwmPhase3 = 0.0;
   double mNoiseLvl = 0.0; unsigned mNoiseState = 0x9E3779B9u;
   double mTexPar[3][OscTexture::kPars] = {}; int mTexSeed[3] = {};   // wave "Texture"
+  OscNoise::SyncReg mNzU2[kMaxUnison], mNzU3[kMaxUnison];
   OscNoise mNz1{0x2C1B3C6Du}, mNz2{0x297A2D39u}, mNz3{0x1B873593u};   // noise waves (white, pink) of each oscillator; its own generator state per oscillator
   int mNoiseType = 0; double mPink[2][7] = {}, mBrown[2] = {}, mCrackle[2] = {};
   int    mFilterMode = 0;
@@ -3000,7 +3150,7 @@ private:
   double mCtlExt[2] = { 0.0, 0.0 };
   bool   mSuper[3] = {};
   double mSupOff[3][8] = {}, mSupDrift[3][8] = {};
-  bool   mWheelAssigned = false, mCtlDepth = false, mCtlRate = false;
+  bool   mCtlWideRate = false, mWheelVib = true, mWheelAssigned = false, mCtlDepth = false, mCtlRate = false;
   int    mSlotDest[10] = {};
   double mSlotAmt[10] = {}, mMod[kDestCount] = {}, mAmpSlotMul = 1.0, mPitch1Mul = 1.0, mPitch2Mul = 1.0, mPitch3Mul = 1.0;
   double mPitchModScale = 1.0;        // C2: factor for the three pitch targets - the octaves per unit amount, pitchModRange (default 1.0)
