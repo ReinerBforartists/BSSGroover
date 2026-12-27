@@ -13,6 +13,7 @@
 
 #include "dsp/BSSGrooverVoice.h"
 #include "dsp/CtlMap.h"
+#include "dsp/Arpeggiator.h"
 #include "dsp/Keyboard.h"
 #include "dsp/MidiQueue.h"
 #include "dsp/Tail.h"
@@ -212,6 +213,12 @@ private:
   bssgroover::Keyboard mKeyboard;
   bssgroover::MidiQueue<IMidiMsg> mMidiQueue;   // messages of the coming block, played at their sample positions
   void HandleMidi(const IMidiMsg& msg);
+  bssgroover::Arpeggiator mArp;   // between the keys and mKeyboard while the sound has it on
+  bool mArpActive = false, mPedalDown = false;   // audio thread
+  bool mArpWasPlaying = false;                   // the playback ran in the previous block
+  void SyncArp();                       // the sound's arpeggiator settings -> mArp; audio thread
+  void PlayKey(int midi, double vel);   // a note on mKeyboard: a played key, or one of the arpeggio
+  void LiftKey(int midi);
   void ApplyControllers();
   // A wavetable chosen by automation or a controller is built in OnIdle; until then the oscillator keeps its table.
   std::array<std::atomic<int>, 3> mWtWanted{ -1, -1, -1 };
@@ -243,6 +250,9 @@ private:
   void WriteOutput(sample** outputs, int nFrames, int nChans);
   std::atomic<bool> mMono{true};   // UI thread writes in HandleSynthParams, audio thread reads
   std::atomic<bool> mLegato{false};
+  std::atomic<bool> mArpOn{false}, mArpHold{false};
+  std::atomic<int> mArpMode{0}, mArpOct{1}, mArpBeat{14};
+  std::atomic<double> mArpGate{0.5};
   std::atomic<bool> mGlideAuto{false};
   std::atomic<int> mPoly{kNumVoices};
   std::atomic<double> mReleaseMs{400.0};   // amp release, part of the tail told to the host

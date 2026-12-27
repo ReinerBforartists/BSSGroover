@@ -95,6 +95,8 @@ inline bool SynthParamsFromJson(const nlohmann::json& j, SynthParams& p)
   p.sat             = num("sat", p.sat);
   if (j.contains("satPost") && j["satPost"].is_boolean()) p.satPost = j["satPost"].get<bool>();
   if (j.contains("ctlWideRate") && j["ctlWideRate"].is_boolean()) p.ctlWideRate = j["ctlWideRate"].get<bool>();
+  if (j.contains("arpOn") && j["arpOn"].is_boolean()) p.arpOn = j["arpOn"].get<bool>();
+  if (j.contains("arpHold") && j["arpHold"].is_boolean()) p.arpHold = j["arpHold"].get<bool>();
   if (j.contains("wheelVib") && j["wheelVib"].is_boolean()) p.wheelVib = j["wheelVib"].get<bool>();
   if (j.contains("clipDist") && j["clipDist"].is_boolean()) p.clipDist = j["clipDist"].get<bool>();
   if (j.contains("velAmpCurve") && j["velAmpCurve"].is_number()) p.velAmpCurve = j["velAmpCurve"].get<double>();
@@ -254,6 +256,10 @@ inline bool SynthParamsFromJson(const nlohmann::json& j, SynthParams& p)
   if (j.contains("ctl1Par") && j["ctl1Par"].is_string()) p.ctl1Par = CtlParamIndex(j["ctl1Par"].get<std::string>().c_str());
   if (j.contains("ctl2Par") && j["ctl2Par"].is_string()) p.ctl2Par = CtlParamIndex(j["ctl2Par"].get<std::string>().c_str());
   p.polyphony         = static_cast<int>(num("polyphony", p.polyphony));
+  p.arpMode = static_cast<int>(num("arpMode", p.arpMode));
+  p.arpOct = static_cast<int>(num("arpOct", p.arpOct));
+  p.arpBeat = static_cast<int>(num("arpBeat", p.arpBeat));
+  p.arpGate = num("arpGate", p.arpGate);
   p.unisonInterval    = static_cast<int>(num("unisonInterval", p.unisonInterval));
   if (j.contains("glideAuto") && j["glideAuto"].is_boolean()) p.glideAuto = j["glideAuto"].get<bool>();
   p.fm                = num("fm", p.fm);

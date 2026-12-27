@@ -462,6 +462,34 @@ void BSSGroover::ProcessMidiMsg(const IMidiMsg& msg)
   if (!mMidiQueue.Add(msg)) HandleMidi(msg);   // queue full: at once rather than never
 }
 
+void BSSGroover::PlayKey(int midi, double vel)
+{
+  mGateNoteBeat = mGateBeatPos;
+  mKeyboard.SetLimit(mPoly.load(std::memory_order_relaxed));
+  mKeyboard.NoteOn(midi, vel, mMono.load(std::memory_order_relaxed), mLegato.load(std::memory_order_relaxed), mLastMidi,
+                   mGlideAuto.load(std::memory_order_relaxed));
+}
+
+void BSSGroover::LiftKey(int midi)
+{
+  mKeyboard.NoteOff(midi, mMono.load(std::memory_order_relaxed), mLegato.load(std::memory_order_relaxed), mLastMidi);
+}
+
+void BSSGroover::SyncArp()
+{
+  const bool on = mArpOn.load(std::memory_order_relaxed);
+  if (on != mArpActive)
+  {
+    mKeyboard.AllOff();   // keys held over the switch have to be pressed again
+    mArp.Reset();
+    mArpActive = on;
+    if (on) mArp.Pedal(mPedalDown);
+    else mKeyboard.Sustain(mPedalDown);
+  }
+  mArp.SetParams(mArpMode.load(std::memory_order_relaxed), mArpOct.load(std::memory_order_relaxed), mArpBeat.load(std::memory_order_relaxed),
+                 mArpGate.load(std::memory_order_relaxed), mArpHold.load(std::memory_order_relaxed));
+}
+
 void BSSGroover::HandleMidi(const IMidiMsg& msg)
 {
   const bool mono = mMono.load(std::memory_order_relaxed);
@@ -471,17 +499,17 @@ void BSSGroover::HandleMidi(const IMidiMsg& msg)
   {
     case IMidiMsg::kNoteOn:
       if (msg.mData2 == 0)   // note-on with velocity 0 is a note-off by MIDI convention
-        mKeyboard.NoteOff(msg.mData1, mono, legato, mLastMidi);
-      else   // master volume is applied behind the effects, not per voice
       {
-        mGateNoteBeat = mGateBeatPos;
-        mKeyboard.SetLimit(mPoly.load(std::memory_order_relaxed));
-        mKeyboard.NoteOn(msg.mData1, msg.mData2 / 127.0, mono, legato, mLastMidi, mGlideAuto.load(std::memory_order_relaxed));
+        if (mArpActive) mArp.Release(msg.mData1);
+        else mKeyboard.NoteOff(msg.mData1, mono, legato, mLastMidi);
       }
+      else if (mArpActive) mArp.Press(msg.mData1, msg.mData2 / 127.0);
+      else PlayKey(msg.mData1, msg.mData2 / 127.0);   // master volume is applied behind the effects, not per voice
       break;
 
     case IMidiMsg::kNoteOff:
-      mKeyboard.NoteOff(msg.mData1, mono, legato, mLastMidi);
+      if (mArpActive) mArp.Release(msg.mData1);
+      else mKeyboard.NoteOff(msg.mData1, mono, legato, mLastMidi);
       break;
 
     case IMidiMsg::kPitchWheel:
@@ -501,13 +529,21 @@ void BSSGroover::HandleMidi(const IMidiMsg& msg)
       switch (msg.mData1)
       {
         case 1:  for (auto& v : mVoices) v.SetModWheel(msg.mData2 / 127.0); break;
-        case 64: mKeyboard.Sustain(msg.mData2 >= 64); break;
+        case 64:
+          mPedalDown = msg.mData2 >= 64;
+          if (mArpActive) mArp.Pedal(mPedalDown);
+          else mKeyboard.Sustain(mPedalDown);
+          break;
         case 121:   // Reset All Controllers
+          mPedalDown = false;
+          mArp.Pedal(false);
           mKeyboard.Sustain(false);
           for (auto& v : mVoices) { v.SetBend(0.0); v.SetModWheel(0.0); v.SetPressure(0.0); }
           break;
         case 120:   // All Sound Off
         case 123:   // All Notes Off
+          mPedalDown = false;
+          mArp.Stop();
           mKeyboard.AllOff();
           break;
         default: break;
@@ -555,6 +591,11 @@ void BSSGroover::TriggerPreviews()
       HandleMidi(msg);
       continue;
     }
+    if (mArpActive)
+    {
+      mArp.Play(pv.midi, pv.vel01, pv.durSec * std::max(1.0, mFxBpm.load(std::memory_order_relaxed)) / 60.0, 0.0);
+      continue;
+    }
     const int idx = ChokeForMono() ? kMonoVoice : IdleVoice();
     if (idx < 0) continue;
     mVoices[idx].Trigger(pv.midi, pv.vel01, pv.durSec, 1.0, mLastMidi);
@@ -584,7 +625,7 @@ void BSSGroover::CollectDueNotes(int nFrames)
             [](const bssgroover::DueEvent& a, const bssgroover::DueEvent& b) { return a.sampleOffset < b.sampleOffset; });
 
   // Mono: of the notes that start together (a chord), only the lowest one sounds.
-  if (mMono.load(std::memory_order_relaxed)) bssgroover::KeepLowestPerOffset(mDue);
+  if (mMono.load(std::memory_order_relaxed) && !mArpActive) bssgroover::KeepLowestPerOffset(mDue);   // the arpeggiator plays the chord
 }
 
 // Voice for a sequencer note: the mono voice, else a free one, else the one closest to its natural end (a young drone
@@ -634,18 +675,31 @@ void BSSGroover::RenderVoices(int nFrames)
     mGateFreeBeat += nFrames * gateBps;
   }
 
+  // a stopped playback takes its notes out of the arpeggio
+  const bool seqPlaying = mFreeScheduler.IsPlaying() || gateHost;
+  if (mArpWasPlaying && !seqPlaying) mArp.DropTimed();
+  mArpWasPlaying = seqPlaying;
+
   int pos = 0;
   size_t evIdx = 0;
   const auto midi = [this](const IMidiMsg& msg) { HandleMidi(msg); };
+  const auto arpOn = [this](int note, double vel) { PlayKey(note, vel); };
+  const auto arpOff = [this](int note) { LiftKey(note); };
   while (pos < nFrames)
   {
     mGateBeatPos = gateBeat0 + pos * gateBps;
     mMidiQueue.TakeUntil(pos, midi);
+    if (mArpActive) mArp.Run(gateBps, arpOn, arpOff);
     for (; evIdx < mDue.size() && mDue[evIdx].sampleOffset == pos; ++evIdx)
     {
       const bssgroover::DueEvent& ev = mDue[evIdx];
       mGateNoteBeat = mGateBeatPos;
       const double gate = mGate.load(std::memory_order_relaxed) / std::max(1.0, mSeqGate.load(std::memory_order_relaxed));
+      if (mArpActive)   // the note goes into the arpeggio for its length
+      {
+        mArp.Play(ev.midi, ev.vel / 127.0, ev.durSec * gate * gateBpm / 60.0, bssgroover::Arpeggiator::kLag * gateBps);
+        continue;
+      }
       // Auto portamento: without a note still held there is nothing to glide from; a slide note always glides.
       bool held = false;
       for (int i = 0; i < kNumVoices; ++i) held = held || mVoices[i].IsHeld();
@@ -656,6 +710,13 @@ void BSSGroover::RenderVoices(int nFrames)
 
     int nextOffset = mMidiQueue.NextOffset(nFrames);
     if (evIdx < mDue.size()) nextOffset = std::min(nextOffset, mDue[evIdx].sampleOffset);
+
+    if (mArpActive)
+    {
+      const int n = mArp.SamplesToNext(gateBps);
+      if (n > 0 && n < nextOffset - pos) nextOffset = pos + n;
+      mArp.Advance(nextOffset - pos, gateBps);
+    }
 
     if (nextOffset > pos)
       for (auto& v : mVoices)
@@ -778,6 +839,7 @@ void BSSGroover::ProcessBlock(sample** inputs, sample** outputs, int nFrames)
   mHostTempo.store(GetTempo(), std::memory_order_relaxed);   // shown by the UI's "Sync" switch
   ApplyHostChanges();
   ApplyControllers();
+  SyncArp();   // before the first key of the block
   if (!mCutPending.load(std::memory_order_acquire)) TriggerPreviews();   // else they would be cut with the old sound
   CollectDueNotes(nFrames);
   RenderVoices(nFrames);
@@ -810,6 +872,8 @@ void BSSGroover::CutSound(int nFrames)
   mCutPending.store(false, std::memory_order_release);
   for (auto& v : mVoices) v.ForgetCarriedState();
   mKeyboard.Forget();
+  mArp.Reset();
+  mArp.Pedal(mPedalDown);
   SetVoiceParams();
   mFx.Reset();
   mFx.SetParams(mFxParams, mFxBpm.load(std::memory_order_relaxed));
@@ -1237,6 +1301,12 @@ void BSSGroover::SetVoiceParams()
   for (auto& v : mVoices) v.SetParams(mCtlSynth);
   mMono.store(mCtlSynth.mono, std::memory_order_relaxed);
   mLegato.store(mCtlSynth.legato, std::memory_order_relaxed);
+  mArpOn.store(mCtlSynth.arpOn, std::memory_order_relaxed);
+  mArpMode.store(mCtlSynth.arpMode, std::memory_order_relaxed);
+  mArpOct.store(mCtlSynth.arpOct, std::memory_order_relaxed);
+  mArpBeat.store(mCtlSynth.arpBeat, std::memory_order_relaxed);
+  mArpGate.store(mCtlSynth.arpGate, std::memory_order_relaxed);
+  mArpHold.store(mCtlSynth.arpHold, std::memory_order_relaxed);
   mGlideAuto.store(mCtlSynth.glideAuto, std::memory_order_relaxed);
   mPoly.store(std::max(1, std::min(kNumVoices, mCtlSynth.polyphony)), std::memory_order_relaxed);
   mReleaseMs.store(mCtlSynth.aReleaseMs, std::memory_order_relaxed);

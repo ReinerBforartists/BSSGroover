@@ -62,6 +62,18 @@ function userSoundMarkDirty() {
   if (btn && btn.style) btn.style.visibility = userSoundDirty() ? '' : 'hidden';
 }
 
+/** The group "User" of the quick-pick list: own sounds and imported bank sounds share it. */
+function userSoundGroup(sel) {
+  let g = sel.querySelector('optgroup[data-usergroup]');
+  if (!g) { g = document.createElement('optgroup'); g.label = 'User'; g.dataset.usergroup = '1'; sel.appendChild(g); }
+  return g;
+}
+/** An empty group would show as a heading without sounds. */
+function userSoundGroupTidy(sel) {
+  const g = sel.querySelector('optgroup[data-usergroup]');
+  if (g && !g.querySelector('option')) g.remove();
+}
+
 /** Replaces all own sounds by the given list and rebuilds the quick-pick list and the Sounds tab. */
 function userSoundsLoad(list) {
   const sel = userSoundEl('synthPresetSelect');
@@ -74,8 +86,9 @@ function userSoundsLoad(list) {
     SYNTH_PRESETS[p.name] = p.values;
     SYNTH_PRESET_CAT[p.name] = USER_SOUND_CATS.includes(p.cat) ? p.cat : 'Other';
     USER_SOUNDS.add(p.name);
-    if (sel) { const o = document.createElement('option'); o.value = p.name; o.textContent = 'User · ' + p.name; o.dataset.user = '1'; sel.appendChild(o); }
+    if (sel) { const o = document.createElement('option'); o.value = p.name; o.textContent = 'User · ' + p.name; o.dataset.user = '1'; userSoundGroup(sel).appendChild(o); }
   });
+  if (sel) userSoundGroupTidy(sel);
   if (sel) sel.value = SYNTH_PRESETS[wanted] ? wanted : '';
   if (SYNTH_PRESETS[wanted]) _userSoundAwaited = '';
   _userSoundSelect = '';

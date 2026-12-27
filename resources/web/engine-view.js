@@ -763,6 +763,8 @@
     // the level envelope of an oscillator does nothing while its switch is off
     [1, 2, 3].forEach((n) => dim(['Att', 'Dec', 'Sus', 'Rel', 'Dly', 'Curve'].map((k) => 'synO' + n + 'Env' + k), !on('synO' + n + 'EnvOn')));
     syncPlayMode();
+    // the arpeggiator's settings are greyed out while it is off
+    dim(['synArpHold', 'synArpMode', 'synArpBeat', 'synArpOct', 'synArpGate'], !on('synArpOn'));
   }
   // While Voices is at 1 Detune and Spread are hidden instead of dimmed (they keep their space via visibility:hidden so
   // the card layout does not jump). The three Include Osc buttons stay visible at every voice count: their state is preset
@@ -967,7 +969,7 @@
   // ---- Engine layout option: Filters / Envelope / LFO side by side in their columns or inside one tab card. Pure UI
   // state - no parameter, only the mode itself is stored (localStorage); the three sections move while it is switched. ----
   const LAYOUT_KEY = 'bssgrooverEngineLayout.v1';
-  const UNI_IDS = { filters: 'engFiltCard', env: 'engEnvCard', lfo: 'engLfoCard', ctl: 'engCtlCard' };
+  const UNI_IDS = { filters: 'engFiltCard', arp: 'engArpCard', env: 'engEnvCard', lfo: 'engLfoCard', ctl: 'engCtlCard' };
   let uniMode = false, uniCur = 'filters';
   function storedLayout() {
     try { return localStorage.getItem(LAYOUT_KEY) === 'side' ? 'side' : 'tabs'; } catch (_) { return 'tabs'; }
@@ -988,7 +990,7 @@
       const sec = $(UNI_IDS[k]); if (!sec || !sec.parentElement) return;
       if (uniMode) body.appendChild(sec);   // into the tab card; the key order fixes their sequence
       else {                                 // back into their own column, behind the hidden shell of c3
-        const col = document.querySelector(k === 'filters' ? '.ev-c3' : k === 'env' ? '.ev-c4' : '.ev-c5');
+        const col = document.querySelector(k === 'filters' || k === 'arp' ? '.ev-c3' : k === 'env' ? '.ev-c4' : '.ev-c5');
         if (col) col.appendChild(sec);
       }
     });

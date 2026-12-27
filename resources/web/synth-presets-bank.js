@@ -20391,7 +20391,6 @@ function presetGroupOf(name) {
   const val = (n, k) => { const p = SYNTH_PRESETS[n]; return (p && p[k] !== undefined) ? p[k] : base[k]; };
   const catOf = (n) => SYNTH_PRESET_CAT[n] || 'Other';
   const isUser = (n) => typeof USER_SOUNDS !== 'undefined' && USER_SOUNDS.has(n);
-  const bankOf = (n) => typeof BANK_SOUNDS !== 'undefined' ? BANK_SOUNDS.get(n) : undefined;
   const catRank = (n) => { const i = CATS.indexOf(catOf(n)); return i < 0 ? CATS.length : i; };
   const fmtMs = (v) => v >= 1000 ? (v / 1000).toFixed(v >= 10000 ? 0 : 1).replace(/\.0$/, '') + ' s' : v + ' ms';
   let cat = 'All', sort = 'cat', query = '', cur = '', favOnly = false, mode = '', tag = '', sgroup = 'All';   // mode: '' = both, 'Mono', 'Poly'; tag: '' = no character filter; sgroup: super-category filter ('All' = every group)
@@ -20481,13 +20480,6 @@ function presetGroupOf(name) {
       d.querySelector('.snd-cat').textContent = isUser(n) ? c + ' · User' : c;
       d.querySelector('.snd-info').textContent = 'Attack ' + fmtMs(val(n, 'synAAtt')) + '  ·  Cutoff ' + val(n, 'synCutoff') + ' Hz  ·  Release ' + fmtMs(val(n, 'synRel'));
       const f = d.querySelector('.snd-fav'); f.textContent = favs.has(n) ? '★' : '☆'; f.classList.toggle('on', favs.has(n));
-      const s = bankOf(n);
-      if (s && s.arp) {
-        const mark = document.createElement('span'); mark.className = 'snd-mark';
-        mark.textContent = 'no arpeggio';
-        mark.dataset.tooltip = 'Not imported\nThe original sound plays an arpeggio; here the keys play single notes.';
-        d.querySelector('.snd-meta').appendChild(mark);
-      }
       gridEl.appendChild(d);
     });
   }

@@ -906,7 +906,7 @@
       <!-- Engine layout option: Filters, Envelope and LFO stand side by side in their columns or inside this tab card -
            engine-view.js moves the three sections while the option is switched. The shell carries no frame. -->
       <section class="ev-card ev-uni" id="engUniCard" hidden>
-        <div class="ev-tabs ev-unitabs" id="engUniTabs"><button type="button" class="on" data-uni="filters">Filters</button><button type="button" data-uni="env">Envelope</button><button type="button" data-uni="lfo">LFO</button><button type="button" data-uni="ctl">Controller</button></div>
+        <div class="ev-tabs ev-unitabs" id="engUniTabs"><button type="button" class="on" data-uni="filters">Filters</button><button type="button" data-uni="arp">Arp</button><button type="button" data-uni="env">Envelope</button><button type="button" data-uni="lfo">LFO</button><button type="button" data-uni="ctl">Controller</button></div>
         <div class="ev-unibody" id="engUniBody"></div>
       </section>
       <!-- Filters card: tabs in signal-chain order. Filter 2 has no "Off" entry in its dropdown - a hidden option value 0
@@ -975,6 +975,20 @@
             <div class="ctrl" data-tooltip="Follow&#10;How far Filter 2 moves together with the cutoff of the main filter. 0 = it stays where it is set."><div class="ctrl-label"><span class="lbl">Follow</span><span class="val" id="synF2FollowVal">0%</span></div><input type="range" id="synF2Follow" min="0" max="100" step="1" value="0"></div>
             <div class="ctrl" data-tooltip="Morph&#10;0 % lowpass, 50 % notch, 100 % highpass. The passband keeps its level across the whole range."><div class="ctrl-label"><span class="lbl">Morph</span><span class="val" id="synF2MorphVal">50%</span></div><input type="range" id="synF2Morph" min="0" max="100" step="1" value="50"></div>
           </div>
+        </div>
+      </section>
+      <!-- Live arpeggiator: acts on played keys (MIDI, keyboard) and on the notes the sequencer plays. -->
+      <section class="ev-card ev-arp" id="engArpCard" style="--acc:#F0A030"><h3>Arpeggiator<label class="ev-switch ev-arpsw" data-tooltip="Arpeggiator On/Off&#10;Held keys and the notes of the blocks play one after the other."><input type="checkbox" id="synArpOn"><span class="ev-switch-ui"></span></label></h3>
+        <div class="ev-btnrow" id="arpBtnRow">
+          <label class="ev-switch ev-btnsw" data-tooltip="Hold&#10;Lifted keys keep playing; the next key pressed with all fingers up replaces them. The sustain pedal does the same."><input type="checkbox" id="synArpHold"><span class="ev-btn-face">HOLD</span></label>
+        </div>
+        <div class="ev-arprow" id="arpSelRow">
+          <select id="synArpMode" class="ev-sel" data-keeporder data-tooltip="Arp Mode&#10;The held keys by pitch, octave after octave."><option value="0" selected>Up/Down</option><option value="1">Up</option><option value="2">Down</option><option value="3">Random</option></select>
+          <select id="synArpBeat" class="ev-sel" data-keeporder data-tooltip="Arp Beat&#10;Length of one step at the tempo (. dotted, .. double dotted, T triplet)."><option value="0">1/1</option><option value="1">1/2..</option><option value="2">1/2.</option><option value="3">1/2</option><option value="4">1/4..</option><option value="5">1/4.</option><option value="6">1/2T</option><option value="7">1/4</option><option value="8">1/8..</option><option value="9">1/8.</option><option value="10">1/4T</option><option value="11">1/8</option><option value="12">1/16.</option><option value="13">1/8T</option><option value="14" selected>1/16</option><option value="15">1/16T</option><option value="16">1/32</option><option value="17">1/32T</option><option value="18">1/64T</option></select>
+        </div>
+        <div class="ev-knobs" id="arpKnobRow">
+          <div class="ctrl" data-tooltip="Arp Range&#10;Number of octaves the held keys are played over."><div class="ctrl-label"><span class="lbl">Range</span><span class="val" id="synArpOctVal">1 oct</span></div><input type="range" id="synArpOct" min="1" max="4" step="1" value="1"></div>
+          <div class="ctrl" data-tooltip="Arp Gate&#10;Sounding share of a step; 100 % = the notes follow each other without a gap, 0 = silent."><div class="ctrl-label"><span class="lbl">Gate</span><span class="val" id="synArpGateVal">50%</span></div><input type="range" id="synArpGate" min="0" max="100" step="1" value="50"></div>
         </div>
       </section>
     </div>

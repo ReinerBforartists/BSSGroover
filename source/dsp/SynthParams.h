@@ -175,6 +175,13 @@ struct SynthParams
   double resonance = 0.6;           // ladder resonance; self-oscillates above about 1.0
   double drive = 1.8;               // input drive into the ladder's tanh stages (warmth); 1.0 = clean
   double sat = 0.0;                 // 0..1: peak-preserving saturation, in front of the filter or behind it (satPost)
+  // --- Live arpeggiator (Arpeggiator.h): acts on the played keys, not on the sequencer's notes ---
+  bool arpOn = false;
+  int arpMode = 0;                  // 0 up/down, 1 up, 2 down, 3 random
+  int arpOct = 1;                   // 1..4 octaves
+  int arpBeat = 14;                 // note value, 0..18 (Arpeggiator::BeatLength); 14 = 1/16
+  double arpGate = 0.5;             // 0..1: sounding share of a step
+  bool arpHold = false;             // lifted keys go on
   bool satPost = false;             // saturation behind the filter: what the filter has removed comes back as overtones
   // Mixer clipper before drive and filter: gain, then a hard clip with separate positive and negative limits, in
   // oscillator level units. A limit of 0 means no clip on that side; gain 1 with both limits 0 = bypassed.

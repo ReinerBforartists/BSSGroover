@@ -6,7 +6,7 @@
 // =========================================
 // VOICE PARAMETERS: the Engine tab controls of the synth voice (audible in the plugin only).
 
-const SYNTH_KNOBS = ['synO1EnvCurve','synO2EnvCurve','synO3EnvCurve','synOsc1Phase','synOsc1DblPhase','synOsc2Phase','synOsc2DblPhase','synOsc3Phase','synOsc3DblPhase','synGateOn','synGate1','synGate2','synGate3','synGate4','synGate5','synGate6','synGate7','synGate8','synGate9','synGate10','synGate11','synGate12','synGate13','synGate14','synGate15','synGate16','synGate17','synGate18','synGate19','synGate20','synGate21','synGate22','synGate23','synGate24','synGate25','synGate26','synGate27','synGate28','synGate29','synGate30','synGate31','synGate32','synGateLen','synClipGain','synClipHigh','synClipLow','synClipDist','synEnvCurve','synGlideCurve','synVelAmpCurve','synVelCutAnchor','synCutoff','synReso','synDrive','synResTrim','synFAmt','synFAtt','synFDec','synFSus','synAAtt','synACurve','synDrift','synADec','synASus','synRel','synLfoRate','synLfoDepth','synOsc3Level','synDetune','synPitch',
+const SYNTH_KNOBS = ['synArpOn','synArpMode','synArpOct','synArpBeat','synArpGate','synArpHold','synO1EnvCurve','synO2EnvCurve','synO3EnvCurve','synOsc1Phase','synOsc1DblPhase','synOsc2Phase','synOsc2DblPhase','synOsc3Phase','synOsc3DblPhase','synGateOn','synGate1','synGate2','synGate3','synGate4','synGate5','synGate6','synGate7','synGate8','synGate9','synGate10','synGate11','synGate12','synGate13','synGate14','synGate15','synGate16','synGate17','synGate18','synGate19','synGate20','synGate21','synGate22','synGate23','synGate24','synGate25','synGate26','synGate27','synGate28','synGate29','synGate30','synGate31','synGate32','synGateLen','synClipGain','synClipHigh','synClipLow','synClipDist','synEnvCurve','synGlideCurve','synVelAmpCurve','synVelCutAnchor','synCutoff','synReso','synDrive','synResTrim','synFAmt','synFAtt','synFDec','synFSus','synAAtt','synACurve','synDrift','synADec','synASus','synRel','synLfoRate','synLfoDepth','synOsc3Level','synDetune','synPitch',
   'synSat','synSatPost','synVelFEnv','synVelAmpDb','synCtlWideRate','synWheelVib','synEnvExp','synFmTrack','synUniVoices','synUniDetune','synUniSpread','synUniPhase','synUniInt','synPoly','synOsc1Super','synOsc2Super','synOsc3Super','synC1Src','synC1Cc','synC1Par','synC1Dest','synC1Amt','synC2Src','synC2Cc','synC2Par','synC2Dest','synC2Amt','synGlideAuto','synPan','synPhase','synFm','synFm2','synFm3','synRingOsc','synNoise','synOsc1Lvl','synOsc2Lvl','synFiltMode','synKeyTrack','synVelCut','synGlide','synSlide','synSync','synOsc3Sync','synOsc1ModPitch','synOsc2ModPitch','synOsc3ModPitch','synWheelDepth','synOsc1ModFilter','synOsc1ModTrack','synOsc1LowMode','synOsc2ModFilter','synOsc2ModTrack','synOsc2LowMode','synOsc1Kbd','synOsc2Kbd','synOsc3Kbd','synOsc1Uni','synOsc2Uni',
   'synL1Shape','synL1Sync','synL1BeatsExt','synL1Fade','synL1Pitch','synL1Amp','synL1Pwm','synL2On','synL2Rate','synL2Shape','synL2Sync','synL2BeatsExt','synL2Fade','synL2Cut','synL2Pitch','synL2Amp','synL2Pwm','synFRel','synNoiseType','synOsc3Oct','synOsc1Wt','synOsc2Wt','synF2Mode','synF2Hz','synF2Reso','synF2Follow','synF2Par','synF2MorphOn','synF2Morph','synL1On','synMono','synLegato','synGate',
   'synL1Trig','synL1Delay','synL1Smooth','synL1Phase','synL1Curve','synL2Trig','synL2Delay','synL2Smooth','synL2Phase','synL2Curve',
@@ -45,6 +45,8 @@ function hzText(v) { return Math.round(v) >= 10000 ? Math.round(v / 100) / 10 + 
 // LFO rate (knob value = Hz x 100): more decimals for slow rates, where a cycle of many seconds needs them.
 const lfoHzText = (v) => (+v / 100).toFixed(+v < 10 ? 4 : (+v < 100 ? 3 : 2)) + ' Hz';
 const SYNTH_FMT = {
+  synArpOct:   v => v + ' oct',
+  synArpGate:  v => v + '%',
   synCutoff:   v => (v < 100 ? Math.round(v * 10) / 10 + ' Hz' : hzText(v)),
   synReso:     v => (+v / 100).toFixed(2),
   synDrive:    v => (+v / 100).toFixed(2),
@@ -393,6 +395,12 @@ function synthPayloadFromUI() {
     unisonPhase: g('synUniPhase') / 100,
     unisonInterval: g('synUniInt'),
     polyphony: g('synPoly'),
+    arpOn: document.getElementById('synArpOn').checked,
+    arpHold: document.getElementById('synArpHold').checked,
+    arpMode: g('synArpMode'),
+    arpOct: g('synArpOct'),
+    arpBeat: g('synArpBeat'),
+    arpGate: g('synArpGate') / 100,
     osc1SuperCents: g('synOsc1Super'),
     osc2SuperCents: g('synOsc2Super'),
     osc3SuperCents: g('synOsc3Super'),

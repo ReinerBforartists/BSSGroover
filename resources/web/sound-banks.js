@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Reiner Prokein
-// Imported Synth1 banks: a zip file or a set of .sy1 files becomes one bank, shown as its own group in the Sounds tab.
+// Imported Synth1 banks: a zip file or a set of .sy1 files becomes one bank, shown under User (in the Sounds tab with a chip of its own).
 // A bank keeps the patch texts and is converted on every load. The plugin stores one file per bank, a plain browser uses
 // localStorage.
-const BANK_SOUNDS = new Map();   // sound name -> {bank, arp}
+const BANK_SOUNDS = new Map();   // sound name -> {bank}
 let _soundBanks = [];            // [{name, patches: [text]}]
 
 /** The files of a zip archive as [{name, data: Uint8Array}], only those that wanted() accepts. */
@@ -64,12 +64,10 @@ function soundBanksLoad(list) {
   const wanted = (sel && sel.value) || _userSoundAwaited;
   BANK_SOUNDS.forEach((_, n) => { delete SYNTH_PRESETS[n]; delete SYNTH_PRESET_CAT[n]; });
   BANK_SOUNDS.clear();
-  if (sel) Array.from(sel.querySelectorAll('[data-bank]')).forEach((o) => o.remove());
+  if (sel) Array.from(sel.querySelectorAll('option[data-bank]')).forEach((o) => o.remove());
   const taken = new Set(Object.keys(SYNTH_PRESETS).map((n) => n.toLowerCase()));
   _soundBanks = (list || []).filter((b) => b && b.name && Array.isArray(b.patches)).sort((a, b) => String(a.name).localeCompare(String(b.name)));
   _soundBanks.forEach((bank) => {
-    let group = null;
-    if (sel) { group = document.createElement('optgroup'); group.label = bank.name; group.dataset.bank = '1'; }
     bank.patches.forEach((text, i) => {
       const s = window.synth1.convert(text, soundBankRange);
       if (!s) return;
@@ -79,11 +77,11 @@ function soundBanksLoad(list) {
       taken.add(name.toLowerCase());
       SYNTH_PRESETS[name] = s.p;
       SYNTH_PRESET_CAT[name] = bank.name;
-      BANK_SOUNDS.set(name, { bank: bank.name, arp: s.arp });
-      if (group) { const o = document.createElement('option'); o.value = name; o.textContent = bank.name + ' · ' + name; group.appendChild(o); }
+      BANK_SOUNDS.set(name, { bank: bank.name });
+      if (sel) { const o = document.createElement('option'); o.value = name; o.textContent = bank.name + ' · ' + name; o.dataset.bank = '1'; userSoundGroup(sel).appendChild(o); }
     });
-    if (group) sel.appendChild(group);
   });
+  if (sel) userSoundGroupTidy(sel);
   if (sel) sel.value = SYNTH_PRESETS[wanted] ? wanted : '';
   if (SYNTH_PRESETS[wanted]) _userSoundAwaited = '';
   if (window.soundBrowser) window.soundBrowser.refresh();

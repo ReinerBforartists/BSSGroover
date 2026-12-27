@@ -452,8 +452,14 @@ inline constexpr HostParam kHostParams[] = {
   { "synWheelVib", "Wheel Vibrato", HostKind::Switch, 0, 1, 1, 1, false },
   { "synCtlWideRate", "Controller Wide Rate", HostKind::Switch, 0, 1, 1, 0, false },
   { "synE3Lin", "Env 3 Linear", HostKind::Knob, 0, 100, 1, 0, false },
+  { "synArpOn", "Arp", HostKind::Switch, 0, 1, 1, 0, false },
+  { "synArpMode", "Arp Mode", HostKind::Choice, 0, 3, 1, 0, false },
+  { "synArpOct", "Arp Range", HostKind::Knob, 1, 4, 1, 1, false },
+  { "synArpBeat", "Arp Beat", HostKind::Choice, 0, 18, 1, 14, false },
+  { "synArpGate", "Arp Gate", HostKind::Knob, 0, 100, 1, 50, false },
+  { "synArpHold", "Arp Hold", HostKind::Switch, 0, 1, 1, 0, false },
 };
-inline constexpr int kNumHostParams = 428;
+inline constexpr int kNumHostParams = 434;
 inline constexpr int kHostGate = 35;
 
 inline constexpr HostChoice kHostChoices[] = {
@@ -1390,6 +1396,29 @@ inline constexpr HostChoice kHostChoices[] = {
   { 332, 64, "16 bars" },
   { 397, 0, "Sine" },
   { 397, 1, "Own" },
+  { 429, 0, "Up/Down" },
+  { 429, 1, "Up" },
+  { 429, 2, "Down" },
+  { 429, 3, "Random" },
+  { 431, 0, "1/1" },
+  { 431, 1, "1/2.." },
+  { 431, 2, "1/2." },
+  { 431, 3, "1/2" },
+  { 431, 4, "1/4.." },
+  { 431, 5, "1/4." },
+  { 431, 6, "1/2T" },
+  { 431, 7, "1/4" },
+  { 431, 8, "1/8.." },
+  { 431, 9, "1/8." },
+  { 431, 10, "1/4T" },
+  { 431, 11, "1/8" },
+  { 431, 12, "1/16." },
+  { 431, 13, "1/8T" },
+  { 431, 14, "1/16" },
+  { 431, 15, "1/16T" },
+  { 431, 16, "1/32" },
+  { 431, 17, "1/32T" },
+  { 431, 18, "1/64T" },
 };
 
 inline bool IsFxHostParam(int i) { return kHostParams[i].id[0] == 'f'; }
@@ -1824,6 +1853,12 @@ inline void ApplyHostParam(int i, double v, SynthParams& s, FxParams& f)
     case 424: s.velAmpDb = v; break;
     case 420: s.sat = v / 100.0; break;
     case 421: f.distRefDb = v; break;
+    case 428: s.arpOn = v >= 0.5; break;
+    case 429: s.arpMode = static_cast<int>(v + 0.5); break;
+    case 430: s.arpOct = static_cast<int>(v + 0.5); break;
+    case 431: s.arpBeat = static_cast<int>(v + 0.5); break;
+    case 432: s.arpGate = v / 100.0; break;
+    case 433: s.arpHold = v >= 0.5; break;
     default: break;
   }
 }
@@ -2258,6 +2293,12 @@ inline double HostParamFrom(int i, const SynthParams& s, const FxParams& f)
     case 424: return s.velAmpDb;
     case 420: return s.sat * 100.0;
     case 421: return f.distRefDb;
+    case 428: return s.arpOn ? 1.0 : 0.0;
+    case 429: return s.arpMode;
+    case 430: return s.arpOct;
+    case 431: return s.arpBeat;
+    case 432: return s.arpGate * 100.0;
+    case 433: return s.arpHold ? 1.0 : 0.0;
     default: return kHostParams[i].def;
   }
 }

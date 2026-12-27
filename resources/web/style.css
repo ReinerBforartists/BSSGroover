@@ -1216,7 +1216,6 @@ input:disabled, select:disabled, textarea:disabled { opacity:1; color:#D4D4D4; }
 .snd-meta { display:flex; flex-direction:column; gap:1px; font-size:11px; }
 .snd-cat { color:color-mix(in srgb, var(--cc) 35%, #fff); text-transform:uppercase; letter-spacing:.08em; font-size:11px; }
 .snd-info { color:var(--muted); }
-.snd-mark { color:var(--amber); }
 
 /* ── Engine rows (signal flow): A sources · B filter + envelopes (takes the remaining height) · C modulation · D effects ── */
 
@@ -1373,6 +1372,8 @@ input:disabled, select:disabled, textarea:disabled { opacity:1; color:#D4D4D4; }
 .ev-grp { display:flex; flex-direction:column; gap:6px; min-width:0; padding:3px 0 5px; }
 .ev-fxgrp + .ev-fxgrp { border-top:1px solid #3A3E47; }
 .ev-grpt { font-size:11px; letter-spacing:.1em; text-transform:uppercase; color:color-mix(in srgb, var(--acc) 35%, #fff); line-height:14px; height:14px; flex:none; }
+.ev-arprow { display:flex; gap:6px; }
+.ev-arprow .ev-sel { flex:0 0 140px; }
 .ev-noiserow { display:flex; align-items:flex-start; gap:10px; }
 .ev-type { display:flex; flex-direction:column; gap:2px; font-size:11px; color:#D0D5DB; flex:none; }
 .ev-noiserow .ev-type { flex:1; margin-top:7px; }
@@ -1411,6 +1412,7 @@ input:disabled, select:disabled, textarea:disabled { opacity:1; color:#D4D4D4; }
 
 /* LFO */
 .ev-lfo > h3 .ev-lfosw { margin-left:auto; }
+.ev-arp > h3 .ev-arpsw { margin-left:auto; }
 .ev-lfo[data-lfo="1"] .ev-lfosw2, .ev-lfo[data-lfo="1"] .ev-lfosw3, .ev-lfo[data-lfo="1"] .ev-lfosw4,
 .ev-lfo[data-lfo="2"] .ev-lfosw1, .ev-lfo[data-lfo="2"] .ev-lfosw3, .ev-lfo[data-lfo="2"] .ev-lfosw4,
 .ev-lfo[data-lfo="3"] .ev-lfosw1, .ev-lfo[data-lfo="3"] .ev-lfosw2, .ev-lfo[data-lfo="3"] .ev-lfosw4,
@@ -1560,6 +1562,7 @@ input:disabled, select:disabled, textarea:disabled { opacity:1; color:#D4D4D4; }
 .ev-uni { background:none; border:0; padding:0; }
 .ev-uni::before { display:none; }
 .ev-unitabs button[data-uni="filters"] { --rgb:114,176,29; }
+.ev-unitabs button[data-uni="arp"] { --rgb:240,160,48; }
 .ev-unitabs button[data-uni="env"] { --rgb:155,89,182; }
 .ev-unitabs button[data-uni="lfo"] { --rgb:217,83,79; }
 .ev-unitabs button[data-uni="ctl"] { --rgb:79,179,191; }

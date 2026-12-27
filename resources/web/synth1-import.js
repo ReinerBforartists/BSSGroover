@@ -7,7 +7,7 @@ const E = {"52":[[0,"0.05 msec"],[0.0079,"0.08 msec"],[0.0157,"0.10 msec"],[0.02
 const shown = (id, v) => { const k = v / 127; let d = E[id][0][1]; for (const [at, text] of E[id]) if (at <= k + 0.0005) d = text; return d; };
 // our delay note values for the Synth1 delay times 1..19 (1/24 beat takes the nearest, 1/16)
 const DIVS = [null, 10, 17, 9, 15, 6, 5, 14, 4, 13, 3, 18, 2, 12, 7, 20, 1, 11, 21, 8];
-const DEF = { 0:2,96:1,97:1,45:0,76:0,1:1,2:64,3:81,4:1,5:64,6:0,7:0,8:64,9:0,10:0,11:64,12:0,13:0,71:0,72:64,91:0,95:0,14:1,15:0,16:64,17:32,18:64,19:81,20:14,21:127,22:64,23:0,24:1,25:64,26:64,27:107,28:64,29:107,30:64,59:0,65:1,82:0,35:8,83:66,36:40,37:20,98:64,66:1,64:2,52:64,53:64,54:50,55:64,56:40,60:64,61:64,62:64,63:64,90:64,77:0,38:0,94:16,39:0,74:0,73:0,93:2,75:22,84:64,85:24,92:0,40:12,86:45057,87:44,50:74,88:45057,89:43,51:74,57:1,41:2,42:1,43:64,44:0,67:0,68:0,58:1,46:5,47:1,48:64,49:0,69:0,70:0 };
+const DEF = { 31:1,32:0,33:14,34:64,0:2,96:1,97:1,45:0,76:0,1:1,2:64,3:81,4:1,5:64,6:0,7:0,8:64,9:0,10:0,11:64,12:0,13:0,71:0,72:64,91:0,95:0,14:1,15:0,16:64,17:32,18:64,19:81,20:14,21:127,22:64,23:0,24:1,25:64,26:64,27:107,28:64,29:107,30:64,59:0,65:1,82:0,35:8,83:66,36:40,37:20,98:64,66:1,64:2,52:64,53:64,54:50,55:64,56:40,60:64,61:64,62:64,63:64,90:64,77:0,38:0,94:16,39:0,74:0,73:0,93:2,75:22,84:64,85:24,92:0,40:12,86:45057,87:44,50:74,88:45057,89:43,51:74,57:1,41:2,42:1,43:64,44:0,67:0,68:0,58:1,46:5,47:1,48:64,49:0,69:0,70:0 };
 // semitones the Synth1 pitch knob of oscillator 2 stands for (values 0..135)
 const PITCH2 = [-60,-60,-59,-58,-57,-56,-55,-54,-53,-52,-51,-50,-49,-48,-47,-46,-45,-44,-43,-43,-42,-41,-40,-39,-38,-37,-36,-35,-34,-33,-32,-31,-30,-29,-28,-27,-26,-26,-25,-24,-23,-22,-21,-20,-19,-18,-17,-16,-15,-14,-13,-12,-11,-10,-9,-9,-8,-7,-6,-5,-4,-3,-2,-1,0,1,2,3,4,5,6,7,8,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,60,61,62,63,64,65,66,67];
 // its two fine tune knobs, in cents
@@ -71,7 +71,7 @@ function parse(text) {
   return count < 10 ? null : { name: (lines[0] || '').trim(), raw };
 }
 
-/** {name, p, arp, fx} or null if the text is no patch. range(id) -> [min, max] of a slider, or null. */
+/** {name, p, fx} or null if the text is no patch. range(id) -> [min, max] of a slider, or null. */
 function convert(text, range) {
   const patch = parse(text);
   if (!patch) return null;
@@ -203,7 +203,9 @@ function convert(text, range) {
   const pitched = (d) => d === 9 || d === 12;
   if (['synL1', 'synL2'].some((l) => p[l + 'On'] === 1 && (pitched(p[l + 'DestA']) || pitched(p[l + 'DestB']))) || pitched(p.synE3DestA)) p.synPitchRange = 5;
   if (range) for (const k of Object.keys(p)) { const r = range(k); if (r) p[k] = clamp(p[k], r[0], r[1]); }
-  return { name: patch.name, p, arp: !!g(59), fx: !!g(77) };
+  // the arpeggiator: mode 1..4, octaves 0..3, note value as in our list, gate 0..127
+  if (g(59)) Object.assign(p, { synArpOn: 1, synArpMode: clamp(g(31) - 1, 0, 3), synArpOct: clamp(g(32) + 1, 1, 4), synArpBeat: clamp(g(33), 0, 18), synArpGate: clamp(Math.round(g(34) / 127 * 100), 0, 100) });
+  return { name: patch.name, p, fx: !!g(77) };
 }
 api.convert = convert;
 api.fxMap = fxMap;
