@@ -16,6 +16,8 @@
 #include "Oversampler.h"
 
 #include <cmath>
+#include <cstdint>
+#include <cstring>
 #include <initializer_list>
 #include <vector>
 
@@ -298,15 +300,41 @@ private:
   // the clipper is in its linear range and lets go when it saturates), then three one-pole high-passes and the resonant
   // high-pass. Gain and clipping level over the knob are the measured ones.
   static double Knee(double v, double n) { return v / std::pow(1.0 + std::pow(std::fabs(v), n), 1.0 / n); }
+  // Knee for v >= 0 from a table: std::pow is most of the cost of a.d.1. The nodes are spaced evenly inside every octave
+  // (the index comes straight from the bits of the number), cubic between them: off by less than 1e-9.
+  struct KneeTable
+  {
+    static constexpr int kBits = 6, kPer = 1 << kBits, kLow = -24, kHigh = 16, kNodes = (kHigh - kLow) * kPer + 1;
+    double y[kNodes], d[kNodes], n;   // value, and slope times the width of the step behind the node
+    explicit KneeTable(double knee) : n(knee)
+    {
+      for (int i = 0; i < kNodes; ++i)
+      {
+        const int oct = kLow + i / kPer;
+        const double v = std::ldexp(1.0 + (i % kPer) / static_cast<double>(kPer), oct), p = 1.0 + std::pow(v, n);
+        y[i] = v * std::pow(p, -1.0 / n); d[i] = std::pow(p, -1.0 / n - 1.0) * std::ldexp(1.0, oct - kBits);
+      }
+    }
+    double operator()(double v) const
+    {
+      std::uint64_t bits; std::memcpy(&bits, &v, sizeof bits);
+      const std::int64_t i = static_cast<std::int64_t>(bits >> (52 - kBits)) - static_cast<std::int64_t>(1023 + kLow) * kPer;
+      if (i < 0 || i >= kNodes - 1) return Knee(v, n);
+      const double t = static_cast<double>(bits & ((std::uint64_t(1) << (52 - kBits)) - 1)) / static_cast<double>(std::uint64_t(1) << (52 - kBits));
+      // the slope at the right end is given for the step behind it, which is twice as wide at the end of an octave
+      const double d1 = (i + 1) % kPer == 0 ? 0.5 * d[i + 1] : d[i + 1], diff = y[i + 1] - y[i];
+      return y[i] + t * (d[i] + t * ((3.0 * diff - 2.0 * d[i] - d1) + t * (d[i] + d1 - 2.0 * diff)));
+    }
+  };
   static void OnePoleHp(double& x, double g, double& s) { const double v = (x - s) * g / (1.0 + g), lp = v + s; s = lp + v; x -= lp; }
   double Ad1(double x, double u)
   {
-    const double pi = 3.14159265358979323846;
-    const double fg = std::tan(pi * 84.37 / (4.0 * mRefSr)), fk = fg / (1.0 + fg);
-    const double zero = Knee(1.04, 1.793);
+    if (mRefSr != mAd1Sr || mToneHz != mAd1ToneHz) Ad1Coefficients();
+    const double fk = mAd1Fk, zero = mAd1Zero;
+    static const KneeTable up(1.793), down(0.318);
     double y = mOs.Process(u, [&](double in) {
       const double v = mAd1Gain * in / mAd1Level - 13.32 * mFbLp + 1.04;
-      const double w = Knee(v, v > 0.0 ? 1.793 : 0.318) - zero;
+      const double w = (v >= 0.0 ? up(v) : -down(-v)) - zero;
       const double d = (w - mFbS) * fk;
       mFbLp = d + mFbS; mFbS = mFbLp + d;
       return w * mAd1Level;
@@ -314,20 +342,32 @@ private:
     mDry[mDryPos & kDryMask] = x;
     const double dry = mDry[(mDryPos - Oversampler4::kDelay) & kDryMask];
     ++mDryPos;
-    OnePoleHp(y, std::tan(pi * 12.92 / mRefSr), mHpA);
-    OnePoleHp(y, std::tan(pi * 206.7 / mRefSr), mHpB);
-    OnePoleHp(y, std::tan(pi * 10.76 / mRefSr), mHpC);
+    OnePoleHp(y, mAd1GA, mHpA);
+    OnePoleHp(y, mAd1GB, mHpB);
+    OnePoleHp(y, mAd1GC, mHpC);
     double low, high;
-    Svf(y, std::tan(pi * 96.85 / mRefSr), 1.0 / 2.418, mEdge1, mEdge2, low, high);
+    Svf(y, mAd1GRes, 1.0 / 2.418, mEdge1, mEdge2, low, high);
     y = high;
     if (mToneHz < 0.45 * mRefSr)
     {
-      Svf(y, std::tan(pi * mToneHz / mRefSr), 1.0 / 3.0, mTone1, mTone2, low, high);
+      Svf(y, mAd1GTone, 1.0 / 3.0, mTone1, mTone2, low, high);
       y = low;
     }
     y *= mGain / mRef;
     return mMix >= 1.0 ? y : dry + mMix * (y - dry);
   }
+  // only when the sample rate or the tone knob changes
+  void Ad1Coefficients()
+  {
+    const double pi = 3.14159265358979323846;
+    const double fg = std::tan(pi * 84.37 / (4.0 * mRefSr));
+    mAd1Fk = fg / (1.0 + fg); mAd1Zero = Knee(1.04, 1.793);
+    mAd1GA = std::tan(pi * 12.92 / mRefSr); mAd1GB = std::tan(pi * 206.7 / mRefSr); mAd1GC = std::tan(pi * 10.76 / mRefSr);
+    mAd1GRes = std::tan(pi * 96.85 / mRefSr);
+    mAd1GTone = mToneHz < 0.45 * mRefSr ? std::tan(pi * mToneHz / mRefSr) : 0.0;
+    mAd1Sr = mRefSr; mAd1ToneHz = mToneHz;
+  }
+  double mAd1Sr = 0.0, mAd1ToneHz = 0.0, mAd1Fk = 0.0, mAd1Zero = 0.0, mAd1GA = 0.0, mAd1GB = 0.0, mAd1GC = 0.0, mAd1GRes = 0.0, mAd1GTone = 0.0;
   double mAd1Gain = 7.0, mAd1Level = 11.0, mFbS = 0.0, mFbLp = 0.0, mHpA = 0.0, mHpB = 0.0, mHpC = 0.0;
   double Curve(double v) const
   {
