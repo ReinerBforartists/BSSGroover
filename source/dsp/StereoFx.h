@@ -203,7 +203,8 @@ public:
   {
     mOs.Reset(); for (double& v : mDry) v = 0.0;
     mDryPos = 0; mLp = mHp = mS1 = mS2 = mHeld = 0.0; mCnt = 0;
-    mPreS = mEdge1 = mEdge2 = mTone1 = mTone2 = 0.0;
+    mEdge1 = mEdge2 = mTone1 = mTone2 = 0.0;
+    mFbS = mFbLp = mHpA = mHpB = mHpC = 0.0;
   }
   // Behind the shaper: low-pass (20 kHz and above = off), output gain and the share of the shaped signal.
   void SetOutput(double toneHz, double levelDb, double mix, double sr)
@@ -254,7 +255,7 @@ public:
     return mMix >= 1.0 ? y : dry + mMix * (y - dry);
   }
 private:
-  // The three distortions of the original, measured against it: (a.d.1 only: a one-pole high-pass in front) > drive > soft
+  // The three distortions of the original, measured against it (a.d.1: see Ad1 below). The other two: drive > soft
   // clipper or triangle fold > resonant high-pass > resonant tone low-pass. They work at the level of the original.
   static double Clip4(double v) { const double v2 = v * v; return v / std::sqrt(std::sqrt(1.0 + v2 * v2)); }
   static void Svf(double x, double g, double k, double& s1, double& s2, double& low, double& high)
@@ -276,19 +277,14 @@ private:
   {
     if (mType == 7) return Decimate(x);
     double u = x * mRef;
-    if (mType == 4)
-    {
-      const double g = std::tan(3.14159265358979323846 * 161.0 / mRefSr), v = (u - mPreS) * g / (1.0 + g), lp = v + mPreS;
-      mPreS = lp + v; u -= lp;
-    }
+    if (mType == 4) return Ad1(x, u);
     // the fold of the original aliases: it runs at the plain rate
     double y = mType == 6 ? Curve(u) : mOs.Process(u, [this](double v) { return Curve(v); });
     mDry[mDryPos & kDryMask] = x;
     const double dry = mType == 6 ? x : mDry[(mDryPos - Oversampler4::kDelay) & kDryMask];
     ++mDryPos;
-    const double hz = mType == 4 ? 113.0 : 100.3, q = mType == 4 ? 0.6 : 2.31;
     double low, high;
-    Svf(y, std::tan(3.14159265358979323846 * hz / mRefSr), 1.0 / q, mEdge1, mEdge2, low, high);
+    Svf(y, std::tan(3.14159265358979323846 * 100.3 / mRefSr), 1.0 / 2.31, mEdge1, mEdge2, low, high);
     y = high;
     if (mToneHz < 0.45 * mRefSr)
     {
@@ -298,14 +294,48 @@ private:
     y *= mGain / mRef;
     return mMix >= 1.0 ? y : dry + mMix * (y - dry);
   }
+  // a.d.1: drive into an asymmetric soft clipper whose output is fed back through a low-pass (that damps the lows while
+  // the clipper is in its linear range and lets go when it saturates), then three one-pole high-passes and the resonant
+  // high-pass. Gain and clipping level over the knob are the measured ones.
+  static double Knee(double v, double n) { return v / std::pow(1.0 + std::pow(std::fabs(v), n), 1.0 / n); }
+  static void OnePoleHp(double& x, double g, double& s) { const double v = (x - s) * g / (1.0 + g), lp = v + s; s = lp + v; x -= lp; }
+  double Ad1(double x, double u)
+  {
+    const double pi = 3.14159265358979323846;
+    const double fg = std::tan(pi * 84.37 / (4.0 * mRefSr)), fk = fg / (1.0 + fg);
+    const double zero = Knee(1.04, 1.793);
+    double y = mOs.Process(u, [&](double in) {
+      const double v = mAd1Gain * in / mAd1Level - 13.32 * mFbLp + 1.04;
+      const double w = Knee(v, v > 0.0 ? 1.793 : 0.318) - zero;
+      const double d = (w - mFbS) * fk;
+      mFbLp = d + mFbS; mFbS = mFbLp + d;
+      return w * mAd1Level;
+    });
+    mDry[mDryPos & kDryMask] = x;
+    const double dry = mDry[(mDryPos - Oversampler4::kDelay) & kDryMask];
+    ++mDryPos;
+    OnePoleHp(y, std::tan(pi * 12.92 / mRefSr), mHpA);
+    OnePoleHp(y, std::tan(pi * 206.7 / mRefSr), mHpB);
+    OnePoleHp(y, std::tan(pi * 10.76 / mRefSr), mHpC);
+    double low, high;
+    Svf(y, std::tan(pi * 96.85 / mRefSr), 1.0 / 2.418, mEdge1, mEdge2, low, high);
+    y = high;
+    if (mToneHz < 0.45 * mRefSr)
+    {
+      Svf(y, std::tan(pi * mToneHz / mRefSr), 1.0 / 3.0, mTone1, mTone2, low, high);
+      y = low;
+    }
+    y *= mGain / mRef;
+    return mMix >= 1.0 ? y : dry + mMix * (y - dry);
+  }
+  double mAd1Gain = 7.0, mAd1Level = 11.0, mFbS = 0.0, mFbLp = 0.0, mHpA = 0.0, mHpB = 0.0, mHpC = 0.0;
   double Curve(double v) const
   {
-    if (mType == 4) return 0.4 * Clip4(mK * v);
     if (mType == 5) return 0.82 * Clip4(mK * v);
     double w = std::fmod(mK * v + 1.0, 4.0); if (w < 0.0) w += 4.0;
     return mFold * (w < 2.0 ? w - 1.0 : 3.0 - w);
   }
-  double mFold = 0.565, mRef = 1.0, mRefSr = 44100.0, mToneHz = 20000.0, mPreS = 0.0, mEdge1 = 0.0, mEdge2 = 0.0, mTone1 = 0.0, mTone2 = 0.0;
+  double mFold = 0.565, mRef = 1.0, mRefSr = 44100.0, mToneHz = 20000.0, mEdge1 = 0.0, mEdge2 = 0.0, mTone1 = 0.0, mTone2 = 0.0;
   double Shape(double x)
   {
     switch (mType)
@@ -336,6 +366,15 @@ private:
     if (mType == 0) { mK = 1.0 + 2.0 * mAmt; mNorm = std::tanh(mK); }
     else if (mType == 1) { mK = 1.0 + 2.5 * mAmt; mBiasOut = std::tanh(kBias); mNorm = std::tanh(mK - kBias) + mBiasOut; }   // normalise by the larger (negative) peak
     else if (mType == 2) mK = 1.0 + 5.0 * mAmt;
+    else if (mType == 4)   // a.d.1 of the original: {knob, gain, clipping level}, amount 0.01..1
+    {
+      static const double kAd1[21][3] = {{0, 6.9608, 9.4360}, {4, 5.3093, 5.3175}, {8, 4.2815, 3.1640}, {12, 3.7565, 2.0482}, {16, 3.6485, 1.4739}, {20, 3.9019, 1.1762}, {24, 4.5158, 0.96525}, {28, 5.4085, 0.94487}, {32, 6.7262, 0.89614}, {40, 10.881, 0.84551}, {48, 18.076, 0.79063}, {56, 30.406, 0.75396}, {64, 50.977, 0.71743}, {72, 84.906, 0.69308}, {80, 135.21, 0.69406}, {88, 222.22, 0.66830}, {96, 353.01, 0.65345}, {104, 598.90, 0.63032}, {112, 1032.8, 0.60969}, {120, 1728.9, 0.59288}, {127, 2446.7, 0.58975}};
+      const double d = (Clamped01(mAmt) * 100.0 - 1.0) / 99.0 * 127.0;
+      int i = 1; while (i < 20 && d > kAd1[i][0]) ++i;
+      double t = (d - kAd1[i - 1][0]) / (kAd1[i][0] - kAd1[i - 1][0]); t = t < 0.0 ? 0.0 : (t > 1.0 ? 1.0 : t);
+      mAd1Gain = kAd1[i - 1][1] * std::pow(kAd1[i][1] / kAd1[i - 1][1], t);
+      mAd1Level = kAd1[i - 1][2] * std::pow(kAd1[i][2] / kAd1[i - 1][2], t);
+    }
     else if (mType == 6)   // triangle fold of the original: drive and fold level over its knob (amount 0.01..1)
     {
       static const double kFold[9][3] = {{0, 0.0, 0.9}, {8, 1.5, 0.81}, {16, 4.0, 0.73}, {24, 8.0, 0.646}, {32, 12.5, 0.596}, {40, 16.75, 0.578}, {64, 30.0, 0.565}, {96, 47.0, 0.565}, {127, 63.5, 0.565}};
@@ -358,7 +397,7 @@ private:
       int i = 1;
       while (i < 6 && knob > kDb[i][0]) ++i;
       const double db = kDb[i - 1][1] + (kDb[i][1] - kDb[i - 1][1]) * (knob - kDb[i - 1][0]) / (kDb[i][0] - kDb[i - 1][0]);
-      mK = std::pow(10.0, (db + (mType == 4 ? 6.3 : 0.0)) / 20.0);
+      mK = std::pow(10.0, db / 20.0);
     }
     else { mLevels = std::pow(2.0, mBits > 0 ? mBits - 1.0 : 12.0 - 9.0 * mAmt - 1.0); mHold = mOwnHold > 0 ? mOwnHold : 1 + static_cast<int>(mAmt * 7.0); }
   }
