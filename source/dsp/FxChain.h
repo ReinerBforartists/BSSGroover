@@ -40,7 +40,7 @@ struct FxParams
   double limAttackMs = 0.5;
   double limReleaseMs = 50.0;
   // --- Shaper type, phaser, flanger (defaults: off / soft clip) ---
-  int    distType = 0;          // 0 soft clip (tanh), 1 tube (asymmetric, even harmonics), 2 wavefolder, 3 bitcrusher, 4..6 a.d.1/a.d.2/d.d of the original
+  int    distType = 0;          // 0 soft clip (tanh), 1 tube (asymmetric, even harmonics), 2 wavefolder, 3 bitcrusher, 4..7 a.d.1/a.d.2/d.d/deci of the original
   int    phaserStages = 6;      // 2..12 all-pass stages, even
   double phaserCenterHz = 600.0; // 100..4000 sweep centre
   double phaserSpread = 1.0;    // 0..1 phase offset of the right channel
@@ -72,7 +72,7 @@ struct FxParams
   double distLevelDb = 0.0;     // -24..+12, gain behind the distortion
   double distMix = 1.0;         // share of the distorted signal
   int    distBits = 0;          // bit crusher: bit depth 1..16, 0 = follows the amount
-  int    distHold = 0;          // bit crusher: samples held 1..64, 0 = follows the amount
+  int    distHold = 0;          // bit crusher: samples held 1..64, 0 = follows the amount; original deci: period 1..128
   bool   ringOn = true;
   double ringMix = 0.0;         // 0..1: ring modulator over the whole sound
   double ringHz = 440.0;        // 1..8000, its sine carrier

@@ -1035,7 +1035,9 @@
   function syncDistUi() {
     ['fxDistPeak', 'fxDistLowCut'].forEach((id) => { const e = $(id); if (e && e.closest) e.closest('.ctrl').hidden = num('fxDistType') >= 3; });
     { const e = $('fxDistRef'); if (e && e.closest) e.closest('.ctrl').hidden = num('fxDistType') < 4; }
-    ['fxDistBits', 'fxDistHold'].forEach((id) => { const e = $(id); if (e && e.closest) e.closest('.ctrl').hidden = num('fxDistType') !== 3; });
+    { const e = $('fxDistTone'); if (e && e.closest) e.closest('.ctrl').hidden = num('fxDistType') === 7; }   // deci has no filter
+    { const e = $('fxDistBits'); if (e && e.closest) e.closest('.ctrl').hidden = num('fxDistType') !== 3; }
+    { const e = $('fxDistHold'); if (e && e.closest) e.closest('.ctrl').hidden = num('fxDistType') !== 3 && num('fxDistType') !== 7; }
   }
 
   // ---- EQ graph: the response of StereoEq (StereoFx.h) - the bell and the 12 dB tone filter, at 48 kHz. The point is

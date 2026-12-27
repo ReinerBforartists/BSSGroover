@@ -195,8 +195,8 @@ private:
 class Shaper
 {
 public:
-  void SetType(int t) { mType = (t < 0 || t > 6) ? 0 : t; Recalc(); }
-  // Types 4..6 only: how much louder the signal is in the original than here, in dB, and the sample rate.
+  void SetType(int t) { mType = (t < 0 || t > 7) ? 0 : t; Recalc(); }
+  // Types 4..7 only: how much louder the signal is in the original than here, in dB, and the sample rate.
   void SetReference(double db, double sr) { mRef = std::pow(10.0, (db < -36.0 ? -36.0 : (db > 36.0 ? 36.0 : db)) / 20.0); mRefSr = sr > 0.0 ? sr : 44100.0; }
   void SetAmount(double a) { mAmt = Clamped01(a); Recalc(); }
   void Clear()
@@ -227,7 +227,7 @@ public:
     mQinv = 1.0 / (0.5 + 4.5 * Clamped01(peak));
   }
   // Bit crusher only: bit depth and hold length of their own; 0 = both follow the amount.
-  void SetCrush(int bits, int hold) { mBits = bits < 0 ? 0 : (bits > 16 ? 16 : bits); mOwnHold = hold < 0 ? 0 : (hold > 64 ? 64 : hold); Recalc(); }
+  void SetCrush(int bits, int hold) { mBits = bits < 0 ? 0 : (bits > 16 ? 16 : bits); mOwnHold = hold < 0 ? 0 : (hold > 128 ? 128 : hold); Recalc(); }
   double Process(double x)
   {
     if (mAmt <= 0.0 || mMix <= 0.0) return x;
@@ -263,19 +263,30 @@ private:
     const double v3 = x - s2, v1 = a1 * s1 + a2 * v3, v2 = s2 + a2 * s1 + a3 * v3;
     s1 = 2.0 * v1 - s1; s2 = 2.0 * v2 - s2; low = v2; high = x - k * v1 - v2;
   }
+  // deci of the original: every `hold` samples ten pass, then the last of them stays. It always rounds down, to a step
+  // at the level of the original.
+  double Decimate(double x)
+  {
+    if (mCnt < kDeciPass) mHeld = std::floor(x * mRef / mStep) * mStep / mRef;
+    if (++mCnt >= (mOwnHold > 1 ? mOwnHold : 1)) mCnt = 0;
+    const double y = mHeld * mGain;
+    return mMix >= 1.0 ? y : x + mMix * (y - x);
+  }
   double Original(double x)
   {
+    if (mType == 7) return Decimate(x);
     double u = x * mRef;
     if (mType == 4)
     {
       const double g = std::tan(3.14159265358979323846 * 161.0 / mRefSr), v = (u - mPreS) * g / (1.0 + g), lp = v + mPreS;
       mPreS = lp + v; u -= lp;
     }
-    double y = mOs.Process(u, [this](double v) { return Curve(v); });
+    // the fold of the original aliases: it runs at the plain rate
+    double y = mType == 6 ? Curve(u) : mOs.Process(u, [this](double v) { return Curve(v); });
     mDry[mDryPos & kDryMask] = x;
-    const double dry = mDry[(mDryPos - Oversampler4::kDelay) & kDryMask];
+    const double dry = mType == 6 ? x : mDry[(mDryPos - Oversampler4::kDelay) & kDryMask];
     ++mDryPos;
-    const double hz = mType == 4 ? 113.0 : (mType == 5 ? 87.0 : 97.0), q = mType == 4 ? 0.6 : (mType == 5 ? 1.96 : 2.16);
+    const double hz = mType == 4 ? 113.0 : 100.3, q = mType == 4 ? 0.6 : 2.31;
     double low, high;
     Svf(y, std::tan(3.14159265358979323846 * hz / mRefSr), 1.0 / q, mEdge1, mEdge2, low, high);
     y = high;
@@ -292,9 +303,9 @@ private:
     if (mType == 4) return 0.4 * Clip4(mK * v);
     if (mType == 5) return 0.82 * Clip4(mK * v);
     double w = std::fmod(mK * v + 1.0, 4.0); if (w < 0.0) w += 4.0;
-    return 0.55 * (w < 2.0 ? w - 1.0 : 3.0 - w);
+    return mFold * (w < 2.0 ? w - 1.0 : 3.0 - w);
   }
-  double mRef = 1.0, mRefSr = 44100.0, mToneHz = 20000.0, mPreS = 0.0, mEdge1 = 0.0, mEdge2 = 0.0, mTone1 = 0.0, mTone2 = 0.0;
+  double mFold = 0.565, mRef = 1.0, mRefSr = 44100.0, mToneHz = 20000.0, mPreS = 0.0, mEdge1 = 0.0, mEdge2 = 0.0, mTone1 = 0.0, mTone2 = 0.0;
   double Shape(double x)
   {
     switch (mType)
@@ -315,7 +326,8 @@ private:
     }
   }
   static constexpr double kBias = 0.35;
-  static constexpr int kDryMask = 31;
+  static constexpr int kDryMask = 31, kDeciPass = 10;
+  double mStep = 1.0;
   Oversampler4 mOs;
   double mDry[kDryMask + 1] = {};
   unsigned mDryPos = 0;
@@ -324,6 +336,21 @@ private:
     if (mType == 0) { mK = 1.0 + 2.0 * mAmt; mNorm = std::tanh(mK); }
     else if (mType == 1) { mK = 1.0 + 2.5 * mAmt; mBiasOut = std::tanh(kBias); mNorm = std::tanh(mK - kBias) + mBiasOut; }   // normalise by the larger (negative) peak
     else if (mType == 2) mK = 1.0 + 5.0 * mAmt;
+    else if (mType == 6)   // triangle fold of the original: drive and fold level over its knob (amount 0.01..1)
+    {
+      static const double kFold[9][3] = {{0, 0.0, 0.9}, {8, 1.5, 0.81}, {16, 4.0, 0.73}, {24, 8.0, 0.646}, {32, 12.5, 0.596}, {40, 16.75, 0.578}, {64, 30.0, 0.565}, {96, 47.0, 0.565}, {127, 63.5, 0.565}};
+      const double knob = mAmt <= 0.01 ? 0.0 : 127.0 * (mAmt - 0.01) / 0.99;
+      int i = 1;
+      while (i < 8 && knob > kFold[i][0]) ++i;
+      const double t = (knob - kFold[i - 1][0]) / (kFold[i][0] - kFold[i - 1][0]);
+      mK = std::pow(10.0, (kFold[i - 1][1] + t * (kFold[i][1] - kFold[i - 1][1])) / 20.0);
+      mFold = kFold[i - 1][2] + t * (kFold[i][2] - kFold[i - 1][2]);
+    }
+    else if (mType == 7)   // deci: the amount sets the step, one bit per eight steps of the knob of the original
+    {
+      const double knob = mAmt <= 0.01 ? 0.0 : 127.0 * (mAmt - 0.01) / 0.99;
+      mStep = 0.825 * std::pow(2.0, (knob - 120.0) / 8.0);
+    }
     else if (mType >= 4)   // drive of the original over its knob; the knob is amount 0.01..1
     {
       static const double kDb[7][2] = {{0, 1.25}, {16, 4}, {32, 11}, {48, 19.2}, {64, 27.5}, {96, 44}, {127, 58}};
@@ -331,7 +358,7 @@ private:
       int i = 1;
       while (i < 6 && knob > kDb[i][0]) ++i;
       const double db = kDb[i - 1][1] + (kDb[i][1] - kDb[i - 1][1]) * (knob - kDb[i - 1][0]) / (kDb[i][0] - kDb[i - 1][0]);
-      mK = std::pow(10.0, (db + (mType == 6 ? 3.1 : (mType == 4 ? 6.3 : 0.0))) / 20.0);
+      mK = std::pow(10.0, (db + (mType == 4 ? 6.3 : 0.0)) / 20.0);
     }
     else { mLevels = std::pow(2.0, mBits > 0 ? mBits - 1.0 : 12.0 - 9.0 * mAmt - 1.0); mHold = mOwnHold > 0 ? mOwnHold : 1 + static_cast<int>(mAmt * 7.0); }
   }
