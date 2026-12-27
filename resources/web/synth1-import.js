@@ -91,7 +91,7 @@ function convert(text, range) {
     synFAmt: clamp(R((g(21) - 64) * 1.89), -Math.min(120, R(0.945 * g(19) / (g(24) ? VEL100 : 1))), Math.min(120, R(0.865 * (127 - g(19)) / (g(24) ? VEL100 : 1)))), synFAtt: ADS(g(15)), synFDec: EXP(g(16)), synFSus: R(g(17) / 127 * 100), synFRel: EXP(g(18)),
     synKeyTrack: R(lerp([[0, 0], [64, 57.6], [127, 98]], g(22))), synVelCut: 0, synVelFEnv: g(24) ? 100 : 0, synCtlWideRate: 1, synWheelVib: 0,
     synAAtt: ADS(g(25)), synADec: EXP(g(26)), synASus: R(lerp(SUS, g(27))), synRel: EXP(g(28)),
-    fxLevel: clamp(R(20 * Math.log10(lerp(GAIN, g(29)) / lerp(GAIN, 107))), -30, 30), synVelAmpCurve: 0, synVelAmpDb: R(g(30) / 127 * 300) / 10,
+    fxLevel: clamp(R(20 * Math.log10(lerp(GAIN, g(29)) / lerp(GAIN, 107))), -30, 48), synVelAmpCurve: 0, synVelAmpDb: R(g(30) / 127 * 300) / 10,
     synPan: R(clamp(c(90), -1, 1) * 100), synGlide: R(lerp(PORTA, g(39))), synGlideAuto: g(74), synBendRange: g(40),
     fxRevOn: 0, fxRevMix: 0,
   };

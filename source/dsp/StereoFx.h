@@ -1096,7 +1096,7 @@ public:
   void Set(bool on, double ceilingDb, double attackMs, double releaseMs, double sr)
   {
     mOn = on;
-    mCeiling = std::pow(10.0, std::min(0.0, std::max(-12.0, ceilingDb)) / 20.0);
+    mCeiling = std::pow(10.0, std::min(12.0, std::max(-60.0, ceilingDb)) / 20.0);
     mRel = std::exp(-1.0 / (std::min(500.0, std::max(1.0, releaseMs)) * 1e-3 * sr));
     const int n = on ? Look(attackMs, sr) : 1;
     if (n != mL) { mL = n; Clear(); }
@@ -1370,7 +1370,7 @@ private:
     if (!mRunning) TakeOrder();                       // before the first sample there is nothing to fade
     else if (mP.fxOrder != mOrderCode) mDipping = true;
     mEq.Set(mP.eqLevelDb, mP.eqFreqHz, mP.eqQ, mP.eqTone, !mRunning);
-    mOutGainTarget = std::pow(10.0, (mP.outGainDb < -30.0 ? -30.0 : (mP.outGainDb > 30.0 ? 30.0 : mP.outGainDb)) / 20.0);
+    mOutGainTarget = std::pow(10.0, (mP.outGainDb < -30.0 ? -30.0 : (mP.outGainDb > 48.0 ? 48.0 : mP.outGainDb)) / 20.0);
     if (!mRunning) mOutGain = mOutGainTarget;
     mWidthTarget = !mP.widthOn ? 1.0 : (mP.width < 0.0 ? 0.0 : (mP.width > 2.0 ? 2.0 : mP.width));
     if (!mRunning) mWidth = mWidthTarget;

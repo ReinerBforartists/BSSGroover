@@ -798,7 +798,7 @@ const FX_FMT = {
   synUniPhase: v => +v === 0 ? 'free' : v + '%',
   fxEqLevel:   v => (v > 0 ? '+' : '') + (+v).toFixed(1) + ' dB',
   fxEqFreq:    v => hzText(v),
-  fxLimCeiling: v => (+v).toFixed(1) + ' dB',
+  fxLimCeiling: v => (+v > 0 ? '+' : '') + (+v).toFixed(1) + ' dB',
   fxLimAttack:  v => (+v).toFixed(1) + ' ms',
   fxLimRelease: v => Math.round(v) + ' ms',
   fxEqQ:       v => (v / 10).toFixed(1),
