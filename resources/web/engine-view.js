@@ -118,10 +118,24 @@
 
   // The 12 dB filters of the original: the state variable filter of the engine.
   function origC(f, fc, res, type) {
-    const knob = 127 * Math.max(0, Math.min(1, res)), t = Math.tan(Math.PI * Math.min(0.49 * 44100, 0.92 * fc) / 44100), x = Math.tan(Math.PI * Math.min(f, 22000) / 44100) / t;
+    const knob = 127 * Math.max(0, Math.min(1, res)), t = Math.tan(Math.PI * Math.min(0.49 * 44100, fc) / 44100), x = Math.tan(Math.PI * Math.min(f, 22000) / 44100) / t;
     const d = 1.1 * (1 - knob / 128), g = Math.pow(10, -10.3 * Math.pow(knob / 127, 1.3) / 20), dr = 1 - x * x, di = d * x, m = dr * dr + di * di;
     const n = type === 9 ? [1, 0] : (type === 10 ? [-x * x, 0] : [0, x]);
     return [g * (n[0] * dr + n[1] * di) / m, g * (n[1] * dr - n[0] * di) / m];
+  }
+  /** The original's 24 dB low pass (mode 12): four one poles, the feedback one sample late. */
+  function origC4(f, fc, res, poles) {
+    const T = [[101, 4], [301, 3.89], [929, 3.63], [1667, 3.36], [3025, 3.01], [5699, 2.47], [10739, 1.85], [17390, 1.33], [20127, 1.14]];
+    const hz = Math.max(20, Math.min(20000, fc)), c = Math.max(T[0][0], hz);
+    let i = 1; while (i < T.length - 1 && c > T[i][0]) i++;
+    const t = Math.log(c / T[i - 1][0]) / Math.log(T[i][0] / T[i - 1][0]), k = res * (T[i - 1][1] + t * (T[i][1] - T[i - 1][1]));
+    const w = 2 * Math.PI * Math.min(f, 22000) / 44100, x = Math.tan(w / 2) / Math.tan(Math.PI * hz / 44100);
+    const re = 1 - 6 * x * x + x * x * x * x + k * Math.cos(w), im = 4 * x - 4 * x * x * x - k * Math.sin(w), m = Math.max(1e-4, re * re + im * im);
+    // a lower slope takes the output behind fewer stages: H(4 poles) * (1 + jx)^(4 - n), mixed between neighbours
+    const h = [re / m, -im / m];
+    const tap = (n) => { let v = h; for (let k = n; k < 4; k++) v = [v[0] - v[1] * x, v[1] + v[0] * x]; return v; };
+    const p = Math.max(1, Math.min(4, poles)), n = Math.min(3, Math.floor(p)), a = tap(n), b = tap(n + 1);
+    return [a[0] + (p - n) * (b[0] - a[0]), a[1] + (p - n) * (b[1] - a[1])];
   }
   function drawVcf() {
     const s = setup('engVcf'); if (!s) return;
@@ -129,7 +143,7 @@
     const fc = Math.max(30, num('synCutoff')), k = num('synReso') / 100, vcfOff = num('synFiltMode') === 8, mode = num('synFiltMode') === 7 || num('synFiltMode') >= 9 ? 0 : num('synFiltMode') % 5;
     const m2 = num('synF2Mode'), f2 = Math.max(30, num('synF2Hz')), r2 = num('synF2Reso') / 100, par = on('synF2Par');
     const fm = num('synFiltMode');
-    const vcfC = (f) => (vcfOff ? [1, 0] : (fm >= 9 ? origC(f, fc, k, fm) : ladderC(f, fc, k, mode)));
+    const vcfC = (f) => (vcfOff ? [1, 0] : (fm === 12 ? origC4(f, fc, k, num('synFiltSlope') / 6) : (fm >= 9 ? origC(f, fc, k, fm) : ladderC(f, fc, k, mode))));
     const alone = (f) => cdb(vcfC(f));
     const dbAt = (f) => {
       if (!m2) return alone(f);
@@ -756,6 +770,7 @@
       if (idle && curEnv() === 'filt') tabs.querySelector('button[data-env="amp"]').click();
     }
     hide('synResTrim', num('synFiltMode') >= 5);   // the Moog types, the soft ladder and VCF Off have no resonance trim
+    hide('synFiltSlope', num('synFiltMode') !== 12);
     // the noise type stays active at Level 0 - it is a setting of the module that takes effect as soon as the level rises
     // no dim rule for the MKT buttons: they exist at every setting; greying them out while Filter/Pitch Mod sit at 0 (or
     // Kbd is off) would read as "broken", not as "no effect".

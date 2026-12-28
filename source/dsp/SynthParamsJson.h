@@ -93,6 +93,7 @@ inline bool SynthParamsFromJson(const nlohmann::json& j, SynthParams& p)
   p.resonance       = num("resonance", p.resonance);
   p.drive           = num("drive", p.drive);
   p.sat             = num("sat", p.sat);
+  p.filterSlope     = num("filterSlope", p.filterSlope);
   if (j.contains("satPost") && j["satPost"].is_boolean()) p.satPost = j["satPost"].get<bool>();
   if (j.contains("ctlWideRate") && j["ctlWideRate"].is_boolean()) p.ctlWideRate = j["ctlWideRate"].get<bool>();
   if (j.contains("arpOn") && j["arpOn"].is_boolean()) p.arpOn = j["arpOn"].get<bool>();

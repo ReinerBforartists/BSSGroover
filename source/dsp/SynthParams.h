@@ -182,6 +182,7 @@ struct SynthParams
   int arpBeat = 14;                 // note value, 0..18 (Arpeggiator::BeatLength); 14 = 1/16
   double arpGate = 0.5;             // 0..1: sounding share of a step
   bool arpHold = false;             // lifted keys go on
+  double filterSlope = 24.0;        // dB per octave of the original's 24 dB low pass (mode 12): 6..24
   bool satPost = false;             // saturation behind the filter: what the filter has removed comes back as overtones
   // Mixer clipper before drive and filter: gain, then a hard clip with separate positive and negative limits, in
   // oscillator level units. A limit of 0 means no clip on that side; gain 1 with both limits 0 = bypassed.
@@ -340,7 +341,7 @@ struct SynthParams
   bool   legato = false;            // mono, MIDI keyboard: a key played while another is down does not restart the envelopes
   double glideMs = 0.0;             // portamento time (0 = off)
   double slideMs = 70.0;            // glide time of notes marked "slide" in the sequence (legato slide)
-  int    filterMode = 0;            // 0 LP24, 1 LP12, 2 BP, 3 HP, 4 Wide (stretched-pole ladder), 5 LP24 Moog, 6 LP12 Moog, 7 LP soft (unbuffered ladder), 8 off
+  int    filterMode = 0;            // 0 LP24, 1 LP12, 2 BP, 3 HP, 4 Wide (stretched-pole ladder), 5 LP24 Moog, 6 LP12 Moog, 7 LP soft (unbuffered ladder), 8 off, 9..12 the original's LP12, HP12, BP12, LP24
   double keyTrack = 0.0;            // cutoff follows the note, 0..2 (1 = one octave per octave, centred on MIDI 60)
   double velToCutoffSemi = 0.0;     // cutoff shift in semitones per unit velocity (relative to vel 0.79)
   double aftertouchOct = 2.0;       // channel pressure opens the main filter by this many octaves at full deflection (0..4); 0 switches the effect off

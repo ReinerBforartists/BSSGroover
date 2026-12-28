@@ -683,7 +683,13 @@ void BSSGroover::RenderVoices(int nFrames)
   int pos = 0;
   size_t evIdx = 0;
   const auto midi = [this](const IMidiMsg& msg) { HandleMidi(msg); };
-  const auto arpOn = [this](int note, double vel) { PlayKey(note, vel); };
+  const auto arpOn = [this, gateBps](int note, double vel)
+  {
+    const int since = static_cast<int>(mArp.SinceStart() / gateBps);
+    for (int i = 0; i < kNumVoices; ++i) mVoices[i].SetKeyElapsed(since);
+    PlayKey(note, vel);
+    for (int i = 0; i < kNumVoices; ++i) mVoices[i].SetKeyElapsed(0);
+  };
   const auto arpOff = [this](int note) { LiftKey(note); };
   while (pos < nFrames)
   {
@@ -1299,6 +1305,7 @@ void BSSGroover::SetVoiceParams()
   bssgroover::CtlApply(mSynthParams, mCtlIn, mCtlSynth, unused);
   HoldUnbuiltWavetables();
   for (auto& v : mVoices) v.SetParams(mCtlSynth);
+  mFx.SetOriginal(mCtlSynth.filterMode >= 9);
   mMono.store(mCtlSynth.mono, std::memory_order_relaxed);
   mLegato.store(mCtlSynth.legato, std::memory_order_relaxed);
   mArpOn.store(mCtlSynth.arpOn, std::memory_order_relaxed);

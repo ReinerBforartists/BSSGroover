@@ -28,26 +28,64 @@ inline constexpr double kSatKMax = 3.0;   // full amount = the FX distortion sof
 // The filter envelope uses the value directly (linear in octaves); the amplifier sends it through an exponential
 // VCA law, Vca(v) = (e^(k v) - 1) / (e^k - 1).
 inline constexpr double kEnvShapeA = 3.30;
-// The 12 dB filters of the original (modes 9..11): a Chamberlin state variable filter run twice per sample, as low, high
-// or band pass. Measured against it: the frequency coefficient is linear in the cutoff (0.916 of it), the damping falls
-// from 1 to almost none with the resonance knob, and the level falls with it. res = 0..1 is the knob.
+// The filters of the original (modes 9..12). Modes 9..11: a Chamberlin state variable filter run twice per sample, as
+// low, high or band pass. Measured against it: the frequency coefficient is linear in the cutoff (0.916 of it), the
+// damping falls from 1 to almost none with the resonance knob, and the level falls with it. Mode 12, its 24 dB low pass:
+// four equal one poles with feedback and no delay in the loop. res = 0..1 is the knob.
 struct OrigSvf
 {
   double f = 0.0, k = 1.0, gain = 1.0, lo = 0.0, bp = 0.0;
-  void Reset() { lo = bp = 0.0; }
-  void Set(double hz, double res, double sr)
+  static constexpr double kFourLimit = 0.67;   // where the self oscillation settles
+  LinearLadder four;
+  bool top = false;     // 24 dB low pass near the end of the resonance knob
+  double poles = 4.0;   // slope of the 24 dB low pass: 4 = 24 dB, down to 1 = 6 dB per octave
+  // The original is duller at the top than we are: a 6 dB low pass at 13.6 kHz (measured on saw, the same at every note),
+  // behind filter and saturation. Only imported sounds use the original's filters and so this.
+  double toneG = 0.0, toneZ = 0.0, toneSr = 0.0;
+  double Tone(double x) { const double v = (x - toneZ) * toneG, y = v + toneZ; toneZ = y + v; return y; }
+  void Reset() { lo = bp = toneZ = 0.0; four.Reset(); }
+  // The 24 dB low pass: four one poles at the cutoff (Hz), the feedback one sample late. The table holds the feedback at
+  // full resonance over the cutoff (measured: within 0.5 dB of the original).
+  void SetFour(double hz, double res, double sr)
   {
+    static const double kT[14][2] = {{101, 4.0}, {171, 4.0}, {301, 3.89}, {529, 3.78}, {929, 3.63}, {1667, 3.36}, {3025, 3.01},
+      {5699, 2.47}, {7845, 2.16}, {10739, 1.85}, {14079, 1.55}, {17390, 1.33}, {19170, 1.196}, {20127, 1.14}};
+    const double c = hz < kT[0][0] ? kT[0][0] : (hz > kT[13][0] ? kT[13][0] : hz);
+    int i = 1;
+    while (i < 13 && c > kT[i][0]) ++i;
+    const double t = std::log(c / kT[i - 1][0]) / std::log(kT[i][0] / kT[i - 1][0]);
+    four.SetSampleRate(sr);
+    // above 0.9 the original goes into self oscillation a little earlier than the table says (measured)
+    top = res > 0.9;
+    four.SetLate(hz, (top ? res * (1.0 + 0.02 * (res - 0.9) / 0.09) : res) * (kT[i - 1][1] + t * (kT[i][1] - kT[i - 1][1])));
+  }
+  void Set(double hz, double res, double sr, int type)
+  {
+    if (sr != toneSr)
+    {
+      const double g = std::tan(3.14159265358979323846 * std::min(13580.0, 0.45 * sr) / sr);
+      toneG = g / (1.0 + g);
+      toneSr = sr;
+    }
+    if (type == 12) { SetFour(hz, res, sr); return; }
     static const double kDb[10][2] = {{0, 0}, {16, -0.8}, {32, -1.7}, {48, -2.7}, {64, -3.8}, {80, -5.0}, {96, -6.5}, {110, -8.1}, {120, -9.2}, {127, -10.2}};
     const double r = res < 0.0 ? 0.0 : (res > 1.0 ? 1.0 : res), knob = 127.0 * r;
     int i = 1;
     while (i < 9 && knob > kDb[i][0]) ++i;
     gain = std::pow(10.0, (kDb[i - 1][1] + (kDb[i][1] - kDb[i - 1][1]) * (knob - kDb[i - 1][0]) / (kDb[i][0] - kDb[i - 1][0])) / 20.0);
-    f = std::min(1.15, 3.14159265358979323846 * 0.916 * hz / sr);   // above about 1.2 the structure turns unstable
-    k = std::max(0.0012, 1.0 - r);
+    f = 2.0 * std::sin(3.14159265358979323846 * std::min(hz, 0.46 * sr) / (2.0 * sr));   // the cutoff as set, run twice a sample
+    // stable while f^2 + 2 k f < 4: only above 19 kHz and without resonance the damping gives way, never the cutoff
+    k = std::max(0.0012, std::min(1.0 - r, (4.0 - f * f) / (2.0 * f) - 0.02));
   }
-  // type 9 = low pass, 10 = high pass, 11 = band pass
+  // type 9 = low pass, 10 = high pass, 11 = band pass, 12 = 24 dB low pass
   double Process(double x, int type)
   {
+    if (type == 12)
+    {
+      const double y = four.ProcessLate(x, top ? 1.0 : kFourLimit);
+      if (top) four.Hold(1.0);
+      return poles >= 4.0 ? y : four.Tap(poles);
+    }
     double hp = 0.0;
     for (int i = 0; i < 2; ++i) { lo += f * bp; hp = x - lo - k * bp; bp += f * hp; }
     return gain * (type == 9 ? lo : (type == 10 ? hp : bp));
@@ -64,6 +102,11 @@ inline double SatK(double amount)
   while (i < 16 && knob > kK[i][0]) ++i;
   return kK[i - 1][1] + (kK[i][1] - kK[i - 1][1]) * (knob - kK[i - 1][0]) / (kK[i][0] - kK[i - 1][0]);
 }
+
+// Behind the original's filters the saturation refers to a lower level: it holds a full-scale saw at 0.97 of its peak
+// (measured; the strength k is the same).
+inline constexpr double kOrigSatRef = 0.808;
+inline constexpr double kSatPerCopyHz = 2000.0;   // imported unison sounds: from this cutoff on every copy saturates on its own
 
 // Moog filter types. Cutoff up to 14080 Hz in the 24 dB position. Both positions are linear; res = 0..1 is the knob
 // 0..10. 12 dB: state variable filter with damping 2 (1 - res). 24 dB: four poles with feedback 4 (10 res - 0.2) / 9.8.
@@ -294,6 +337,8 @@ public:
 
   // midi: 0-131; velocity01: 0..1; durSec: note length in seconds; masterVol: 0..1 (UI VOL knob).
   // glideFromMidi: previous note of the playing line (>= 0) for portamento when SynthParams::glideMs > 0.
+  // samples since the keys of the arpeggiator were pressed; 0 for a note that is played directly
+  void SetKeyElapsed(int samples) { mKeyElapsed = samples; }
   void Trigger(int midi, double velocity01, double durSec, double masterVol, int glideFromMidi = -1, bool slide = false)
   {
     if (midi < 0) midi = 0;
@@ -365,7 +410,8 @@ public:
     mOsc3Inc = mOsc3Run ? std::min(0.49, (mFreq * mOsc3Ratio) / sr) : 0.0;
     SetupP2(p, midi, velocity01, sr, glideFromMidi, slide, keepFilter);
     BuildIntervalTables(p.osc1Wave, p.osc2Wave, p.osc3Wave);
-    if (!sounding) RestartPhases(Clamp01(p.oscPhase), Clamp01(p.unisonPhase));
+    if (!sounding) RestartPhases(Clamp01(p.oscPhase), Clamp01(p.unisonPhase), p.osc3Octave < 0 ? 0.5 : 1.0);
+    if (!sounding && mFilterMode >= 9) RestartStacks();
     if (!sounding) StartTextures(midi);
     SetupDrift(p.drift, pause, sr);
 
@@ -411,7 +457,8 @@ public:
     if (!keepFilter) mClipX1L = mClipX1R = 0.0;
     mResonance = p.resonance < 0.0 ? 0.0 : (p.resonance > 1.6 ? 1.6 : p.resonance);   // ~0..1 sings; >~1.2 self-osc
     mCutoff  = p.cutoffHz < kMinCutoffHz ? kMinCutoffHz : (p.cutoffHz > sr * 0.45 ? sr * 0.45 : p.cutoffHz);
-    mFEnvAmtSemi = p.fEnvAmtSemi * VelEnvMul(p.velToFEnv, velocity01);
+    mFEnvVel = VelEnvMul(p.velToFEnv, velocity01);
+    mFEnvAmtSemi = p.fEnvAmtSemi * mFEnvVel;
     mLfoCents    = p.lfoOn ? p.lfoCents : 0.0;
 
     const double vel = velocity01 < 0.0 ? 0.0 : (velocity01 > 1.0 ? 1.0 : velocity01);
@@ -503,7 +550,8 @@ public:
     mUniDetNow = p.unisonDetuneCents < 0.0 ? 0.0 : p.unisonDetuneCents; mUniSpreadNow = ClampPan(p.unisonSpread);
     mPan = ClampPan(p.pan);
     mFmAmt = ClampFm(p.fm); mFm2Amt = Clamp01(p.fm2); mFm3Amt = Clamp01(p.fm3); mFmTrack = Clamp01(p.fmTrack);
-    mSatK = SatK(p.sat); mSatPost = p.satPost;
+    mSatK = SatK(p.sat); mSatPost = p.satPost; mSatOpen = p.cutoffHz >= kSatPerCopyHz;
+    mOrigL.poles = mOrigR.poles = p.filterSlope / 6.0;
     mFmDcK = 2.0 * kPi * 5.0 / mSampleRate;
     mShape = ShapeOf(p);
   }
@@ -696,11 +744,17 @@ private:
   }
   // Osc 2 as the FM modulator of osc 1. Under hard sync saw and pulse are read without band limiting: right after the
   // reset the modulator already has its full value, which the ringing of the tables would take away.
+  static constexpr double kSyncNoiseFm = 0.854;
   double FmWave2(double ph, double pw) const
   {
+    // The synced noise of the original is weaker as a modulator than it is heard (measured: 0.854, every depth).
+    if (mSync && mFilterMode >= 9 && mNz2.Tone()) return Osc2(ph, pw) * kSyncNoiseFm;
     if (!mSync || mRect2 > 0.0 || !(mW2Saw || mW2Pulse)) return Osc2(ph, pw);
-    if (mW2Saw) return mSign2 * (1.0 - 2.0 * ph);
-    return mSign2 * (ph < 1.0 - pw ? 2.0 * pw : 2.0 * pw - 2.0) / std::max(2.0 * pw, 2.0 * (1.0 - pw));
+    // These raw waves peak at 1, the tables of the plain path (with their overshoot inside the peak) reach 1 / 1.175
+    // of that in their body. The original types (imported sounds) keep one FM depth with sync on and off.
+    const double k = mFilterMode >= 9 ? mSign2 / 1.175 : mSign2;
+    if (mW2Saw) return k * (1.0 - 2.0 * ph);
+    return k * (ph < 1.0 - pw ? 2.0 * pw : 2.0 * pw - 2.0) / std::max(2.0 * pw, 2.0 * (1.0 - pw));
   }
   double Osc3Raw(double ph, double pw) const
   {
@@ -715,7 +769,7 @@ private:
   double mKeyVelMulTmp(int midi, double velocity01, const SynthParams& p) const
   {
     double m = 1.0;
-    m *= KeyMul(p.keyTrack, midi, MeasuredType(p.filterMode));
+    m *= KeyMul(p.keyTrack, midi, MeasuredType(p.filterMode), p.filterMode >= 9 ? 48 : 60);
     if (p.velToCutoffSemi != 0.0) m *= VelMul(p.velToCutoffSemi, velocity01, Clamp01(p.velCutAnchor));
     return m;
   }
@@ -731,6 +785,9 @@ private:
   // A modulator that is frequency modulated itself has a mean value, which would detune the oscillator it drives. That
   // mean is taken out: the running average from the first sample on, later a 5 Hz follower. A plain modulator passes
   // unchanged. One state per modulated oscillator and unison copy (the last one is the single voice).
+  // The sub of the original (oscillator 3 of an imported sound) hangs on oscillator 1: what FM does to that
+  // oscillator's step, it does to the sub's too.
+  double SubFm(double step, double d) const { return mFilterMode >= 9 && d > 0.0 ? step / d : 1.0; }
   double FmSource(bool modulated, int target, int copy, double x)
   {
     if (!modulated) return x;
@@ -738,6 +795,14 @@ private:
     if (d.k > mFmDcK) { d.mean += (x - d.mean) * d.k; d.k = 1.0 / (1.0 / d.k + 1.0); }
     else d.mean += (x - d.mean) * mFmDcK;
     return x - d.mean;
+  }
+  // Imported sounds (original filter types), hard sync with FM: in the first sample after osc 1 has restarted its
+  // modulator, the modulator counts only for a fifth (measured: this sets the length of the cycle, so the pitch).
+  static double FmFresh(bool& fresh)
+  {
+    if (!fresh) return 1.0;
+    fresh = false;
+    return 0.2;
   }
   // Same result as Frac, without the floor call for the usual case of a phase less than one cycle past the end.
   static double Wrap(double x)
@@ -780,11 +845,13 @@ private:
   // that step, dm and ds are the steps of osc 1 and of the follower. SyncStep rounds the jump of the follower's wave on
   // the sample before and after the restart (two-point polynomial), which keeps its aliasing down. m and d are the phase
   // and step of osc 1 at this sample, ph is the follower's phase, r = follower step / step of osc 1, wave reads the follower.
-  static double SyncPhase(double m, double dm, double ds) { return dm > 0.0 ? Frac(m / dm * ds) : 0.0; }
+  // The original types (imported sounds) restart the follower on the whole sample, at phase 0 and with the step left
+  // unsmoothed: the jitter of that puts quiet partials beside and below the note (measured).
+  double SyncPhase(double m, double dm, double ds) const { return dm > 0.0 && mFilterMode < 9 ? Frac(m / dm * ds) : 0.0; }
   template <class Wave_>
-  static double SyncStep(double m, double d, double ph, double r, Wave_ wave)
+  double SyncStep(double m, double d, double ph, double r, Wave_ wave) const
   {
-    if (d <= 0.0 || d >= 0.5) return 0.0;
+    if (d <= 0.0 || d >= 0.5 || mFilterMode >= 9) return 0.0;
     if (m >= 1.0 - d)
     {
       const double t = (1.0 - m) / d;   // samples until the restart
@@ -810,7 +877,7 @@ private:
 
   // Moves a follower of osc 1 n samples ahead. end1 is where osc 1 gets to (unwrapped): with sync and a wrap on the way the
   // follower restarted at the last one and ran on since then.
-  static void AdvanceSlave(double& ph, double inc, double end1, double inc1, bool sync, double n)
+  void AdvanceSlave(double& ph, double inc, double end1, double inc1, bool sync, double n) const
   {
     if (sync && end1 >= 1.0 && inc1 > 0.0)
       ph = SyncPhase(Frac(end1), inc1, inc);
@@ -924,7 +991,9 @@ private:
   }
 
   static int ClampInterval(int v) { return v < -24 ? -24 : (v > 24 ? 24 : v); }
-  double IntervalRatio(int u) const { return u > 0 && mUniIv != 0 ? std::exp2(mUniIv / 12.0) : 1.0; }
+  // Which unison copies are transposed: all but the first. Imported sounds (original filter types): every second one.
+  bool Transposed(int u) const { return mUniIv != 0 && u > 0 && (!mUniAlt || (u & 1)); }
+  double IntervalRatio(int u) const { return Transposed(u) ? std::exp2(mUniIv / 12.0) : 1.0; }
   // Band-limited tables for the transposed unison copies: their pitch needs its own harmonic limit.
   void BuildIntervalTables(Wave w1, Wave w2, Wave w3)
   {
@@ -968,7 +1037,7 @@ private:
   }
 
   // Start phases of a note that begins from silence. Both values 0: nothing happens, the oscillators run free.
-  void RestartPhases(double osc, double uni)
+  void RestartPhases(double osc, double uni, double sub = 1.0)
   {
     if (osc <= 0.0 && uni <= 0.0) return;
     mOsc1Phase = mOsc3Phase = 0.0;
@@ -979,6 +1048,14 @@ private:
       mPh1[u] = mPh3[u] = Frac(at);
       mPh2[u] = Frac(osc + at);
     }
+    // The original's unison voices (imported sounds) start at fixed places, their own for each oscillator, scaled by
+    // the unison phase (read back from its partials). Its sub an octave down starts each voice at half of that place.
+    if (mFilterMode >= 9 && mUni > 1)
+    {
+      static constexpr double kOne[8] = { 0.0, 0.173, 0.988, 0.166, 0.875, 0.780, 0.376, 0.838 };
+      static constexpr double kTwo[8] = { 0.562, 0.857, 0.445, 0.662, 0.726, 0.844, 0.092, 0.727 };
+      for (int u = 0; u < kMaxUnison; ++u) { mPh1[u] = Frac(uni * kOne[u]); mPh3[u] = Frac(uni * kOne[u] * sub); mPh2[u] = Frac(uni * kTwo[u]); }
+    }
   }
 
   // Per-note setup: unison layout, pulse/PWM, noise, glide, filter mode, key tracking, velocity.
@@ -987,7 +1064,7 @@ private:
   {
     mOsc1Uni = p.osc1Uni; mOsc2Uni = p.osc2Uni; mOsc3Uni = p.osc3Uni;   // latched per note like mUni: the unison layout does not change mid-note
     mUni = p.unisonVoices < 1 ? 1 : (p.unisonVoices > kMaxUnison ? kMaxUnison : p.unisonVoices);
-    mUniIv = ClampInterval(p.unisonInterval);
+    mUniIv = ClampInterval(p.unisonInterval); mUniAlt = p.filterMode >= 9;
     const double det = p.unisonDetuneCents < 0.0 ? 0.0 : p.unisonDetuneCents;
     const double spread = ClampPan(p.unisonSpread);
     for (int u = 0; u < kMaxUnison; ++u) { mUniRatio[u] = 1.0; mUniGL[u] = mUniGR[u] = 1.0; }
@@ -995,9 +1072,7 @@ private:
     {
       const double pos = 2.0 * u / (mUni - 1) - 1.0;                  // -1 .. +1
       mUniRatio[u] = std::pow(2.0, pos * det / 1200.0) * IntervalRatio(u);
-      const double th = (pos * spread + 1.0) * kPi / 4.0;               // equal-power pan, centre = unity per channel
-      mUniGL[u] = std::cos(th) * 1.41421356237;
-      mUniGR[u] = std::sin(th) * 1.41421356237;
+      UniPan(pos * spread, p.filterMode >= 9, mUniGL[u], mUniGR[u]);
     }
     mUniNorm = mUni > 1 ? 1.0 / std::sqrt((double)mUni) : 1.0;
     // A unison copy starts at a random phase the first time it is used, then runs free: coherent starts add up to a click-like
@@ -1021,13 +1096,13 @@ private:
     mDiodeL.SetSampleRate(sr); mDiodeR.SetSampleRate(sr); mMoog24L.SetSampleRate(sr); mMoog24R.SetSampleRate(sr); if (!keepFilter) { mMoog24L.Reset(); mMoog24R.Reset(); }
     mSvfL.Set(mF2Hz * mKeyVelMulTmp(midi, velocity01, p), mF2Reso); mSvfR.Set(mF2Hz * mKeyVelMulTmp(midi, velocity01, p), mF2Reso);
     // Width, PWM depth and rate of each oscillator (each runs on its own PWM clock).
-    mPulseW1 = p.osc1PulseWidth < 0.05 ? 0.05 : (p.osc1PulseWidth > 0.95 ? 0.95 : p.osc1PulseWidth);
+    mPulseW1 = p.osc1PulseWidth < 0.005 ? 0.005 : (p.osc1PulseWidth > 0.995 ? 0.995 : p.osc1PulseWidth);
     mPwmDepth1 = p.osc1PwmDepth < 0.0 ? 0.0 : (p.osc1PwmDepth > 0.45 ? 0.45 : p.osc1PwmDepth);
     mPwmInc1 = std::min(0.49, std::max(0.0, p.osc1PwmRateHz) / sr);
-    mPulseW2 = p.osc2PulseWidth < 0.05 ? 0.05 : (p.osc2PulseWidth > 0.95 ? 0.95 : p.osc2PulseWidth);
+    mPulseW2 = p.osc2PulseWidth < 0.005 ? 0.005 : (p.osc2PulseWidth > 0.995 ? 0.995 : p.osc2PulseWidth);
     mPwmDepth2 = p.osc2PwmDepth < 0.0 ? 0.0 : (p.osc2PwmDepth > 0.45 ? 0.45 : p.osc2PwmDepth);
     mPwmInc2 = std::min(0.49, std::max(0.0, p.osc2PwmRateHz) / sr);
-    mPulseW3 = p.osc3PulseWidth < 0.05 ? 0.05 : (p.osc3PulseWidth > 0.95 ? 0.95 : p.osc3PulseWidth);
+    mPulseW3 = p.osc3PulseWidth < 0.005 ? 0.005 : (p.osc3PulseWidth > 0.995 ? 0.995 : p.osc3PulseWidth);
     mPwmDepth3 = p.osc3PwmDepth < 0.0 ? 0.0 : (p.osc3PwmDepth > 0.45 ? 0.45 : p.osc3PwmDepth);
     mPwmInc3 = std::min(0.49, std::max(0.0, p.osc3PwmRateHz) / sr);
     mNoiseLvl = Clamp01(p.noiseLevel) * 0.5;
@@ -1035,11 +1110,11 @@ private:
     // The noise sources (generator and colour filters) run on from note to note.
     if (mNoiseState == 0) mNoiseState = 0x9E3779B9u;
     mSync = p.oscSync; mSync3 = p.osc3Sync;
-    { const int fm = p.filterMode < 0 ? 0 : (p.filterMode > 11 ? 11 : p.filterMode); mFilterMode = BaseType(fm); mCutLimit = MeasuredType(fm); }
+    { const int fm = p.filterMode < 0 ? 0 : (p.filterMode > 12 ? 12 : p.filterMode); mFilterMode = BaseType(fm); mCutLimit = MeasuredType(fm); }
     mFilter.SetWideMode(mFilterMode == 4);
     mFilterR.SetWideMode(mFilterMode == 4);
     mKeyVelMul = 1.0;
-    mKeyVelMul *= KeyMul(p.keyTrack, midi, MeasuredType(p.filterMode));
+    mKeyVelMul *= KeyMul(p.keyTrack, midi, MeasuredType(p.filterMode), p.filterMode >= 9 ? 48 : 60);
     if (p.velToCutoffSemi != 0.0) mKeyVelMul *= VelMul(p.velToCutoffSemi, velocity01, Clamp01(p.velCutAnchor));
     // glide
     mGliding = false;
@@ -1047,6 +1122,9 @@ private:
     mLogTgt = std::log2(mFreq);
     const double glideTime = slide ? p.slideMs : p.glideMs;   // a note marked "slide" always glides, whatever the global glide is
     mGlideCurve = Clamp01(p.glideCurve);
+    // imported sounds: a voice of Synth1 that has not sounded yet glides up from MIDI note 0 (measured), Auto Glide apart
+    if (!mSounded && p.filterMode >= 9 && !p.glideAuto) glideFromMidi = 0;
+    mSounded = true;
     if (glideTime > 0.0 && glideFromMidi >= 0 && glideFromMidi != midi)
     {
       mLogCur = std::log2(440.0 * std::pow(2.0, (glideFromMidi - 69 + p.pitchSemi) / 12.0));
@@ -1106,6 +1184,12 @@ private:
     SetupLfoMod(mMod2, p.lfo2Trig, p.lfo2DelayMs, p.lfo2Smooth, p.lfo2Phase, p.lfo2Curve, sr, keepFilter, mLfo2Phase, mLfo2Sh);
     SetupLfoMod(mMod3, p.lfo3Trig, p.lfo3DelayMs, p.lfo3Smooth, p.lfo3Phase, p.lfo3Curve, sr, keepFilter, mLfo3Phase, mLfo3Sh);
     SetupLfoMod(mMod4, p.lfo4Trig, p.lfo4DelayMs, p.lfo4Smooth, p.lfo4Phase, p.lfo4Curve, sr, keepFilter, mLfo4Phase, mLfo4Sh);
+    // a step of the arpeggiator in an imported sound: the key synced LFOs run on from the press of the key (as in Synth1)
+    if (mKeyElapsed > 0 && p.filterMode >= 9)
+    {
+      AdvanceLfo(mLfoPhase, mLfo1Sh, mLfoOn && mMod1.trig == kLfoRetrig, mLfo1Beats, mLfoInc, mKeyElapsed);
+      AdvanceLfo(mLfo2Phase, mLfo2Sh, mLfo2On && mMod2.trig == kLfoRetrig, mLfo2Beats, mLfo2Inc, mKeyElapsed);
+    }
   }
 
   // The filter-2 output of one channel: the LP/HP crossfade while the morph switch is on, else the mode selected in
@@ -1219,7 +1303,8 @@ private:
         double fenv = FEnvAt(mSamplesSinceTrigger);
         if (mEnvFixLeft > 0) fenv += mFEnvFix * mEnvFixLeft / mEnvFixLen;
         double baseCut = mCutNow * mKeyVelMul;
-        double cutoff = baseCut * std::exp2(mFEnvAmtSemi * fenv / 12.0 + (mLfoCents * lfoVal + mLfo2Cut * l2 + kSlotCutoffCents * mMod[kDestCutoff]) / 1200.0);
+        const double envSemi = EnvSemi(baseCut) * fenv;
+        double cutoff = baseCut * std::exp2(envSemi / 12.0 + (mLfoCents * lfoVal + mLfo2Cut * l2 + SlotCutoffCents(envSemi)) / 1200.0);
         if (mPress > 0.0 && mPressOct != 0.0) cutoff *= std::exp2(mPressOct * mPress);   // the depth comes from the parameter; 0 is an exact no-op
         if (cutoff < kMinCutoffHz) cutoff = kMinCutoffHz;
         const double maxCutoff = MaxCutoff();
@@ -1228,7 +1313,7 @@ private:
         if (mCutLimit && mFilterMode == 1) { mMoog12L.SetDamping(Moog12Hz(cutoff), Moog12Damping(mResNow)); if (stereo) mMoog12R.SetDamping(Moog12Hz(cutoff), Moog12Damping(mResNow)); mMoog12Out = Moog12Gain(mResNow, cutoff, mMoogVol); }
         if (mCutLimit && mFilterMode == 0) { mMoog24L.Set(cutoff * kMoog24Tune, Moog24Feedback(mResNow)); if (stereo) mMoog24R.Set(cutoff * kMoog24Tune, Moog24Feedback(mResNow)); mMoog24Out = Moog24Gain(mResNow, mMoogVol); }
         if (mFilterMode == 7) { mDiodeL.Set(cutoff, mResNow); if (stereo) mDiodeR.Set(cutoff, mResNow); }
-        if (mFilterMode >= 9) { mOrigL.Set(cutoff, mResNow, mSampleRate); if (stereo) mOrigR.Set(cutoff, mResNow, mSampleRate); }
+        if (mFilterMode >= 9) { mOrigL.Set(cutoff, mResNow, mSampleRate, mFilterMode); if (stereo) mOrigR.Set(cutoff, mResNow, mSampleRate, mFilterMode); }
         mFilter.SetCutoffHz(cutoff);
         if (stereo) mFilterR.SetCutoffHz(cutoff);
         if (mF2Mode != 0)
@@ -1299,7 +1384,7 @@ private:
         const double maxC = MaxCutoff();
         c = c < kMinCutoffHz ? kMinCutoffHz : (c > maxC ? maxC : c);
         if (mFilterMode == 7) { mDiodeL.Set(c, mResNow); if (stereo) mDiodeR.Set(c, mResNow); }
-        if (mFilterMode >= 9) { mOrigL.Set(c, mResNow, mSampleRate); if (stereo) mOrigR.Set(c, mResNow, mSampleRate); }
+        if (mFilterMode >= 9) { mOrigL.Set(c, mResNow, mSampleRate, mFilterMode); if (stereo) mOrigR.Set(c, mResNow, mSampleRate, mFilterMode); }
         mFilter.SetCutoffHz(c);
         if (stereo) mFilterR.SetCutoffHz(c);
         if (mCutLimit && mFilterMode == 1) { mMoog12L.SetDamping(Moog12Hz(c), Moog12Damping(mResNow)); if (stereo) mMoog12R.SetDamping(Moog12Hz(c), Moog12Damping(mResNow)); mMoog12Out = Moog12Gain(mResNow, c, mMoogVol); }
@@ -1330,25 +1415,33 @@ private:
       {
         mPwmPhase1 += mPwmInc1; if (mPwmPhase1 >= 1.0) mPwmPhase1 -= 1.0;
         pw1 = mPulseW1 + mPwmDepth1 * std::sin(2.0 * kPi * mPwmPhase1) + mLfo1Pwm * lfoVal + mLfo2Pwm * l2 + kSlotPwWidth * mMod[kDestPw];
-        pw1 = pw1 < 0.05 ? 0.05 : (pw1 > 0.95 ? 0.95 : pw1);
+        pw1 = WidthOf(pw1, mPulseW1);
       }
       if ((mW2Pulse || mW2Wt) && (mPwmDepth2 > 0.0 || mLfo1Pwm != 0.0 || mLfo2Pwm != 0.0 || mMod[kDestPw] != 0.0))
       {
         mPwmPhase2 += mPwmInc2; if (mPwmPhase2 >= 1.0) mPwmPhase2 -= 1.0;
         pw2 = mPulseW2 + mPwmDepth2 * std::sin(2.0 * kPi * mPwmPhase2) + mLfo1Pwm * lfoVal + mLfo2Pwm * l2 + kSlotPwWidth * mMod[kDestPw];
-        pw2 = pw2 < 0.05 ? 0.05 : (pw2 > 0.95 ? 0.95 : pw2);
+        pw2 = WidthOf(pw2, mPulseW2);
       }
       if ((mW3Pulse || mW3Wt) && (mPwmDepth3 > 0.0 || mLfo1Pwm != 0.0 || mLfo2Pwm != 0.0 || mMod[kDestPw] != 0.0))
       {
         mPwmPhase3 += mPwmInc3; if (mPwmPhase3 >= 1.0) mPwmPhase3 -= 1.0;
         pw3 = mPulseW3 + mPwmDepth3 * std::sin(2.0 * kPi * mPwmPhase3) + mLfo1Pwm * lfoVal + mLfo2Pwm * l2 + kSlotPwWidth * mMod[kDestPw];
-        pw3 = pw3 < 0.05 ? 0.05 : (pw3 > 0.95 ? 0.95 : pw3);
+        pw3 = WidthOf(pw3, mPulseW3);
       }
       mPwCur = pw3; mPwCur1 = pw1; mPwCur2 = pw2;   // for the modulator reads
 
       // Levels with the free LFO targets added (unchanged values while no slot is in use). Each source is
       // saturated after its level multiplication; SatShape passes through at an amount of 0.
       double lv1 = mOsc1Lvl, lv2 = mOsc2Lvl, lvOsc3 = mOsc3Lvl, lvNoise = mNoiseLvl;
+      // The original's pulse stays as loud while its width moves; ours grows with 1 - width (the narrow side). Imported
+      // sounds set their level for the set width, so only the movement away from it is taken out.
+      if (mFilterMode >= 9)
+      {
+        const auto loud = [](double w) { return 1.0 - (w < 0.5 ? w : 1.0 - w); };
+        if (mW1Pulse && pw1 != mPulseW1) lv1 *= loud(pw1) / loud(mPulseW1);
+        if (mW2Pulse && pw2 != mPulseW2) lv2 *= loud(pw2) / loud(mPulseW2);
+      }
       if (mHasDest)
       {
         lv1 = Clamp01(lv1 + mMod[kDestOsc1]); lv2 = Clamp01(lv2 + mMod[kDestOsc2]); lvOsc3 = Clamp01(lvOsc3 + mMod[kDestOsc3]);
@@ -1407,7 +1500,7 @@ private:
         if (lvNoise > 0.0) x += NoiseSample(0) * lvNoise;
 
         const double src1 = fm3 > 0.0 ? Osc1(mOsc1Phase, pw1) : 0.0;   // read before osc 1 moves on
-        const double step1 = d1 * (fmI > 0.0 ? 1.0 + fmI * FmSource(fm2 > 0.0, 0, kMaxUnison, FmWave2(mOsc2Phase, pw2)) : 1.0);
+        const double step1 = d1 * (fmI > 0.0 ? 1.0 + fmI * FmFresh(mFmFresh) * FmSource(fm2 > 0.0, 0, kMaxUnison, FmWave2(mOsc2Phase, pw2)) : 1.0);
         mOsc1Phase += step1;
         bool restart = false;
         if (mOsc1Phase >= 1.0) { mOsc1Phase = Frac(mOsc1Phase); restart = true; }
@@ -1416,10 +1509,11 @@ private:
         if (fm2 > 0.0) mOsc2Phase = Wrap(mOsc2Phase);
         // osc 2 restarts with every new cycle of osc 1, and also while FM runs osc 1 backwards (then at phase 0)
         if ((restart || step1 < 0.0) && mSync) { mOsc2Phase = SyncPhase(mOsc1Phase, step1, d2); mNz2.Restart(); }
+        if (restart && step1 > 0.0) mFmFresh = mSync && mFilterMode >= 9;
         if (restart && mSync3) { mOsc3Phase = SyncPhase(mOsc1Phase, step1, d3); mNz3.Restart(); }
         if ((mOsc3On || mSync3 || mFm2Src) && mTabOsc3 != nullptr && !(restart && mSync3))
         {
-          mOsc3Phase += i3 * f3 * mPitch3Mul * mDriftMul3 * (fm3 > 0.0 ? 1.0 + fm3 * FmSource(fmI > 0.0, 2, kMaxUnison, src1) : 1.0); mOsc3Phase = Wrap(mOsc3Phase);
+          mOsc3Phase += i3 * f3 * mPitch3Mul * mDriftMul3 * SubFm(step1, d1) * (fm3 > 0.0 ? 1.0 + fm3 * FmSource(fmI > 0.0, 2, kMaxUnison, src1) : 1.0); mOsc3Phase = Wrap(mOsc3Phase);
           if (fm3 > 0.0) mOsc3Phase = Wrap(mOsc3Phase);
         }
         xL = xR = x;
@@ -1451,16 +1545,16 @@ private:
         double step1 = d1;
         if (SingleMasterRuns())
         {
-          step1 = d1 * (fmI > 0.0 ? 1.0 + fmI * FmSource(fm2 > 0.0, 0, kMaxUnison, FmWave2(mOsc2Uni ? mPh2[mUni / 2] : mOsc2Phase, pw2)) : 1.0);
+          step1 = d1 * (fmI > 0.0 ? 1.0 + fmI * FmFresh(mFmFresh) * FmSource(fm2 > 0.0, 0, kMaxUnison, FmWave2(mOsc2Uni ? mPh2[mUni / 2] : mOsc2Phase, pw2)) : 1.0);
           mOsc1Phase += step1;
-          if (mOsc1Phase >= 1.0) { mOsc1Phase = Frac(mOsc1Phase); wrap = true; }
+          if (mOsc1Phase >= 1.0) { mOsc1Phase = Frac(mOsc1Phase); wrap = true; mFmFresh = mSync && mFilterMode >= 9; }
           else if (mOsc1Phase < 0.0) mOsc1Phase = Frac(mOsc1Phase);
         }
         const bool one2 = (wrap || step1 < 0.0) && mSync && !(mOsc1Uni && mOsc2Uni);   // backwards counts for osc 2
         const bool one3 = wrap && mSync3 && !(mOsc1Uni && mOsc3Uni);
         for (int u = 0; u < mUni; ++u)
         {
-          const bool transposed = mUniIv != 0 && u > 0;
+          const bool transposed = Transposed(u);
           if (transposed) SwapIntervalTables();
           const double kU = u > 0 ? fmIv : 1.0, fmIU = fmI * kU, fm2U = fm2 * kU, fm3U = fm3 * kU;
           if (nzCopies2) mNz2.now = mNzU2[u].now;   // this copy's own noise tone, for the audio path, ring and FM
@@ -1475,10 +1569,11 @@ private:
             if (mOsc1Uni || mOsc2Uni) o = (1.0 - oscRing) * o + oscRing * Osc1(mOsc1Uni ? mPh1[u] : mOsc1Phase, pw1) * Osc2(mOsc2Uni ? mPh2[u] : mOsc2Phase, pw2) * lv1;
           }
           if (o3loop && mOsc3On && !mOsc3LowMode) o += t3;
+          if (SatPerCopy()) o *= (1.0 + mSatK) / (1.0 + mSatK * std::fabs(o / kOrigSatRef));
           if (lpCopies) { bL[0] += t1 * mUniGL[u]; bR[0] += t1 * mUniGR[u]; bL[1] += t2 * mUniGL[u]; bR[1] += t2 * mUniGR[u]; bL[2] += t3 * mUniGL[u]; bR[2] += t3 * mUniGR[u]; }
           else { sumL += o * mUniGL[u]; sumR += o * mUniGR[u]; }
           const double src1 = fm3 > 0.0 && mOsc3Uni ? Osc1(mOsc1Uni ? mPh1[u] : mOsc1Phase, pw1) : 0.0;   // read before the copy of osc 1 moves on
-          const double stepU = d1 * mUniRatio[u] * (fmI > 0.0 ? 1.0 + fmIU * FmSource(fm2 > 0.0, 0, u, FmWave2(mOsc2Uni ? mPh2[u] : mOsc2Phase, pw2)) : 1.0);
+          const double stepU = d1 * mUniRatio[u] * (fmI > 0.0 ? 1.0 + fmIU * FmFresh(mFmFreshU[u]) * FmSource(fm2 > 0.0, 0, u, FmWave2(mOsc2Uni ? mPh2[u] : mOsc2Phase, pw2)) : 1.0);
           mPh1[u] += stepU;
           bool restartU = false;
           if (mPh1[u] < 0.0) mPh1[u] = Frac(mPh1[u]);
@@ -1486,6 +1581,7 @@ private:
           {
             mPh1[u] = Frac(mPh1[u]);
             restartU = true;
+            mFmFreshU[u] = mSync && mOsc2Uni && mFilterMode >= 9;
           }
           mPh2[u] += i2 * mUniRatio[u] * f2 * mPitch2Mul * mDriftMul2 * (fm2 > 0.0 ? 1.0 + fm2U * FmSource(fm3 > 0.0, 1, u, Osc3(mOsc3Uni ? mPh3[u] : mOsc3Phase, pw3)) : 1.0); mPh2[u] = Wrap(mPh2[u]);
           if (fm2 > 0.0) mPh2[u] = Wrap(mPh2[u]);
@@ -1497,7 +1593,7 @@ private:
           if (mOsc2Uni && u == mUni / 2 && ((one2 && !mOsc1Uni) || (mSync && mOsc1Uni && (restartU || stepU < 0.0)))) mNz2.Restart();
           if (o3loop)
           {
-            mPh3[u] += i3 * mUniRatio[u] * f3 * mPitch3Mul * mDriftMul3 * (fm3 > 0.0 ? 1.0 + fm3U * FmSource(fmI > 0.0, 2, u, src1) : 1.0); mPh3[u] = Wrap(mPh3[u]);
+            mPh3[u] += i3 * mUniRatio[u] * f3 * mPitch3Mul * mDriftMul3 * SubFm(stepU, d1 * mUniRatio[u]) * (fm3 > 0.0 ? 1.0 + fm3U * FmSource(fmI > 0.0, 2, u, src1) : 1.0); mPh3[u] = Wrap(mPh3[u]);
             if (fm3 > 0.0) mPh3[u] = Wrap(mPh3[u]);
           }
           if (mOsc3Uni && mSync3 && mOsc1Uni && restartU) mPh3[u] = SyncPhase(mPh1[u], stepU, d3 * mUniRatio[u]);
@@ -1512,7 +1608,8 @@ private:
           if (mOsc2Uni) { sumL += OscLp(1, 0, bL[1]) * panL[1]; sumR += OscLp(1, 1, bR[1]) * panR[1]; }
           if (mOsc3Uni) { sumL += OscLp(2, 0, bL[2]) * panL[2]; sumR += OscLp(2, 1, bR[2]) * panR[2]; }
         }
-        xL = sumL * mUniNorm; xR = sumR * mUniNorm;
+        const double norm = mFilterMode >= 9 ? 1.0 : mUniNorm;   // the original adds its copies up without normalising
+        xL = sumL * norm; xR = sumR * norm;
         double ringS1 = s1, ringS2 = s2;
         if (oscRing > 0.0)
         {
@@ -1531,7 +1628,7 @@ private:
         if (o3one)
         {
           xL += s3 * panL[2]; xR += s3 * panR[2];
-          mOsc3Phase += i3 * f3 * mPitch3Mul * mDriftMul3 * (fm3 > 0.0 ? 1.0 + fm3 * FmSource(fmI > 0.0, 2, kMaxUnison, single1) : 1.0); mOsc3Phase = Wrap(mOsc3Phase);
+          mOsc3Phase += i3 * f3 * mPitch3Mul * mDriftMul3 * SubFm(step1, d1) * (fm3 > 0.0 ? 1.0 + fm3 * FmSource(fmI > 0.0, 2, kMaxUnison, single1) : 1.0); mOsc3Phase = Wrap(mOsc3Phase);
           if (fm3 > 0.0) mOsc3Phase = Wrap(mOsc3Phase);
           if (one3) { mOsc3Phase = SyncPhase(mOsc1Phase, step1, d3); mNz3.Restart(); }
         }
@@ -1694,11 +1791,14 @@ private:
       }
 
       // saturation behind the filter; full scale is that of the oscillator mix, so the filter input gain is taken out
-      if (mSatK > 0.0 && mSatPost && drive > 0.0)
+      if (mSatK > 0.0 && mSatPost && drive > 0.0 && !SatPerCopy())
       {
-        yL *= (1.0 + mSatK) / (1.0 + mSatK * std::fabs(yL / drive));
-        yR *= (1.0 + mSatK) / (1.0 + mSatK * std::fabs(yR / drive));
+        // unison below that cutoff: the copies add up, so full scale grows with the root of their number
+        const double ref = mFilterMode >= 9 ? kOrigSatRef * drive * (mUni > 1 ? std::sqrt((double)mUni) : 1.0) : drive;
+        yL *= (1.0 + mSatK) / (1.0 + mSatK * std::fabs(yL / ref));
+        yR *= (1.0 + mSatK) / (1.0 + mSatK * std::fabs(yR / ref));
       }
+      if (mFilterMode >= 9) { yL = mOrigL.Tone(yL); yR = stereo ? mOrigR.Tone(yR) : yL; }
 
       // --- Amp envelope ---
       double a = mGateOn ? GateAmp() : AmpAt(mSamplesSinceTrigger);
@@ -1723,8 +1823,10 @@ private:
         {
           mPanAt = pan;
           const double th = (pan + 1.0) * kPi / 4.0;
-          mPanL = std::cos(th) * 1.41421356237;
-          mPanR = std::sin(th) * 1.41421356237;
+          // Synth1 (original filter types) pans as a balance: the near side stays, the far one fades linearly
+          const bool bal = mFilterMode >= 9;
+          mPanL = bal ? (pan > 0.0 ? 1.0 - pan : 1.0) : std::cos(th) * 1.41421356237;
+          mPanR = bal ? (pan < 0.0 ? 1.0 + pan : 1.0) : std::sin(th) * 1.41421356237;
         }
         oL *= mPanL; oR *= mPanR;
       }
@@ -1835,6 +1937,13 @@ private:
     mSuper[osc] = on;
     static constexpr double kPos[8] = { -1.0, -5.0 / 7.0, -3.0 / 7.0, -1.0 / 7.0, 1.0 / 7.0, 3.0 / 7.0, 5.0 / 7.0, 1.0 };
     for (int k = 0; k < 8; ++k) mSupDrift[osc][k] = on ? std::pow(2.0, kPos[k] * c / 1200.0) - 1.0 : 0.0;
+  }
+  // The original's copies (imported sounds) start every note at the same places beside the oscillator (read back from
+  // its partials), so its beating is the same on each note; ours otherwise start anywhere.
+  void RestartStacks()
+  {
+    static constexpr double kAt[8] = { 0.746, 0.896, 0.479, 0.808, 0.192, 0.584, 0.349, 0.822 };
+    for (auto& osc : mSupOff) for (int k = 0; k < 8; ++k) osc[k] = kAt[k];
   }
   void AdvanceStack(int osc, double inc)
   {
@@ -2244,12 +2353,48 @@ public:
     const double c = Clamp01(curve);
     return c >= 1.0 ? vel : std::pow(std::max(0.0, vel), c);
   }
-  static double KeyMul(double track, int midi, bool moog)
+  // pivot: the note the tracking turns around; the original filter types turn around the C below middle C (measured)
+  // Imported sounds in unison: a copy of Synth1 is a voice of its own and saturates on its own (measured: every
+  // doubling of identical copies adds 6 dB). The saturation then acts on each copy in front of the shared filter,
+  // the same as behind it while the filter is open. With a low cutoff (below kSatPerCopyHz) that no longer holds
+  // and the sum is saturated behind the filter instead (both measured over the cutoff).
+  // Not with a pulse in the mix: narrow pulses then come out up to 10 dB too quiet, the sum saturation matches (measured).
+  bool SatPerCopy() const { return mFilterMode >= 9 && !(mOsc1On && mW1Pulse && mOsc1Lvl > 0.0) && !(mOsc2On && mW2Pulse && mOsc2Lvl > 0.0) && mSatPost && mSatOpen && mSatK > 0.0 && mUni > 1 && !mLpAny && mOscPan[0] == 0.0 && mOscPan[1] == 0.0 && mOscPan[2] == 0.0; }
+  static double KeyMul(double track, int midi, bool moog, int pivot = 60)
   {
     const double t = ClampTrack(track);
     if (moog) return Pow2((t * (midi - kMoogTrackPivot) - 1.0) / 12.0);   // the Moog law, with its constant offset of one semitone
-    return t > 0.0 ? Pow2(t * (midi - 60) / 12.0) : 1.0;
+    return t > 0.0 ? Pow2(t * (midi - pivot) / 12.0) : 1.0;
   }
+  // The depth of the filter envelope. The original types aim it at a position of the cutoff knob and stop at the ends of
+  // the knob, seen from where this note's cutoff stands (key tracking included). The velocity scales the depth, the stop at the
+  // end of the knob comes after that, downwards as upwards (measured).
+  double EnvSemi(double base) const
+  {
+    if (mFilterMode < 9 || !(base > 0.0)) return mFEnvAmtSemi;
+    // an imported LFO on the cutoff swings around a raised base: the knob itself stands at the bottom of that swing
+    double swing = 0.0;
+    for (int s = 0; s < 4; ++s) if (mSlotDest[s] == kDestCutoff) swing += mSlotAmt[s] * kSlotCutoffCents;
+    if (swing > 0.0) base *= std::exp2(-swing / 1200.0);
+    const double lo = std::min(0.0, 12.0 * std::log2((mFilterMode == 12 ? 17.0 : 16.0) / base));
+    const double hi = std::max(0.0, 12.0 * std::log2((mFilterMode == 12 ? 20000.0 : 15938.0) / base));
+    return mFEnvAmtSemi < lo ? lo : (mFEnvAmtSemi > hi ? hi : mFEnvAmtSemi);
+  }
+  // The cutoff slots in cents. The filter LFO of the original types moves the cutoff from where the envelope has put it
+  // towards a point above the knob's end, by its depth (measured): the further the envelope has opened, the less is left.
+  // The import sets the swing for the knob itself; here it is scaled to the distance left now.
+  double SlotCutoffCents(double envSemi) const
+  {
+    const double cents = kSlotCutoffCents * mMod[kDestCutoff];
+    if (mFilterMode < 9) return cents;
+    double swing = 0.0;
+    for (int s = 0; s < 4; ++s) if (mSlotDest[s] == kDestCutoff) swing += mSlotAmt[s] * kSlotCutoffCents;
+    if (!(swing > 0.0) || !(mCutNow > 0.0)) return cents;
+    const double knob = mCutNow * std::exp2(-swing / 1200.0), top = std::log2((mFilterMode == 12 ? kLfoTopLp24Hz : kLfoTopHz) / knob);
+    if (!(top > 0.01)) return cents;
+    return (cents + swing) * std::max(0.0, (top - envSemi / 12.0) / top) - swing;
+  }
+  static constexpr double kLfoTopLp24Hz = 47000.0, kLfoTopHz = 38000.0;   // the same points are in synth1-import.js
   // Moog filter: its upper end; otherwise the limit of the model itself.
   static constexpr double kMinCutoffHz = 10.0;   // lowest cutoff of every filter type
   // The filter types 5 and 6 (LP24 / LP12 Moog) have their own motor, slope and key tracking law; they play inside the
@@ -2259,6 +2404,7 @@ public:
   double MaxCutoff() const
   {
     if (mCutLimit && mFilterMode == 1) return mSampleRate * 0.499;   // the Moog 12 dB filter opens up to the top
+    if (mFilterMode >= 9) return std::min(20000.0, mSampleRate * 0.46);   // the original types use the whole knob
     const double m = mSampleRate * 0.45;
     return mCutLimit && mFilterMode == 0 && kMoogCutoffMaxHz < m ? kMoogCutoffMaxHz : m;
   }
@@ -2564,7 +2710,7 @@ private:
     mSync = p.oscSync;
     if (p.osc3Sync && !mSync3) AlignForSync3();
     mSync3 = p.osc3Sync;
-    { const int fm = p.filterMode < 0 ? 0 : (p.filterMode > 11 ? 11 : p.filterMode); mFilterMode = BaseType(fm); mCutLimit = MeasuredType(fm); }
+    { const int fm = p.filterMode < 0 ? 0 : (p.filterMode > 12 ? 12 : p.filterMode); mFilterMode = BaseType(fm); mCutLimit = MeasuredType(fm); }
     mFilter.SetWideMode(mFilterMode == 4);
     mFilterR.SetWideMode(mFilterMode == 4);
     const int f2 = (p.filter2Mode >= 1 && p.filter2Mode <= 4) ? p.filter2Mode : 0;
@@ -2574,7 +2720,7 @@ private:
     mF2MorphOn = p.filter2MorphOn;   // taken over at the bottom of the swap dip like the other switches
     mRingFollow = p.ringFollow;
     mRingOsc = p.ringOsc;
-    mUniIv = ClampInterval(p.unisonInterval);
+    mUniIv = ClampInterval(p.unisonInterval); mUniAlt = p.filterMode >= 9;
     for (int u = 0; u < mUni && mUni > 1; ++u) mUniRatio[u] = std::pow(2.0, (2.0 * u / (mUni - 1) - 1.0) * mUniDetNow / 1200.0) * IntervalRatio(u);
     mEnv3Invert = p.env3Invert;
     mLfoOn = p.lfoOn; mLfo2On = p.lfo2On; mLfo3On = p.lfo3On; mLfo4On = p.lfo4On;
@@ -2794,9 +2940,7 @@ private:
       {
         const double pos = 2.0 * u / (mUni - 1) - 1.0;
         mUniRatio[u] = std::pow(2.0, pos * mUniDetNow / 1200.0) * IntervalRatio(u);
-        const double th = (pos * mUniSpreadNow + 1.0) * kPi / 4.0;
-        mUniGL[u] = std::cos(th) * 1.41421356237;
-        mUniGR[u] = std::sin(th) * 1.41421356237;
+        UniPan(pos * mUniSpreadNow, mFilterMode >= 9, mUniGL[u], mUniGR[u]);
       }
     }
     if (mDrift <= 0.0) mDriftMul1 = mDriftMul2 = mDriftMul3 = 1.0;
@@ -2824,13 +2968,13 @@ private:
     Ramp(mOsc1ModCents, Clamp01(p.osc1ModFilter) * kOsc3ModMaxCents); Ramp(mOsc2ModCents, Clamp01(p.osc2ModFilter) * kOsc3ModMaxCents);
     Ramp(mNoiseLvl, Clamp01(p.noiseLevel) * 0.5);
     // The width and depth of each oscillator ramp live; the rate is taken over directly.
-    Ramp(mPulseW1, p.osc1PulseWidth < 0.05 ? 0.05 : (p.osc1PulseWidth > 0.95 ? 0.95 : p.osc1PulseWidth));
+    Ramp(mPulseW1, p.osc1PulseWidth < 0.005 ? 0.005 : (p.osc1PulseWidth > 0.995 ? 0.995 : p.osc1PulseWidth));
     Ramp(mPwmDepth1, p.osc1PwmDepth < 0.0 ? 0.0 : (p.osc1PwmDepth > 0.45 ? 0.45 : p.osc1PwmDepth));
     mPwmInc1 = std::min(0.49, std::max(0.0, p.osc1PwmRateHz) / sr);
-    Ramp(mPulseW2, p.osc2PulseWidth < 0.05 ? 0.05 : (p.osc2PulseWidth > 0.95 ? 0.95 : p.osc2PulseWidth));
+    Ramp(mPulseW2, p.osc2PulseWidth < 0.005 ? 0.005 : (p.osc2PulseWidth > 0.995 ? 0.995 : p.osc2PulseWidth));
     Ramp(mPwmDepth2, p.osc2PwmDepth < 0.0 ? 0.0 : (p.osc2PwmDepth > 0.45 ? 0.45 : p.osc2PwmDepth));
     mPwmInc2 = std::min(0.49, std::max(0.0, p.osc2PwmRateHz) / sr);
-    Ramp(mPulseW3, p.osc3PulseWidth < 0.05 ? 0.05 : (p.osc3PulseWidth > 0.95 ? 0.95 : p.osc3PulseWidth));
+    Ramp(mPulseW3, p.osc3PulseWidth < 0.005 ? 0.005 : (p.osc3PulseWidth > 0.995 ? 0.995 : p.osc3PulseWidth));
     Ramp(mPwmDepth3, p.osc3PwmDepth < 0.0 ? 0.0 : (p.osc3PwmDepth > 0.45 ? 0.45 : p.osc3PwmDepth));
     mPwmInc3 = std::min(0.49, std::max(0.0, p.osc3PwmRateHz) / sr);
     Ramp(mWt1Pos, Clamp01(p.osc1WtPos)); Ramp(mWt2Pos, Clamp01(p.osc2WtPos)); Ramp(mWt3Pos, Clamp01(p.osc3WtPos));
@@ -2844,10 +2988,12 @@ private:
     Ramp(mUniSpreadNow, ClampPan(p.unisonSpread));
     Ramp(mPan, ClampPan(p.pan));
     Ramp(mFmAmt, ClampFm(p.fm)); Ramp(mFm2Amt, Clamp01(p.fm2)); Ramp(mFm3Amt, Clamp01(p.fm3)); Ramp(mFmTrack, Clamp01(p.fmTrack));
-    mSatK = SatK(p.sat); mSatPost = p.satPost;
+    mSatK = SatK(p.sat); mSatPost = p.satPost; mSatOpen = p.cutoffHz >= kSatPerCopyHz;
+    mOrigL.poles = mOrigR.poles = p.filterSlope / 6.0;
     mWheelVib = p.wheelVib; mCtlWideRate = p.ctlWideRate;
     // filters, ring modulator, drift
-    Ramp(mFEnvAmtSemi, p.fEnvAmtSemi * VelEnvMul(p.velToFEnv, mVelocity));
+    mFEnvVel = VelEnvMul(p.velToFEnv, mVelocity);
+    Ramp(mFEnvAmtSemi, p.fEnvAmtSemi * mFEnvVel);
     mVelAnchor = Clamp01(p.velCutAnchor);
     Ramp(mKeyTrackNow, ClampTrack(p.keyTrack)); Ramp(mVelCutNow, p.velToCutoffSemi);
     Ramp(mPressOct, p.aftertouchOct < 0.0 ? 0.0 : (p.aftertouchOct > 4.0 ? 4.0 : p.aftertouchOct));   // the aftertouch depth glides live like the other filter values
@@ -3028,9 +3174,10 @@ private:
   double mTrimAmt = 1.0, mTrimAmtCache = -1.0;   // scale of that trim; both are the cache key
   MoogLadder mFilter{48000.0};   // real transistor-ladder VCF (Microtracker, Unlicense)
 
-  double mFEnvAmtSemi = 10.0;
+  double mFEnvAmtSemi = 10.0, mFEnvVel = 1.0;
   double mLfoCents = 55.0;
   double mLfoInc = 0.0;
+  int mKeyElapsed = 0;
   double mLfoPhase = 0.0;
 
   double mPeak = 0.0;
@@ -3041,6 +3188,19 @@ private:
   static constexpr double kVibratoHz = 5.5, kVibratoSemi = 0.5;   // modulation wheel fully up: +/-50 cents
   static constexpr double kSlotCutoffCents = 4800.0;              // slot target Cutoff: amount 1.0 = +/-4 octaves, like the filter 2 cutoff
   static constexpr double kSlotVibratoCents = 1200.0;             // slot target Vibrato: amount 1.0 = +/-1 octave of raw cents, no pitch x5 factor
+  // The width under modulation. The original types (imported sounds) swing as the original does: the modulation
+  // counts in shares of the room left, up to 100 % above the set width and down to 0 below it (measured: the narrow
+  // side runs from w (1 - k) to w + k (100 - w)). All others add it and stop at 5 and 95 %.
+  double WidthOf(double pw, double set) const
+  {
+    if (mFilterMode >= 9 && mPwmDepth1 == 0.0 && mPwmDepth2 == 0.0 && mPwmDepth3 == 0.0)
+    {
+      const double m = (pw - set) / kSlotPwWidth;
+      pw = set + m * (m > 0.0 ? 1.0 - set : set);
+      return pw < 0.005 ? 0.005 : (pw > 0.995 ? 0.995 : pw);
+    }
+    return pw < 0.05 ? 0.05 : (pw > 0.95 ? 0.95 : pw);
+  }
   static constexpr double kSlotPwWidth = 0.45;                    // slot target PW: amount 1.0 = +/-0.45 width, like the maximum of the fixed PWM depth
   static constexpr double kSlotWtPos = 1.0;                       // slot target WtPos: amount 1.0 = +/-1.0 of the morph position range, clamped to 0..1 in the read
   static constexpr double kControlSmooth8 = 0.036;                // per control step (8 samples), about 5 ms
@@ -3069,7 +3229,7 @@ private:
   double mVelocity = 0.79, mDriftScatter = 1.0, mDetuneCents = 0.0, mKeyTrackNow = 0.0, mVelCutNow = 0.0, mUniDetNow = 0.0, mUniSpreadNow = 0.0;
   double mFmAmt = 0.0;   // linear FM amount of the knob
   double mFmTrack = 1.0;
-  bool mSatPost = false;
+  bool mSatPost = false, mSatOpen = false;
   double mSatK = 0.0;
   double mFm2Amt = 0.0, mFm3Amt = 0.0;   // linear FM of osc 2 (from osc 3) and of osc 3 (from osc 1)
   struct DcState { double mean = 0.0, k = 1.0; };
@@ -3100,10 +3260,21 @@ private:
   const std::vector<double>* mTabOsc3 = nullptr;
   const std::vector<double>* mTab1i = nullptr; const std::vector<double>* mTab2i = nullptr; const std::vector<double>* mTab3i = nullptr;   // tables of the transposed unison copies
   int mWtLvl1i = 0, mWtLvl2i = 0, mWtLvl3i = 0, mUniIv = 0;
+  bool mUniAlt = false;
 
   // --- Unison, pulse, noise, second filter, glide ---
   int    mUni = 1;
   double mPh1[kMaxUnison] = {}, mPh2[kMaxUnison] = {}, mPh3[kMaxUnison] = {};
+  bool mFmFresh = false, mFmFreshU[kMaxUnison] = {};   // osc 1 has just restarted (FmFresh)
+  // Pan of a unison copy, x = -1..1. Our own filters keep the power constant; the original (imported sounds) only fades the
+  // far side and leaves the near one as it is.
+  static void UniPan(double x, bool orig, double& l, double& r)
+  {
+    if (orig) { l = x > 0.0 ? 1.0 - x : 1.0; r = x < 0.0 ? 1.0 + x : 1.0; return; }
+    const double th = (x + 1.0) * kPi / 4.0;
+    l = std::cos(th) * 1.41421356237;
+    r = std::sin(th) * 1.41421356237;
+  }
   double mUniRatio[kMaxUnison] = {1,1,1,1,1,1,1,1}, mUniGL[kMaxUnison] = {1,1,1,1,1,1,1,1}, mUniGR[kMaxUnison] = {1,1,1,1,1,1,1,1};
   double mUniNorm = 1.0;
   double mFix1 = 0.0, mFix2 = 0.0, mFix3 = 0.0;
@@ -3135,6 +3306,7 @@ private:
   double mKeyVelMul = 1.0;
   double mLogCur = 0.0, mLogTgt = 0.0, mGlideK = 0.0, mGlideStep = 0.0;
   double mGlideCurve = 0.0;   // 0 = exponential glide, 1 = linear in pitch
+  bool   mSounded = false;    // the voice has been triggered before
   bool   mGlideLin = false;   // the constant-step part of the glide is on (glide curve > 0)
   unsigned mCtlTick = 0;   // control-rate counter (cutoff update every 8th sample)
   bool mLadderPaused = false;   // the ladders did not run for the last sample

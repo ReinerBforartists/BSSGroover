@@ -92,6 +92,9 @@ public:
   // Stop, and forget the sounding note: whoever plays it has ended it already.
   void Reset() { Stop(); mSounding = -1; }
 
+  // Quarter notes since the run began with the press of the first key.
+  double SinceStart() const { return mSince; }
+
   // Samples until the next note starts or ends; 0 if something is due now, INT_MAX if nothing is to come.
   int SamplesToNext(double beatsPerSample) const
   {
@@ -135,6 +138,7 @@ public:
     if (!mRunning) return;
     const double beats = samples * beatsPerSample;
     mTime += beats;
+    mSince += beats;
     // never to zero here: Run() takes an ended note out
     for (double& age : mAge) age += beats;
     for (double& left : mLeft)
@@ -154,7 +158,7 @@ private:
     if (in) ++mCount;
     else if (--mCount == 0) mRunning = false;
   }
-  void Start() { mRunning = true; mFresh = true; mTime = 0.0; mStep = 0.0; mDirUp = true; }
+  void Start() { mRunning = true; mFresh = true; mSince = 0.0; mTime = 0.0; mStep = 0.0; mDirUp = true; }
   void DropKept() { for (int k = 0; k < kKeys; ++k) if (mKept[k]) { mKept[k] = false; Update(k); } }
   void DropLifted() { if (!Latched()) DropKept(); }
   template <class Off> void End(Off&& off) { if (mSounding >= 0) { const int m = mSounding; mSounding = -1; off(m); } }
@@ -208,6 +212,7 @@ private:
   bool mHold = false, mPedal = false, mRunning = false, mFresh = true, mDirUp = true;
   int mMode = kUpDown, mOctaves = 1, mBeat = 14, mAt = 0, mSounding = -1;
   double mGate = 0.5, mVel = 1.0, mTime = 0.0, mStep = 0.0, mOff = 0.0;   // times in quarter notes since the step began
+  double mSince = 0.0;
   uint32_t mRandom = 2463534242u;
 };
 
