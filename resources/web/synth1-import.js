@@ -24,7 +24,8 @@ const FM_SPAN = 9.25;
 // velocity 100 of 127, the point at which amounts scaled by velocity are matched
 const VEL100 = 0.787;
 const SUS = [[0, 0], [16, 2.9], [32, 7.5], [48, 14.5], [64, 24.2], [80, 37.2], [96, 54.1], [112, 75.3], [127, 100]];
-const GAIN = [[0, 0.0005], [16, 0.0171], [32, 0.0441], [48, 0.0847], [64, 0.141], [80, 0.217], [96, 0.316], [112, 0.44], [127, 0.584]];
+// its volume knob, every position: dB against position 107 (measured); position 0 is silent
+const VOLUME_DB = [-200, -47.42, -43.84, -41.38, -39.44, -37.81, -36.4, -35.15, -34.01, -32.97, -32.01, -31.12, -30.28, -29.48, -28.73, -28.02, -27.33, -26.68, -26.06, -25.45, -24.87, -24.31, -23.77, -23.24, -22.73, -22.24, -21.76, -21.29, -20.83, -20.39, -19.95, -19.53, -19.11, -18.71, -18.31, -17.92, -17.54, -17.16, -16.79, -16.43, -16.08, -15.73, -15.39, -15.05, -14.72, -14.4, -14.07, -13.76, -13.45, -13.14, -12.84, -12.54, -12.24, -11.95, -11.67, -11.39, -11.11, -10.83, -10.56, -10.29, -10.02, -9.76, -9.5, -9.24, -8.99, -8.74, -8.49, -8.24, -8, -7.76, -7.52, -7.28, -7.05, -6.82, -6.59, -6.36, -6.14, -5.91, -5.69, -5.47, -5.26, -5.04, -4.83, -4.62, -4.41, -4.2, -3.99, -3.79, -3.58, -3.38, -3.18, -2.98, -2.79, -2.59, -2.4, -2.21, -2.01, -1.82, -1.64, -1.45, -1.26, -1.08, -0.9, -0.71, -0.53, -0.36, -0.18, 0, 0.18, 0.35, 0.52, 0.7, 0.87, 1.04, 1.21, 1.38, 1.54, 1.71, 1.87, 2.04, 2.2, 2.36, 2.53, 2.69, 2.85, 3, 3.16, 3.32];
 // the other filter types count like ours except near the top (measured)
 const RESO12 = [[0, 0], [112, 88.2], [116, 91.1], [120, 94.1], [122, 95.6], [124, 96.9], [126, 97.7], [127, 100]];
 const RESO24 = [[0, 0], [96, 74.8], [104, 81.1], [112, 87.4], [116, 90.6], [120, 94], [122, 95.6], [124, 96.9], [126, 98], [127, 99]];
@@ -116,8 +117,9 @@ function convert(text, range) {
     synFAmt: envAmount(), synFAtt: ADS(g(15)), synFDec: EXP(g(16)), synFSus: R(g(17) / 127 * 100), synFRel: EXP(g(18)),
     synKeyTrack: R(lerp([[0, 0], [64, 57.6], [127, 98]], g(22))), synVelCut: 0, synVelFEnv: g(24) ? 100 : 0, synCtlWideRate: 1, synWheelVib: 0,
     synAAtt: ADS(g(25)), synADec: EXP(g(26)), synASus: R(lerp(SUS, g(27))), synRel: EXP(g(28)),
-    fxLevel: clamp(R(20 * Math.log10(lerp(GAIN, g(29)) / lerp(GAIN, 107))), -48, 48), synVelAmpCurve: 0, synVelAmpDb: R(g(30) / 127 * 300) / 10,
-    synPan: R(clamp(c(90), -1, 1) * 100), synGlide: R(lerp(PORTA, g(39))), synGlideAuto: g(74), synBendRange: g(40),
+    fxLevel: VOLUME_DB[clamp(g(29), 1, 127)], synVelAmpCurve: 0, synVelAmpDb: R(g(30) / 127 * 300) / 10,
+    // pan: the far side falls straight to zero, in 64 steps to the left and 63 to the right (measured)
+    synPan: R(clamp((g(90) - 64) / (g(90) < 64 ? 64 : 63), -1, 1) * 1000) / 10, synGlide: R(lerp(PORTA, g(39))), synGlideAuto: g(74), synBendRange: g(40),
     fxRevOn: 0, fxRevMix: 0,
   };
   const fmK = waveGain(p.synOsc2, p.synOsc2Width);
@@ -248,9 +250,10 @@ function convert(text, range) {
     // a level above the end of our sliders goes into the output level instead
     const top = Math.max(1, ...parts.map(([id, k]) => p[id] * k / 100));
     for (const [id, k] of parts) p[id] = R(p[id] * k / top);
-    p.fxLevel += R(20 * Math.log10(top));
+    p.fxLevel += 20 * Math.log10(top);
   }
-  p.fxLevel += FULL_SCALE_DB;
+  p.fxLevel = R((p.fxLevel + FULL_SCALE_DB) * 100) / 100;
+  if (g(29) === 0) p.synOsc1Lvl = p.synOsc2Lvl = p.synOsc3Level = 0;
   // the pitch amounts above are shares of five octaves
   const pitched = (d) => d === 9 || d === 12;
   if (['synL1', 'synL2'].some((l) => p[l + 'On'] === 1 && (pitched(p[l + 'DestA']) || pitched(p[l + 'DestB']))) || pitched(p.synE3DestA)) p.synPitchRange = 5;

@@ -297,7 +297,7 @@ inline constexpr HostParam kHostParams[] = {
   { "fxEqFreq", "EQ Freq", HostKind::Knob, 20, 20000, 1, 1000, true },
   { "fxEqQ", "EQ Q", HostKind::Knob, 3, 80, 0.1, 10, false },
   { "fxEqTone", "EQ Tone", HostKind::Knob, -100, 100, 1, 0, false },
-  { "synPan", "Pan", HostKind::Knob, -100, 100, 1, 0, false },
+  { "synPan", "Pan", HostKind::Knob, -100, 100, 0.1, 0, false },
   { "synFm", "FM", HostKind::Knob, 0, 125, 0.1, 0, false },
   { "synRingOsc", "Ring Osc x Osc", HostKind::Switch, 0, 1, 1, 0, false },
   { "fxCompOn", "Comp On", HostKind::Switch, 0, 1, 1, 1, false },
