@@ -40,6 +40,25 @@ inline int HarmonicsFor(double freq, double sr)
   return static_cast<int>(k);
 }
 
+// The imported original types take the harmonics of the original instead: a fixed number per pitch, at most 801, whatever
+// the sample rate, so the top ones may fold back (measured on its raw output, tools/messwerkzeuge/synth1/abnahme/C1k.txt,
+// switch points C1bounds.txt). Each entry: below this frequency in Hz the table has this many harmonics; above the last, 1.
+struct OriginalStep { double below; int harmonics; };
+inline constexpr OriginalStep kOriginalSteps[] = {
+  { 32.644, 801 }, { 38.821, 674 }, { 46.165, 566 }, { 54.901, 476 }, { 65.288, 400 }, { 77.641, 337 },
+  { 92.332, 283 }, { 92.540, 239 }, { 109.802, 238 }, { 130.577, 200 }, { 155.985, 168 }, { 184.663, 141 },
+  { 220.596, 119 }, { 261.154, 100 }, { 310.566, 84 }, { 369.327, 70 }, { 439.206, 59 }, { 522.307, 50 },
+  { 621.131, 42 }, { 741.995, 35 }, { 882.404, 29 }, { 1044.615, 25 }, { 1242.263, 21 }, { 1569.986, 17 },
+  { 1692.980, 13 }, { 1833.148, 12 }, { 2002.478, 11 }, { 2203.477, 10 }, { 2446.693, 9 }, { 2761.285, 8 },
+  { 3148.726, 7 }, { 3660.645, 6 }, { 4407.175, 5 }, { 5522.434, 4 }, { 7316.983, 3 }, { 11044.934, 2 },
+};
+inline int OriginalHarmonicsFor(double freq)
+{
+  int lo = 0, hi = static_cast<int>(sizeof(kOriginalSteps) / sizeof(kOriginalSteps[0]));
+  while (lo < hi) { const int mid = (lo + hi) / 2; if (freq < kOriginalSteps[mid].below) hi = mid; else lo = mid + 1; }
+  return lo < static_cast<int>(sizeof(kOriginalSteps) / sizeof(kOriginalSteps[0])) ? kOriginalSteps[lo].harmonics : 1;
+}
+
 // Reference builder (one table, computed directly). Kept for tests and as the specification of the bank.
 inline void BuildWaveTable(Wave w, double freq, double sr, std::vector<double>& tab)
 {
@@ -97,9 +116,20 @@ inline double TabRead(const std::vector<double>& tab, double phase)
                 + (-ym + 3.0 * y0 - 3.0 * y1 + y2) * t * t * t);
 }
 
+// The original reads its tables with two points.
+inline double TabReadLinear(const std::vector<double>& tab, double phase)
+{
+  if (tab.empty()) return 0.0;
+  const double idx = phase * kTabN;
+  int i0 = static_cast<int>(idx);
+  const double t = idx - (double)i0;
+  i0 &= kTabN - 1;
+  return tab[i0] + t * (tab[(i0 + 1) & (kTabN - 1)] - tab[i0]);
+}
+
 // A table of the bank. It is normalised to its peak; level is that peak relative to the one at kRefHarmonics, so that
 // table x level keeps every harmonic at the same height whatever the number of harmonics.
-struct WaveTab : std::vector<double> { double level = 1.0; };
+struct WaveTab : std::vector<double> { double level = 1.0; Wave wave = kSine; };
 inline constexpr int kRefHarmonics = 168;
 
 // All tables, built once. For(w, freq, sr) returns a stable pointer (valid for the life of the program).
@@ -118,6 +148,14 @@ public:
       case kTriangle: return &mTriangle[k];
       default:        return &mSaw[k];   // kSaw and kPulse (pulse = two phase-offset saws)
     }
+  }
+
+  // The table of the same waveform with the harmonics the original has at this pitch.
+  const WaveTab* Original(const WaveTab& tab, double freq) const
+  {
+    if (tab.wave == kSine) return &tab;
+    const int k = OriginalHarmonicsFor(freq);
+    return tab.wave == kSquare ? &mSquare[k] : (tab.wave == kTriangle ? &mTriangle[k] : &mSaw[k]);
   }
 
 private:
@@ -153,6 +191,7 @@ private:
       for (int n = 0; n < kTabN; ++n) { const double a = std::fabs(out[k][n]); if (a > peak) peak = a; }
       if (peak > 1e-9) for (int n = 0; n < kTabN; ++n) out[k][n] /= peak;
       out[k].level = peak;
+      out[k].wave = w;
     }
     const double ref = out[kRefHarmonics].level;
     for (int k = 1; k <= kMaxHarmonics; ++k) out[k].level /= ref;

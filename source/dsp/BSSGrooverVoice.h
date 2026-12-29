@@ -211,21 +211,20 @@ struct OscNoise
   static constexpr double kWhiteGain = 0.854, kPinkGain = 1.312, kHeldPerCycle = 8.0;
   explicit OscNoise(unsigned seed) : st(seed) {}
   // Hard sync: the wave of a follower starts again with every cycle of osc 1 (and while FM runs osc 1 backwards), so white noise repeats at that pitch and
-  // becomes a tone. Its wave is then a fixed bit sequence (20-bit shift register, two neighbouring bits averaged) at the
-  // level measured against the original. Pink, pitched and texture noise run on.
+  // becomes a tone. Its wave is then a fixed bit sequence (20-bit shift register, one bit per sample) at the level
+  // measured against the original. Pink, pitched and texture noise run on.
   static constexpr double kSyncGain = 0.65;
   // The generator of the synced noise. A unison copy that restarts with its own copy of osc 1 has one of its own.
   struct SyncReg
   {
     static constexpr unsigned kStart = 0x14u;
-    unsigned reg = kStart; int last = -1; double now = 0.0;
-    void Restart() { reg = kStart; last = -1; }
+    unsigned reg = kStart; double now = 0.0;
+    void Restart() { reg = kStart; }
     void Step()
     {
       const int bit = (reg >> 19) & 1u ? 1 : -1;
       reg = ((reg << 1) | (((reg >> 19) ^ (reg >> 18) ^ (reg >> 17) ^ (reg >> 12)) & 1u)) & 0xFFFFFu;
-      now = kSyncGain * 0.5 * (bit + last);
-      last = bit;
+      now = kSyncGain * 0.75 * bit;
     }
   };
   bool synced = false; SyncReg sync;
@@ -680,19 +679,39 @@ private:
 
   // Fixed pulses: two saws apart by 1 - duty, without renormalising. 0 = not a fixed pulse.
   static double FixedPulse(Wave w) { return w == kPulse35 ? 0.65 : (w == kPulse15 ? 0.85 : (w == kPulse25 ? 0.75 : 0.0)); }
-  // The original types keep the harmonics at one height (WaveTab::level), the other types keep the peak at 1.
+  // The original types keep the harmonics at one height (WaveTab::level) and read like the original with two points, the
+  // other types keep the peak at 1.
   double OscRead(const WaveTab& tab, double ph, bool pulse, double w, double fixed) const
   {
-    const double g = mFilterMode >= 9 ? tab.level : 1.0;
+    const bool original = mFilterMode >= 9;
+    const double g = original ? tab.level : 1.0;
+    const auto read = [&](double at) { return original ? TabReadLinear(tab, at) : TabRead(tab, at); };
     if (fixed > 0.0)
     {
       double q = ph + fixed; if (q >= 1.0) q -= 1.0;
-      return g * (TabRead(tab, ph) - TabRead(tab, q));
+      return g * (read(ph) - read(q));
     }
-    if (!pulse) return g * TabRead(tab, ph);
+    if (!pulse) return g * read(ph);
     double p2 = ph + w; if (p2 >= 1.0) p2 -= 1.0;
     const double a = std::max(2.0 * w, 2.0 * (1.0 - w));
-    return g * (TabRead(tab, ph) - TabRead(tab, p2)) / a;
+    return g * (read(ph) - read(p2)) / a;
+  }
+
+  // The original types follow the momentary pitch of each oscillator (bend, vibrato, glide included) with their tables.
+  // step1..3 are cycles per sample. The copies transposed by the unison interval have tables of their own.
+  void FollowPitchTables(double step1, double step2, double step3)
+  {
+    const WavetableBank& bank = WavetableBank::Get();
+    const double sr = mSampleRate;
+    mTab1 = bank.Original(*mTab1, step1 * sr);
+    mTab2 = bank.Original(*mTab2, step2 * sr);
+    if (mTabOsc3 != nullptr) mTabOsc3 = bank.Original(*mTabOsc3, step3 * sr);
+    if (mUniIv == 0 || mUni <= 1) return;
+    const double r = std::exp2(mUniIv / 12.0) * sr;
+    if (mTab1i == nullptr || mTab2i == nullptr) return;
+    mTab1i = bank.Original(*mTab1i, step1 * r);
+    mTab2i = bank.Original(*mTab2i, step2 * r);
+    if (mTab3i != nullptr) mTab3i = bank.Original(*mTab3i, step3 * r);
   }
 
   // Rectify ("osc offset"): an equal power blend of the wave with its own clipped copy, theta = r * 90 degrees,
@@ -747,10 +766,10 @@ private:
   }
   // Osc 2 as the FM modulator of osc 1. Under hard sync saw and pulse are read without band limiting: right after the
   // reset the modulator already has its full value, which the ringing of the tables would take away.
-  static constexpr double kSyncNoiseFm = 0.854;
+  static constexpr double kSyncNoiseFm = 0.97;
   double FmWave2(double ph, double pw) const
   {
-    // The synced noise of the original is weaker as a modulator than it is heard (measured: 0.854, every depth).
+    // The synced noise of the original is weaker as a modulator than it is heard (measured: 0.97, depth knob 8..64).
     if (mSync && mFilterMode >= 9 && mNz2.Tone()) return Osc2(ph, pw) * kSyncNoiseFm;
     if (!mSync || mRect2 > 0.0 || !(mW2Saw || mW2Pulse)) return Osc2(ph, pw);
     // These raw waves peak at 1, the tables of the plain path (with their overshoot inside the peak) reach 1 / 1.175
@@ -1479,6 +1498,7 @@ private:
       UpdateOscLp();
       // steps of the three oscillators before linear FM, for hard sync
       const double d1 = i1 * f1 * mPitch1Mul * mDriftMul1, d2 = i2 * f2 * mPitch2Mul * mDriftMul2, d3 = i3 * f3 * mPitch3Mul * mDriftMul3;
+      if (mFilterMode >= 9) FollowPitchTables(d1, d2, d3);
       if (mFmTrack < 1.0) { fmI *= FmKeyMul(d1); fm2 *= FmKeyMul(d2); fm3 *= FmKeyMul(d3); }   // by the pitch of the carrier
       // a unison copy transposed by the interval is a carrier of its own pitch: FM Track applies to it the same way
       const double fmIv = mFmTrack < 1.0 && mUniIv != 0 ? std::exp2(-mUniIv / 12.0 * (1.0 - mFmTrack)) : 1.0;

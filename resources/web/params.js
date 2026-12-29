@@ -791,7 +791,7 @@ const FX_FMT = {
   fxRevLowCut: v => +v <= 20 ? 'off' : v + ' Hz',
   fxRevHighCut: v => +v >= 20000 ? 'off' : (v / 1000).toFixed(1) + ' kHz',
   fxCompLevel: v => (v > 0 ? '+' : '') + (+v).toFixed(1) + ' dB',
-  synFm:       v => v + '%',
+  synFm:       v => +(+v).toFixed(1) + '%',
   synFm2:      v => v + '%',
   synFm3:      v => v + '%',
   synFmTrack:  v => v + '%',

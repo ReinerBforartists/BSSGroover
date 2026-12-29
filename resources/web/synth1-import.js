@@ -30,9 +30,9 @@ const VOLUME_DB = [-200, -47.42, -43.84, -41.38, -39.44, -37.81, -36.4, -35.15, 
 const RESO12 = [[0, 0], [112, 88.2], [116, 91.1], [120, 94.1], [122, 95.6], [124, 96.9], [126, 97.7], [127, 100]];
 const RESO24 = [[0, 0], [96, 74.8], [104, 81.1], [112, 87.4], [116, 90.6], [120, 94], [122, 95.6], [124, 96.9], [126, 98], [127, 99]];
 const RESO = [[0, 0], [14, 14], [32, 29], [48, 42], [64, 54], [80, 68], [96, 79], [110, 89], [120, 93], [127, 160]];
-const FM = [[0, 0], [4, 5.5], [8, 8.2], [16, 13.1], [24, 18.25], [32, 24.1], [40, 31.1], [48, 39.5], [52, 44.35], [56, 49.75], [60, 53.9], [64, 58], [68, 62], [72, 66.05], [76, 70], [80, 74], [84, 78], [88, 81.95], [92, 85.9], [96, 91.2], [100, 93.8], [104, 97.75], [108, 101.05], [112, 106.55], [116, 109.8], [120, 113.5], [124, 118.45], [127, 121.2]];   // with FM Track 0
-// the triangle as modulator, measured on its own (the scaling by its level misses at high settings)
-const FM_TRI = [[0, 0], [4, 5.05], [8, 7.55], [16, 12.1], [24, 16.8], [32, 22.25], [40, 28.65], [48, 36.4], [52, 40.9], [56, 45.9], [60, 51], [64, 55.05], [72, 63.1], [80, 71.05], [88, 79], [92, 83.05], [96, 89.15], [100, 90.85], [104, 94.8], [108, 99.95], [112, 104.55], [116, 107.35], [120, 112], [127, 113.1]];
+// its FM index (peak frequency deviation in multiples of the carrier, saw as modulator) over knob 45, FM Track 0: one
+// exponential law (measured); the triangle counts for less than by its level
+const FM_INDEX = (knob) => 0.09918 * (Math.pow(2, knob / 12.75) - 1), FM_TRIANGLE = 0.8505;
 const PITCH = [[0, 0], [16, 216], [32, 516], [64, 1453], [96, 3131], [127, 6000]];
 const CUTOCT = [[0, 0], [16, 0.70], [32, 1.29], [64, 2.47], [96, 3.62], [127, 4.70]];
 const UNI = [[0, 0], [8, 1.05], [22, 3.25], [32, 5.15], [48, 8.85], [64, 13.6], [80, 19.75], [96, 27.65], [112, 37.85], [127, 50]];
@@ -50,8 +50,8 @@ const COMPATT = [[0, 1], [4, 4], [8, 7], [16, 15], [24, 27], [32, 46], [48, 108]
 // wave: our number (0 sine, 1 saw, 3 triangle, 4 pulse, 8 noise), width in %.
 const PULSE = [[0, 1], [50, 0.5]];   // 1 - duty
 const waveGain = (wave, width) => (wave === 4 ? lerp(PULSE, Math.min(width, 100 - width)) : { 0: 0.853, 3: 0.853, 8: 1.78 }[wave] || 1);
-// our FM amount (0..1.25) for the same amount with a modulation index times k
-const fmScaled = (amount, k) => { const i = (amount <= 0.5 ? 8 * amount * amount : 2 * Math.pow(2, 8 * amount - 4)) * k; return i <= 2 ? Math.sqrt(i / 8) : (Math.log2(i / 2) + 4) / 8; };
+// our FM amount (percent) for a modulation index, the inverse of the index law of the engine
+const fmAmount = (i) => 100 * (i <= 2 ? Math.sqrt(i / 8) : (Math.log2(i / 2) + 4) / 8);
 
 function fxMap(p, type, c1, c2, lv) {
   const db = (x) => clamp(Math.round(20 * Math.log10((x + 2) / 129)), -37, 12);   // measured: knob 0 is -36 dB, not silence
@@ -125,9 +125,10 @@ function convert(text, range) {
     synPan: R(clamp((g(90) - 64) / (g(90) < 64 ? 64 : 63), -1, 1) * 1000) / 10, synGlide: R(lerp(PORTA, g(39))), synGlideAuto: g(74), synBendRange: g(40),
     fxRevOn: 0, fxRevMix: 0,
   };
-  const fmK = waveGain(p.synOsc2, p.synOsc2Width);
-  const FM_AT = (knob) => (p.synOsc2 === 3 ? lerp(FM_TRI, knob) : fmK === 1 || p.synOsc2 === 8 ? lerp(FM, knob) : 100 * fmScaled(lerp(FM, knob) / 100, fmK));
-  p.synFm = R(10 * FM_AT(g(45))) / 10;
+  // noise as modulator counts like the saw; our white noise is played at 0.854 of full scale, which the depth makes up for (measured)
+  const fmK = p.synOsc2 === 3 ? FM_TRIANGLE : p.synOsc2 === 8 ? 1 / 0.854 : waveGain(p.synOsc2, p.synOsc2Width);
+  const FM_AT = (knob) => fmAmount(FM_INDEX(knob) * fmK);
+  p.synFm = R(1000 * FM_AT(g(45))) / 1000;
 
   if (g(73)) Object.assign(p, { synUniVoices: clamp(g(93), 2, 8), synUniDetune: R(10 * lerp(UNI, g(75))) / 10, synUniSpread: R(clamp(c(84), -1, 1) * 100), synUniInt: clamp(g(85) - 24, -24, 24), synUniPhase: g(91) ? R(g(92) / 127 * 100) : 100 });   // with a free phase its voices keep their full places
   // "ring": the product osc 1 x 2 takes the place of osc 2 on the mix knob. Our crossfade to the product says that with
@@ -237,7 +238,7 @@ function convert(text, range) {
     // The product of the two waves is louder than ours, and the waves carry their own levels into it (measured). Ours
     // mixes (1 - m) osc 1 + m product, both at the level of osc 1: the mix moves so that the two parts keep the
     // original's proportion, and their common level goes into osc 1 and, above its end, into the output.
-    const g1 = waveGain(p.synOsc1, p.synOsc1Width), m = p.synRingMix / 100, prod = m * RING_GAIN * waveGain(p.synOsc2, p.synOsc2Width), all = 1 - m + prod;
+    const g1 = waveGain(p.synOsc1, p.synOsc1Width), m = p.synRingMix / 100, prod = m * RING_GAIN * (p.synOsc2 === 8 ? 1.14 : waveGain(p.synOsc2, p.synOsc2Width)), all = 1 - m + prod;
     if (all > 0) {
       p.synRingMix = R(100 * prod / all);
       const level = p.synOsc1Lvl * g1 * all, top = Math.max(1, level / 100);
