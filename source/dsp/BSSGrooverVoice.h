@@ -22,6 +22,7 @@ namespace bssgroover {
 // y = tanh(k x)/tanh(k) with k = kSatKMax * s; y(1) = 1 by construction and the identity is reached
 // continuously as s -> 0, so an amount of 0 stays bit-identical.
 inline constexpr double kSatKMax = 3.0;   // full amount = the FX distortion soft clip at 100 %
+inline constexpr double kMinPulseWidth = 10.0 / 2048.0;   // narrowest pulse: ten 2048ths of a period
 
 // Envelope shapes of the Env Curve setting: one exponential shape for attack, decay and release, x = time / set time.
 // Rise(x) = (e^(a x) - 1) / (e^a - 1), Fall(x) = (e^(-a x) - e^(-a)) / (1 - e^(-a)).
@@ -679,17 +680,19 @@ private:
 
   // Fixed pulses: two saws apart by 1 - duty, without renormalising. 0 = not a fixed pulse.
   static double FixedPulse(Wave w) { return w == kPulse35 ? 0.65 : (w == kPulse15 ? 0.85 : (w == kPulse25 ? 0.75 : 0.0)); }
-  double OscRead(const std::vector<double>& tab, double ph, bool pulse, double w, double fixed) const
+  // The original types keep the harmonics at one height (WaveTab::level), the other types keep the peak at 1.
+  double OscRead(const WaveTab& tab, double ph, bool pulse, double w, double fixed) const
   {
+    const double g = mFilterMode >= 9 ? tab.level : 1.0;
     if (fixed > 0.0)
     {
       double q = ph + fixed; if (q >= 1.0) q -= 1.0;
-      return TabRead(tab, ph) - TabRead(tab, q);
+      return g * (TabRead(tab, ph) - TabRead(tab, q));
     }
-    if (!pulse) return TabRead(tab, ph);
+    if (!pulse) return g * TabRead(tab, ph);
     double p2 = ph + w; if (p2 >= 1.0) p2 -= 1.0;
     const double a = std::max(2.0 * w, 2.0 * (1.0 - w));
-    return (TabRead(tab, ph) - TabRead(tab, p2)) / a;
+    return g * (TabRead(tab, ph) - TabRead(tab, p2)) / a;
   }
 
   // Rectify ("osc offset"): an equal power blend of the wave with its own clipped copy, theta = r * 90 degrees,
@@ -1096,13 +1099,13 @@ private:
     mDiodeL.SetSampleRate(sr); mDiodeR.SetSampleRate(sr); mMoog24L.SetSampleRate(sr); mMoog24R.SetSampleRate(sr); if (!keepFilter) { mMoog24L.Reset(); mMoog24R.Reset(); }
     mSvfL.Set(mF2Hz * mKeyVelMulTmp(midi, velocity01, p), mF2Reso); mSvfR.Set(mF2Hz * mKeyVelMulTmp(midi, velocity01, p), mF2Reso);
     // Width, PWM depth and rate of each oscillator (each runs on its own PWM clock).
-    mPulseW1 = p.osc1PulseWidth < 0.005 ? 0.005 : (p.osc1PulseWidth > 0.995 ? 0.995 : p.osc1PulseWidth);
+    mPulseW1 = p.osc1PulseWidth < kMinPulseWidth ? kMinPulseWidth : (p.osc1PulseWidth > 0.995 ? 0.995 : p.osc1PulseWidth);
     mPwmDepth1 = p.osc1PwmDepth < 0.0 ? 0.0 : (p.osc1PwmDepth > 0.45 ? 0.45 : p.osc1PwmDepth);
     mPwmInc1 = std::min(0.49, std::max(0.0, p.osc1PwmRateHz) / sr);
-    mPulseW2 = p.osc2PulseWidth < 0.005 ? 0.005 : (p.osc2PulseWidth > 0.995 ? 0.995 : p.osc2PulseWidth);
+    mPulseW2 = p.osc2PulseWidth < kMinPulseWidth ? kMinPulseWidth : (p.osc2PulseWidth > 0.995 ? 0.995 : p.osc2PulseWidth);
     mPwmDepth2 = p.osc2PwmDepth < 0.0 ? 0.0 : (p.osc2PwmDepth > 0.45 ? 0.45 : p.osc2PwmDepth);
     mPwmInc2 = std::min(0.49, std::max(0.0, p.osc2PwmRateHz) / sr);
-    mPulseW3 = p.osc3PulseWidth < 0.005 ? 0.005 : (p.osc3PulseWidth > 0.995 ? 0.995 : p.osc3PulseWidth);
+    mPulseW3 = p.osc3PulseWidth < kMinPulseWidth ? kMinPulseWidth : (p.osc3PulseWidth > 0.995 ? 0.995 : p.osc3PulseWidth);
     mPwmDepth3 = p.osc3PwmDepth < 0.0 ? 0.0 : (p.osc3PwmDepth > 0.45 ? 0.45 : p.osc3PwmDepth);
     mPwmInc3 = std::min(0.49, std::max(0.0, p.osc3PwmRateHz) / sr);
     mNoiseLvl = Clamp01(p.noiseLevel) * 0.5;
@@ -2968,13 +2971,13 @@ private:
     Ramp(mOsc1ModCents, Clamp01(p.osc1ModFilter) * kOsc3ModMaxCents); Ramp(mOsc2ModCents, Clamp01(p.osc2ModFilter) * kOsc3ModMaxCents);
     Ramp(mNoiseLvl, Clamp01(p.noiseLevel) * 0.5);
     // The width and depth of each oscillator ramp live; the rate is taken over directly.
-    Ramp(mPulseW1, p.osc1PulseWidth < 0.005 ? 0.005 : (p.osc1PulseWidth > 0.995 ? 0.995 : p.osc1PulseWidth));
+    Ramp(mPulseW1, p.osc1PulseWidth < kMinPulseWidth ? kMinPulseWidth : (p.osc1PulseWidth > 0.995 ? 0.995 : p.osc1PulseWidth));
     Ramp(mPwmDepth1, p.osc1PwmDepth < 0.0 ? 0.0 : (p.osc1PwmDepth > 0.45 ? 0.45 : p.osc1PwmDepth));
     mPwmInc1 = std::min(0.49, std::max(0.0, p.osc1PwmRateHz) / sr);
-    Ramp(mPulseW2, p.osc2PulseWidth < 0.005 ? 0.005 : (p.osc2PulseWidth > 0.995 ? 0.995 : p.osc2PulseWidth));
+    Ramp(mPulseW2, p.osc2PulseWidth < kMinPulseWidth ? kMinPulseWidth : (p.osc2PulseWidth > 0.995 ? 0.995 : p.osc2PulseWidth));
     Ramp(mPwmDepth2, p.osc2PwmDepth < 0.0 ? 0.0 : (p.osc2PwmDepth > 0.45 ? 0.45 : p.osc2PwmDepth));
     mPwmInc2 = std::min(0.49, std::max(0.0, p.osc2PwmRateHz) / sr);
-    Ramp(mPulseW3, p.osc3PulseWidth < 0.005 ? 0.005 : (p.osc3PulseWidth > 0.995 ? 0.995 : p.osc3PulseWidth));
+    Ramp(mPulseW3, p.osc3PulseWidth < kMinPulseWidth ? kMinPulseWidth : (p.osc3PulseWidth > 0.995 ? 0.995 : p.osc3PulseWidth));
     Ramp(mPwmDepth3, p.osc3PwmDepth < 0.0 ? 0.0 : (p.osc3PwmDepth > 0.45 ? 0.45 : p.osc3PwmDepth));
     mPwmInc3 = std::min(0.49, std::max(0.0, p.osc3PwmRateHz) / sr);
     Ramp(mWt1Pos, Clamp01(p.osc1WtPos)); Ramp(mWt2Pos, Clamp01(p.osc2WtPos)); Ramp(mWt3Pos, Clamp01(p.osc3WtPos));
@@ -3197,7 +3200,7 @@ private:
     {
       const double m = (pw - set) / kSlotPwWidth;
       pw = set + m * (m > 0.0 ? 1.0 - set : set);
-      return pw < 0.005 ? 0.005 : (pw > 0.995 ? 0.995 : pw);
+      return pw < kMinPulseWidth ? kMinPulseWidth : (pw > 0.995 ? 0.995 : pw);
     }
     return pw < 0.05 ? 0.05 : (pw > 0.95 ? 0.95 : pw);
   }
@@ -3255,10 +3258,10 @@ private:
   int mFAttN = 0, mFDecN = 0;
   double mFSustain = 0.0;
 
-  const std::vector<double>* mTab1 = nullptr;   // wavetables from WavetableBank (no per-note building)
-  const std::vector<double>* mTab2 = nullptr;
-  const std::vector<double>* mTabOsc3 = nullptr;
-  const std::vector<double>* mTab1i = nullptr; const std::vector<double>* mTab2i = nullptr; const std::vector<double>* mTab3i = nullptr;   // tables of the transposed unison copies
+  const WaveTab* mTab1 = nullptr;   // wavetables from WavetableBank (no per-note building)
+  const WaveTab* mTab2 = nullptr;
+  const WaveTab* mTabOsc3 = nullptr;
+  const WaveTab* mTab1i = nullptr; const WaveTab* mTab2i = nullptr; const WaveTab* mTab3i = nullptr;   // tables of the transposed unison copies
   int mWtLvl1i = 0, mWtLvl2i = 0, mWtLvl3i = 0, mUniIv = 0;
   bool mUniAlt = false;
 

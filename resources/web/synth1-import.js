@@ -48,8 +48,8 @@ const RINGHZ = (v) => 93 * Math.pow(3.1, (v - 64) / 16);
 const COMPATT = [[0, 1], [4, 4], [8, 7], [16, 15], [24, 27], [32, 46], [48, 108], [64, 222], [80, 419], [96, 745], [112, 1264], [127, 2000]];   // ms, fitted by the envelope
 // Its waves are not as loud against the saw as ours; the factor is the same for the level and for the depth as FM modulator.
 // wave: our number (0 sine, 1 saw, 3 triangle, 4 pulse, 8 noise), width in %.
-const PULSE = [[5, 0.93], [10, 0.9], [25, 0.75], [50, 0.5]];
-const waveGain = (wave, width) => (wave === 4 ? lerp(PULSE, Math.min(width, 100 - width)) : { 0: 0.84, 3: 0.84, 8: 1.78 }[wave] || 1);
+const PULSE = [[0, 1], [50, 0.5]];   // 1 - duty
+const waveGain = (wave, width) => (wave === 4 ? lerp(PULSE, Math.min(width, 100 - width)) : { 0: 0.853, 3: 0.853, 8: 1.78 }[wave] || 1);
 // our FM amount (0..1.25) for the same amount with a modulation index times k
 const fmScaled = (amount, k) => { const i = (amount <= 0.5 ? 8 * amount * amount : 2 * Math.pow(2, 8 * amount - 4)) * k; return i <= 2 ? Math.sqrt(i / 8) : (Math.log2(i / 2) + 4) / 8; };
 
@@ -66,6 +66,9 @@ function fxMap(p, type, c1, c2, lv) {
   else if (type === 5) { const M = Math.pow(10, (-4.75 + 0.314 * c1) / 20); Object.assign(p, { fxCompOn: 1, fxComp: clamp(R(20 * Math.log10(21.32 * M - 3.33) + p.fxLevel + FULL_SCALE_DB + 40), 0, 200), fxCompAtt: clamp(R(lerp(COMPATT, c2)), 1, 2000), fxCompLevel: clamp(R((-4.75 + 0.314 * c1 + 0.236 * (lv - 64)) * 10) / 10, -48, 60) }); }
   else if (type <= 9) Object.assign(p, { fxPhOn: 1, fxPhStages: [2, 4, 8, 12][type - 6], fxPhCenter: c1 ? 1270 : 254, fxPhTri: 1, fxPhSpread: 0, fxPhRate: clamp(R(64 * Math.pow(2, (c2 - 64) / 12.9)), 2, 2000), fxPhDepth: clamp(R(c1 / 127 * 3.27 / 3 * 100), 0, 110) /* measured: c1 / 127 * 3.27 octaves each way */, fxPhMix: 100, fxPhFb: clamp(R((2 * lv / 127 - 1) * 100), -99, 96) }); // its level knob is the feedback; dry and wet are fixed halves
 }
+
+// pulse width in percent: the original counts it in whole 2048ths of a cycle, at least 10 of them
+const PWIDTH = (v) => Math.max(10, Math.floor(clamp(v, 0, 127) * 2048 / 254)) * 100 / 2048;
 
 // added to the level from the volume knob: a full oscillator of the original is this much louder than one of ours (dB)
 const FULL_SCALE_DB = 14.45;
@@ -107,12 +110,12 @@ function convert(text, range) {
   const wave = [0, 1, 4, 3], subWave = [0, 3, 1, 2], mix = g(5);
   const p = {
     synOsc1On: 1, synOsc2On: 1, synOsc3On: 0, synLfoDepth: 0, synAftertouch: 0, synMono: g(38) > 0 ? 1 : 0, synLegato: g(38) === 2 ? 1 : 0, synPoly: clamp(g(94), 1, 32),
-    synOsc1: wave[g(0)], synOsc2: [1, 1, 4, 3, 8][g(1)] ?? 1, synOsc1Width: clamp(R(g(8) / 254 * 1000) / 10, 0.5, 99.5), synOsc2Width: clamp(R(g(8) / 254 * 1000) / 10, 0.5, 99.5),
-    synOsc1Lvl: R(100 * (127 - mix) / 127), synOsc2Lvl: R(100 * mix / 127),
+    synOsc1: wave[g(0)], synOsc2: [1, 1, 4, 3, 8][g(1)] ?? 1, synOsc1Width: PWIDTH(g(8)), synOsc2Width: PWIDTH(g(8)),
+    synOsc1Lvl: 100 * (127 - mix) / 127, synOsc2Lvl: 100 * mix / 127,
     // key track of oscillator 2 off: it stands at 220 Hz (ours at middle C) and only the pitch knobs move it
     synOsc2Kbd: g(4) ? 1 : 0,
     synOsc2Oct: oct, synOsc2Pitch: rest, synOsc1Detune: fine, synDetune: fine + R(FINE(g(3))) + beyond - (g(4) ? 0 : 300), synPitch: clamp(g(9), -24, 24),
-    synSync: g(6), synRingOsc: g(7), synFmTrack: 0, synEnvExp: 1, synOsc1Super: R(g(76) / 127 * 1400) / 10, synPhase: g(91) ? R((g(91) - 1) / 252 * 100) || 100 : 56.2 /* a restart with osc 2 that far ahead, 100 % = together; the original restarts its "free" position too, 7/16 apart (measured) */,
+    synSync: g(6), synRingOsc: g(7), synFmTrack: 0, synEnvExp: 1, synOsc1Super: g(76) / 127 * 140, synPhase: g(91) ? (g(91) - 1) / 252 * 100 || 100 : 56.235 /* a restart with osc 2 that far ahead, 100 % = together; the original restarts its "free" position too, 7/16 apart (measured) */,
     synFiltMode: ([9, 12, 10, 11, 7, 7][g(14)] ?? 12), synCutoff: clamp(R(cutHz(g(14), g(19))), 16, cutTop), synReso: R(10 * lerp(g(14) > 3 ? RESO : g(14) === 1 ? RESO24 : RESO12, g(20))) / 10, synDrive: 50, synSatPost: 1 /* the original saturates behind its filter */, synSat: R(g(23) / 127 * 1000) / 10,
     synFAmt: envAmount(), synFAtt: ADS(g(15)), synFDec: EXP(g(16)), synFSus: R(g(17) / 127 * 100), synFRel: EXP(g(18)),
     synKeyTrack: R(lerp([[0, 0], [64, 57.6], [127, 98]], g(22))), synVelCut: 0, synVelFEnv: g(24) ? 100 : 0, synCtlWideRate: 1, synWheelVib: 0,
@@ -134,7 +137,7 @@ function convert(text, range) {
   if (g(95) > 0 && p.synOsc1Lvl > 0) {
     // the original divides all three by the sum of their weights, oscillator 2 with them
     const s = 4 * g(95) / 127, share = p.synOsc1Lvl, rest = 1 - mix / 127, all = 1 + s * rest;
-    Object.assign(p, { synOsc3On: 1, synOsc3Wave: subWave[g(96)] ?? 3, synOsc3Oct: g(97) ? -1 : 0, synOsc3Detune: fine, synOsc3Super: p.synOsc1Super, synOsc1Lvl: R(share / all), synOsc2Lvl: R(p.synOsc2Lvl / all), synOsc3Level: R(share * s * (g(7) ? rest : 1) / all) });
+    Object.assign(p, { synOsc3On: 1, synOsc3Wave: subWave[g(96)] ?? 3, synOsc3Oct: g(97) ? -1 : 0, synOsc3Detune: fine, synOsc3Super: p.synOsc1Super, synOsc1Lvl: share / all, synOsc2Lvl: p.synOsc2Lvl / all, synOsc3Level: share * s * (g(7) ? rest : 1) / all });
   }
   // its key tracking turns around the C below middle C, ours around middle C: one octave of tracking goes onto the cutoff
   // (the engine does that for the original types; the two Moog ones keep it on the cutoff)
@@ -238,9 +241,9 @@ function convert(text, range) {
     if (all > 0) {
       p.synRingMix = R(100 * prod / all);
       const level = p.synOsc1Lvl * g1 * all, top = Math.max(1, level / 100);
-      p.synOsc1Lvl = R(level / top); p.fxLevel += 20 * Math.log10(top);
+      p.synOsc1Lvl = level / top; p.fxLevel += 20 * Math.log10(top);
       // the sub is no part of the product: it keeps its own level
-      if (p.synOsc3On) p.synOsc3Level = R(p.synOsc3Level * waveGain(p.synOsc3Wave === 2 ? 4 : p.synOsc3Wave, 50) / top);
+      if (p.synOsc3On) p.synOsc3Level = (p.synOsc3Level * waveGain(p.synOsc3Wave === 2 ? 4 : p.synOsc3Wave, 50) / top);
     }
   }
   if (!g(7)) {
@@ -249,7 +252,7 @@ function convert(text, range) {
     if (p.synOsc3On) parts.push(['synOsc3Level', waveGain(p.synOsc3Wave === 2 ? 4 : p.synOsc3Wave, 50)]);
     // a level above the end of our sliders goes into the output level instead
     const top = Math.max(1, ...parts.map(([id, k]) => p[id] * k / 100));
-    for (const [id, k] of parts) p[id] = R(p[id] * k / top);
+    for (const [id, k] of parts) p[id] = p[id] * k / top;
     p.fxLevel += 20 * Math.log10(top);
   }
   p.fxLevel = R((p.fxLevel + FULL_SCALE_DB) * 100) / 100;

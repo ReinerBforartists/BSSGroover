@@ -97,13 +97,18 @@ inline double TabRead(const std::vector<double>& tab, double phase)
                 + (-ym + 3.0 * y0 - 3.0 * y1 + y2) * t * t * t);
 }
 
+// A table of the bank. It is normalised to its peak; level is that peak relative to the one at kRefHarmonics, so that
+// table x level keeps every harmonic at the same height whatever the number of harmonics.
+struct WaveTab : std::vector<double> { double level = 1.0; };
+inline constexpr int kRefHarmonics = 168;
+
 // All tables, built once. For(w, freq, sr) returns a stable pointer (valid for the life of the program).
 class WavetableBank
 {
 public:
   static const WavetableBank& Get() { static const WavetableBank bank; return bank; }
 
-  const std::vector<double>* For(Wave w, double freq, double sr) const
+  const WaveTab* For(Wave w, double freq, double sr) const
   {
     if (w == kSine) return &mSine;
     const int k = HarmonicsFor(freq, sr);
@@ -125,7 +130,7 @@ private:
   }
 
   // out[k] = normalised table with k harmonics (index 0 unused). Cumulative: same additions, same order as BuildWaveTable.
-  static void BuildSeries(Wave w, std::vector<double> (&out)[kMaxHarmonics + 1])
+  static void BuildSeries(Wave w, WaveTab (&out)[kMaxHarmonics + 1])
   {
     std::vector<double> raw(kTabN, 0.0);
     out[0].assign(kTabN, 0.0);
@@ -143,15 +148,18 @@ private:
           const double ph = 2.0 * kPi * n / kTabN;
           raw[n] += sign * amp * std::sin((double)k * ph);
         }
-      out[k] = raw;
+      out[k].assign(raw.begin(), raw.end());
       double peak = 0.0;
       for (int n = 0; n < kTabN; ++n) { const double a = std::fabs(out[k][n]); if (a > peak) peak = a; }
       if (peak > 1e-9) for (int n = 0; n < kTabN; ++n) out[k][n] /= peak;
+      out[k].level = peak;
     }
+    const double ref = out[kRefHarmonics].level;
+    for (int k = 1; k <= kMaxHarmonics; ++k) out[k].level /= ref;
   }
 
-  std::vector<double> mSine;
-  std::vector<double> mSaw[kMaxHarmonics + 1], mSquare[kMaxHarmonics + 1], mTriangle[kMaxHarmonics + 1];
+  WaveTab mSine;
+  WaveTab mSaw[kMaxHarmonics + 1], mSquare[kMaxHarmonics + 1], mTriangle[kMaxHarmonics + 1];
 };
 
 // ───────────── Wavetable oscillator sets ─────────────
