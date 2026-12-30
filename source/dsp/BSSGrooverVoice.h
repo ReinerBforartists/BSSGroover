@@ -1085,8 +1085,9 @@ private:
   {
     if (osc <= 0.0 && uni <= 0.0) return;
     // The original (imported sounds) does not start its two oscillators at the very beginning of their cycle. Under FM
-    // this decides on which sample the modulator jumps (measured on its raw output).
-    const double at0 = mFilterMode >= 9 ? 0.001256 : 0.0;
+    // this decides on which sample the modulator jumps (measured on its raw output). Its master
+    // starts 2.5625 cells of its 2048-cell table into the cycle, exactly 41/32768 of a cycle.
+    const double at0 = mFilterMode >= 9 ? 41.0 / 32768.0 : 0.0;
     mOsc1Phase = at0;
     mOsc3Phase = at0 * sub;   // its sub starts with osc 1, an octave down at half of that place
     mOsc2Phase = Frac(osc + at0);
