@@ -1323,6 +1323,13 @@ input:disabled, select:disabled, textarea:disabled { opacity:1; color:#D4D4D4; }
 /* wave and table list share the head line: the column keeps its width */
 .ev-oscrow .ev-oschead { gap:4px; }
 .ev-oscrow .ev-oschead select.ev-sel { width:96px; min-width:0; }
+/* the wave lists carry the curve shape left of the name (images: select-popup.js) */
+.ev-oscrow .ev-oschead select.ev-wave { width:124px; padding-left:31px; background-repeat:no-repeat; background-position:2px center; background-size:28px 13px; }
+.ev-oscrow .ev-oschead { gap:3px; }
+.ev-oscrow .ev-oschead select.ev-table { width:90px; }
+.custom-select-item.wave { display:flex; align-items:center; gap:10px; }
+.custom-select-item.wave.sep { margin-top:9px; position:relative; }
+.custom-select-item.wave.sep::before { content:''; position:absolute; left:4px; right:4px; top:-5px; border-top:1px solid var(--border2, var(--border)); }
 .ev-oscrow .ev-osctabs, .ev-oscrow .ev-oscbody { margin-left:16px; }
 .ev-oscrow.ev-off .ev-oschead > :not(.ev-onsw), .ev-oscrow.ev-off .ev-tabs, .ev-oscrow.ev-off .ev-oscbody { opacity:.4; }
 .ev-oscpanel { display:flex; align-items:stretch; min-width:0; }

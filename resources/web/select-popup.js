@@ -56,6 +56,34 @@
   window.uiX = function (e) { return e.clientX / currentUIScale(); };
   window.uiY = function (e) { return e.clientY / currentUIScale(); };
 
+  // Curve shapes of the oscillator waves (lists with class ev-wave), keyed by option value, drawn in a 36 x 16 box.
+  // The popup shows them beside the names, the closed box through the style rules built here.
+  const pulse = (duty) => 'M3 13 H6 V3 H' + (6 + 24 * duty) + ' V13 H33';
+  const WAVE_ICONS = {
+    0: 'M3 8 C7 0 14 0 18 8 S29 16 33 8',                                          // sine
+    1: 'M3 13 L33 3',                                                              // saw
+    2: 'M3 3 H18 V13 H33',                                                         // square
+    3: 'M3 8 L10 3 L25 13 L33 8',                                                  // triangle
+    4: 'M3 13 V3 H7 V13 H13 V3 H22 V13 H26 V3 H33 V13',                            // PWM pulse
+    5: 'M3 11 C9 1 14 1 18 9 S27 15 33 7 M3 14 L10 7 L18 14 L26 9 L33 13',         // wavetable
+    6: pulse(0.35), 10: pulse(0.25), 7: pulse(0.15),
+    8: 'M3 8 L5 3 L7 13 L9 5 L11 11 L13 2 L15 12 L17 6 L19 14 L21 4 L23 10 L25 3 L27 13 L29 7 L31 11 L33 6',   // white noise
+    9: 'M3 9 L6 5 L8 8 L11 3 L13 7 L16 6 L19 12 L21 9 L24 13 L27 8 L30 10 L33 7',  // pink noise
+    11: 'M3 6 H7 V12 H11 V3 H15 V9 H19 V14 H23 V5 H27 V11 H33',                    // pitch noise
+    12: 'M3 8 L5 6 L7 10 L9 8 M13 8 L15 3 L17 13 L19 3 L21 13 L23 8 M27 8 L29 6 L31 10 L33 8'                  // texture
+  };
+  // one colour per family: basic shapes, pulses, noises, special waves
+  const WAVE_COLORS = { 0: '#4DD8C8', 1: '#4DD8C8', 2: '#4DD8C8', 3: '#4DD8C8', 4: '#42A5F5', 6: '#42A5F5', 7: '#42A5F5', 10: '#42A5F5',
+    8: '#B9A6FF', 9: '#B9A6FF', 11: '#B9A6FF', 5: '#D9DE5A', 12: '#D9DE5A' };
+  const waveSvg = (v) => '<svg xmlns="http://www.w3.org/2000/svg" width="36" height="16" viewBox="0 0 36 16"><path d="' + WAVE_ICONS[v] +
+    '" fill="none" stroke="' + WAVE_COLORS[v] + '" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/></svg>';
+  if (document.head && document.createElement) {
+    const rules = document.createElement('style');
+    rules.textContent = Object.keys(WAVE_ICONS).map((v) => '.ev-oschead select.ev-wave:has(option[value="' + v + '"]:checked) { background-image:url("data:image/svg+xml,' +
+      encodeURIComponent(waveSvg(v)) + '"); }').join('\n');
+    document.head.appendChild(rules);
+  }
+
   let open = null; // { list, selectEl }
 
   function closePopup() {
@@ -106,6 +134,7 @@
     const items = [];
     const groups = [];   // a list with categories: heading and entries of each one
     let group = null;
+    let waveGroup = null;
     Array.from(selectEl.options).forEach((opt) => {
       if (opt.hidden) return;   // entries the interface hides are not offered in the list
       const parent = opt.parentElement;
@@ -123,6 +152,11 @@
       const item = document.createElement('div');
       item.className = 'custom-select-item' + (opt.disabled ? ' disabled' : '') + (opt.value === selectEl.value ? ' selected' : '');
       item.textContent = opt.text;
+      if (selectEl.classList.contains('ev-wave') && WAVE_ICONS[opt.value]) {
+        item.classList.add('wave');
+        if (parent !== waveGroup) { if (waveGroup) item.classList.add('sep'); waveGroup = parent; }   // a line between the families
+        item.insertAdjacentHTML('afterbegin', waveSvg(opt.value));
+      }
       if (opt.dataset && opt.dataset.user) item.classList.add('own');   // the user's own preset or sound
       if (opt.disabled && opt.dataset && opt.dataset.fxSave) item.classList.add('idle');   // nothing to save
       if (!opt.disabled) {

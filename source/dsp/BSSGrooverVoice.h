@@ -1062,8 +1062,12 @@ private:
   void RestartPhases(double osc, double uni, double sub = 1.0)
   {
     if (osc <= 0.0 && uni <= 0.0) return;
-    mOsc1Phase = mOsc3Phase = 0.0;
-    mOsc2Phase = Frac(osc);
+    // The original (imported sounds) does not start its two oscillators at the very beginning of their cycle. Under FM
+    // this decides on which sample the modulator jumps (measured on its raw output).
+    const double at0 = mFilterMode >= 9 ? 0.001256 : 0.0;
+    mOsc1Phase = at0;
+    mOsc3Phase = at0 * sub;   // its sub starts with osc 1, an octave down at half of that place
+    mOsc2Phase = Frac(osc + at0);
     for (int u = 0; u < kMaxUnison; ++u)
     {
       const double at = mUni > 1 ? uni * u / mUni : 0.0;

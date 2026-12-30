@@ -42,15 +42,15 @@ inline int HarmonicsFor(double freq, double sr)
 
 // The imported original types take the harmonics of the original instead: a fixed number per pitch, at most 801, whatever
 // the sample rate, so the top ones may fold back (measured on its raw output, tools/messwerkzeuge/synth1/abnahme/C1k.txt,
-// switch points C1bounds.txt). Each entry: below this frequency in Hz the table has this many harmonics; above the last, 1.
+// switch points C1bounds.txt and C1detune.txt). Each entry: below this frequency in Hz the table has this many harmonics; above the last, 1.
 struct OriginalStep { double below; int harmonics; };
 inline constexpr OriginalStep kOriginalSteps[] = {
   { 32.644, 801 }, { 38.821, 674 }, { 46.165, 566 }, { 54.901, 476 }, { 65.288, 400 }, { 77.641, 337 },
-  { 92.332, 283 }, { 92.540, 239 }, { 109.802, 238 }, { 130.577, 200 }, { 155.985, 168 }, { 184.663, 141 },
+  { 92.332, 283 }, { 92.450, 239 }, { 109.802, 238 }, { 130.577, 200 }, { 155.985, 168 }, { 184.663, 141 },
   { 220.596, 119 }, { 261.154, 100 }, { 310.566, 84 }, { 369.327, 70 }, { 439.206, 59 }, { 522.307, 50 },
-  { 621.131, 42 }, { 741.995, 35 }, { 882.404, 29 }, { 1044.615, 25 }, { 1242.263, 21 }, { 1569.986, 17 },
-  { 1692.980, 13 }, { 1833.148, 12 }, { 2002.478, 11 }, { 2203.477, 10 }, { 2446.693, 9 }, { 2761.285, 8 },
-  { 3148.726, 7 }, { 3660.645, 6 }, { 4407.175, 5 }, { 5522.434, 4 }, { 7316.983, 3 }, { 11044.934, 2 },
+  { 621.131, 42 }, { 741.995, 35 }, { 882.404, 29 }, { 1044.615, 25 }, { 1242.263, 21 }, { 1574.789, 17 },
+  { 1696.614, 13 }, { 1837.391, 12 }, { 2004.847, 11 }, { 2205.326, 10 }, { 2449.791, 9 }, { 2756.159, 8 },
+  { 3148.726, 7 }, { 3674.783, 6 }, { 4410.652, 5 }, { 5512.317, 4 }, { 7349.565, 3 }, { 11024.634, 2 },
 };
 inline int OriginalHarmonicsFor(double freq)
 {
