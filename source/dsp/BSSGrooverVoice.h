@@ -330,7 +330,7 @@ public:
     mWtLvl3 = mOsc3Run ? WtBank::LevelFor(HzOf(mKbd3) * mOsc3Ratio, sr) : 0;
     mOsc1Inc = std::min(0.49, mFreq * mOsc1Ratio / sr);
     mOsc1RefInc = std::min(0.49, mFreq * mOsc1RingRatio / sr);   // ring follow carrier: octave + fine only (arch. 5.1)
-    mOsc2Inc = std::min(0.49, (mFreq * mOsc2Ratio) / sr);
+    mOsc2Inc = std::min(kStep2Max, (mFreq * mOsc2Ratio) / sr);
     mOsc3Inc = mOsc3Run ? std::min(0.49, (mFreq * mOsc3Ratio) / sr) : 0.0;
     UpdateModInc();   // the fixed-pitch oscillators follow the global transpose too
   }
@@ -406,7 +406,7 @@ public:
 
     mOsc1Inc = std::min(0.49, mFreq * mOsc1Ratio / sr);
     mOsc1RefInc = std::min(0.49, mFreq * mOsc1RingRatio / sr);   // ring follow carrier: octave + fine only (arch. 5.1)
-    mOsc2Inc = std::min(0.49, (mFreq * mOsc2Ratio) / sr);
+    mOsc2Inc = std::min(kStep2Max, (mFreq * mOsc2Ratio) / sr);
     mOsc3Inc = mOsc3Run ? std::min(0.49, (mFreq * mOsc3Ratio) / sr) : 0.0;
     SetupP2(p, midi, velocity01, sr, glideFromMidi, slide, keepFilter);
     BuildIntervalTables(p.osc1Wave, p.osc2Wave, p.osc3Wave);
@@ -599,7 +599,7 @@ public:
     {
       mOsc1Inc = std::min(0.49, mFreq * mOsc1Ratio / sr);
       mOsc1RefInc = std::min(0.49, mFreq * mOsc1RingRatio / sr);   // ring follow carrier: octave + fine only (arch. 5.1)
-      mOsc2Inc = std::min(0.49, (mFreq * mOsc2Ratio) / sr);
+      mOsc2Inc = std::min(kStep2Max, (mFreq * mOsc2Ratio) / sr);
       mOsc3Inc = mOsc3Run ? std::min(0.49, (mFreq * mOsc3Ratio) / sr) : 0.0;
     }
   }
@@ -836,9 +836,24 @@ private:
   // The frequency of an oscillator: with Kbd on the note, else fixed at middle C (global transpose included).
   double FixedHz() const { return 440.0 * std::pow(2.0, (60 - 69 + mPitchSemi) / 12.0); }
   double HzOf(bool kbd) const { return kbd ? mFreq : FixedHz(); }
-  double Inc1() const { return mKbd1 ? mOsc1Inc : mFixedInc1; }
-  double Inc2() const { return mKbd2 ? mOsc2Inc : mFixedInc2; }
-  double Inc3() const { return !mOsc3Run ? 0.0 : (mKbd3 ? mOsc3Inc : mFixedInc3); }
+  // The original types (imported sounds) take the step of a phase with limited precision: the pitch as a float, the step
+  // cut to 2^-27 of a cycle. Low notes run a few ppm flat by that, which decides where a synced follower starts
+  // (measured). Their osc 2 ends at 22000 Hz at every sample rate, the sub takes its step from the cut step of osc 1.
+  static constexpr double kStep2Max = 0.4999;   // the steps of osc 2 are kept up to here, Inc2 applies the ceiling
+  double CutStep(double i) const
+  {
+    if (mFilterMode < 9) return i;
+    const double hz = static_cast<double>(static_cast<float>(i * mSampleRate));
+    return std::floor(hz / mSampleRate * 134217728.0) / 134217728.0;
+  }
+  double Inc1() const { return CutStep(mKbd1 ? mOsc1Inc : mFixedInc1); }
+  double Inc2() const { return CutStep(std::min(mKbd2 ? mOsc2Inc : mFixedInc2, mFilterMode >= 9 ? 22000.0 / mSampleRate : 0.49)); }
+  double Inc3() const
+  {
+    if (!mOsc3Run) return 0.0;
+    const double i = mKbd3 ? mOsc3Inc : mFixedInc3, i1 = mKbd1 ? mOsc1Inc : mFixedInc1;
+    return mFilterMode < 9 || i1 <= 0.0 ? i : CutStep(i1) * (i / i1);
+  }
 
   // Depth law of the pitch modulation: 6000 cents times the curve of its level knobs.
   static double PitchModCurve(double v) { return (std::exp(3.0 * Clamp01(v)) - 1.0) / (std::exp(3.0) - 1.0); }
@@ -860,16 +875,23 @@ private:
   static double FmFactor(double cents, double inc)
   {
     const double f = std::exp2(cents / 1200.0);
-    return inc > 0.0 && inc * f > 0.49 ? 0.49 / inc : f;
+    const double top = std::max(0.49, inc);   // a step already above 0.49 stays
+    return inc > 0.0 && inc * f > top ? top / inc : f;
   }
 
   // Hard sync. A follower restarts at the very moment osc 1 wraps, between two samples: m is the phase of osc 1 after
   // that step, dm and ds are the steps of osc 1 and of the follower. SyncStep rounds the jump of the follower's wave on
   // the sample before and after the restart (two-point polynomial), which keeps its aliasing down. m and d are the phase
   // and step of osc 1 at this sample, ph is the follower's phase, r = follower step / step of osc 1, wave reads the follower.
-  // The original types (imported sounds) restart the follower on the whole sample, at phase 0 and with the step left
-  // unsmoothed: the jitter of that puts quiet partials beside and below the note (measured).
-  double SyncPhase(double m, double dm, double ds) const { return dm > 0.0 && mFilterMode < 9 ? Frac(m / dm * ds) : 0.0; }
+  // The original types (imported sounds) restart the follower on the whole sample and leave the step unsmoothed. The
+  // start is not quite phase 0: counted in cells of a 2048-cell table it is frac(follower step * p) / step of osc 1, with
+  // p = the phase of osc 1 one sample before the restart. That puts quiet partials beside and below the note (measured).
+  double SyncPhase(double m, double dm, double ds) const
+  {
+    if (dm <= 0.0) return 0.0;
+    if (mFilterMode < 9) return Frac(m / dm * ds);
+    return Frac((m - dm + 1.0) * 2048.0 * ds * 2048.0) / (dm * 2048.0) / 2048.0;
+  }
   template <class Wave_>
   double SyncStep(double m, double d, double ph, double r, Wave_ wave) const
   {
@@ -977,7 +999,7 @@ private:
     const double f = std::exp2(mLogCur);
     mOsc1Inc = std::min(0.49, f * mOsc1Ratio / mSampleRate);
     mOsc1RefInc = std::min(0.49, f * mOsc1RingRatio / mSampleRate);   // the ring follow carrier glides with octave + fine only (arch. 5.1)
-    mOsc2Inc = std::min(0.49, (f * mOsc2Ratio) / mSampleRate);
+    mOsc2Inc = std::min(kStep2Max, (f * mOsc2Ratio) / mSampleRate);
     mOsc3Inc = mOsc3Run ? std::min(0.49, (f * mOsc3Ratio) / mSampleRate) : 0.0;
   }
 
@@ -2791,7 +2813,7 @@ private:
   {
     const double f = FixedHz();
     mFixedInc1 = std::min(0.49, f * mOsc1Ratio / mSampleRate);
-    mFixedInc2 = std::min(0.49, f * mOsc2Ratio / mSampleRate);
+    mFixedInc2 = std::min(kStep2Max, f * mOsc2Ratio / mSampleRate);
     mFixedInc3 = std::min(0.49, f * mOsc3Ratio / mSampleRate);
   }
 
@@ -2810,7 +2832,7 @@ private:
     {
       mOsc1Inc = std::min(0.49, mFreq * mOsc1Ratio / sr);
       mOsc1RefInc = std::min(0.49, mFreq * mOsc1RingRatio / sr);   // ring follow carrier: octave + fine only (arch. 5.1)
-      mOsc2Inc = std::min(0.49, (mFreq * mOsc2Ratio) / sr);
+      mOsc2Inc = std::min(kStep2Max, (mFreq * mOsc2Ratio) / sr);
       mOsc3Inc = mOsc3Run ? std::min(0.49, (mFreq * mOsc3Ratio) / sr) : 0.0;
     }
     BuildIntervalTables(static_cast<Wave>(mShape.v[0]), static_cast<Wave>(mShape.v[1]), static_cast<Wave>(mShape.v[16]));
