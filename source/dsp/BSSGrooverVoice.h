@@ -697,15 +697,44 @@ private:
     return g * (read(ph) - read(p2)) / a;
   }
 
+  // The original types: a tone exactly on a switch note (24, 27 .. 87, within 2e-5 semitones) reads the table below that
+  // note or the one from it, depending on the pitch knob offset of its oscillator in semitones. Measured on Synth1
+  // (tools/messwerkzeuge/synth1/abnahme/C1tie.txt), no formula found: bit j of kDown[offset + 60] set = note 24 + 3 j
+  // reads below. hz is the pitch before the step cut. The sub counts as offset 0.
+  static double TieHz(double hz, int semi)
+  {
+    static constexpr unsigned kDown[128] = {
+      32767u, 32767u, 45055u, 65535u, 65535u, 131071u, 68369u, 131071u, 241663u, 512u,
+      262143u, 524287u, 264704u, 524287u, 1028095u, 1048575u, 995191u, 1048575u, 1032191u, 1027003u,
+      3125247u, 3145727u, 888797u, 3145727u, 3141631u, 3124155u, 3125247u, 3145727u, 3092343u, 3145727u,
+      3129343u, 3124155u, 3125247u, 786944u, 888797u, 3145727u, 788992u, 3124155u, 3124155u, 888797u,
+      3092343u, 855893u, 3124155u, 3124155u, 3124155u, 3092343u, 888797u, 888797u, 788992u, 887705u,
+      3124155u, 887705u, 854801u, 855893u, 592657u, 788992u, 821896u, 786944u, 854801u, 854801u,
+      788992u, 526848u, 592657u, 788480u, 854801u, 854801u, 592657u, 526848u, 821896u, 524800u,
+      788480u, 854801u, 788992u, 526848u, 526848u, 524288u, 786944u, 786944u, 524288u, 526848u,
+      526848u, 0u, 788480u, 786432u, 788992u, 524288u, 526848u, 788480u, 0u, 786944u,
+      0u, 524288u, 526848u, 0u, 0u, 786432u, 0u, 524288u, 526848u, 0u,
+      0u, 786944u, 0u, 524288u, 526848u, 0u, 0u, 0u, 788992u, 524288u,
+      0u, 788480u, 0u, 0u, 591872u, 524288u, 0u, 0u, 0u, 0u,
+      0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u };
+    const double p = 69.0 + 12.0 * std::log2(hz / 440.0);
+    const int n = static_cast<int>(std::floor(p + 0.5));
+    if (n < 24 || n > 87 || n % 3 != 0 || semi < -60 || semi > 67 || std::fabs(p - n) > 2e-5) return hz;
+    const double at = 440.0 * std::pow(2.0, (n - 69) / 12.0);
+    return (kDown[semi + 60] >> ((n - 24) / 3)) & 1u ? at * (1.0 - 1e-6) : at * (1.0 + 1e-6);
+  }
+
   // The original types follow the momentary pitch of each oscillator (bend, vibrato, glide included) with their tables.
   // step1..3 are cycles per sample. The copies transposed by the unison interval have tables of their own.
   void FollowPitchTables(double step1, double step2, double step3)
   {
     const WavetableBank& bank = WavetableBank::Get();
     const double sr = mSampleRate;
-    mTab1 = bank.Original(*mTab1, step1 * sr);
-    mTab2 = bank.Original(*mTab2, step2 * sr);
-    if (mTabOsc3 != nullptr) mTabOsc3 = bank.Original(*mTabOsc3, step3 * sr);
+    const double c1 = Inc1(), c2 = Inc2();
+    mTab1 = bank.Original(*mTab1, TieHz(c1 > 0.0 ? step1 * sr * ((mKbd1 ? mOsc1Inc : mFixedInc1) / c1) : step1 * sr, 0));
+    mTab2 = bank.Original(*mTab2, TieHz(c2 > 0.0 ? step2 * sr * ((mKbd2 ? mOsc2Inc : mFixedInc2) / c2) : step2 * sr, 12 * static_cast<int>(mOsc2Oct) + mOsc2Semi));
+    const double c3 = Inc3(), i3 = mKbd3 ? mOsc3Inc : mFixedInc3;
+    if (mTabOsc3 != nullptr) mTabOsc3 = bank.Original(*mTabOsc3, TieHz(c3 > 0.0 ? step3 * sr * (i3 / c3) : step3 * sr, 0));
     if (mUniIv == 0 || mUni <= 1) return;
     const double r = std::exp2(mUniIv / 12.0) * sr;
     if (mTab1i == nullptr || mTab2i == nullptr) return;

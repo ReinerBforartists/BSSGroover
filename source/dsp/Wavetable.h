@@ -42,13 +42,14 @@ inline int HarmonicsFor(double freq, double sr)
 
 // The imported original types take the harmonics of the original instead: a fixed number per pitch, at most 801, whatever
 // the sample rate, so the top ones may fold back (measured on its raw output, tools/messwerkzeuge/synth1/abnahme/C1k.txt,
-// switch points C1bounds.txt and C1detune.txt). Each entry: below this frequency in Hz the table has this many harmonics; above the last, 1.
+// switch points C1bounds.txt and C1detune.txt). Up to 1245 Hz they sit exactly
+// on the notes 24, 27 .. 87 (C1tabsweep.txt); which side a tone exactly on such a note reads is TieHz of the voice. Each entry: below this frequency in Hz the table has this many harmonics; above the last, 1.
 struct OriginalStep { double below; int harmonics; };
 inline constexpr OriginalStep kOriginalSteps[] = {
-  { 32.644, 801 }, { 38.821, 674 }, { 46.165, 566 }, { 54.901, 476 }, { 65.288, 400 }, { 77.641, 337 },
-  { 92.332, 283 }, { 92.450, 239 }, { 109.802, 238 }, { 130.577, 200 }, { 155.985, 168 }, { 184.663, 141 },
-  { 220.596, 119 }, { 261.154, 100 }, { 310.566, 84 }, { 369.327, 70 }, { 439.206, 59 }, { 522.307, 50 },
-  { 621.131, 42 }, { 741.995, 35 }, { 882.404, 29 }, { 1044.615, 25 }, { 1242.263, 21 }, { 1574.789, 17 },
+  { 32.703195663, 801 }, { 38.890872965, 674 }, { 46.249302839, 566 }, { 55.000000000, 476 }, { 65.406391325, 400 }, { 77.781745931, 337 },
+  { 92.498605678, 283 }, { 110.000000000, 238 }, { 130.812782650, 200 }, { 155.563491861, 168 }, { 184.997211356, 141 },
+  { 220.000000000, 119 }, { 261.625565301, 100 }, { 311.126983722, 84 }, { 369.994422712, 70 }, { 440.000000000, 59 }, { 523.251130601, 50 },
+  { 622.253967444, 42 }, { 739.988845423, 35 }, { 880.000000000, 29 }, { 1046.502261202, 25 }, { 1244.507934888, 21 }, { 1574.789, 17 },
   { 1696.614, 13 }, { 1837.391, 12 }, { 2004.847, 11 }, { 2205.326, 10 }, { 2449.791, 9 }, { 2756.159, 8 },
   { 3148.726, 7 }, { 3674.783, 6 }, { 4410.652, 5 }, { 5512.317, 4 }, { 7349.565, 3 }, { 11024.634, 2 },
 };
