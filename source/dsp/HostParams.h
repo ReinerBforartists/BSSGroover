@@ -50,7 +50,7 @@ inline constexpr HostParam kHostParams[] = {
   { "synF2Reso", "Filter 2 Resonance", HostKind::Knob, 0, 100, 1, 30, false },
   { "synF2Follow", "Filter 2 Follow", HostKind::Knob, 0, 100, 1, 0, false },
   { "synF2Par", "Filter 2 Parallel", HostKind::Switch, 0, 1, 1, 0, false },
-  { "synRingMix", "Ring Mix", HostKind::Knob, 0, 100, 1, 0, false },
+  { "synRingMix", "Ring Mix", HostKind::Knob, 0, 100, 0.001, 0, false },
   { "synRingHz", "Ring Freq", HostKind::Knob, 1, 5000, 1, 220, true },
   { "synRingFine", "Ring Fine", HostKind::Knob, -100, 100, 1, 0, false },
   { "synRingFollow", "Ring Follow", HostKind::Switch, 0, 1, 1, 1, false },

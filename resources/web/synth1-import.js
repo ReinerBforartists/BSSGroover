@@ -151,7 +151,7 @@ function convert(text, range) {
   if (g(73)) Object.assign(p, { synUniVoices: clamp(g(93), 2, 8), synUniDetune: R(10 * lerp(UNI, g(75))) / 10, synUniSpread: R(clamp(c(84), -1, 1) * 100), synUniInt: clamp(g(85) - 24, -24, 24), synUniPhase: g(91) ? R(g(92) / 127 * 100) : 100 });   // with a free phase its voices keep their full places
   // "ring": the product osc 1 x 2 takes the place of osc 2 on the mix knob. Our crossfade to the product says that with
   // osc 1 fully up, osc 2 off and the mix knob as Ring Mix.
-  if (g(7)) Object.assign(p, { synOsc1Lvl: 100, synOsc2Lvl: 0, synRingMix: R(100 * mix / 127) });
+  if (g(7)) Object.assign(p, { synOsc1Lvl: 100, synOsc2Lvl: 0, synRingMix: 100 * mix / 127 });
   // sub oscillator of oscillator 1 -> oscillator 3: together they take the level oscillator 1 had
   if (g(95) > 0 && p.synOsc1Lvl > 0) {
     // the original divides all three by the sum of their weights, oscillator 2 with them
@@ -258,7 +258,7 @@ function convert(text, range) {
     // original's proportion, and their common level goes into osc 1 and, above its end, into the output.
     const g1 = waveGain(p.synOsc1, p.synOsc1Width), m = p.synRingMix / 100, prod = m * RING_GAIN * (p.synOsc2 === 8 ? 1.14 : waveGain(p.synOsc2, p.synOsc2Width)), all = 1 - m + prod;
     if (all > 0) {
-      p.synRingMix = R(100 * prod / all);
+      p.synRingMix = 100 * prod / all;
       const level = p.synOsc1Lvl * g1 * all, top = Math.max(1, level / 100);
       p.synOsc1Lvl = level / top; p.fxLevel += 20 * Math.log10(top);
       // the sub is no part of the product: it keeps its own level

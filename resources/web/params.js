@@ -214,7 +214,7 @@ const SYNTH_FMT = {
   synOsc3Super: v => +v === 0 ? 'off' : +(+v).toFixed(1) + ' ct',
   synC2Amt:    v => v + '%',
   synE3AmtB:   v => v + '%',
-  synRingMix:  v => (+v === 0 ? 'off' : v + '%'),
+  synRingMix:  v => (+v === 0 ? 'off' : +(+v).toFixed(1) + '%'),
   synRingHz:   v => v + ' Hz',
   synRingFine: v => (v > 0 ? '+' : '') + v + ' ct',
   synL1Delay:  v => (+v === 0 ? 'off' : _fmtMs(v)),
