@@ -212,18 +212,19 @@ struct OscNoise
   explicit OscNoise(unsigned seed) : st(seed) {}
   // Hard sync: the wave of a follower starts again with every cycle of osc 1 (and while FM runs osc 1 backwards), so white noise repeats at that pitch and
   // becomes a tone. Its wave is then a fixed bit sequence (20-bit shift register, one bit per sample) at the level
-  // measured against the original. Pink, pitched and texture noise run on.
+  // measured against the original. On the sample of a restart, and on the first sample of a note that begins from silence,
+  // the register gives its start value without moving on. Pink, pitched and texture noise run on.
   static constexpr double kSyncGain = 0.65;
   // The generator of the synced noise. A unison copy that restarts with its own copy of osc 1 has one of its own.
   struct SyncReg
   {
     static constexpr unsigned kStart = 0x14u;
-    unsigned reg = kStart; double now = 0.0;
-    void Restart() { reg = kStart; }
+    unsigned reg = kStart; double now = 0.0; bool fresh = false;
+    void Restart() { reg = kStart; fresh = true; }
     void Step()
     {
       const int bit = (reg >> 19) & 1u ? 1 : -1;
-      reg = ((reg << 1) | (((reg >> 19) ^ (reg >> 18) ^ (reg >> 17) ^ (reg >> 12)) & 1u)) & 0xFFFFFu;
+      if (fresh) fresh = false; else reg = ((reg << 1) | (((reg >> 19) ^ (reg >> 18) ^ (reg >> 17) ^ (reg >> 12)) & 1u)) & 0xFFFFFu;
       now = kSyncGain * 0.75 * bit;
     }
   };
@@ -411,7 +412,7 @@ public:
     SetupP2(p, midi, velocity01, sr, glideFromMidi, slide, keepFilter);
     BuildIntervalTables(p.osc1Wave, p.osc2Wave, p.osc3Wave);
     if (!sounding) RestartPhases(Clamp01(p.oscPhase), Clamp01(p.unisonPhase), p.osc3Octave < 0 ? 0.5 : 1.0);
-    if (!sounding && mFilterMode >= 9) RestartStacks();
+    if (!sounding && mFilterMode >= 9) { RestartStacks(); mNz2.Restart(); mNz3.Restart(); }
     if (!sounding) StartTextures(midi);
     SetupDrift(p.drift, pause, sr);
 
@@ -849,6 +850,7 @@ private:
   }
   // Imported sounds (original filter types), hard sync with FM: in the first sample after osc 1 has restarted its
   // modulator, the modulator counts only for a fifth (measured: this sets the length of the cycle, so the pitch).
+  // A synced noise tone as modulator counts in full: its register is read as it is on that sample.
   static double FmFresh(bool& fresh)
   {
     if (!fresh) return 1.0;
@@ -1589,7 +1591,7 @@ private:
         if (fm2 > 0.0) mOsc2Phase = Wrap(mOsc2Phase);
         // osc 2 restarts with every new cycle of osc 1, and also while FM runs osc 1 backwards (then at phase 0)
         if ((restart || step1 < 0.0) && mSync) { mOsc2Phase = SyncPhase(mOsc1Phase, step1, d2); mNz2.Restart(); }
-        if (restart && step1 > 0.0) mFmFresh = mSync && mFilterMode >= 9;
+        if (restart && step1 > 0.0) mFmFresh = mSync && mFilterMode >= 9 && !mNz2.Tone();
         if (restart && mSync3) { mOsc3Phase = SyncPhase(mOsc1Phase, step1, d3); mNz3.Restart(); }
         if ((mOsc3On || mSync3 || mFm2Src) && mTabOsc3 != nullptr && !(restart && mSync3))
         {
@@ -1627,7 +1629,7 @@ private:
         {
           step1 = d1 * (fmI > 0.0 ? 1.0 + fmI * FmFresh(mFmFresh) * FmSource(fm2 > 0.0, 0, kMaxUnison, FmWave2(mOsc2Uni ? mPh2[mUni / 2] : mOsc2Phase, pw2)) : 1.0);
           mOsc1Phase += step1;
-          if (mOsc1Phase >= 1.0) { mOsc1Phase = Frac(mOsc1Phase); wrap = true; mFmFresh = mSync && mFilterMode >= 9; }
+          if (mOsc1Phase >= 1.0) { mOsc1Phase = Frac(mOsc1Phase); wrap = true; mFmFresh = mSync && mFilterMode >= 9 && !mNz2.Tone(); }
           else if (mOsc1Phase < 0.0) mOsc1Phase = Frac(mOsc1Phase);
         }
         const bool one2 = (wrap || step1 < 0.0) && mSync && !(mOsc1Uni && mOsc2Uni);   // backwards counts for osc 2
@@ -1661,7 +1663,7 @@ private:
           {
             mPh1[u] = Frac(mPh1[u]);
             restartU = true;
-            mFmFreshU[u] = mSync && mOsc2Uni && mFilterMode >= 9;
+            mFmFreshU[u] = mSync && mOsc2Uni && mFilterMode >= 9 && !mNz2.Tone();
           }
           mPh2[u] += i2 * mUniRatio[u] * f2 * mPitch2Mul * mDriftMul2 * (fm2 > 0.0 ? 1.0 + fm2U * FmSource(fm3 > 0.0, 1, u, Osc3(mOsc3Uni ? mPh3[u] : mOsc3Phase, pw3)) : 1.0); mPh2[u] = Wrap(mPh2[u]);
           if (fm2 > 0.0) mPh2[u] = Wrap(mPh2[u]);
