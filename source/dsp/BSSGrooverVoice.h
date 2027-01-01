@@ -215,6 +215,9 @@ struct OscNoise
   // measured against the original. On the sample of a restart, and on the first sample of a note that begins from silence,
   // the register gives its start value without moving on. Pink, pitched and texture noise run on.
   static constexpr double kSyncGain = 0.65;
+  // The imported sounds (original filter types) play their white noise from this register with sync off too: the noise of
+  // the original is this two valued sequence. One register per voice, which runs only while the voice sounds and is not
+  // set back by a new note; on the very first sample it holds its start value.
   // The generator of the synced noise. A unison copy that restarts with its own copy of osc 1 has one of its own.
   struct SyncReg
   {
@@ -228,14 +231,16 @@ struct OscNoise
       now = kSyncGain * 0.75 * bit;
     }
   };
-  bool synced = false; SyncReg sync;
+  bool synced = false, orig = false; SyncReg sync;
+  void UseRegister(bool original) { if (original && !orig) sync.fresh = true; orig = original; }
+  bool FromRegister() const { return on && (synced || orig) && !pink && !held && !tex; }
   bool Tone() const { return on && synced && !pink && !held && !tex; }   // sync turns this noise into a tone
   void Restart() { sync.Restart(); }
   void Set(Wave w) { tex = (w == kTexture); on = (tex || w == kNoiseWhite || w == kNoisePink || w == kNoisePitched); pink = (w == kNoisePink); held = (w == kNoisePitched); }
   void Step(double inc)
   {
     if (tex) { now = cloud.Next(inc); return; }
-    if (synced && !pink && !held) { sync.Step(); now = sync.now; return; }
+    if ((synced || orig) && !pink && !held) { sync.Step(); now = sync.now; return; }
     if (held)   // a new value kHeldPerCycle times per oscillator cycle, held in between: the noise follows the pitch
     {
       at += kHeldPerCycle * inc;
@@ -386,6 +391,7 @@ public:
     mOsc2Semi = p.osc2Semi < -12 ? -12 : (p.osc2Semi > 12 ? 12 : p.osc2Semi);
     mOsc2FineCents = p.osc2FineCents < -50.0 ? -50.0 : (p.osc2FineCents > 50.0 ? 50.0 : p.osc2FineCents);
     mOsc2Ratio = std::pow(2.0, (double)mOsc2Oct + mOsc2Semi / 12.0 + mOsc2FineCents / 1200.0 + p.osc2DetuneCents / 1200.0);
+    SetOriginalFactors(p.osc2DetuneCents);
     mOsc1On = p.osc1On; mOsc2On = p.osc2On;   // latched per note like the other switches
     mKbd1 = p.osc1Kbd; mKbd2 = p.osc2Kbd; mKbd3 = p.osc3Kbd;   // before the tables are chosen
 
@@ -412,7 +418,7 @@ public:
     SetupP2(p, midi, velocity01, sr, glideFromMidi, slide, keepFilter);
     BuildIntervalTables(p.osc1Wave, p.osc2Wave, p.osc3Wave);
     if (!sounding) RestartPhases(Clamp01(p.oscPhase), Clamp01(p.unisonPhase), p.osc3Octave < 0 ? 0.5 : 1.0);
-    if (!sounding && mFilterMode >= 9) { RestartStacks(); mNz2.Restart(); mNz3.Restart(); }
+    if (!sounding && mFilterMode >= 9) { RestartStacks(); if (mSync) mNz2.Restart(); mNz3.Restart(); }
     if (!sounding) StartTextures(midi);
     SetupDrift(p.drift, pause, sr);
 
@@ -796,11 +802,11 @@ private:
   }
   // Osc 2 as the FM modulator of osc 1. Under hard sync saw and pulse are read without band limiting: right after the
   // reset the modulator already has its full value, which the ringing of the tables would take away.
-  static constexpr double kSyncNoiseFm = 0.97;
+  static constexpr double kRegisterNoiseFm = 0.97076;
   double FmWave2(double ph, double pw) const
   {
-    // The synced noise of the original is weaker as a modulator than it is heard (measured: 0.97, depth knob 8..64).
-    if (mSync && mFilterMode >= 9 && mNz2.Tone()) return Osc2(ph, pw) * kSyncNoiseFm;
+    // The register noise of the original is weaker as a modulator than it is heard (measured to the sample: 0.97076, with sync on and off).
+    if (mFilterMode >= 9 && mNz2.FromRegister()) return Osc2(ph, pw) * kRegisterNoiseFm;
     if (!mSync || mRect2 > 0.0 || !(mW2Saw || mW2Pulse)) return Osc2(ph, pw);
     // These raw waves peak at 1, the tables of the plain path (with their overshoot inside the peak) reach 1 / 1.175
     // of that in their body. The original types (imported sounds) keep one FM depth with sync on and off.
@@ -867,23 +873,45 @@ private:
   // The frequency of an oscillator: with Kbd on the note, else fixed at middle C (global transpose included).
   double FixedHz() const { return 440.0 * std::pow(2.0, (60 - 69 + mPitchSemi) / 12.0); }
   double HzOf(bool kbd) const { return kbd ? mFreq : FixedHz(); }
-  // The original types (imported sounds) take the step of a phase with limited precision: the pitch as a float, the step
-  // cut to 2^-27 of a cycle. Low notes run a few ppm flat by that, which decides where a synced follower starts
-  // (measured). Their osc 2 ends at 22000 Hz at every sample rate, the sub takes its step from the cut step of osc 1.
+  // The original types (imported sounds) take the step of a phase with limited precision (measured): the pitch of the
+  // note as a float; times the interval (a float itself) and the fine tuning of the oscillator, as a float again; for
+  // osc 2 then times the fine tuning it shares with osc 1 (the detune of osc 1), as a float once more. The step in
+  // 2^-27 of a cycle is rounded to a float before it is cut. Low notes run a few ppm flat by that, which decides where
+  // a synced follower starts. Their osc 2 ends at 22000 Hz at every sample rate, the sub takes its step from osc 1.
   static constexpr double kStep2Max = 0.4999;   // the steps of osc 2 are kept up to here, Inc2 applies the ceiling
-  double CutStep(double i) const
+  double OriginalStep(float hz) const
   {
-    if (mFilterMode < 9) return i;
-    const double hz = static_cast<double>(static_cast<float>(i * mSampleRate));
-    return std::floor(hz / mSampleRate * 134217728.0) / 134217728.0;
+    return std::floor(static_cast<float>(static_cast<double>(hz) / mSampleRate * 134217728.0)) / 134217728.0;
   }
-  double Inc1() const { return CutStep(mKbd1 ? mOsc1Inc : mFixedInc1); }
-  double Inc2() const { return CutStep(std::min(mKbd2 ? mOsc2Inc : mFixedInc2, mFilterMode >= 9 ? 22000.0 / mSampleRate : 0.49)); }
+  // The factors of the above; osc2DetuneCents is passed in as it is not yet ramped when a note starts.
+  void SetOriginalFactors(double osc2DetuneCents)
+  {
+    mInterval1 = static_cast<float>(std::pow(2.0, (double)mOsc1Oct + mOsc1Semi / 12.0));
+    mInterval2 = static_cast<float>(std::pow(2.0, (double)mOsc2Oct + mOsc2Semi / 12.0));
+    mFine1 = std::pow(2.0, (mOsc1FineCents + mOsc1DetuneCents) / 1200.0);
+    mFine2 = std::pow(2.0, (mOsc2FineCents + osc2DetuneCents - mOsc1DetuneCents) / 1200.0);
+    mFineBoth = std::pow(2.0, mOsc1DetuneCents / 1200.0);
+  }
+  double Inc1() const
+  {
+    const double i = mKbd1 ? mOsc1Inc : mFixedInc1;
+    if (mFilterMode < 9) return i;
+    const float note = static_cast<float>(i * mSampleRate / mOsc1Ratio);
+    return OriginalStep(static_cast<float>(static_cast<double>(note) * mInterval1 * mFine1));
+  }
+  double Inc2() const
+  {
+    const double i = mKbd2 ? mOsc2Inc : mFixedInc2;
+    if (mFilterMode < 9) return std::min(i, 0.49);
+    const float note = static_cast<float>(i * mSampleRate / mOsc2Ratio);
+    const float own = static_cast<float>(static_cast<double>(note) * mInterval2 * mFine2);
+    return OriginalStep(std::min(static_cast<float>(own * mFineBoth), 22000.0f));
+  }
   double Inc3() const
   {
     if (!mOsc3Run) return 0.0;
     const double i = mKbd3 ? mOsc3Inc : mFixedInc3, i1 = mKbd1 ? mOsc1Inc : mFixedInc1;
-    return mFilterMode < 9 || i1 <= 0.0 ? i : CutStep(i1) * (i / i1);
+    return mFilterMode < 9 || i1 <= 0.0 ? i : Inc1() * (i / i1);
   }
 
   // Depth law of the pitch modulation: 6000 cents times the curve of its level knobs.
@@ -1412,7 +1440,7 @@ private:
       // follow the keyboard. Otherwise tracking on (and Kbd on): a clone of the single-voice oscillator; tracking off: fixed
       // pitch.
       if (mNz1.on) mNz1.Step(Inc1());
-      if (mNz2.on) { mNz2.synced = mSync; mNz2.Step(Inc2()); }
+      if (mNz2.on) { mNz2.synced = mSync; mNz2.UseRegister(mFilterMode >= 9); mNz2.Step(Inc2()); }
       if (mNz3.on) { mNz3.synced = mSync3; mNz3.Step(Inc3()); }
       const bool nzCopies2 = mUni > 1 && mNz2.Tone() && mOsc1Uni && mOsc2Uni, nzCopies3 = mUni > 1 && mNz3.Tone() && mOsc1Uni && mOsc3Uni;
       for (int u = 0; u < mUni && nzCopies2; ++u) mNzU2[u].Step();
@@ -2767,6 +2795,7 @@ private:
     mOsc2Oct = p.osc2Octave < -4 ? -4 : (p.osc2Octave > 4 ? 4 : p.osc2Octave);
     mOsc2Semi = p.osc2Semi < -12 ? -12 : (p.osc2Semi > 12 ? 12 : p.osc2Semi);
     mOsc2Ratio = std::pow(2.0, (double)mOsc2Oct + mOsc2Semi / 12.0 + mOsc2FineCents / 1200.0 + mDetuneCents / 1200.0);
+    SetOriginalFactors(mDetuneCents);
     mOsc3On = p.osc3On;
     mOsc3Run = p.osc3On || p.osc3ModFilter > 0.0 || p.osc3ModPitch > 0.0 || UsesFm2(p);   // a modulator runs even with the oscillator switched off
     mFm2Src = UsesFm2(p);
@@ -3006,6 +3035,7 @@ private:
     mKeyVelMul = mDriftScatter;
     mKeyVelMul *= KeyMul(mKeyTrackNow, mNoteMidi, mCutLimit);
     if (mVelCutNow != 0.0) mKeyVelMul *= VelMul(mVelCutNow, mVelocity, mVelAnchor);
+    SetOriginalFactors(mDetuneCents);   // before any rebuild
     const double ratio = std::pow(2.0, (double)mOsc2Oct + mOsc2Semi / 12.0 + mOsc2FineCents / 1200.0 + mDetuneCents / 1200.0);
     if (ratio != mOsc2Ratio)
     {
@@ -3186,6 +3216,8 @@ private:
   double mOsc2Ratio = 1.0;   // octave + pitch + fine + detune of osc 2 as one multiplicative factor
   int    mOsc2Oct = 0;
   int    mOsc2Semi = 0;      // pitch of osc 2 in whole semitones (-12..+12)
+  float  mInterval1 = 1.0f, mInterval2 = 1.0f;          // octave + pitch of the two, for the original types (SetOriginalFactors)
+  double mFine1 = 1.0, mFine2 = 1.0, mFineBoth = 1.0;   // their fine tuning factors
   double mOsc2FineCents = 0.0;
   double mOsc1Inc = 0.0, mOsc2Inc = 0.0, mOsc3Inc = 0.0;
   double mOsc1Phase = 0.0, mOsc2Phase = 0.0, mOsc3Phase = 0.0;
