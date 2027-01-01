@@ -117,7 +117,9 @@ function knobCommitTyped(slider, text) {
   const min = parseFloat(slider.min) || 0;
   const step = parseFloat(slider.step) || 1;
   let best = null, bestD = Infinity;
-  for (let v = min; v <= knobMax(slider) + 1e-9; v += step) {
+  // a slider with millions of steps is searched in the steps of its wheel
+  const grid = (knobMax(slider) - min) / step > 1e6 ? parseFloat(slider.dataset.wheel) || step : step;
+  for (let v = min; v <= knobMax(slider) + 1e-9; v += grid) {
     const n = knobParseNumber(knobFormat(slider, v));
     if (isNaN(n)) continue;
     const d = Math.abs(n - typed);

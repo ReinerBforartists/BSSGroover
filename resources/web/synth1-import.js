@@ -31,24 +31,25 @@ const RESO12 = [[0, 0], [112, 88.2], [116, 91.1], [120, 94.1], [122, 95.6], [124
 const RESO24 = [[0, 0], [96, 74.8], [104, 81.1], [112, 87.4], [116, 90.6], [120, 94], [122, 95.6], [124, 96.9], [126, 98], [127, 99]];
 const RESO = [[0, 0], [14, 14], [32, 29], [48, 42], [64, 54], [80, 68], [96, 79], [110, 89], [120, 93], [127, 160]];
 // its FM index (peak frequency deviation in multiples of the carrier, saw as modulator) per step of knob 45, FM Track 0
-// (measured, close to but not exactly an exponential law); the triangle counts for less than by its level
+// (measured, close to but not exactly an exponential law; per step from abnahme/C6index.txt times the factors of the
+// exact sample model in C6depth.txt); the triangle counts for less than by its level
 const FM_TABLE = [
-  0, 0.00532958, 0.011174, 0.0173425, 0.0238532, 0.0307246, 0.0379824, 0.045645,
-  0.0537418, 0.0622874, 0.0713128, 0.0808406, 0.0909056, 0.101528, 0.112748, 0.124597,
-  0.137106, 0.150314, 0.16426, 0.178991, 0.19454, 0.210961, 0.2283, 0.246609,
-  0.265937, 0.286353, 0.307907, 0.33066, 0.354695, 0.380064, 0.406861, 0.435142,
-  0.465019, 0.49655, 0.529857, 0.565016, 0.602146, 0.641354, 0.682739, 0.726443,
-  0.77259, 0.821321, 0.872778, 0.927111, 0.984477, 1.04504, 1.10898, 1.1765,
-  1.24777, 1.32309, 1.40262, 1.48656, 1.57524, 1.66888, 1.7677, 1.87205,
-  1.98224, 2.09858, 2.22144, 2.35116, 2.4881, 2.63271, 2.78538, 2.94663,
-  3.11681, 3.29657, 3.48636, 3.68674, 3.89832, 4.12169, 4.35762, 4.60669,
-  4.86964, 5.14735, 5.44052, 5.75024, 6.07703, 6.42218, 6.78674, 7.17196,
-  7.57836, 8.00745, 8.46064, 8.93909, 9.44424, 9.97769, 10.541, 11.1357,
-  11.7638, 12.4269, 13.1272, 13.8664, 14.647, 15.4714, 16.3417, 17.2607,
-  18.2313, 19.2557, 20.3373, 21.4799, 22.686, 23.9597, 25.3046, 26.7249,
-  28.2242, 29.8069, 31.4788, 33.2445, 35.108, 37.0756, 39.1551, 41.3477,
-  43.6648, 46.1117, 48.6949, 51.4217, 54.303, 57.3421, 60.5524, 63.9442,
-  67.5252, 71.3035, 75.2955, 79.5091, 83.9572, 88.6585, 93.6206, 98.8572,
+  0, 0.005504124, 0.01134418, 0.01751237, 0.02402572, 0.03090135, 0.03816291, 0.04582963,
+  0.05392607, 0.06247371, 0.07150191, 0.08103098, 0.09109513, 0.1017211, 0.1129406, 0.1247872,
+  0.1372974, 0.1505048, 0.1644504, 0.1791771, 0.1947248, 0.2111443, 0.2284785, 0.2467838,
+  0.2661113, 0.2865196, 0.3080731, 0.3308169, 0.3548448, 0.380212, 0.4069959, 0.4352778,
+  0.465141, 0.4966735, 0.5299669, 0.5651233, 0.6022433, 0.6414392, 0.6828266, 0.726528,
+  0.7726709, 0.8213923, 0.8728377, 0.9271584, 0.9845181, 1.045079, 1.109029, 1.176555,
+  1.247856, 1.323138, 1.402622, 1.486563, 1.575188, 1.66877, 1.767585, 1.871916,
+  1.982086, 2.098418, 2.22124, 2.35094, 2.487886, 2.632481, 2.785162, 2.946382,
+  3.116619, 3.296361, 3.486154, 3.686555, 3.898152, 4.121588, 4.357507, 4.606611,
+  4.869647, 5.147389, 5.440649, 5.750306, 6.07727, 6.422501, 6.787041, 7.171963,
+  7.578389, 8.007534, 8.46067, 8.939144, 9.444357, 9.977816, 10.54108, 11.13581,
+  11.76384, 12.42696, 13.12717, 13.86644, 14.6471, 15.47137, 16.34169, 17.26068,
+  18.23108, 19.25569, 20.33758, 21.47993, 22.68618, 23.95984, 25.30466, 26.72475,
+  28.22407, 29.80736, 31.47898, 33.24422, 35.10799, 37.07604, 39.15396, 41.34817,
+  43.66495, 46.11129, 48.69437, 51.42188, 54.30174, 57.34263, 60.55351, 63.94393,
+  67.52381, 71.30385, 75.29514, 79.50952, 83.95945, 88.65817, 93.61951, 98.85823,
 ];
 const FM_INDEX = (knob) => { const i = Math.min(126, Math.floor(knob)); return FM_TABLE[i] + (knob - i) * (FM_TABLE[i + 1] - FM_TABLE[i]); }, FM_TRIANGLE = 0.8505;
 const PITCH = [[0, 0], [16, 216], [32, 516], [64, 1453], [96, 3131], [127, 6000]];
@@ -133,7 +134,7 @@ function convert(text, range) {
     // key track of oscillator 2 off: it stands at 220 Hz (ours at middle C) and only the pitch knobs move it
     synOsc2Kbd: g(4) ? 1 : 0,
     synOsc2Oct: oct, synOsc2Pitch: rest, synOsc1Detune: fine, synDetune: fine + R(FINE(g(3))) + beyond - (g(4) ? 0 : 300), synPitch: clamp(g(9), -24, 24),
-    synSync: g(6), synRingOsc: g(7), synFmTrack: 0, synEnvExp: 1, synOsc1Super: g(76) / 127 * 140, synPhase: g(91) ? (g(91) - 1) / 252 * 100 || 100 : 56.235 /* a restart with osc 2 that far ahead, 100 % = together; the original restarts its "free" position too, 7/16 apart (measured) */,
+    synSync: g(6), synRingOsc: g(7), synFmTrack: 0, synEnvExp: 1, synOsc1Super: g(76) / 127 * 140, synPhase: g(91) ? (g(91) - 1) / 252 * 100 || 100 : 56.23341/* a restart with osc 2 that far ahead, 100 % = together; the original restarts its "free" position too, 7/16 apart (measured) */,
     synFiltMode: ([9, 12, 10, 11, 7, 7][g(14)] ?? 12), synCutoff: clamp(R(cutHz(g(14), g(19))), 16, cutTop), synReso: R(10 * lerp(g(14) > 3 ? RESO : g(14) === 1 ? RESO24 : RESO12, g(20))) / 10, synDrive: 50, synSatPost: 1 /* the original saturates behind its filter */, synSat: R(g(23) / 127 * 1000) / 10,
     synFAmt: envAmount(), synFAtt: ADS(g(15)), synFDec: EXP(g(16)), synFSus: R(g(17) / 127 * 100), synFRel: EXP(g(18)),
     synKeyTrack: R(lerp([[0, 0], [64, 57.6], [127, 98]], g(22))), synVelCut: 0, synVelFEnv: g(24) ? 100 : 0, synCtlWideRate: 1, synWheelVib: 0,
@@ -146,7 +147,7 @@ function convert(text, range) {
   // noise as modulator counts like the saw; our white noise is played at 0.854 of full scale, which the depth makes up for (measured)
   const fmK = p.synOsc2 === 3 ? FM_TRIANGLE : p.synOsc2 === 8 ? 1 / 0.854 : waveGain(p.synOsc2, p.synOsc2Width);
   const FM_AT = (knob) => fmAmount(FM_INDEX(knob) * fmK);
-  p.synFm = R(1000 * FM_AT(g(45))) / 1000;
+  p.synFm = R(100000 * FM_AT(g(45))) / 100000;
 
   if (g(73)) Object.assign(p, { synUniVoices: clamp(g(93), 2, 8), synUniDetune: R(10 * lerp(UNI, g(75))) / 10, synUniSpread: R(clamp(c(84), -1, 1) * 100), synUniInt: clamp(g(85) - 24, -24, 24), synUniPhase: g(91) ? R(g(92) / 127 * 100) : 100 });   // with a free phase its voices keep their full places
   // "ring": the product osc 1 x 2 takes the place of osc 2 on the mix knob. Our crossfade to the product says that with
