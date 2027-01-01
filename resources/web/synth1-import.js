@@ -148,7 +148,7 @@ function convert(text, range) {
   // noise as modulator counts like the saw; our white noise is played at 0.854 of full scale, which the depth makes up for (measured)
   const fmK = p.synOsc2 === 3 ? FM_TRIANGLE : p.synOsc2 === 8 ? 1 / 0.854 : waveGain(p.synOsc2, p.synOsc2Width);
   const FM_AT = (knob) => fmAmount(FM_INDEX(knob) * fmK);
-  p.synFm = R(100000 * FM_AT(g(45))) / 100000;
+  p.synFm = FM_AT(g(45));
 
   if (g(73)) Object.assign(p, { synUniVoices: clamp(g(93), 2, 8), synUniDetune: R(10 * lerp(UNI, g(75))) / 10, synUniSpread: R(clamp(c(84), -1, 1) * 100), synUniInt: clamp(g(85) - 24, -24, 24), synUniPhase: g(91) ? R(g(92) / 127 * 100) : 100 });   // with a free phase its voices keep their full places
   // "ring": the product osc 1 x 2 takes the place of osc 2 on the mix knob. Our crossfade to the product says that with

@@ -800,19 +800,17 @@ private:
     const double v = Osc2Raw(ph, pw);
     return mRect2 > 0.0 ? Rectified(mSign2 * v, mRect2, mRampAmp2) : mSign2 * v;
   }
-  // Osc 2 as the FM modulator of osc 1. Under hard sync saw and pulse are read without band limiting: right after the
-  // reset the modulator already has its full value, which the ringing of the tables would take away.
+  // Osc 2 as the FM modulator of osc 1. Under hard sync our own types read saw and pulse without band limiting: right
+  // after the reset the modulator already has its full value, which the ringing of the tables would take away. The
+  // original types (imported sounds) modulate from the tables with sync on and off (measured to the sample).
   static constexpr double kRegisterNoiseFm = 0.97076;
   double FmWave2(double ph, double pw) const
   {
     // The register noise of the original is weaker as a modulator than it is heard (measured to the sample: 0.97076, with sync on and off).
     if (mFilterMode >= 9 && mNz2.FromRegister()) return Osc2(ph, pw) * kRegisterNoiseFm;
-    if (!mSync || mRect2 > 0.0 || !(mW2Saw || mW2Pulse)) return Osc2(ph, pw);
-    // These raw waves peak at 1, the tables of the plain path (with their overshoot inside the peak) reach 1 / 1.175
-    // of that in their body. The original types (imported sounds) keep one FM depth with sync on and off.
-    const double k = mFilterMode >= 9 ? mSign2 / 1.175 : mSign2;
-    if (mW2Saw) return k * (1.0 - 2.0 * ph);
-    return k * (ph < 1.0 - pw ? 2.0 * pw : 2.0 * pw - 2.0) / std::max(2.0 * pw, 2.0 * (1.0 - pw));
+    if (mFilterMode >= 9 || !mSync || mRect2 > 0.0 || !(mW2Saw || mW2Pulse)) return Osc2(ph, pw);
+    if (mW2Saw) return mSign2 * (1.0 - 2.0 * ph);
+    return mSign2 * (ph < 1.0 - pw ? 2.0 * pw : 2.0 * pw - 2.0) / std::max(2.0 * pw, 2.0 * (1.0 - pw));
   }
   double Osc3Raw(double ph, double pw) const
   {
@@ -854,15 +852,15 @@ private:
     else d.mean += (x - d.mean) * mFmDcK;
     return x - d.mean;
   }
-  // Imported sounds (original filter types), hard sync with FM: in the first sample after osc 1 has restarted its
-  // modulator, the modulator counts only for a fifth (measured: this sets the length of the cycle, so the pitch).
-  // A synced noise tone as modulator counts in full: its register is read as it is on that sample.
-  static double FmFresh(bool& fresh)
+  // The step of osc 1 under FM: x is index times modulator. The original types (imported sounds) carry one unit of
+  // 2^-27 of a cycle more on every sample when osc 2 is synced (measured).
+  double FmStep(double d, double x) const
   {
-    if (!fresh) return 1.0;
-    fresh = false;
-    return 0.2;
+    return mSync && mFilterMode >= 9 ? d + d * x + 1.0 / 134217728.0 : d * (1.0 + x);
   }
+  // Osc 2 restarts with every new cycle of osc 1 and also while FM runs osc 1 backwards. The original types (imported
+  // sounds) only while the phase falls: not on the sample on which it passes below 0 and comes back at the top (measured).
+  bool SyncBack(double phase, double step) const { return step < 0.0 && (mFilterMode < 9 || phase - step < 1.0); }
   // Same result as Frac, without the floor call for the usual case of a phase less than one cycle past the end.
   static double Wrap(double x)
   {
@@ -943,13 +941,14 @@ private:
   // the sample before and after the restart (two-point polynomial), which keeps its aliasing down. m and d are the phase
   // and step of osc 1 at this sample, ph is the follower's phase, r = follower step / step of osc 1, wave reads the follower.
   // The original types (imported sounds) restart the follower on the whole sample and leave the step unsmoothed. The
-  // start is not quite phase 0: counted in cells of a 2048-cell table it is frac(follower step * p) / step of osc 1, with
-  // p = the phase of osc 1 one sample before the restart. That puts quiet partials beside and below the note (measured).
-  double SyncPhase(double m, double dm, double ds) const
+  // start is not quite phase 0: counted in cells of a 2048-cell table it is frac(follower step * p) / base, with p = the
+  // phase of osc 1 one sample before the restart and base = the step of osc 1 without FM, also while FM runs osc 1
+  // backwards. That puts quiet partials beside and below the note (measured).
+  double SyncPhase(double m, double dm, double ds, double base) const
   {
-    if (dm <= 0.0) return 0.0;
-    if (mFilterMode < 9) return Frac(m / dm * ds);
-    return Frac((m - dm + 1.0) * 2048.0 * ds * 2048.0) / (dm * 2048.0) / 2048.0;
+    if (mFilterMode < 9) return dm > 0.0 ? Frac(m / dm * ds) : 0.0;
+    if (base <= 0.0) return 0.0;
+    return Frac((m - dm + (dm > 0.0 ? 1.0 : 0.0)) * 2048.0 * ds * 2048.0) / (base * 2048.0) / 2048.0;
   }
   template <class Wave_>
   double SyncStep(double m, double d, double ph, double r, Wave_ wave) const
@@ -983,7 +982,7 @@ private:
   void AdvanceSlave(double& ph, double inc, double end1, double inc1, bool sync, double n) const
   {
     if (sync && end1 >= 1.0 && inc1 > 0.0)
-      ph = SyncPhase(Frac(end1), inc1, inc);
+      ph = SyncPhase(Frac(end1), inc1, inc, inc1);
     else
       ph = Frac(ph + n * inc);
   }
@@ -1610,17 +1609,16 @@ private:
         if (lvNoise > 0.0) x += NoiseSample(0) * lvNoise;
 
         const double src1 = fm3 > 0.0 ? Osc1(mOsc1Phase, pw1) : 0.0;   // read before osc 1 moves on
-        const double step1 = d1 * (fmI > 0.0 ? 1.0 + fmI * FmFresh(mFmFresh) * FmSource(fm2 > 0.0, 0, kMaxUnison, FmWave2(mOsc2Phase, pw2)) : 1.0);
+        const double step1 = fmI > 0.0 ? FmStep(d1, fmI * FmSource(fm2 > 0.0, 0, kMaxUnison, FmWave2(mOsc2Phase, pw2))) : d1;
         mOsc1Phase += step1;
         bool restart = false;
         if (mOsc1Phase >= 1.0) { mOsc1Phase = Frac(mOsc1Phase); restart = true; }
         else if (mOsc1Phase < 0.0) mOsc1Phase = Frac(mOsc1Phase);   // FM through zero runs backwards
         mOsc2Phase += i2 * f2 * mPitch2Mul * mDriftMul2 * (fm2 > 0.0 ? 1.0 + fm2 * FmSource(fm3 > 0.0, 1, kMaxUnison, Osc3(mOsc3Phase, pw3)) : 1.0); mOsc2Phase = Wrap(mOsc2Phase);
         if (fm2 > 0.0) mOsc2Phase = Wrap(mOsc2Phase);
-        // osc 2 restarts with every new cycle of osc 1, and also while FM runs osc 1 backwards (then at phase 0)
-        if ((restart || step1 < 0.0) && mSync) { mOsc2Phase = SyncPhase(mOsc1Phase, step1, d2); mNz2.Restart(); }
-        if (restart && step1 > 0.0) mFmFresh = mSync && mFilterMode >= 9 && !mNz2.Tone();
-        if (restart && mSync3) { mOsc3Phase = SyncPhase(mOsc1Phase, step1, d3); mNz3.Restart(); }
+        // osc 2 restarts with every new cycle of osc 1, and also while FM runs osc 1 backwards (our own types then at phase 0)
+        if ((restart || SyncBack(mOsc1Phase, step1)) && mSync) { mOsc2Phase = SyncPhase(mOsc1Phase, step1, d2, d1); mNz2.Restart(); }
+        if (restart && mSync3) { mOsc3Phase = SyncPhase(mOsc1Phase, step1, d3, d1); mNz3.Restart(); }
         if ((mOsc3On || mSync3 || mFm2Src) && mTabOsc3 != nullptr && !(restart && mSync3))
         {
           mOsc3Phase += i3 * f3 * mPitch3Mul * mDriftMul3 * SubFm(step1, d1) * (fm3 > 0.0 ? 1.0 + fm3 * FmSource(fmI > 0.0, 2, kMaxUnison, src1) : 1.0); mOsc3Phase = Wrap(mOsc3Phase);
@@ -1655,12 +1653,12 @@ private:
         double step1 = d1;
         if (SingleMasterRuns())
         {
-          step1 = d1 * (fmI > 0.0 ? 1.0 + fmI * FmFresh(mFmFresh) * FmSource(fm2 > 0.0, 0, kMaxUnison, FmWave2(mOsc2Uni ? mPh2[mUni / 2] : mOsc2Phase, pw2)) : 1.0);
+          step1 = fmI > 0.0 ? FmStep(d1, fmI * FmSource(fm2 > 0.0, 0, kMaxUnison, FmWave2(mOsc2Uni ? mPh2[mUni / 2] : mOsc2Phase, pw2))) : d1;
           mOsc1Phase += step1;
-          if (mOsc1Phase >= 1.0) { mOsc1Phase = Frac(mOsc1Phase); wrap = true; mFmFresh = mSync && mFilterMode >= 9 && !mNz2.Tone(); }
+          if (mOsc1Phase >= 1.0) { mOsc1Phase = Frac(mOsc1Phase); wrap = true; }
           else if (mOsc1Phase < 0.0) mOsc1Phase = Frac(mOsc1Phase);
         }
-        const bool one2 = (wrap || step1 < 0.0) && mSync && !(mOsc1Uni && mOsc2Uni);   // backwards counts for osc 2
+        const bool one2 = (wrap || SyncBack(mOsc1Phase, step1)) && mSync && !(mOsc1Uni && mOsc2Uni);   // backwards counts for osc 2
         const bool one3 = wrap && mSync3 && !(mOsc1Uni && mOsc3Uni);
         for (int u = 0; u < mUni; ++u)
         {
@@ -1683,7 +1681,7 @@ private:
           if (lpCopies) { bL[0] += t1 * mUniGL[u]; bR[0] += t1 * mUniGR[u]; bL[1] += t2 * mUniGL[u]; bR[1] += t2 * mUniGR[u]; bL[2] += t3 * mUniGL[u]; bR[2] += t3 * mUniGR[u]; }
           else { sumL += o * mUniGL[u]; sumR += o * mUniGR[u]; }
           const double src1 = fm3 > 0.0 && mOsc3Uni ? Osc1(mOsc1Uni ? mPh1[u] : mOsc1Phase, pw1) : 0.0;   // read before the copy of osc 1 moves on
-          const double stepU = d1 * mUniRatio[u] * (fmI > 0.0 ? 1.0 + fmIU * FmFresh(mFmFreshU[u]) * FmSource(fm2 > 0.0, 0, u, FmWave2(mOsc2Uni ? mPh2[u] : mOsc2Phase, pw2)) : 1.0);
+          const double stepU = fmI > 0.0 ? FmStep(d1 * mUniRatio[u], fmIU * FmSource(fm2 > 0.0, 0, u, FmWave2(mOsc2Uni ? mPh2[u] : mOsc2Phase, pw2))) : d1 * mUniRatio[u];
           mPh1[u] += stepU;
           bool restartU = false;
           if (mPh1[u] < 0.0) mPh1[u] = Frac(mPh1[u]);
@@ -1691,23 +1689,22 @@ private:
           {
             mPh1[u] = Frac(mPh1[u]);
             restartU = true;
-            mFmFreshU[u] = mSync && mOsc2Uni && mFilterMode >= 9 && !mNz2.Tone();
           }
           mPh2[u] += i2 * mUniRatio[u] * f2 * mPitch2Mul * mDriftMul2 * (fm2 > 0.0 ? 1.0 + fm2U * FmSource(fm3 > 0.0, 1, u, Osc3(mOsc3Uni ? mPh3[u] : mOsc3Phase, pw3)) : 1.0); mPh2[u] = Wrap(mPh2[u]);
           if (fm2 > 0.0) mPh2[u] = Wrap(mPh2[u]);
           // a copy restarts with the copy of osc 1 beside it, or with the single voice when osc 1 is not in unison
-          if (mOsc2Uni && mSync && mOsc1Uni && (restartU || stepU < 0.0)) mPh2[u] = SyncPhase(mPh1[u], stepU, d2 * mUniRatio[u]);
-          if (mOsc2Uni && one2 && !mOsc1Uni) mPh2[u] = SyncPhase(mOsc1Phase, step1, d2 * mUniRatio[u]);
+          if (mOsc2Uni && mSync && mOsc1Uni && (restartU || SyncBack(mPh1[u], stepU))) mPh2[u] = SyncPhase(mPh1[u], stepU, d2 * mUniRatio[u], d1 * mUniRatio[u]);
+          if (mOsc2Uni && one2 && !mOsc1Uni) mPh2[u] = SyncPhase(mOsc1Phase, step1, d2 * mUniRatio[u], d1);
           // the shared noise restarts with the single osc 1 or with the middle copy; a synced noise tone has one per copy
-          if (nzCopies2 && mSync && (restartU || stepU < 0.0)) mNzU2[u].Restart();
-          if (mOsc2Uni && u == mUni / 2 && ((one2 && !mOsc1Uni) || (mSync && mOsc1Uni && (restartU || stepU < 0.0)))) mNz2.Restart();
+          if (nzCopies2 && mSync && (restartU || SyncBack(mPh1[u], stepU))) mNzU2[u].Restart();
+          if (mOsc2Uni && u == mUni / 2 && ((one2 && !mOsc1Uni) || (mSync && mOsc1Uni && (restartU || SyncBack(mPh1[u], stepU))))) mNz2.Restart();
           if (o3loop)
           {
             mPh3[u] += i3 * mUniRatio[u] * f3 * mPitch3Mul * mDriftMul3 * SubFm(stepU, d1 * mUniRatio[u]) * (fm3 > 0.0 ? 1.0 + fm3U * FmSource(fmI > 0.0, 2, u, src1) : 1.0); mPh3[u] = Wrap(mPh3[u]);
             if (fm3 > 0.0) mPh3[u] = Wrap(mPh3[u]);
           }
-          if (mOsc3Uni && mSync3 && mOsc1Uni && restartU) mPh3[u] = SyncPhase(mPh1[u], stepU, d3 * mUniRatio[u]);
-          if (mOsc3Uni && one3 && !mOsc1Uni) mPh3[u] = SyncPhase(mOsc1Phase, step1, d3 * mUniRatio[u]);
+          if (mOsc3Uni && mSync3 && mOsc1Uni && restartU) mPh3[u] = SyncPhase(mPh1[u], stepU, d3 * mUniRatio[u], d1 * mUniRatio[u]);
+          if (mOsc3Uni && one3 && !mOsc1Uni) mPh3[u] = SyncPhase(mOsc1Phase, step1, d3 * mUniRatio[u], d1);
           if (nzCopies3 && restartU) mNzU3[u].Restart();
           if (mOsc3Uni && u == mUni / 2 && ((one3 && !mOsc1Uni) || (mSync3 && mOsc1Uni && restartU))) mNz3.Restart();
           if (transposed) SwapIntervalTables();
@@ -1733,14 +1730,14 @@ private:
           xL += ringS2 * panL[1]; xR += ringS2 * panR[1];
           mOsc2Phase += i2 * f2 * mPitch2Mul * mDriftMul2 * (fm2 > 0.0 ? 1.0 + fm2 * FmSource(fm3 > 0.0, 1, kMaxUnison, Osc3(mOsc3Uni ? mPh3[mUni / 2] : mOsc3Phase, pw3)) : 1.0); mOsc2Phase = Wrap(mOsc2Phase);
           if (fm2 > 0.0) mOsc2Phase = Wrap(mOsc2Phase);
-          if (one2) { mOsc2Phase = SyncPhase(mOsc1Phase, step1, d2); mNz2.Restart(); }
+          if (one2) { mOsc2Phase = SyncPhase(mOsc1Phase, step1, d2, d1); mNz2.Restart(); }
         }
         if (o3one)
         {
           xL += s3 * panL[2]; xR += s3 * panR[2];
           mOsc3Phase += i3 * f3 * mPitch3Mul * mDriftMul3 * SubFm(step1, d1) * (fm3 > 0.0 ? 1.0 + fm3 * FmSource(fmI > 0.0, 2, kMaxUnison, single1) : 1.0); mOsc3Phase = Wrap(mOsc3Phase);
           if (fm3 > 0.0) mOsc3Phase = Wrap(mOsc3Phase);
-          if (one3) { mOsc3Phase = SyncPhase(mOsc1Phase, step1, d3); mNz3.Restart(); }
+          if (one3) { mOsc3Phase = SyncPhase(mOsc1Phase, step1, d3, d1); mNz3.Restart(); }
         }
         // the modulator clone of a unison note restarts with the single voice of osc 1 as well
         if (wrap && Osc3CloneSynced()) mModPhase = Frac(i3 * f3 * mPitch3Mul * mDriftMul3);
@@ -3379,7 +3376,6 @@ private:
   // --- Unison, pulse, noise, second filter, glide ---
   int    mUni = 1;
   double mPh1[kMaxUnison] = {}, mPh2[kMaxUnison] = {}, mPh3[kMaxUnison] = {};
-  bool mFmFresh = false, mFmFreshU[kMaxUnison] = {};   // osc 1 has just restarted (FmFresh)
   // Pan of a unison copy, x = -1..1. Our own filters keep the power constant; the original (imported sounds) only fades the
   // far side and leaves the near one as it is.
   static void UniPan(double x, bool orig, double& l, double& r)
