@@ -179,7 +179,7 @@ function convert(text, range) {
     p[pre + 'On'] = 1; p[pre + 'Shape'] = [5, 1, 3, 4, 6, 0][g(type)]; p[pre + 'Trig'] = g(key) ? 1 : 0;
     if (g(sync)) { p[pre + 'BeatsExt'] = Math.round(syncBeats(g(speed)) * 24) / 8; }
     else p[rate] = clamp(Math.round(332000 * Math.pow(2, (g(speed) - 64) / 12.03)) / 1000, 1, 10000);
-    map.forEach(([t, law], i) => { const ab = i ? 'B' : 'A'; p[pre + 'Dest' + ab] = t; p[pre + 'Amt' + ab] = R((law === 'pitch' ? lerp(PITCH, g(depth)) / 60 : (t === 16 ? lerp(CUTOCT, g(depth)) / 8 * 100 : 100 * d)) * 100) / 100; });
+    map.forEach(([t, law], i) => { const ab = i ? 'B' : 'A'; p[pre + 'Dest' + ab] = t; p[pre + 'Amt' + ab] = R((law === 'pitch' ? lerp(PITCH, g(depth)) / 60 : (t === 16 ? lerp(CUTOCT, g(depth)) / 10 * 100 : 100 * d)) * 100) / 100; });
     // a hard switching shape on cutoff or level clicks without smoothing
     if ([2, 3, 4, 5].includes(p[pre + 'Shape']) && map.some(([t]) => t === 16 || t === 17)) p[pre + 'Smooth'] = 8;
   });
@@ -204,7 +204,7 @@ function convert(text, range) {
   // LFO 1 / 2 of the original only go up from the knob on filter and FM: a response curve on the assignment makes ours
   // one-way (every shape, random ones included). The amount is the depth knob, the curve's end how far full depth reaches.
   const ramp = (h) => JSON.stringify([[0, 0, 0.5], [1, +h.toFixed(6), 0.5]]);
-  let filterReach = 0;   // how many times the 8 octaves of one slot LFO 1 has to cover, 0 = not on the filter
+  let filterLfo = false;   // LFO 1 is on the filter, with both of its slots
   for (const [pre, depth] of [['synL1', 44], ['synL2', 49]]) {
     const t = p[pre + 'DestA'];
     if (p[pre + 'On'] !== 1 || (t !== 16 && t !== 23)) continue;
@@ -216,17 +216,17 @@ function convert(text, range) {
       continue;
     }
     // The original types aim at the knob's end (measured, abnahme/LFOcutLaw.js; the same points are in
-    // BSSGrooverVoice.h); how much of the way is left after the envelope is worked out there. Two slots cover 8 octaves:
-    // what lies beyond is missing.
+    // BSSGrooverVoice.h); how much of the way is left after the envelope is worked out there. Two slots cover 10 octaves,
+    // the whole knob: each takes the depth knob as its amount and half of the way as its curve's end.
     const top = cutHz(g(14) === 1 ? 1 : 0, 127);
     const octMax = g(14) <= 3 ? Math.max(0, Math.log2(top / cutHz(g(14), g(19))))
       : Math.log2(cutHz(g(14), g(19) + (127 - g(19)) * LFO_CUT) / cutHz(g(14), g(19)));
-    const h = Math.min(1, octMax / 8), reach = Math.max(1, octMax / 8);
+    const h = Math.min(1, octMax / 10);
     p[pre === 'synL1' ? 'synLfoDepth' : 'synL2Cut'] = 0;
     p[pre + 'DestB'] = 16;
-    p[pre + 'AmtA'] = p[pre + 'AmtB'] = Math.round(clamp(g(depth) / 127 * reach, 0, 1) * 10000) / 100;
+    p[pre + 'AmtA'] = p[pre + 'AmtB'] = Math.round(g(depth) / 127 * 10000) / 100;
     p[pre + 'RespA'] = p[pre + 'RespB'] = ramp(h);
-    if (pre === 'synL1') filterReach = reach;
+    if (pre === 'synL1') filterLfo = true;
   }
   let slot = 0;
   for (const [src, as, sens] of ctl) {
@@ -235,7 +235,8 @@ function convert(text, range) {
     const source = src === 45057 ? 1 : (src === 53248 ? 2 : 0);
     if (!dest || !source || !s || (dest >= 24 && p.synL1On !== 1)) continue;
     // On the filter LFO the controller moves the depth knob by twice (sens - 64) (measured); ours moves both slots.
-    if (dest === 24 && filterReach) s = clamp(R((sens - 64) * 2 / 127 * filterReach * 100), -100, 100);
+    if (dest === 24 && filterLfo) s = clamp(R((sens - 64) * 2 / 127 * 100), -100, 100);
+    if (dest === 16) s = R(s * 8) / 10;   // on the cutoff itself: 4 octaves at the controller's end, of the 5 a full amount spans
     // Pitch and pan follow a curve over the depth knob: the response curve of the assignment carries it, the amount its
     // reach from the imported depth. It holds for that depth; after changing it the original would bend differently.
     if (dest === 24 && [9, 12, 21].includes(p.synL1DestA)) {

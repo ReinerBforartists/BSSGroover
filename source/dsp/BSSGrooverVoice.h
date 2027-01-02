@@ -3447,7 +3447,7 @@ private:
   int mRelTailN = 0;      // release tail BEYOND the note's event length (amp fades over this)
   int mTotalSamples = 0;  // voice lifetime = mDurSamples + mRelTailN
   static constexpr double kVibratoHz = 5.5, kVibratoSemi = 0.5;   // modulation wheel fully up: +/-50 cents
-  static constexpr double kSlotCutoffCents = 4800.0;              // slot target Cutoff: amount 1.0 = +/-4 octaves, like the filter 2 cutoff
+  static constexpr double kSlotCutoffCents = 6000.0;              // slot target Cutoff: amount 1.0 = +/-5 octaves; two slots span the whole knob
   static constexpr double kSlotVibratoCents = 1200.0;             // slot target Vibrato: amount 1.0 = +/-1 octave of raw cents, no pitch x5 factor
   // The width under modulation. The original types (imported sounds) swing as the original does: the modulation
   // counts in shares of the room left, up to 100 % above the set width and down to 0 below it (measured: the narrow

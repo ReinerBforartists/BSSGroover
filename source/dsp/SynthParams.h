@@ -9,14 +9,14 @@ namespace bssgroover {
 inline constexpr int kWtSets = 100;   // wavetable sets (Wavetable.h)
 inline constexpr int kWtFirstFormulaSet = 12;   // sets from here on are defined in WtTables.h
 
-// Free targets of the LFO slots (LFO 1..4). Full amount: resonance +/-0.8, main cutoff +/-4 octaves, filter 2 cutoff +/-4 octaves, drive +/-2 octaves,
+// Free targets of the LFO slots (LFO 1..4). Full amount: resonance +/-0.8, main cutoff +/-5 octaves, filter 2 cutoff +/-4 octaves, drive +/-2 octaves,
 // levels, filter 2 resonance and ring mix +/-1 of their range, oscillator pitch +/-12 semitones, ring carrier +/-4 octaves.
 // Pitch targets: pitchModRange sets the octaves the three pitch targets span at amount 1.0 (default 1 = ±12 semitones,
 // 5 = ±60 semitones). The amount knobs stay 0..1.
 // Amp Decay / Flt Decay: stretch the time axis of the decay stage by a factor S - the amount is a level, NOT an
 // oscillating deflection: the fall runs with constant speed S.
 // Cutoff: the slot value adds cents to the main filter cutoff at control rate, at the same point as the fixed LFO
-// depth; amount 1.0 = +/-4 octaves (like the filter 2 cutoff target), zero is an exact no-op.
+// depth; amount 1.0 = +/-5 octaves (two slots span the whole cutoff knob), zero is an exact no-op.
 // Amp: unipolar tremolo factor like the fixed amp depth - it only ever attenuates; amount 1.0 = silence at the LFO
 // peak, zero is an exact no-op.
 // Vibrato: global pitch target - raw cents added in the exponent of the fixed LFO pitch depths, moving every

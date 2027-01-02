@@ -95,7 +95,7 @@ const SYNTH_PRESETS = {
   'BS Zap & Swell': {
     synCutoff: 750, synFAmt: 0, synAAtt: 60, synRel: 1200, synL1On: 0,
     synE3Att: 30, synE3Dec: 2600, synE3Sus: 0, synE3Rel: 700,
-    synE3DestA: 16, synE3AmtA: 30,   // Cutoff: amount 0.30 = +4 octaves x 0.30 at full envelope
+    synE3DestA: 16, synE3AmtA: 24,   // Cutoff: amount 0.24 = +5 octaves x 0.24 at full envelope
     synE3DestB: 18, synE3AmtB: 15,   // Vibrato: amount 0.15 = +1 octave of raw cents x 0.15 at full envelope
     fxLevel: 6, fxLevel: 5 },                     // loudness matched like the other presets (level_presets.js procedure, target -10 LUFS short-term)
   // Quantized S&H random sequence: LFO 1 as sample & hold, tempo-synced to eighth notes, snapped to C minor pentatonic on
@@ -133,7 +133,7 @@ const SYNTH_PRESETS = {
     synLfoDepth: 0,                     // fixed LFO cutoff depth off - the slots below are the only movement
     synLfoRate: 10,                     // 0.10 Hz free: one full table traversal per ~10 s (slow journey)
     synL1DestA: 20, synL1AmtA: 50,      // WtPos: amount 0.5 = +-half the position range (PPG: +-32 of 64 waves)
-    synL1DestB: 16, synL1AmtB: 25,      // Cutoff: amount 0.25 = +-1 octave, following the same sine
+    synL1DestB: 16, synL1AmtB: 20,      // Cutoff: amount 0.25 = +-1 octave, following the same sine
     synFAmt: 0,                         // no filter envelope: a steady base for the journey
     synRel: 1000,                       // longer ring-out so the scan does not stop abruptly
     fxLevel: 12, fxLevel: 11 },                       // loudness matched like the other presets (level_presets.js procedure, target -10 LUFS short-term)
@@ -149,7 +149,7 @@ const SYNTH_PRESETS = {
     synAAtt: 600, synASus: 100, synRel: 2500,   // pad swell, held level, long ring-out (bank Pad practice)
     synLfoDepth: 0,                       // fixed LFO cutoff depth off - the slots are the only movement
     synLfoRate: 7,                        // 0.07 Hz free: one cutoff cycle per ~14.3 s
-    synL1DestA: 16, synL1AmtA: 30,        // Cutoff: amount 0.30 = ±1.2 octaves
+    synL1DestA: 16, synL1AmtA: 24,        // Cutoff: amount 0.30 = ±1.2 octaves
     synL2On: 1, synL2Rate: 11,            // 0.11 Hz free: one tremolo cycle per ~9.1 s
     synL2DestA: 17, synL2AmtA: 30,        // Amp: unipolar, amount 0.30 = gain 1.0..0.7
     synL3On: 1, synL3Rate: 13,            // 0.13 Hz free: one width cycle per ~7.7 s
@@ -187,7 +187,7 @@ const SYNTH_PRESETS = {
     synL1DestA: 12, synL1AmtA: 100,          // Pitch 1: amount 1.0 = +-1 octave; highest step +12 st on the grid
     synL3On: 1, synL3Sync: 3,                // LFO 3: second curve source, same bar cycle
     synL3Curve: '[[0,0.75,0.5],[0.121,0.75,0.5],[0.125,-0.75,0.5],[0.246,-0.75,0.5],[0.25,0.25,0.5],[0.371,0.25,0.5],[0.375,-0.25,0.5],[0.496,-0.25,0.5],[0.5,0.75,0.5],[0.621,0.75,0.5],[0.625,-0.75,0.5],[0.746,-0.75,0.5],[0.75,0.5,0.5],[0.871,0.5,0.5],[0.875,-0.5,0.5],[0.996,-0.5,0.5]]',
-    synL3DestA: 16, synL3AmtA: 40,           // Cutoff: amount 0.40 = +-1.6 octaves
+    synL3DestA: 16, synL3AmtA: 32,           // Cutoff: amount 0.40 = +-1.6 octaves
     synL4On: 1, synL4Sync: 3,                // LFO 4: third curve source, same bar cycle
     synL4Curve: '[[0,-0.6,0.5],[0.121,-0.6,0.5],[0.125,-0.2,0.5],[0.246,-0.2,0.5],[0.25,0.8,0.5],[0.371,0.8,0.5],[0.375,-0.4,0.5],[0.496,-0.4,0.5],[0.5,-0.6,0.5],[0.621,-0.6,0.5],[0.625,0.2,0.5],[0.746,0.2,0.5],[0.75,0.8,0.5],[0.871,0.8,0.5],[0.875,-0.2,0.5],[0.996,-0.2,0.5]]',
     synL4DestA: 1, synL4AmtA: 50,            // Resonance: resLive = 0.5 + 0.8*0.5*v -> 0.26..0.82, no self-oscillation
@@ -203,7 +203,7 @@ const SYNTH_PRESETS = {
     synL1DestA: 12, synL1AmtA: 100,          // Pitch 1: amount 1.0 = +-1 octave; the steps sit on C minor-pentatonic degrees
     synL3On: 1, synL3BeatsExt: 18,           // LFO 3: 6-beat cycle = 12 eighth-note steps
     synL3Curve: '[[0.0,-0.7,0.5],[0.079333,-0.7,0.5],[0.083333,-0.3,0.5],[0.162667,-0.3,0.5],[0.166667,0.1,0.5],[0.246,0.1,0.5],[0.25,0.5,0.5],[0.329333,0.5,0.5],[0.333333,0.8,0.5],[0.412667,0.8,0.5],[0.416667,0.9,0.5],[0.496,0.9,0.5],[0.5,0.4,0.5],[0.579333,0.4,0.5],[0.583333,-0.1,0.5],[0.662667,-0.1,0.5],[0.666667,-0.5,0.5],[0.746,-0.5,0.5],[0.75,-0.8,0.5],[0.829333,-0.8,0.5],[0.833333,-0.6,0.5],[0.912667,-0.6,0.5],[0.916667,-0.7,0.5],[0.996,-0.7,0.5]]',
-    synL3DestA: 16, synL3AmtA: 40,           // Cutoff: amount 0.40 = +-1.6 octaves; widest step +-1.44
+    synL3DestA: 16, synL3AmtA: 32,           // Cutoff: amount 0.40 = +-1.6 octaves; widest step +-1.44
     synL4On: 1, synL4BeatsExt: 24,           // LFO 4: 8-beat cycle = 16 eighth-note steps
     synL4Curve: '[[0.0,-1.0,0.5],[0.0585,-1.0,0.5],[0.0625,0.6,0.5],[0.125,0.6,0.5],[0.1875,0.6,0.5],[0.246,0.6,0.5],[0.25,0.0,0.5],[0.3085,0.0,0.5],[0.3125,0.6,0.5],[0.375,0.6,0.5],[0.4335,0.6,0.5],[0.4375,-0.5,0.5],[0.496,-0.5,0.5],[0.5,-1.0,0.5],[0.5585,-1.0,0.5],[0.5625,0.6,0.5],[0.621,0.6,0.5],[0.625,0.3,0.5],[0.6835,0.3,0.5],[0.6875,0.6,0.5],[0.746,0.6,0.5],[0.75,0.0,0.5],[0.8085,0.0,0.5],[0.8125,0.6,0.5],[0.875,0.6,0.5],[0.9335,0.6,0.5],[0.9375,-0.5,0.5],[0.996,-0.5,0.5]]',
     synL4DestA: 17, synL4AmtA: 50,           // Amp: unipolar, amount 0.50 -> gain 1.0..0.6 (accents)
@@ -222,18 +222,18 @@ const SYNTH_PRESETS = {
   'BS Metal Drone': {
     synOsc1: 1, synOsc2: 1, synOsc3Wave: 3, synOsc2Pitch: 7, synOsc3On: 1, synOsc3Oct: -1, synOsc3Level: 45, synOsc2Lvl: 45, synDetune: 3,
     synFm: 29.95, synFm2: 20, synFm3: 12, synL1DestA: 27, synL1AmtA: 6.42, synLfoRate: 7, synL2On: 1, synL2Rate: 11, synL2DestA: 28, synL2AmtA: 6.37,
-    synL3On: 1, synL3Rate: 5, synL3DestA: 16, synL3AmtA: 22, synCutoff: 4000, synReso: 30, synFAmt: 0, synLfoDepth: 0,
+    synL3On: 1, synL3Rate: 5, synL3DestA: 16, synL3AmtA: 17.6, synCutoff: 4000, synReso: 30, synFAmt: 0, synLfoDepth: 0,
     synAAtt: 900, synASus: 100, synRel: 5000, synDrift: 15, fxDelayMix: 22, fxDelayFb: 55, fxRevMix: 35, fxRevSize: 90, fxLevel: -2 },
   // Stacked field: all three oscillators stacked, an octave apart, a slow cutoff LFO underneath.
   'BS Stacked Field': {
     synOsc1: 1, synOsc2: 1, synOsc3Wave: 1, synOsc3On: 1, synOsc3Oct: -1, synOsc3Level: 55, synOsc2Oct: 1, synOsc2Lvl: 40,
     synOsc1Super: 28, synOsc2Super: 36, synOsc3Super: 14, synMono: 0, synCutoff: 5000, synReso: 18, synFAmt: 0, synLfoDepth: 0,
-    synL1DestA: 16, synL1AmtA: 25, synLfoRate: 6, synAAtt: 1200, synASus: 100, synRel: 3500, fxRevMix: 32, fxRevSize: 85, synKeyTrack: 50, fxLevel: -1 },
+    synL1DestA: 16, synL1AmtA: 20, synLfoRate: 6, synAAtt: 1200, synASus: 100, synRel: 3500, fxRevMix: 32, fxRevSize: 85, synKeyTrack: 50, fxLevel: -1 },
   // Shimmer pad: a lean saw below, wide stacks only on the two upper oscillators, their level breathing slowly.
   'BS Shimmer Pad': {
     synOsc1: 1, synOsc2: 1, synOsc3Wave: 2, synOsc1Oct: -1, synOsc2Oct: 1, synOsc3On: 1, synOsc3Oct: 2, synOsc3Level: 22, synOsc2Lvl: 45,
     synOsc2Super: 55, synOsc3Super: 40, synMono: 0, synCutoff: 5000, synReso: 15, synFAmt: 0, synLfoDepth: 0,
-    synL1DestA: 8, synL1AmtA: 18, synLfoRate: 9, synL2On: 1, synL2Rate: 6, synL2DestA: 16, synL2AmtA: 20,
+    synL1DestA: 8, synL1AmtA: 18, synLfoRate: 9, synL2On: 1, synL2Rate: 6, synL2DestA: 16, synL2AmtA: 16,
     synAAtt: 900, synASus: 100, synRel: 3000, fxDelayMix: 20, fxDelayFb: 40, fxRevMix: 35, fxRevSize: 80, synKeyTrack: 50, fxLevel: -2 },
   // Eight more of the same family (sequences, basses, leads, pads, a drone).
   // Pluck: sine pair 1:2, Env 3 snaps the FM shut on every step.
@@ -277,7 +277,7 @@ const SYNTH_PRESETS = {
   // Deep drone: saw FM ring at small amounts under a stacked third oscillator, two very slow movements.
   'BS Deep Ring Drone': {
     synOsc1: 1, synOsc1Oct: -1, synOsc2: 1, synOsc2Oct: 0, synOsc3Wave: 1, synOsc3On: 1, synOsc3Oct: -1, synOsc3Level: 50, synOsc3Super: 20, synDetune: 4,
-    synFm: 24, synFm2: 18, synFm3: 10, synLfoRate: 4, synL1DestA: 16, synL1AmtA: 30, synL2On: 1, synL2Rate: 3, synL2DestA: 27, synL2AmtA: 5.5,
+    synFm: 24, synFm2: 18, synFm3: 10, synLfoRate: 4, synL1DestA: 16, synL1AmtA: 24, synL2On: 1, synL2Rate: 3, synL2DestA: 27, synL2AmtA: 5.5,
     synCutoff: 3000, synReso: 28, synFAmt: 0, synLfoDepth: 0, synAAtt: 2500, synASus: 100, synRel: 6000, synDrift: 20,
     fxDelayMix: 20, fxDelayFb: 55, fxRevMix: 40, fxRevSize: 95, fxLevel: -7 },
 };
@@ -388,18 +388,18 @@ function randomModules(out, rnd) {
 // values come from the demo presets "BS Zap & Swell", "BS Random Steps" and "BS Triple Drift Pad". Left out on purpose because they would touch what Explore never
 // changes (oscillator/filter choice, effects, Filter-2 morph, Moog switches): P3 tape echo, P4 wavetable, P6 velocity, P7 notch.
 const PURPOSES = [
-  { name: 'env3-zap-swell', needs: ['env3'], keys: { synE3Att: 30, synE3Dec: 2600, synE3Sus: 0, synE3Rel: 700, synE3DestA: 16, synE3AmtA: 30, synE3DestB: 18, synE3AmtB: 15 } },
+  { name: 'env3-zap-swell', needs: ['env3'], keys: { synE3Att: 30, synE3Dec: 2600, synE3Sus: 0, synE3Rel: 700, synE3DestA: 16, synE3AmtA: 24, synE3DestB: 18, synE3AmtB: 15 } },
   { name: 'sh-random-steps', needs: ['lfo1'], keys: { synL1On: 1, synLfoDepth: 0, synL1Pitch: 0, synL1Amp: 0, synL1Pwm: 0, synL1Shape: 4, synL1Sync: 6, synL1BeatsExt: 0, synL1Curve: '', synL1DestA: 12, synL1AmtA: 100, synL1DestB: 0, synL1AmtB: 0, synL1Quant: 1, synScaleRoot: 0, synScaleType: 4, synL1Smooth: 10 } },
-  { name: 'cutoff-drift-lfo1', needs: ['lfo1'], keys: { synL1On: 1, synLfoRate: 7, synLfoDepth: 0, synL1Shape: 0, synL1Sync: 0, synL1BeatsExt: 0, synL1Curve: '', synL1DestA: 16, synL1AmtA: 30, synL1DestB: 0, synL1AmtB: 0 } },
+  { name: 'cutoff-drift-lfo1', needs: ['lfo1'], keys: { synL1On: 1, synLfoRate: 7, synLfoDepth: 0, synL1Shape: 0, synL1Sync: 0, synL1BeatsExt: 0, synL1Curve: '', synL1DestA: 16, synL1AmtA: 24, synL1DestB: 0, synL1AmtB: 0 } },
   { name: 'amp-breath-lfo2', needs: ['lfo2'], keys: { synL2On: 1, synL2Rate: 11, synL2Shape: 0, synL2Sync: 0, synL2BeatsExt: 0, synL2Curve: '', synL2DestA: 17, synL2AmtA: 30, synL2DestB: 0, synL2AmtB: 0 } },
-  { name: 'cutoff-drift-lfo3', needs: ['lfo3'], keys: { synL3On: 1, synL3Rate: 9, synL3Shape: 0, synL3Sync: 0, synL3BeatsExt: 0, synL3Curve: '', synL3DestA: 16, synL3AmtA: 30, synL3DestB: 0, synL3AmtB: 0 } },
+  { name: 'cutoff-drift-lfo3', needs: ['lfo3'], keys: { synL3On: 1, synL3Rate: 9, synL3Shape: 0, synL3Sync: 0, synL3BeatsExt: 0, synL3Curve: '', synL3DestA: 16, synL3AmtA: 24, synL3DestB: 0, synL3AmtB: 0 } },
   { name: 'amp-breath-lfo4', needs: ['lfo4'], keys: { synL4On: 1, synL4Rate: 13, synL4Shape: 0, synL4Sync: 0, synL4BeatsExt: 0, synL4Curve: '', synL4DestA: 17, synL4AmtA: 30, synL4DestB: 0, synL4AmtB: 0 } },
 ];
 const RANDOM_EXPLORE_ADD = 0.35, RANDOM_EXPLORE_CHANGE = 0.25;
-// Destinations Explore may switch to, with the largest amount (laws in the index.html tooltips: Cutoff 1.0 = +-4 oct,
-// Amp 1.0 = silence at the peak, Vibrato 1.0 = +-1 oct, PW 1.0 = +-0.45, WtPos 1.0 = +-1.0; F2 Cut = 4 oct like Cutoff).
+// Destinations Explore may switch to, with the largest amount (laws in the index.html tooltips: Cutoff 1.0 = +-5 oct,
+// Amp 1.0 = silence at the peak, Vibrato 1.0 = +-1 oct, PW 1.0 = +-0.45, WtPos 1.0 = +-1.0; F2 Cut 1.0 = +-4 oct).
 // Pitch targets are left out: they could shift the pitch by more than an octave.
-const EXPLORE_DESTS = [[16, 0.5], [17, 0.5], [18, 0.2], [19, 0.5], [20, 0.5], [2, 0.5]];
+const EXPLORE_DESTS = [[16, 0.4], [17, 0.5], [18, 0.2], [19, 0.5], [20, 0.5], [2, 0.5]];
 const EXPLORE_SHAPES = [0, 1, 2, 3];
 
 function exploreSound(out, rnd) {
