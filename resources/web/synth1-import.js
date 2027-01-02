@@ -16,10 +16,12 @@ const FINE = (v) => Math.sign(v - 64) * Math.max(0, Math.abs(v - 64) - 2);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), R = Math.round;
 const lerp = (t, x) => { if (x <= t[0][0]) return t[0][1]; for (let i = 1; i < t.length; i++) if (x <= t[i][0]) return t[i - 1][1] + (t[i][1] - t[i - 1][1]) * (x - t[i - 1][0]) / (t[i][0] - t[i - 1][0]); return t[t.length - 1][1]; };
 const ADS = (v) => Math.max(1, R(25200 * Math.pow(2, (v - 127) / 8) / 0.9));
+// attack of the modulation envelope: a few percent longer than the others at short settings (measured), down to half a ms
+const MODATT = (v) => Math.round(252000 * Math.pow(2, (v - 127) / 8) / 0.9 * Math.exp(0.0755 - 0.00055 * v)) / 10;
 // Its decay and release are exponential with a time constant of 0.4735 * 13900 * 3^((v-127)/16) ms (measured on the amp
 // envelope; the mod envelope on pitch has the same one). Our Exp envelopes state the time to -60 dB = ln(1000) of those.
 const E60 = Math.log(1000);
-const EXP = (v) => Math.min(45000, Math.max(5, Math.round(E60 * 0.4735 * 13900 * Math.pow(3, (v - 127) / 16))));
+const EXPMS = (v) => Math.max(5, Math.round(E60 * 0.4735 * 13900 * Math.pow(3, (v - 127) / 16))), EXP = (v) => Math.min(45000, EXPMS(v));
 const FM_SPAN = 9.25;
 // velocity 100 of 127, the point at which amounts scaled by velocity are matched
 const VEL100 = 0.787;
@@ -34,6 +36,7 @@ const RESO = [[0, 0], [14, 14], [32, 29], [48, 42], [64, 54], [80, 68], [96, 79]
 // (measured, close to but not exactly an exponential law; per step from abnahme/C6index.txt times the factors of the
 // exact sample model in C6depth.txt, converted to our index by abnahme/C6table.js). FM_TRIANGLE is the depth of the triangle against the saw, from the peaks of our two
 // tables at 168 harmonics; keep all its digits, at large depth a few millionths decide.
+// between two positions the law is exponential (measured where LFO and envelope put it), below position 1 linear
 const FM_TABLE = [
   0, 0.00550411381, 0.0113441314, 0.0175123505, 0.0240256796, 0.0309012698, 0.0381628343, 0.0458295413,
   0.0539259292, 0.0624735665, 0.071501807, 0.0810307787, 0.091094916, 0.101720723, 0.112940924, 0.124787089,
@@ -52,16 +55,16 @@ const FM_TABLE = [
   43.6649111, 46.1112312, 48.6942946, 51.4217495, 54.3016641, 57.3425583, 60.5534311, 63.9437863,
   67.5236909, 71.3036752, 75.2949473, 79.5093313, 83.9592825, 88.6579849, 93.619338, 98.8580222,
 ];
-const FM_INDEX = (knob) => { const i = Math.min(126, Math.floor(knob)); return FM_TABLE[i] + (knob - i) * (FM_TABLE[i + 1] - FM_TABLE[i]); }, FM_TRIANGLE = 0.8504868;
+const FM_INDEX = (knob) => { const i = Math.min(126, Math.floor(knob)); return i ? FM_TABLE[i] * Math.pow(FM_TABLE[i + 1] / FM_TABLE[i], knob - i) : knob * FM_TABLE[1]; }, FM_TRIANGLE = 0.8504868;
 const PITCH = [[0, 0], [16, 216], [32, 516], [64, 1453], [96, 3131], [127, 6000]];
 const CUTOCT = [[0, 0], [16, 0.70], [32, 1.29], [64, 2.47], [96, 3.62], [127, 4.70]];
 const UNI = [[0, 0], [8, 1.05], [22, 3.25], [32, 5.15], [48, 8.85], [64, 13.6], [80, 19.75], [96, 27.65], [112, 37.85], [127, 50]];
 const LFO_CUT = 1;   // share of the free cutoff travel a filter LFO at full depth covers
 const PORTA = [[0, 0], [32, 56], [64, 205], [96, 579], [127, 1534]];
 const CHDEPTH = [[0, 0], [32, 0.021], [64, 0.092], [96, 0.317], [112, 0.575], [127, 1]];
-const PANAMT = [[0, 0], [16, 34], [32, 60], [64, 89], [96, 99], [127, 100]];
+const PANAMT = [[0, 0], [4, 13], [8, 25], [16, 43], [24, 57], [32, 68], [48, 83], [64, 93], [80, 99], [96, 100], [127, 100]];
 // beats per LFO cycle for the synced rate, from its upper value on
-const SYNCBEATS = [[0, 64], [6, 48], [10, 36], [14, 32], [18, 24], [22, 18], [26, 16], [30, 12], [36, 9], [40, 8], [44, 6], [48, 4], [52, 3.5], [56, 3], [60, 2], [64, 1.75], [70, 1.5], [74, 4 / 3], [78, 1], [82, 0.875], [86, 0.75], [90, 2 / 3], [94, 0.5], [100, 0.375], [104, 1 / 3], [108, 0.25], [112, 1 / 6], [116, 0.125], [120, 1 / 12], [124, 1 / 24]];
+const SYNCBEATS = [[0, 64], [5, 48], [9, 36], [13, 32], [18, 24], [22, 18], [26, 16], [30, 12], [35, 9], [39, 8], [43, 6], [47, 4], [52, 3.5], [56, 3], [60, 2], [64, 1.75], [69, 1.5], [73, 4 / 3], [77, 1], [82, 0.875], [86, 0.75], [90, 2 / 3], [94, 0.5], [99, 0.375], [103, 1 / 3], [107, 0.25], [111, 1 / 6], [116, 0.125], [120, 1 / 12], [124, 1 / 24]];
 const syncBeats = (v) => SYNCBEATS.filter((x) => x[0] <= v).pop()[1];
 // the one insert effect of the original onto our distortion, ring modulator or compressor
 const RINGHZ = (v) => 93 * Math.pow(3.1, (v - 64) / 16);
@@ -164,7 +167,7 @@ function convert(text, range) {
   // (the engine does that for the original types; the two Moog ones keep it on the cutoff)
   if (g(14) > 3) p.synCutoff = clamp(R(p.synCutoff * Math.pow(2, p.synKeyTrack / 100)), 16, cutTop);
   // modulation envelope -> Env 3
-  if (g(10) && g(11) !== 64) Object.assign(p, { synE3DestA: [9, 23, 19][g(71)], synE3AmtA: R(clamp(c(11), -1, 1) * 100), synE3Att: ADS(g(12)), synE3Dec: EXP(g(13)), synE3Sus: 0, synE3Rel: EXP(g(13)) });
+  if (g(10) && g(11) !== 64) Object.assign(p, { synE3DestA: [9, 23, 19][g(71)], synE3AmtA: R(clamp(c(11), -1, 1) * 100), synE3Att: MODATT(g(12)), synE3Dec: EXP(g(13)), synE3Sus: 0, synE3Rel: EXP(g(13)) });
   // LFOs
   const ctl = [[g(86), g(87), g(50)], [g(88), g(89), g(51)]];
   [['synL1', 57, 41, 42, 43, 44, 67, 68, 'synLfoRate'], ['synL2', 58, 46, 47, 48, 49, 69, 70, 'synL2Rate']].forEach((k, n) => {
@@ -175,7 +178,7 @@ function convert(text, range) {
     if (!map) { p[pre + 'On'] = 0; return; }
     p[pre + 'On'] = 1; p[pre + 'Shape'] = [5, 1, 3, 4, 6, 0][g(type)]; p[pre + 'Trig'] = g(key) ? 1 : 0;
     if (g(sync)) { p[pre + 'BeatsExt'] = Math.round(syncBeats(g(speed)) * 24) / 8; }
-    else p[rate] = clamp(R(332 * Math.pow(2, (g(speed) - 64) / 12.03)), 1, 10000);
+    else p[rate] = clamp(Math.round(332000 * Math.pow(2, (g(speed) - 64) / 12.03)) / 1000, 1, 10000);
     map.forEach(([t, law], i) => { const ab = i ? 'B' : 'A'; p[pre + 'Dest' + ab] = t; p[pre + 'Amt' + ab] = R((law === 'pitch' ? lerp(PITCH, g(depth)) / 60 : (t === 16 ? lerp(CUTOCT, g(depth)) / 8 * 100 : 100 * d)) * 100) / 100; });
     // a hard switching shape on cutoff or level clicks without smoothing
     if ([2, 3, 4, 5].includes(p[pre + 'Shape']) && map.some(([t]) => t === 16 || t === 17)) p[pre + 'Smooth'] = 8;
@@ -187,8 +190,6 @@ function convert(text, range) {
     // the width stays as set: the original types swing from it towards 100 % and 0 by depth / 128 (the two Moog ones
     // take the same amount, around the set width)
     if (t === 19) p[pre + 'AmtA'] = Math.round(g(depth) / 128 * 1000) / 10;
-    // FM only goes up from the knob
-    if (t === 23) { const lo = FM_AT(g(45)), hi = FM_AT(g(45) + (127 - g(45)) * d); p.synFm = R((lo + hi) / 2); p[pre + 'AmtA'] = R((hi - lo) / 2); }
     if (t === 21) p[pre + 'AmtA'] = R(lerp(PANAMT, g(depth)));
   }
   // direction of the waves: the triangle of the original starts at the bottom of the cycle, ours at the top; on level and
@@ -200,26 +201,52 @@ function convert(text, range) {
     if (shape === 5 && inverted) p[pre + 'Shape'] = 2;
     if (shape === 0 && p[pre + 'DestA'] === 17) p[pre + 'Phase'] = 180;   // the sine on the level runs upside down too
   }
-  // the filter LFO of the original only opens: from the cutoff knob towards its top by the depth. Ours swings around
-  // its base in octaves (100 % = 4 up and down), so the base sits in the middle of that range.
+  // LFO 1 / 2 of the original only go up from the knob on filter and FM: a response curve on the assignment makes ours
+  // one-way (every shape, random ones included). The amount is the depth knob, the curve's end how far full depth reaches.
+  const ramp = (h) => JSON.stringify([[0, 0, 0.5], [1, +h.toFixed(6), 0.5]]);
+  let filterReach = 0;   // how many times the 8 octaves of one slot LFO 1 has to cover, 0 = not on the filter
   for (const [pre, depth] of [['synL1', 44], ['synL2', 49]]) {
-    if (p[pre + 'On'] !== 1 || p[pre + 'DestA'] !== 16) continue;
-    // The original types aim at a point above the knob's end (measured; the same points are in BSSGrooverVoice.h); how
-    // much of the way is left after the envelope is worked out there.
-    const top = g(14) === 1 ? 47000 : 38000;
-    const oct = g(14) <= 3 ? Math.max(0, Math.log2(top / cutHz(g(14), g(19)))) * g(depth) / 127
-      : Math.log2(cutHz(g(14), g(19) + (127 - g(19)) * (g(depth) / 127) * LFO_CUT) / cutHz(g(14), g(19)));
-    p[pre + 'AmtA'] = R(Math.min(1, oct / 8) * 10000) / 100;
-    // one slot covers 8 octaves; the knob of the original can travel further, the second slot of the same LFO takes the rest
-    if (oct > 8) { p[pre + 'DestB'] = 16; p[pre + 'AmtB'] = R(Math.min(1, oct / 8 - 1) * 10000) / 100; }
-    p.synCutoff = clamp(R(p.synCutoff * Math.pow(2, oct / 2)), 16, cutTop);
+    const t = p[pre + 'DestA'];
+    if (p[pre + 'On'] !== 1 || (t !== 16 && t !== 23)) continue;
+    if (t === 23) {
+      // towards knob 127 by the depth, which the original counts in whole 512ths; its sine stops one of them earlier
+      // (measured, abnahme/FMlfoTop.js and FMlfoShape.js)
+      p[pre + 'AmtA'] = Math.max(0, Math.floor(512 * g(depth) / 127) - (p[pre + 'Shape'] === 0 ? 1 : 0)) / 512 * 100;
+      p[pre + 'RespA'] = ramp((127 - g(45)) / 127);
+      continue;
+    }
+    // The original types aim at the knob's end (measured, abnahme/LFOcutLaw.js; the same points are in
+    // BSSGrooverVoice.h); how much of the way is left after the envelope is worked out there. Two slots cover 8 octaves:
+    // what lies beyond is missing.
+    const top = cutHz(g(14) === 1 ? 1 : 0, 127);
+    const octMax = g(14) <= 3 ? Math.max(0, Math.log2(top / cutHz(g(14), g(19))))
+      : Math.log2(cutHz(g(14), g(19) + (127 - g(19)) * LFO_CUT) / cutHz(g(14), g(19)));
+    const h = Math.min(1, octMax / 8), reach = Math.max(1, octMax / 8);
+    p[pre === 'synL1' ? 'synLfoDepth' : 'synL2Cut'] = 0;
+    p[pre + 'DestB'] = 16;
+    p[pre + 'AmtA'] = p[pre + 'AmtB'] = Math.round(clamp(g(depth) / 127 * reach, 0, 1) * 10000) / 100;
+    p[pre + 'RespA'] = p[pre + 'RespB'] = ramp(h);
+    if (pre === 'synL1') filterReach = reach;
   }
   let slot = 0;
   for (const [src, as, sens] of ctl) {
     const dest = { 44: 24, 43: 25, 19: 16, 20: 1, 45: 23 }[as];
-    const s = R(clamp((sens - 64) / 63, -1, 1) * 100);
+    let s = R(clamp((sens - 64) / 63, -1, 1) * 100);
     const source = src === 45057 ? 1 : (src === 53248 ? 2 : 0);
     if (!dest || !source || !s || (dest >= 24 && p.synL1On !== 1)) continue;
+    // On the filter LFO the controller moves the depth knob by twice (sens - 64) (measured); ours moves both slots.
+    if (dest === 24 && filterReach) s = clamp(R((sens - 64) * 2 / 127 * filterReach * 100), -100, 100);
+    // Pitch and pan follow a curve over the depth knob: the response curve of the assignment carries it, the amount its
+    // reach from the imported depth. It holds for that depth; after changing it the original would bend differently.
+    if (dest === 24 && [9, 12, 21].includes(p.synL1DestA)) {
+      const law = p.synL1DestA === 21 ? PANAMT : PITCH, f = (d) => lerp(law, d) / (law === PITCH ? 60 : 1), d0 = g(44);
+      const delta = (w) => f(clamp(d0 + 2 * (sens - 64) * w, 0, 127)) - f(d0), full = delta(1);
+      s = full ? Math.sign(full) * Math.ceil(Math.abs(full)) : 0;
+      // the law is straight between its knots: a point where the moved knob passes one, no others
+      const knots = law.map(([k]) => (k - d0) / (2 * (sens - 64))).filter((w) => w > 0 && w < 1).sort((x, y) => x - y);
+      if (s) p['synC' + (slot + 1) + 'Resp'] = JSON.stringify([0, ...knots, 1].map((w) => [+w.toFixed(6), +(delta(w) / s).toFixed(5), 0.5]));
+    }
+    if (!s) continue;
     ++slot; Object.assign(p, { ['synC' + slot + 'Src']: source, ['synC' + slot + 'Dest']: dest, ['synC' + slot + 'Amt']: s });
   }
   // chorus
@@ -246,10 +273,9 @@ function convert(text, range) {
   // It is one exponential envelope: pitch and pulse width read it as it is (our curved shape), FM reads its logarithm,
   // a straight line that reaches zero after FM_SPAN time constants (measured: 9.25, about 80 dB).
   if (p.synE3DestA === 23) {
-    // upwards it covers the rest of the knob's travel, downwards the part below it (measured)
-    const up = Math.min(1, (g(11) - 64) / 63), to = g(11) >= 64 ? g(45) + (127 - g(45)) * up : g(45) * (1 + c(11));
-    p.synE3AmtA = R(FM_AT(clamp(to, 0, 127)) - p.synFm);
-    p.synE3Lin = 100; p.synE3Dec = p.synE3Rel = Math.min(45000, R(FM_SPAN / E60 * p.synE3Dec));
+    // upwards a share of the rest of the knob's travel, downwards of the part below it (measured)
+    p.synE3AmtA = clamp((g(11) - 64) / 63, -1, 1) * 100;
+    p.synE3Lin = 100; p.synE3Dec = Math.min(61000, R(FM_SPAN / E60 * EXPMS(g(13)))); p.synE3Rel = 62000;   // the original runs on past the note end
   }
   // ring modulation on: the original has no FM, whatever its knob, envelope and LFOs say
   if (g(7)) {

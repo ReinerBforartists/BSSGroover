@@ -6,6 +6,9 @@
 // =========================================
 // VOICE PARAMETERS: the Engine tab controls of the synth voice (audible in the plugin only).
 
+// Response curves of the modulation assignments (response-curve.js), in the order of the engine's modCurves.
+const RESPONSE_IDS = ['synL1RespA','synL1RespB','synL2RespA','synL2RespB','synL3RespA','synL3RespB','synL4RespA','synL4RespB','synE3RespA','synE3RespB','synC1Resp','synC2Resp'];
+
 const SYNTH_KNOBS = ['synArpOn','synArpMode','synArpOct','synArpBeat','synArpGate','synArpHold','synO1EnvCurve','synO2EnvCurve','synO3EnvCurve','synOsc1Phase','synOsc1DblPhase','synOsc2Phase','synOsc2DblPhase','synOsc3Phase','synOsc3DblPhase','synGateOn','synGate1','synGate2','synGate3','synGate4','synGate5','synGate6','synGate7','synGate8','synGate9','synGate10','synGate11','synGate12','synGate13','synGate14','synGate15','synGate16','synGate17','synGate18','synGate19','synGate20','synGate21','synGate22','synGate23','synGate24','synGate25','synGate26','synGate27','synGate28','synGate29','synGate30','synGate31','synGate32','synGateLen','synClipGain','synClipHigh','synClipLow','synClipDist','synEnvCurve','synGlideCurve','synVelAmpCurve','synVelCutAnchor','synCutoff','synReso','synDrive','synResTrim','synFAmt','synFAtt','synFDec','synFSus','synAAtt','synACurve','synDrift','synADec','synASus','synRel','synLfoRate','synLfoDepth','synOsc3Level','synDetune','synPitch',
   'synSat','synSatPost','synFiltSlope','synVelFEnv','synVelAmpDb','synCtlWideRate','synWheelVib','synEnvExp','synFmTrack','synUniVoices','synUniDetune','synUniSpread','synUniPhase','synUniInt','synPoly','synOsc1Super','synOsc2Super','synOsc3Super','synC1Src','synC1Cc','synC1Par','synC1Dest','synC1Amt','synC2Src','synC2Cc','synC2Par','synC2Dest','synC2Amt','synGlideAuto','synPan','synPhase','synFm','synFm2','synFm3','synRingOsc','synNoise','synOsc1Lvl','synOsc2Lvl','synFiltMode','synKeyTrack','synVelCut','synGlide','synSlide','synSync','synOsc3Sync','synOsc1ModPitch','synOsc2ModPitch','synOsc3ModPitch','synWheelDepth','synOsc1ModFilter','synOsc1ModTrack','synOsc1LowMode','synOsc2ModFilter','synOsc2ModTrack','synOsc2LowMode','synOsc1Kbd','synOsc2Kbd','synOsc3Kbd','synOsc1Uni','synOsc2Uni',
   'synL1Shape','synL1Sync','synL1BeatsExt','synL1Fade','synL1Pitch','synL1Amp','synL1Pwm','synL2On','synL2Rate','synL2Shape','synL2Sync','synL2BeatsExt','synL2Fade','synL2Cut','synL2Pitch','synL2Amp','synL2Pwm','synFRel','synNoiseType','synOsc3Oct','synOsc1Wt','synOsc2Wt','synF2Mode','synF2Hz','synF2Reso','synF2Follow','synF2Par','synF2MorphOn','synF2Morph','synL1On','synMono','synLegato','synGate',
@@ -16,6 +19,7 @@ const SYNTH_KNOBS = ['synArpOn','synArpMode','synArpOct','synArpBeat','synArpGat
   'synL4On','synL4Rate','synL4Shape','synL4Sync','synL4BeatsExt','synL4Trig','synL4Delay','synL4Fade','synL4Smooth','synL4Phase','synL4Curve',
   'synL4DestA','synL4AmtA','synL4DestB','synL4AmtB',   // LFO 4: a fourth slot source with its own state, no fixed depths
   'synO1EnvOn','synO1EnvDly','synO1EnvAtt','synO1EnvDec','synO1EnvSus','synO1EnvRel','synO2EnvOn','synO2EnvDly','synO2EnvAtt','synO2EnvDec','synO2EnvSus','synO2EnvRel','synO3EnvOn','synO3EnvDly','synO3EnvAtt','synO3EnvDec','synO3EnvSus','synO3EnvRel','synE3Att','synE3Dec','synE3Sus','synE3Rel','synE3Inv','synE3Lin','synE3DestA','synE3AmtA','synE3DestB','synE3AmtB',   // Env 3: a free ADSR with two slots; no switch of its own, an amount above 0 is what turns it on
+  'synL1RespA','synL1RespB','synL2RespA','synL2RespB','synL3RespA','synL3RespB','synL4RespA','synL4RespB','synE3RespA','synE3RespB','synC1Resp','synC2Resp',
   'synL1Quant','synL2Quant','synScaleRoot','synScaleType',   // quantized S&H: the switch per LFO and the global scale grid
   'synAftertouch',                                            // channel pressure depth in octaves; 0 switches the effect off
   'synBendRange',                                             // pitch bend range in semitones; 0 switches the bend off
@@ -179,9 +183,9 @@ const SYNTH_FMT = {
   synL2Amp:    v => v + '%',
   synL2Pwm:    v => v + '%',
   synFRel:     v => (+v === 0 ? 'hold' : _fmtMs(v)),
-  synL1AmtA:   v => v + '%',
+  synL1AmtA:   v => +(+v).toFixed(2) + '%',
   synL1AmtB:   v => v + '%',
-  synL2AmtA:   v => v + '%',
+  synL2AmtA:   v => +(+v).toFixed(2) + '%',
   synL2AmtB:   v => v + '%',
   synL3Rate:   v => lfoHzText(v),
   synL3Fade:   v => (+v === 0 ? 'off' : _fmtMs(v)),
@@ -203,9 +207,9 @@ const SYNTH_FMT = {
   synE3Att:    _fmtMs,
   synE3Dec:    _fmtMs,
   synE3Sus:    v => v + '%',
-  synE3Rel:    v => (+v === 0 ? 'hold' : _fmtMs(v)),   // release 0 holds the level, like the filter envelope
+  synE3Rel:    v => (+v === 0 ? 'hold' : (+v > 61000 ? 'run' : _fmtMs(v))),   // 0 holds the level; at the top the envelope ignores the note end
   synE3Lin:    v => v + '%',
-  synE3AmtA:   v => v + '%',
+  synE3AmtA:   v => +(+v).toFixed(2) + '%',
   synSat:      v => v + '%',
   synFiltSlope: v => (+v) + ' dB',
   synC1Amt:    v => v + '%',
@@ -539,6 +543,7 @@ function synthPayloadFromUI() {
     lfo1DelayMs: g('synL1Delay'),
     lfo1Smooth: g('synL1Smooth') / 100,
     lfo1Phase: g('synL1Phase') / 360,
+    modCurves: RESPONSE_IDS.map(_lfoCurve),   // response curve per assignment, [] = Linear
     lfo1Curve: _lfoCurve('synL1Curve'),
     lfo2Trig: sel('synL2Trig'),
     lfo2DelayMs: g('synL2Delay'),
@@ -645,7 +650,7 @@ const _hostEdited = {};    // id -> time of the last change made here
 
 function hostParamIds() {
   return SYNTH_KNOBS.concat(FX_KNOBS, ['synOsc1', 'synOsc2', 'synOsc1On', 'synOsc2On', 'synOsc3On', 'synOsc3Wave', 'synOsc3LowMode', 'synOsc3ModTrack', 'synGateRate'])
-    .filter((id) => id !== 'synC1Par' && id !== 'synC2Par' && id !== 'synL1Curve' && id !== 'synL2Curve' && id !== 'synL3Curve' && id !== 'synL4Curve' && id !== 'synShapeDraw');   // the drawn curves are no single value
+    .filter((id) => id !== 'synC1Par' && id !== 'synC2Par' && id !== 'synL1Curve' && id !== 'synL2Curve' && id !== 'synL3Curve' && id !== 'synL4Curve' && id !== 'synShapeDraw' && !RESPONSE_IDS.includes(id));   // the drawn curves are no single value
 }
 function _hostValue(el) { return el.type === 'checkbox' ? (el.checked ? 1 : 0) : +el.value; }
 

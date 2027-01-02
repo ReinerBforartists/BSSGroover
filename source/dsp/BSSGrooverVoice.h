@@ -3,6 +3,7 @@
 #pragma once
 
 #include <atomic>
+#include <algorithm>
 #include <cmath>
 #include <cstddef>
 #include <mutex>
@@ -505,6 +506,7 @@ public:
     mE3Sustain = Clamp01(p.env3Sustain);
     mE3Lin = Clamp01(p.env3Linear);
     mE3RelN = p.env3ReleaseMs > 0.0 ? MsToSamples(p.env3ReleaseMs, sr) : 0;
+    mE3RunsOn = p.env3ReleaseMs > kEnv3RunOnMs;
     mEnv3Invert = p.env3Invert;
 
     mFilterR.SetSampleRate(sr);
@@ -926,6 +928,81 @@ private:
   static double FmIndex(double amount) { return amount <= 0.5 ? 8.0 * amount * amount : 2.0 * std::exp2(8.0 * amount - 4.0); }
   // the FM amount of osc 1 reaches a quarter further than the other two
   static double ClampFm(double a) { return a < 0.0 ? 0.0 : (a > 1.25 ? 1.25 : a); }
+  // LFO and Env 3 move the three FM amounts along a curved scale of 127 positions (measured): the knob's position is where
+  // they start. An LFO swings around it, its amount being that part of the scale to either side. Env 3 moves by its amount
+  // as a part of the way: upwards to the top, downwards to zero, both seen from the lowest point of the LFOs' swing (the
+  // knob itself without an LFO). So LFO and Env 3 together add up as measured, and each alone stays as one expects. This
+  // is the index per position with a saw as modulator, exponential between two positions, linear below position 1.
+  static constexpr double kOriginalFm[128] = {
+  0, 0.00550411381, 0.0113441314, 0.0175123505, 0.0240256796, 0.0309012698, 0.0381628343, 0.0458295413,
+  0.0539259292, 0.0624735665, 0.071501807, 0.0810307787, 0.091094916, 0.101720723, 0.112940924, 0.124787089,
+  0.137297585, 0.150504183, 0.164450508, 0.179176356, 0.194724129, 0.211143599, 0.228478345, 0.246783273,
+  0.266110902, 0.286518726, 0.308072016, 0.330815895, 0.3548437, 0.380211678, 0.406994963, 0.435277036,
+  0.465140505, 0.496672117, 0.529966172, 0.565122119, 0.60224242, 0.641437594, 0.682825029, 0.726526046,
+  0.772669011, 0.821391063, 0.87283597, 0.927156613, 0.984516032, 1.04508012, 1.10902671, 1.17654941,
+  1.24785027, 1.32313076, 1.40262382, 1.48655693, 1.5751828, 1.66876504, 1.76757964, 1.87191535,
+  1.9820841, 2.09841372, 2.22123829, 2.35093132, 2.48788132, 2.63247389, 2.78515519, 2.94637312,
+  3.11660811, 3.29635201, 3.4861437, 3.68654259, 3.89814745, 4.12157484, 4.35749576, 4.60660653,
+  4.86963891, 5.14737359, 5.44063772, 5.75028908, 6.0772535, 6.42249063, 6.78702816, 7.17194695,
+  7.5783713, 8.00751982, 8.46065474, 8.93912186, 9.44433487, 9.9777918, 10.5410612, 11.1358158,
+  11.7638249, 12.4269347, 13.1271084, 13.8664249, 14.6470647, 15.471337, 16.3416894, 17.2606898,
+  18.2310605, 19.2556783, 20.3375663, 21.4799292, 22.6861501, 23.9597943, 25.3046365, 26.7246464,
+  28.2240385, 29.8072556, 31.4789579, 33.2441077, 35.10792, 37.0759224, 39.1539289, 41.3480929,
+  43.6649111, 46.1112312, 48.6942946, 51.4217495, 54.3016641, 57.3425583, 60.5534311, 63.9437863,
+  67.5236909, 71.3036752, 75.2949473, 79.5093313, 83.9592825, 88.6579849, 93.619338, 98.8580222,
+  };
+  static double OriginalFm(double k)
+  {
+    if (k <= 0.0) return 0.0;
+    if (k >= 127.0) return kOriginalFm[127] * std::pow(kOriginalFm[127] / kOriginalFm[126], k - 127.0);   // a knob above the scale
+    const int i = (int)k;
+    return i > 0 ? kOriginalFm[i] * std::pow(kOriginalFm[i + 1] / kOriginalFm[i], k - i) : k * kOriginalFm[1];
+  }
+  static double OriginalFmKnob(double index)
+  {
+    if (index <= 0.0) return 0.0;
+    if (index >= kOriginalFm[127]) return 127.0 + std::log(index / kOriginalFm[127]) / std::log(kOriginalFm[127] / kOriginalFm[126]);
+    const int i = (int)(std::upper_bound(kOriginalFm, kOriginalFm + 128, index) - kOriginalFm) - 1;
+    return i > 0 ? i + std::log(index / kOriginalFm[i]) / std::log(kOriginalFm[i + 1] / kOriginalFm[i]) : index / kOriginalFm[1];
+  }
+  // how strong a modulator its waves are against the saw
+  static double OriginalFmWave(Wave w, double pw)
+  {
+    if (w == kPulse) { const double p = Clamp01(pw); return 1.0 - std::min(p, 1.0 - p); }
+    if (w == kTriangle) return 0.8504868;
+    if (w == kSine) return 0.853;
+    return w == kNoiseWhite ? 1.0 / 0.854 : 1.0;
+  }
+  // The modulation of one FM amount: where its knob stands, what the LFOs add (in parts of the scale), how far they can
+  // reach down, Env 3's amount, and the FM index all of it comes to.
+  struct FmMod
+  {
+    bool on = false;
+    double knob = 0.0, wave = 1.0, lfo = 0.0, swing = 0.0, env = 0.0, index = 0.0;
+    double envAmt[2] = { 0.0, 0.0 };                     // the two Env 3 slots apart, for their curves
+    const LfoCurve* envCurve[2] = { nullptr, nullptr };
+  };
+  // Env 3 moves fast (its attack can be a few samples): its part is taken every sample, the LFOs' at control rate.
+  static void FmModIndex(FmMod& f, double e3)
+  {
+    const double top = std::max(127.0, f.knob), part = f.envCurve[0] || f.envCurve[1]
+      ? f.envAmt[0] * (f.envCurve[0] ? CurveAt(*f.envCurve[0], e3) : e3) + f.envAmt[1] * (f.envCurve[1] ? CurveAt(*f.envCurve[1], e3) : e3)
+      : f.env * e3;
+    double pos = f.knob + 127.0 * f.lfo;
+    if (part != 0.0)
+    {
+      const double low = std::min(top, std::max(0.0, f.knob - 127.0 * f.swing));
+      const double x = (pos - low) / std::max(1e-9, top - low) + part;
+      pos = low + x * (x > 0.0 ? top - low : low);
+    }
+    // a sum that comes down to nothing is exactly nothing: FM off is a case of its own (see FmStep)
+    f.index = pos < 1e-6 ? 0.0 : f.wave * OriginalFm(std::min(top, pos));
+  }
+  void FmModStart(FmMod& f, double amount, double wave, double e3) const
+  {
+    f.wave = wave; f.knob = OriginalFmKnob(FmIndex(amount) / wave);
+    FmModIndex(f, e3);
+  }
   // FM Track below 1: the index follows the carrier frequency, the given amount holds at middle C.
   double FmKeyMul(double inc) const { return inc > 0.0 ? std::pow(261.625565 / (inc * mSampleRate), 1.0 - mFmTrack) : 1.0; }
   // Factor on an increment, held below half the sample rate.
@@ -1187,6 +1264,7 @@ private:
     // onset peak (+6..10 dB) that then collapses within ~30 ms as the detuned voices drift apart.
     if (mUni > 1) for (; mUniSeeded < mUni; ++mUniSeeded) { mPh1[mUniSeeded] = 0.5 + 0.5 * NextNoise(); mPh2[mUniSeeded] = 0.5 + 0.5 * NextNoise(); if ((mOsc3On || UsesFm2(p)) && mOsc3Uni) mPh3[mUniSeeded] = 0.5 + 0.5 * NextNoise(); }
     mW2Saw = (p.osc2Wave == kSaw); mW1Pulse = (p.osc1Wave == kPulse); mW2Pulse = (p.osc2Wave == kPulse); mW3Pulse = (p.osc3Wave == kPulse);
+    mFmWave = OriginalFmWave(p.osc2Wave, p.osc2PulseWidth); mFm2Wave = OriginalFmWave(p.osc3Wave, p.osc3PulseWidth); mFm3Wave = OriginalFmWave(p.osc1Wave, p.osc1PulseWidth);
     mFix1 = FixedPulse(p.osc1Wave); mFix2 = FixedPulse(p.osc2Wave); mFix3 = FixedPulse(p.osc3Wave);
     mW1Wt = (p.osc1Wave == kWavetable); mW2Wt = (p.osc2Wave == kWavetable); mW3Wt = (p.osc3Wave == kWavetable);
     mNz1.Set(p.osc1Wave); mNz2.Set(p.osc2Wave); mNz3.Set(p.osc3Wave);
@@ -1276,6 +1354,7 @@ private:
     mScaleAnchorPc = ((midi + p.pitchSemi) % 12 + 12) % 12;
     // --- LFO free targets ---
     mHasDest = false;
+    SetCurves(p);
     SetControllers(p);
     SetSuper(p);
     mPitchModScale = p.pitchModRange < 0.0 ? 0.0 : (p.pitchModRange > 8.0 ? 8.0 : p.pitchModRange);   // C2: range of the pitch targets (factor 5 when the switch is on)
@@ -1376,11 +1455,35 @@ private:
           for (double& m : mMod) m = 0.0;
           const double e3 = E3FixAt(mSamplesSinceTrigger);
           const double depthAdd = mCtlDepth ? CtlSum(kCtlLfo1Depth) : 0.0;
+          for (FmMod& f : mFmMod) { f.on = false; f.lfo = f.swing = f.env = 0.0; f.envAmt[0] = f.envAmt[1] = 0.0; f.envCurve[0] = f.envCurve[1] = nullptr; }   // see FmMod
           for (int s = 0; s < 10; ++s)
           {
             const int d = mSlotDest[s];
             const double amt = s < 2 && mCtlDepth ? Clamp01(mSlotAmt[s] + depthAdd) : mSlotAmt[s];
-            const double v = s < 2 ? lfoVal : (s < 4 ? l2 : (s < 6 ? l3 : (s < 8 ? l4 : e3)));
+            double v = s < 2 ? lfoVal : (s < 4 ? l2 : (s < 6 ? l3 : (s < 8 ? l4 : e3)));
+            const bool curved = d > kDestOff && mModCurve[s].on;
+            if (curved)
+            {
+              if (s >= 8) v = CurveAt(mModCurve[s], e3);
+              else   // delay and fade-in scale what the curve gives
+              {
+                const LfoMod& m = s < 2 ? mMod1 : (s < 4 ? mMod2 : (s < 6 ? mMod3 : mMod4));
+                const int riseN = s < 2 ? mLfo1FadeN : (s < 4 ? mLfo2FadeN : (s < 6 ? mLfo3FadeN : mLfo4FadeN));
+                v = CurveAt(mModCurve[s], 0.5 * (m.raw + 1.0)) * LfoRise(m, riseN);
+              }
+            }
+            if (d == kDestFm || d == kDestFm2 || d == kDestFm3)   // along the FM scale, see FmMod
+            {
+              FmMod& f = mFmMod[d == kDestFm ? 0 : (d == kDestFm2 ? 1 : 2)];
+              f.on = true;
+              if (s >= 8) { f.env += amt; f.envAmt[s - 8] = amt; f.envCurve[s - 8] = curved ? &mModCurve[s] : nullptr; }
+              else
+              {
+                f.lfo += amt * v;
+                f.swing += amt * SlotLow(s) * (s < 2 ? LfoRise(mMod1, mLfo1FadeN) : (s < 4 ? LfoRise(mMod2, mLfo2FadeN) : (s < 6 ? LfoRise(mMod3, mLfo3FadeN) : LfoRise(mMod4, mLfo4FadeN))));
+              }
+              continue;
+            }
             // A quantized S&H slot snaps its contribution to the scale grid on the pitch targets only - every other
             // target, source and shape keeps the plain sum, so switch off is the exact former arithmetic.
             if (s < 4 && (d == kDestPitch1 || d == kDestPitch2 || d == kDestPitch3 || d == kDestVibrato)
@@ -1390,6 +1493,10 @@ private:
               mMod[d] += amt * v;
           }
           for (int c = 0; c < 2; ++c) if (mCtlDest[c] > kDestOff && mCtlDest[c] < kDestCount) mMod[mCtlDest[c]] += CtlValue(c);
+          // LFO and Env 3 move on from where the knob and a controller have put it
+          if (mFmMod[0].on) FmModStart(mFmMod[0], ClampFm(mFmAmt + mMod[kDestFm]), mFmWave, e3);
+          if (mFmMod[1].on) FmModStart(mFmMod[1], Clamp01(mFm2Amt + mMod[kDestFm2]), mFm2Wave, e3);
+          if (mFmMod[2].on) FmModStart(mFmMod[2], Clamp01(mFm3Amt + mMod[kDestFm3]), mFm3Wave, e3);
           // mPitchModScale = pitchModRange (5 = ±5 octaves) and 1.0 otherwise - ×1.0 is exact, so a sound without it renders
           // bit-identically.
           mPitch1Mul = mMod[kDestPitch1] != 0.0 ? std::exp2(mPitchModScale * mMod[kDestPitch1]) : 1.0;
@@ -1570,6 +1677,12 @@ private:
         if (mRingOsc) oscRing = Clamp01(oscRing + mMod[kDestRingMix]);
       }
       if (fmI > 0.0) fmI = FmIndex(fmI);
+      if (mHasDest && (mFmMod[0].env != 0.0 || mFmMod[1].env != 0.0 || mFmMod[2].env != 0.0))
+      {
+        const double e3 = E3FixAt(mSamplesSinceTrigger);
+        for (FmMod& f : mFmMod) if (f.env != 0.0) FmModIndex(f, e3);
+      }
+      if (mHasDest && mFmMod[0].on) fmI = mFmMod[0].index;
       // the ring of linear FM: osc 3 -> osc 2 -> osc 1 -> osc 3
       double fm2 = mFm2Amt, fm3 = mFm3Amt;
       if (mHasDest)
@@ -1577,7 +1690,10 @@ private:
         if (mMod[kDestFm2] != 0.0) fm2 = Clamp01(fm2 + mMod[kDestFm2]);
         if (mMod[kDestFm3] != 0.0) fm3 = Clamp01(fm3 + mMod[kDestFm3]);
       }
-      fm2 = fm2 > 0.0 && mTabOsc3 != nullptr ? FmIndex(fm2) : 0.0; fm3 = fm3 > 0.0 ? FmIndex(fm3) : 0.0;
+      fm2 = fm2 > 0.0 ? FmIndex(fm2) : 0.0; fm3 = fm3 > 0.0 ? FmIndex(fm3) : 0.0;
+      if (mHasDest && mFmMod[1].on) fm2 = mFmMod[1].index;
+      if (mHasDest && mFmMod[2].on) fm3 = mFmMod[2].index;
+      if (mTabOsc3 == nullptr) fm2 = 0.0;
       AdvanceStack(0, mOsc1Inc * mPitch1Mul);
       AdvanceStack(1, mOsc2Inc * mPitch2Mul);
       AdvanceStack(2, mOsc3Inc * mPitch3Mul);
@@ -1952,6 +2068,7 @@ private:
     double offset = 0.0, smoothK = 0.0, smoothed = 0.0;
     double from = 0.0, to = 0.0;   // smooth random: the two values in between
     bool primed = false;          // the smoother has a value to start from
+    double raw = 0.0;             // the value before delay and fade-in: what the curve of an assignment reads
     LfoCurve curve;
   };
 
@@ -1967,6 +2084,22 @@ private:
     m.curve = curve;
     if (!running) m.primed = false;
     if (m.trig != kLfoFree) { phase = 0.0; sh = NextNoise(); }
+  }
+
+  // how far below rest an assignment reaches: 1 without a curve (the source swings to -1), else down to the lowest point
+  // of the curve, 0 if the curve never goes below rest
+  double SlotLow(int s) const
+  {
+    if (!mModCurve[s].on) return 1.0;
+    float low = 0.0f;
+    for (float v : mModCurve[s].tab) low = std::min(low, v);
+    return -low;
+  }
+  // how far the delay and fade-in of an LFO have let it in, 0 to 1
+  double LfoRise(const LfoMod& m, int riseN) const
+  {
+    const int since = mSamplesSinceTrigger - m.delayN;
+    return since < 0 ? 0.0 : (riseN > 0 && since < riseN ? (double)since / (double)riseN : 1.0);
   }
 
   // One sample of an LFO: advance, read the shape or the drawn curve, smooth, then delay and rise.
@@ -2005,10 +2138,21 @@ private:
       else m.smoothed += (v - m.smoothed) * m.smoothK;
       v = m.smoothed;
     }
+    m.raw = v;
     const int since = mSamplesSinceTrigger - m.delayN;
     if (since < 0) return 0.0;
     if (riseN > 0 && since < riseN) v *= (double)since / (double)riseN;
     return v;
+  }
+
+  // Response curves of the assignments; a straight one costs nothing.
+  void SetCurves(const SynthParams& p)
+  {
+    for (int i = 0; i < kModCurves; ++i)
+    {
+      if (p.modCurve[i].on) mModCurve[i] = p.modCurve[i];
+      else mModCurve[i].on = false;
+    }
   }
 
   // Controller assignments; to be set before the slots, a depth assignment keeps LFO 1 slots at amount 0 alive.
@@ -2077,7 +2221,11 @@ private:
     for (int k = 0; k < 8; ++k) sum += Osc3(Wrap(ph + mSupOff[2][k]), pw);
     return 0.3 * sum;
   }
-  double CtlValue(int c) const { return mCtlAmt[c] * (mCtlSrc[c] == 1 ? mWheel : (mCtlSrc[c] == 2 ? mPress : mCtlExt[c])); }
+  double CtlValue(int c) const
+  {
+    if (mCtlSrc[c] == 0) return 0.0;
+    return mCtlAmt[c] * CtlShaped(mModCurve[10 + c], mCtlSrc[c], mCtlSrc[c] == 1 ? mWheel : (mCtlSrc[c] == 2 ? mPress : mCtlExt[c]));
+  }
   double CtlSum(int dest) const { return (mCtlDest[0] == dest ? CtlValue(0) : 0.0) + (mCtlDest[1] == dest ? CtlValue(1) : 0.0); }
 
   void SetSlot(int s, int dest, double amt)
@@ -2481,27 +2629,27 @@ public:
     if (mFilterMode < 9 || !(base > 0.0)) return mFEnvAmtSemi;
     // an imported LFO on the cutoff swings around a raised base: the knob itself stands at the bottom of that swing
     double swing = 0.0;
-    for (int s = 0; s < 4; ++s) if (mSlotDest[s] == kDestCutoff) swing += mSlotAmt[s] * kSlotCutoffCents;
+    for (int s = 0; s < 4; ++s) if (mSlotDest[s] == kDestCutoff) swing += mSlotAmt[s] * SlotLow(s) * kSlotCutoffCents;
     if (swing > 0.0) base *= std::exp2(-swing / 1200.0);
     const double lo = std::min(0.0, 12.0 * std::log2((mFilterMode == 12 ? 17.0 : 16.0) / base));
     const double hi = std::max(0.0, 12.0 * std::log2((mFilterMode == 12 ? 20000.0 : 15938.0) / base));
     return mFEnvAmtSemi < lo ? lo : (mFEnvAmtSemi > hi ? hi : mFEnvAmtSemi);
   }
   // The cutoff slots in cents. The filter LFO of the original types moves the cutoff from where the envelope has put it
-  // towards a point above the knob's end, by its depth (measured): the further the envelope has opened, the less is left.
+  // towards the knob's end, by its depth (measured): the further the envelope has opened, the less is left.
   // The import sets the swing for the knob itself; here it is scaled to the distance left now.
   double SlotCutoffCents(double envSemi) const
   {
     const double cents = kSlotCutoffCents * mMod[kDestCutoff];
     if (mFilterMode < 9) return cents;
-    double swing = 0.0;
-    for (int s = 0; s < 4; ++s) if (mSlotDest[s] == kDestCutoff) swing += mSlotAmt[s] * kSlotCutoffCents;
-    if (!(swing > 0.0) || !(mCutNow > 0.0)) return cents;
+    double swing = 0.0, amp = 0.0;
+    for (int s = 0; s < 4; ++s) if (mSlotDest[s] == kDestCutoff) { swing += mSlotAmt[s] * SlotLow(s) * kSlotCutoffCents; amp += mSlotAmt[s] * kSlotCutoffCents; }
+    if (!(amp > 0.0) || !(mCutNow > 0.0)) return cents;
     const double knob = mCutNow * std::exp2(-swing / 1200.0), top = std::log2((mFilterMode == 12 ? kLfoTopLp24Hz : kLfoTopHz) / knob);
     if (!(top > 0.01)) return cents;
     return (cents + swing) * std::max(0.0, (top - envSemi / 12.0) / top) - swing;
   }
-  static constexpr double kLfoTopLp24Hz = 47000.0, kLfoTopHz = 38000.0;   // the same points are in synth1-import.js
+  static constexpr double kLfoTopLp24Hz = 20000.0, kLfoTopHz = 15938.0;   // the knob's end, as in synth1-import.js
   // Moog filter: its upper end; otherwise the limit of the model itself.
   static constexpr double kMinCutoffHz = 10.0;   // lowest cutoff of every filter type
   // The filter types 5 and 6 (LP24 / LP12 Moog) have their own motor, slope and key tracking law; they play inside the
@@ -2624,7 +2772,7 @@ public:
   double E3Raw(int n) const
   {
     if (n < 0 || n >= mTotalSamples) return 0.0;
-    if (mE3RelN > 0 && n >= mDurSamples)
+    if (mE3RelN > 0 && n >= mDurSamples && !mE3RunsOn)
     {
       const double endLevel = E3Hold(mDurSamples - 1);
       const double x = (double)(n - mDurSamples) / (double)mE3RelN;
@@ -2633,7 +2781,7 @@ public:
                                    : (mEnvCurve <= 0.0 ? lin : (mEnvCurve >= 1.0 ? mg : (1.0 - mEnvCurve) * lin + mEnvCurve * mg));
       return mE3Lin > 0.0 ? (1.0 - mE3Lin) * curve + mE3Lin * lin : curve;
     }
-    return E3Hold(std::min(n, mDurSamples - 1));
+    return E3Hold(mE3RunsOn ? n : std::min(n, mDurSamples - 1));
   }
 
   double E3At(int n) const { const double v = E3Raw(n); return mEnv3Invert ? 1.0 - v : v; }
@@ -2807,6 +2955,7 @@ private:
     mWheelDepth = p.wheelDepth < 0.0 ? 0.0 : (p.wheelDepth > 1.0 ? 1.0 : p.wheelDepth);
     mRampAmp1 = RampAmp(p.osc1Wave); mRampAmp2 = RampAmp(p.osc2Wave); mRampAmp3 = RampAmp(p.osc3Wave);
     mW2Saw = (p.osc2Wave == kSaw); mW1Pulse = (p.osc1Wave == kPulse); mW2Pulse = (p.osc2Wave == kPulse); mW3Pulse = (p.osc3Wave == kPulse);
+    mFmWave = OriginalFmWave(p.osc2Wave, p.osc2PulseWidth); mFm2Wave = OriginalFmWave(p.osc3Wave, p.osc3PulseWidth); mFm3Wave = OriginalFmWave(p.osc1Wave, p.osc1PulseWidth);
     mFix1 = FixedPulse(p.osc1Wave); mFix2 = FixedPulse(p.osc2Wave); mFix3 = FixedPulse(p.osc3Wave);
     mW1Wt = (p.osc1Wave == kWavetable); mW2Wt = (p.osc2Wave == kWavetable); mW3Wt = (p.osc3Wave == kWavetable);
     mNz1.Set(p.osc1Wave); mNz2.Set(p.osc2Wave); mNz3.Set(p.osc3Wave);
@@ -2855,6 +3004,7 @@ private:
   void SetupSlots(const SynthParams& p)
   {
     mHasDest = false;
+    SetCurves(p);
     SetControllers(p);
     SetSuper(p);
     mPitchModScale = p.pitchModRange < 0.0 ? 0.0 : (p.pitchModRange > 8.0 ? 8.0 : p.pitchModRange);   // C2: live path (ApplyLive), same as SetupP2
@@ -3169,11 +3319,11 @@ private:
     const int e3rel = p.env3ReleaseMs > 0.0 ? MsToSamples(p.env3ReleaseMs, sr) : 0;
     const double sus = Clamp01(p.aSustain), fsus = Clamp01(p.fEnvSustain), e3sus = Clamp01(p.env3Sustain), e3lin = Clamp01(p.env3Linear);
     if (dec == mDecN && fdec == mFDecN && rel == mRelTailN && frel == mFRelN && sus == mAmpSustain && fsus == mFSustain
-        && e3dec == mE3DecN && e3rel == mE3RelN && e3sus == mE3Sustain && e3lin == mE3Lin) return;
+        && e3dec == mE3DecN && e3rel == mE3RelN && e3sus == mE3Sustain && e3lin == mE3Lin && (p.env3ReleaseMs > kEnv3RunOnMs) == mE3RunsOn) return;
     const double left = mEnvFixLeft > 0 ? (double)mEnvFixLeft / mEnvFixLen : 0.0;
     const double amp = AmpAt(n) + mAmpFix * left, fenv = FEnvAt(n) + mFEnvFix * left, e3 = E3Raw(n) + mE3Fix * left;
     mDecN = dec; mFDecN = fdec; mAmpSustain = sus; mFSustain = fsus; mFRelN = frel;
-    mE3DecN = e3dec; mE3Sustain = e3sus; mE3RelN = e3rel; mE3Lin = e3lin;
+    mE3DecN = e3dec; mE3Sustain = e3sus; mE3RelN = e3rel; mE3Lin = e3lin; mE3RunsOn = p.env3ReleaseMs > kEnv3RunOnMs;
     mRelTailN = rel;
     mTotalSamples = mDurSamples + mRelTailN;
     mRelStartLevel = AmpHold(mDurSamples);
@@ -3339,6 +3489,9 @@ private:
   double mVelAnchor = 0.79;
   double mVelocity = 0.79, mDriftScatter = 1.0, mDetuneCents = 0.0, mKeyTrackNow = 0.0, mVelCutNow = 0.0, mUniDetNow = 0.0, mUniSpreadNow = 0.0;
   double mFmAmt = 0.0;   // linear FM amount of the knob
+  LfoCurve mModCurve[kModCurves];
+  FmMod mFmMod[3];   // FM, FM 2, FM 3 under LFO and Env 3
+  double mFmWave = 1.0, mFm2Wave = 1.0, mFm3Wave = 1.0;   // strength of their modulator waves
   double mFmTrack = 1.0;
   bool mSatPost = false, mSatOpen = false;
   double mSatK = 0.0;
@@ -3448,6 +3601,7 @@ private:
   int    mScaleRoot = 0, mScaleType = 0, mScaleAnchorPc = 0;   // tonic pitch class, scale type and this note's pitch class (the grid anchor)
   // Env 3: its own ADSR breakpoints and switch, latched per note (see E3Hold/E3Raw).
   int    mE3AttN = 0, mE3DecN = 0, mE3RelN = 0;
+  bool   mE3RunsOn = false;
   double mE3Sustain = 0.5, mE3Start = 0.0;
   bool   mEnv3Invert = false;
   // Time dilation of the decay stages from the LFO targets kDestAmpDecay / kDestFltDecay.

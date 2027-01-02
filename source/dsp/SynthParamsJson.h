@@ -446,6 +446,9 @@ inline bool SynthParamsFromJson(const nlohmann::json& j, SynthParams& p)
   p.ringHz            = num("ringHz", p.ringHz);
   p.ringFineCents     = num("ringFineCents", p.ringFineCents);
   if (j.contains("ringFollow") && j["ringFollow"].is_boolean()) p.ringFollow = j["ringFollow"].get<bool>();
+  for (LfoCurve& c : p.modCurve) c.on = false;
+  if (j.contains("modCurves") && j["modCurves"].is_array())
+    for (size_t i = 0; i < kModCurves && i < j["modCurves"].size(); ++i) LfoCurveFromJson(j["modCurves"][i], p.modCurve[i]);
   if (j.contains("lfo1Curve")) LfoCurveFromJson(j["lfo1Curve"], p.lfo1Curve);
   if (j.contains("lfo2Curve")) LfoCurveFromJson(j["lfo2Curve"], p.lfo2Curve);
   if (j.contains("lfo3Curve")) LfoCurveFromJson(j["lfo3Curve"], p.lfo3Curve);

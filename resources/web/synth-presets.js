@@ -8,6 +8,8 @@ const SYNTH_BASE = {
   synGateOn: 0, synGateRate: 2, synGateLen: 32, synGate1: 1, synGate2: 1, synGate3: 1, synGate4: 1, synGate5: 1, synGate6: 1, synGate7: 1, synGate8: 1, synGate9: 1, synGate10: 1, synGate11: 1, synGate12: 1, synGate13: 1, synGate14: 1, synGate15: 1, synGate16: 1, synGate17: 1, synGate18: 1, synGate19: 1, synGate20: 1, synGate21: 1, synGate22: 1, synGate23: 1, synGate24: 1, synGate25: 1, synGate26: 1, synGate27: 1, synGate28: 1, synGate29: 1, synGate30: 1, synGate31: 1, synGate32: 1,
   synRingMix: 0, synRingHz: 220, synRingFine: 0, synRingFollow: 1,
   synL1DestA: 0, synL1AmtA: 0, synL1DestB: 0, synL1AmtB: 0, synL2DestA: 0, synL2AmtA: 0, synL2DestB: 0, synL2AmtB: 0,
+  // Response curves of the assignments, empty = Linear.
+  synL1RespA: '', synL1RespB: '', synL2RespA: '', synL2RespB: '', synL3RespA: '', synL3RespB: '', synL4RespA: '', synL4RespB: '', synE3RespA: '', synE3RespB: '', synC1Resp: '', synC2Resp: '',
   synL1Trig: 0, synL1Delay: 0, synL1Smooth: 0, synL1Phase: 0, synL1Curve: '', synL2Trig: 0, synL2Delay: 0, synL2Smooth: 0, synL2Phase: 0, synL2Curve: '',
   synOsc1: 1, synOsc2: 1, synCutoff: 950, synReso: 60, synDrive: 180, synResTrim: 100, synOsc1Inv: 0, synOsc2Inv: 0, synOsc3Inv: 0, synClipDist: 0, synEnvCurve: 0, synGlideCurve: 0, synVelAmpCurve: 100, synVelCutAnchor: 79, synClipGain: 100, synClipHigh: 116, synClipLow: 116, synFAmt: 12, synFAtt: 350,
   // Osc 3: off by default. The uni flag decides whether osc 3 joins the unison voices.
@@ -210,16 +212,16 @@ const SYNTH_PRESETS = {
 
   // Four sounds for the per-oscillator FM and stack. Chain bells: sine carriers, osc 3 -> osc 2 -> osc 1 at the ratios
   // 3 : 2 : 1, the modulators silent; Env 3 lets both FM amounts die away, so the brightness falls like a struck bell.
-  'BS Chain Bells': {
+  'BS Chain Bells': { synE3Lin: 16,
     synOsc1: 0, synOsc2: 0, synOsc3Wave: 0, synOsc2On: 0, synOsc3On: 0, synOsc2Oct: 1, synOsc3Oct: 1, synOsc3Pitch: 7, synDetune: 0,
-    synFm: 25, synFm2: 23, synE3DestA: 23, synE3AmtA: 37, synE3DestB: 27, synE3AmtB: 34, synE3Att: 1, synE3Dec: 1100, synE3Sus: 0, synE3Rel: 900,
+    synFm: 25.02, synFm2: 24, synE3DestA: 23, synE3AmtA: 38.07, synE3DestB: 27, synE3AmtB: 33.64, synE3Att: 1.1, synE3Dec: 1123, synE3Sus: 0, synE3Rel: 424,
     synCutoff: 9000, synReso: 5, synFAmt: 0, synLfoDepth: 0, synAAtt: 2, synADec: 2200, synASus: 0, synRel: 1800,
     fxDelayMix: 28, fxDelayFb: 45, fxRevMix: 22, fxRevSize: 70, synKeyTrack: 50, fxLevel: -2 },
   // Metal drone: the full FM ring at small amounts, osc 2 a fifth up (not a whole ratio with osc 1, hence the metal).
   // Two slow free LFOs move FM 2 and FM 3 and a third the cutoff, none of them in step.
   'BS Metal Drone': {
     synOsc1: 1, synOsc2: 1, synOsc3Wave: 3, synOsc2Pitch: 7, synOsc3On: 1, synOsc3Oct: -1, synOsc3Level: 45, synOsc2Lvl: 45, synDetune: 3,
-    synFm: 30, synFm2: 20, synFm3: 12, synL1DestA: 27, synL1AmtA: 6, synLfoRate: 7, synL2On: 1, synL2Rate: 11, synL2DestA: 28, synL2AmtA: 5,
+    synFm: 29.95, synFm2: 20, synFm3: 12, synL1DestA: 27, synL1AmtA: 6.42, synLfoRate: 7, synL2On: 1, synL2Rate: 11, synL2DestA: 28, synL2AmtA: 6.37,
     synL3On: 1, synL3Rate: 5, synL3DestA: 16, synL3AmtA: 22, synCutoff: 4000, synReso: 30, synFAmt: 0, synLfoDepth: 0,
     synAAtt: 900, synASus: 100, synRel: 5000, synDrift: 15, fxDelayMix: 22, fxDelayFb: 55, fxRevMix: 35, fxRevSize: 90, fxLevel: -2 },
   // Stacked field: all three oscillators stacked, an octave apart, a slow cutoff LFO underneath.
@@ -236,18 +238,18 @@ const SYNTH_PRESETS = {
   // Eight more of the same family (sequences, basses, leads, pads, a drone).
   // Pluck: sine pair 1:2, Env 3 snaps the FM shut on every step.
   'BS FM Pluck Sequence': {
-    synOsc1: 0, synOsc2: 0, synOsc2Oct: 1, synOsc2On: 0, synDetune: 0, synFm: 53, synE3DestA: 23, synE3AmtA: 34, synE3Att: 1, synE3Dec: 140, synE3Sus: 0, synE3Rel: 120,
+    synOsc1: 0, synOsc2: 0, synOsc2Oct: 1, synOsc2On: 0, synDetune: 0, synFm: 53.5, synE3DestA: 23, synE3AmtA: 52.4, synE3Att: 0.6, synE3Dec: 137, synE3Sus: 0, synE3Rel: 120,
     synCutoff: 5000, synReso: 18, synFAmt: 18, synFDec: 260, synFSus: 0, synAAtt: 2, synADec: 420, synASus: 0, synRel: 220, synVelCut: 18, synGate: 60,
     fxDelayMix: 30, fxDelayFb: 45, synKeyTrack: 50, fxLevel: 5 },
   // Glass: triangle carrier, modulator two octaves up; a slow LFO changes how glassy each pass is.
-  'BS Glass Sequence': {
-    synOsc1: 3, synOsc2: 0, synOsc2Oct: 2, synOsc2On: 0, synDetune: 0, synFm: 55, synLfoRate: 8, synL1DestA: 23, synL1AmtA: 3, synE3DestA: 23, synE3AmtA: 24, synE3Att: 1, synE3Dec: 300, synE3Sus: 0, synE3Rel: 200,
+  'BS Glass Sequence': { synE3Lin: 12,
+    synOsc1: 3, synOsc2: 0, synOsc2Oct: 2, synOsc2On: 0, synDetune: 0, synFm: 53.435694156, synLfoRate: 8, synL1DestA: 23, synL1AmtA: 1.297716282, synE3DestA: 23, synE3AmtA: 36.77, synE3Att: 0.5, synE3Dec: 302, synE3Sus: 9.5, synE3Rel: 362,
     synCutoff: 7000, synReso: 12, synFAmt: 0, synLfoDepth: 0, synAAtt: 3, synADec: 700, synASus: 25, synRel: 500, synGate: 70,
     fxDelayMix: 32, fxDelayFb: 50, fxRevMix: 18, fxRevSize: 60, synKeyTrack: 50, fxLevel: 5 },
   // Rubber bass: the modulator at the same pitch bites at the attack, a sine an octave below carries the weight.
-  'BS Rubber Bass': {
+  'BS Rubber Bass': { synE3Lin: 23,
     synOsc1: 2, synOsc1Oct: -1, synOsc2: 0, synOsc2Oct: -1, synOsc2On: 0, synOsc3On: 1, synOsc3Wave: 0, synOsc3Oct: -2, synOsc3Level: 55, synDetune: 0,
-    synFm: 37, synE3DestA: 23, synE3AmtA: 32, synE3Att: 1, synE3Dec: 180, synE3Sus: 12, synE3Rel: 100,
+    synFm: 37, synE3DestA: 23, synE3AmtA: 37.38, synE3Att: 1.2, synE3Dec: 157, synE3Sus: 12, synE3Rel: 108,
     synCutoff: 1800, synReso: 35, synFAmt: 30, synFDec: 220, synFSus: 10, synAAtt: 2, synADec: 500, synASus: 60, synRel: 120, synGate: 70, synVelCut: 20, fxLevel: 6 },
   // Stack bass: one wide saw stack over a clean sine, gliding.
   'BS Stack Bass': {
@@ -265,15 +267,17 @@ const SYNTH_PRESETS = {
     synCutoff: 3400, synReso: 16, synFAmt: 16, synFDec: 800, synFSus: 45, synAAtt: 10, synADec: 1000, synASus: 85, synRel: 450, synGlide: 45,
     fxDelayMix: 26, fxDelayFb: 42, fxRevMix: 20, fxRevSize: 60, synKeyTrack: 50, fxLevel: 4 },
   // Glass pad: a saw carrier, the FM swells in slowly after the note and keeps moving.
-  'BS Glass Pad': {
+  'BS Glass Pad': { synFm: 6.675273018,
     synOsc1: 1, synOsc2: 0, synOsc2Oct: 1, synOsc2On: 0, synOsc3On: 1, synOsc3Wave: 0, synOsc3Oct: 1, synOsc3Level: 35, synOsc1Super: 14, synMono: 0,
-    synE3DestA: 23, synE3AmtA: 47, synE3Att: 4000, synE3Dec: 6000, synE3Sus: 50, synE3Rel: 3000, synLfoRate: 11, synL1DestA: 23, synL1AmtA: 5,
+    // synL2 runs once and adds what the envelope alone cannot: the slow, curved rise of the FM.
+    synL2On: 1, synL2Trig: 2, synL2Rate: 10.000, synL2DestA: 23, synL2AmtA: 1.565, synL2Curve: '[[0,-1,0.5],[0.01,-1,0.5],[0.02,-1,0.5],[0.03,-1,0.5],[0.04,-1,0.5],[0.05,-1,0.5],[0.06,-1,0.5],[0.07,-1,0.5],[0.08,-1,0.5],[0.09,-0.8085,0.5],[0.1,-0.5591,0.5],[0.11,-0.3198,0.5],[0.12,-0.0958,0.5],[0.13,0.1094,0.5],[0.14,0.2937,0.5],[0.15,0.4562,0.5],[0.16,0.5963,0.5],[0.17,0.7152,0.5],[0.18,0.8123,0.5],[0.19,0.8878,0.5],[0.2,0.9438,0.5],[0.21,0.98,0.5],[0.22,0.998,0.5],[0.23,0.9979,0.5],[0.24,0.9816,0.5],[0.25,0.9489,0.5],[0.26,0.9011,0.5],[0.27,0.8392,0.5],[0.28,0.7634,0.5],[0.29,0.6747,0.5],[0.3,0.5735,0.5],[0.31,0.4605,0.5],[0.32,0.3365,0.5],[0.33,0.2019,0.5],[0.34,0.0571,0.5],[0.35,-0.0974,0.5],[0.36,-0.2611,0.5],[0.37,-0.4336,0.5],[0.38,-0.6145,0.5],[0.39,-0.8034,0.5],[0.4,-1,0.5],[0.41,-0.9173,0.5],[0.42,-0.8363,0.5],[0.43,-0.7569,0.5],[0.44,-0.6791,0.5],[0.45,-0.6032,0.5],[0.46,-0.5287,0.5],[0.47,-0.4561,0.5],[0.48,-0.3851,0.5],[0.49,-0.3158,0.5],[0.5,-0.2483,0.5],[0.51,-0.1824,0.5],[0.52,-0.1184,0.5],[0.53,-0.0561,0.5],[0.54,0.0045,0.5],[0.55,0.0632,0.5],[0.56,0.1203,0.5],[0.57,0.1755,0.5],[0.58,0.2289,0.5],[0.59,0.2806,0.5],[0.6,0.3303,0.5],[0.61,0.3784,0.5],[0.62,0.4246,0.5],[0.63,0.4689,0.5],[0.64,0.5116,0.5],[0.65,0.5522,0.5],[0.66,0.5913,0.5],[0.67,0.6283,0.5],[0.68,0.6635,0.5],[0.69,0.6971,0.5],[0.7,0.7284,0.5],[0.71,0.7585,0.5],[0.72,0.7863,0.5],[0.73,0.8126,0.5],[0.74,0.837,0.5],[0.75,0.8594,0.5],[0.76,0.8805,0.5],[0.77,0.8993,0.5],[0.78,0.9168,0.5],[0.79,0.9324,0.5],[0.8,0.9462,0.5],[0.81,0.9586,0.5],[0.82,0.9689,0.5],[0.83,0.9781,0.5],[0.84,0.9854,0.5],[0.85,0.9912,0.5],[0.86,0.9956,0.5],[0.87,0.9982,0.5],[0.88,1,0.5],[0.89,1,0.5],[0.9,0.9988,0.5],[0.91,0.9967,0.5],[0.92,0.9929,0.5],[0.93,0.9887,0.5],[0.94,0.9833,0.5],[0.95,0.9768,0.5],[0.96,0.9705,0.5],[0.97,0.9634,0.5],[0.98,0.9558,0.5],[0.99,0.949,0.5],[1,0.9438,0.5]]',
+    synE3DestA: 23, synE3AmtA: 41.09, synE3Att: 4000, synE3Dec: 6000, synE3Sus: 50, synE3Rel: 3000, synLfoRate: 11, synL1DestA: 23, synL1AmtA: 3.55,
     synCutoff: 6000, synReso: 10, synFAmt: 0, synLfoDepth: 0, synAAtt: 1500, synASus: 100, synRel: 3500,
     fxDelayMix: 18, fxDelayFb: 40, fxRevMix: 38, fxRevSize: 85, synKeyTrack: 50, fxLevel: -2 },
   // Deep drone: saw FM ring at small amounts under a stacked third oscillator, two very slow movements.
   'BS Deep Ring Drone': {
     synOsc1: 1, synOsc1Oct: -1, synOsc2: 1, synOsc2Oct: 0, synOsc3Wave: 1, synOsc3On: 1, synOsc3Oct: -1, synOsc3Level: 50, synOsc3Super: 20, synDetune: 4,
-    synFm: 24, synFm2: 18, synFm3: 10, synLfoRate: 4, synL1DestA: 16, synL1AmtA: 30, synL2On: 1, synL2Rate: 3, synL2DestA: 27, synL2AmtA: 5,
+    synFm: 24, synFm2: 18, synFm3: 10, synLfoRate: 4, synL1DestA: 16, synL1AmtA: 30, synL2On: 1, synL2Rate: 3, synL2DestA: 27, synL2AmtA: 5.5,
     synCutoff: 3000, synReso: 28, synFAmt: 0, synLfoDepth: 0, synAAtt: 2500, synASus: 100, synRel: 6000, synDrift: 20,
     fxDelayMix: 20, fxDelayFb: 55, fxRevMix: 40, fxRevSize: 95, fxLevel: -7 },
 };
@@ -334,11 +338,11 @@ const RANDOM_SECTIONS = [/^syn(AAtt|ADec|ASus|ACurve|Rel|FAmt|FAtt|FDec|FSus|FRe
 // their knob limits: a value scatters around the parent value (log scale for the time/rate knobs, linear for amounts),
 // total width RANDOM_SPREAD of the knob range (+-12.5 % with 0.25). An inactive module stays exactly as the parent has it
 // ("off means off"); destinations, shapes and sync switches stay the parent's.
-// Knob limits [min, max, step, log] as in index.html.
+// Knob limits [min, max, step, log] as in index.html; step is the wheel notch where a knob has one (data-wheel).
 const RANDOM_SPREAD = 0.25;
 const RANDOM_BOUNDS = {
   synLfoRate: [1, 10000, 0.001, 1], synL2Rate: [1, 10000, 0.001, 1], synL3Rate: [1, 10000, 0.001, 1], synL4Rate: [1, 10000, 0.001, 1],
-  synE3Att: [1, 16000, 0.1, 1], synE3Dec: [1, 45000, 1, 1], synE3Sus: [0, 100, 0.1, 0], synE3Rel: [0, 45000, 1, 1],
+  synE3Att: [0.1, 16000, 0.1, 1], synE3Dec: [1, 61000, 1, 1], synE3Sus: [0, 100, 0.1, 0], synE3Rel: [0, 62000, 1, 1],
 };
 ['synL1', 'synL2', 'synL3', 'synL4', 'synE3'].forEach((p) => {
   const low = p === 'synE3' ? -100 : 0;   // the Env 3 amounts carry a sign

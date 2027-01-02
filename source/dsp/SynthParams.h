@@ -39,6 +39,19 @@ struct LfoCurve
   float tab[kLfoTabN + 1] = {};   // value -1..1 at phase i / kLfoTabN, the last entry is the end of the cycle
 };
 
+// The response curve of a modulation assignment uses the same table: x = the source across its range (0..1; LFO and
+// pitch bend from -1 to 1), value = what the assignment passes on. on = false: straight.
+inline double CurveAt(const LfoCurve& c, double x)
+{
+  const double f = (x < 0.0 ? 0.0 : (x > 1.0 ? 1.0 : x)) * kLfoTabN;
+  const int i = f < kLfoTabN - 1 ? static_cast<int>(f) : kLfoTabN - 1;
+  return c.tab[i] + (c.tab[i + 1] - c.tab[i]) * (f - i);
+}
+// The value of a controller source (1 wheel, 2 touch, 3 bend -1..1, 4 CC) through the curve of its assignment.
+inline double CtlShaped(const LfoCurve& c, int src, double v) { return c.on ? CurveAt(c, src == 3 ? 0.5 * (v + 1.0) : v) : v; }
+// Assignments that take a response curve: the two slots of LFO 1..4 and of Env 3, then the two controllers.
+inline constexpr int kModCurves = 12;
+
 // lfoTrig values: free running, restart on every note, run once and hold.
 enum LfoTrig { kLfoFree = 0, kLfoRetrig = 1, kLfoEnvelope = 2 };
 
@@ -47,6 +60,7 @@ enum Wave { kSine = 0, kSaw = 1, kSquare = 2, kTriangle = 3, kPulse = 4, kWaveta
 // kNoiseWhite / kNoisePink / kPulse25: a 25 % pulse and two noise waves (white and -3 dB/oct); every oscillator can select them
 // kPulse35 / kPulse15 = two fixed pulses: always the same level span as the square, not renormalised
 
+inline constexpr double kEnv3RunOnMs = 61000.0;   // an Env 3 release above this lets its line run on past the note end
 inline constexpr double kPi = 3.14159265358979323846;   // portable pi (M_PI is not guaranteed under MSVC)
 inline constexpr double kHeldNoteDurSec = 3600.0;       // keyboard notes: "held" = one hour of sustain until released
 
@@ -457,7 +471,7 @@ struct SynthParams
   double env3DecayMs = 1000.0;
   double env3Sustain = 0.5;           // fraction of the peak held after the decay (0..1)
   double env3Linear = 0.0;            // 0..1: share of a straight line in decay and release; 0 = the curved shape
-  double env3ReleaseMs = 300.0;       // > 0: fall to zero over this time after the note (0 = it holds)
+  double env3ReleaseMs = 300.0;       // > 0: fall to zero over this time after the note (0 = it holds); above kEnv3RunOnMs: no notice of the note end
   int    env3DestA = 0;               // LfoDest
   double env3AmtA = 0.0;              // 0..1
   int    env3DestB = 0;               // LfoDest
@@ -465,6 +479,7 @@ struct SynthParams
   // Range of the three pitch targets (kDestPitch1/2/3): amount 1.0 = pitchModRange octaves (1 = ±1 octave).
   double pitchModRange = 1.0;       // range of the three pitch targets in octaves at amount 1.0 (0..8)
   LfoCurve lfo1Curve, lfo2Curve, lfo3Curve, lfo4Curve;      // drawn shape; ignored for sample & hold
+  LfoCurve modCurve[kModCurves];   // response curve per assignment
   LfoCurve shapeDraw;   // shaper curve 2: transfer curve, table position 0..1 = input -1..1; off = straight line
   // --- Ring modulator: the oscillator mix times a sine carrier, before the filters. ringMix 0 = off. ---
   double ringMix = 0.0;             // 0..1 dry -> ring

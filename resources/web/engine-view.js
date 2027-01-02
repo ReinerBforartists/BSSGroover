@@ -349,7 +349,7 @@
   const ENV_RGB = { amp: '155,89,182', filt: '38,166,154', env3: '66,165,245' };
   let envDrag = null;                    // { node, gate, T }: the time axis is frozen while a node is dragged
   const curEnv = () => { const c = $('engEnvCard'); return (c && c.dataset && c.dataset.env) || 'amp'; };
-  function envVals(k) { const i = ENV_IDS[k]; return { L: i.L ? num(i.L) : 0, A: num(i.A), D: num(i.D), S: num(i.S) / 100, R: num(i.R) }; }
+  function envVals(k) { const i = ENV_IDS[k], r = num(i.R); return { L: i.L ? num(i.L) : 0, A: num(i.A), D: num(i.D), S: num(i.S) / 100, R: r > 61000 ? 0 : r }; }   // above 61000 Env 3 runs on: drawn without a release
   /** Env 3 does something only while one of its two amounts is above zero (it has no switch of its own). */
   function env3Active() { return num('synE3AmtA') !== 0 || num('synE3AmtB') !== 0; }
   function envAxis() {
@@ -1118,6 +1118,7 @@
     if (!sec || sec.hidden) return;
     syncOscTabs(); syncPulseUse(); syncOscOff(); syncIdle(); syncUnisonVisibility(); syncLfoUi(); syncGateOff(); syncFxSwitches(); syncFxOrder(); syncFxUse(); syncCompMode(); syncF2Pill(); syncCtlUi(); syncDistUi();
     drawVcf(); drawAp(); drawEnv(); drawEq(); if (window.lfoEditorDraw) window.lfoEditorDraw(); if (window.shaperEditorDraw) window.shaperEditorDraw();
+    if (window.responseCurves) window.responseCurves.refresh();
     if (window.limScopeDraw) window.limScopeDraw();
   }
   function schedule() { if (scheduled) return; scheduled = true; requestAnimationFrame(drawAll); }
@@ -1141,6 +1142,7 @@
     }
     initEqDrag(); initFilterDrag(); initFiltTabs(); initApDrag(); initRingMode(); initSatMode(); initPlayMode(); initCompMode(); initEnvDrag(); initEnvTabs(); initOscTabs(); initLfoUi(); initEchoTabs(); initFxGroups(); initEngineLayout();
     if (window.lfoEditorInit) window.lfoEditorInit();
+    if (window.responseCurves) window.responseCurves.init();
     if (window.shaperEditorInit) window.shaperEditorInit();
     schedule();
   };

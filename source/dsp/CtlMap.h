@@ -44,7 +44,7 @@ inline void CtlApply(const SynthParams& cfg, const CtlInput& in, SynthParams& s,
   for (int c = 0; c < 2; ++c)
   {
     if (dest[c] != kCtlParameter || par[c] < 0 || par[c] >= kNumHostParams) continue;
-    const double move = amt[c] * CtlSourceValue(src[c], cc[c], in);
+    const double move = src[c] > 0 ? amt[c] * CtlShaped(cfg.modCurve[10 + c], src[c], CtlSourceValue(src[c], cc[c], in)) : 0.0;
     if (move == 0.0) continue;
     const HostParam& h = kHostParams[par[c]];
     double v = HostParamFrom(par[c], s, f) + move * (h.max - h.min);
